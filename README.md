@@ -2,7 +2,7 @@
 
 Un site pour **suivre le système domotique d'une maison** : cinq onglets (Caméra, Lumière, Volet, Prise, Architecture). Chaque domaine dit ce qui est en place et ce qui est en préparation, avec le budget connu. L'onglet Caméra garde le plan interactif sur deux étages, le détail de chaque composant et de chaque liaison, la Reolink en 2D et en 3D, ce qui se branche au secteur, et un tableau des prix relié au schéma. Tout s'exécute dans le navigateur.
 
-**En ligne** : https://mathieujullien77190.github.io/house/ ; sur le mini PC : `https://mini.local:8082` (service `site` de la pile, `code/stack/site/CLAUDE.md`).
+**Démo en ligne** : https://mathieujullien77190.github.io/house/ (la vue 3D de la maison, données fictives, voir « Démo en ligne » plus bas). Le site de documentation décrit ci-dessus tourne sur le mini PC : `https://mini.local:8082` (service `site` de la pile, `code/stack/site/CLAUDE.md`).
 
 ## Ce que contient le dépôt
 
@@ -11,6 +11,14 @@ Un site pour **suivre le système domotique d'une maison** : cinq onglets (Camé
 | `code/stack/site/` | le site (React, TypeScript, Vite, Tailwind), sources dans `src/`, compilé et servi par le mini PC |
 | `code/stack/` | la **vraie pile**, en service sur le mini PC : Docker Compose, enregistreur, House Sync, House API, WebApp, `@house/ui` |
 | `code/stack/remote/` | la session Claude Code permanente du mini PC (sans droit de suppression) |
+
+## Démo en ligne
+
+https://mathieujullien77190.github.io/house/ : la **vue 3D de la maison et du jardin** de la WebApp, avec des données fictives (lampes, volets, clims, caméras, prise). On peut y allumer une lampe, baisser un volet ou tourner autour de la maison ; **rien n'est envoyé à House API ni ailleurs** : un faux `fetch` répond sur place, tout ce qui n'est pas un service de la maison est refusé (pas même la météo).
+
+- GitHub Actions la construit à chaque push sur `main` qui touche la WebApp ou `ui` (`.github/workflows/pages.yml`, à activer une fois : Settings > Pages > Source « GitHub Actions »).
+- En local : `cd code/stack/web && VITE_DEMO=1 VITE_BASE=/house/ npm run build` (puis `npx vite preview`), ou `VITE_DEMO=1 npm run dev`.
+- Détail : `code/stack/web/CLAUDE.md`, section « Démo ».
 
 ## Commandes
 

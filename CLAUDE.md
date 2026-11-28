@@ -28,6 +28,7 @@ Téléphone, hors de la maison
 | Un service | `CLAUDE.md` de son dossier (`site/`, `api/`, `web/`, `sync/`, `sync/web/`, `motion/`, `go2rtc/`, `certs/`, `power/`, `ui/`, `guest/`) |
 | Lumières Hue | `code/stack/docs/hue.md` |
 | Mangeoire de la volière (projet : montage, broches) | `code/stack/docs/mangeoire.md` |
+| Démo en ligne de la WebApp (GitHub Pages, données fictives) | `code/stack/web/CLAUDE.md` (« Démo »), `.github/workflows/pages.yml` |
 | Session Claude du mini PC | `code/stack/remote/README.md` |
 | Boîtier volet + clim (ESP32, Somfy RTS + infrarouge, pour un proche) | `code/volet-clim/CLAUDE.md` |
 
