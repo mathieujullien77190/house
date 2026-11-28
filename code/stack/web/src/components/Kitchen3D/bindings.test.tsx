@@ -1,0 +1,152 @@
+import { act, renderHook } from '@testing-library/react'
+import * as THREE from 'three'
+import type { CameraPower } from '@/types'
+import { useCameraStates, usePageTheme, useSceneBindings } from './bindings'
+import type { SceneState } from './bindings'
+import type { SceneHandle } from './types'
+
+const h = vi.hoisted(() => ({ power: (() => Promise.resolve([])) as (key: string) => Promise<CameraPower[]> }))
+vi.mock('@/lib/api', () => ({ fetchPower: (key: string) => h.power(key) }))
+
+const power = (camera: string, over: Partial<CameraPower>): CameraPower => ({ camera, port: 1, on: true, powered: true, watts: 4, streaming: true, ...over })
+
+describe('useCameraStates', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('lit le switch : en marche, en démarrage, coupée ; relu toutes les 5 s', async () => {
+    h.power = vi.fn(() => Promise.resolve([power('a', {}), power('b', { streaming: false }), power('c', { powered: false })]))
+    const { result } = renderHook(() => useCameraStates('k'))
+    expect(result.current).toBe('{}')
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(JSON.parse(result.current)).toEqual({ a: 'on', b: 'starting', c: 'off' })
+    expect(h.power).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(h.power).toHaveBeenCalledTimes(2)
+  })
+  it('une lecture ratée garde le dernier état', async () => {
+    h.power = vi.fn().mockResolvedValueOnce([power('a', {})]).mockRejectedValue(new Error('non'))
+    const { result } = renderHook(() => useCameraStates('k'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    await act(async () => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(JSON.parse(result.current)).toEqual({ a: 'on' })
+  })
+  it('démonté, il n’écrit plus et arrête sa minuterie', async () => {
+    let answer: (list: CameraPower[]) => void = () => undefined
+    h.power = vi.fn(() => new Promise<CameraPower[]>((resolve) => (answer = resolve)))
+    const { result, unmount } = renderHook(() => useCameraStates('k'))
+    unmount()
+    await act(async () => {
+      answer([power('a', {})])
+    })
+    expect(result.current).toBe('{}')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('usePageTheme', () => {
+  afterEach(() => document.documentElement.removeAttribute('data-theme'))
+  it('clair par défaut, puis suit l’attribut data-theme de la page', async () => {
+    const { result, unmount } = renderHook(() => usePageTheme())
+    expect(result.current).toBe('light')
+    await act(async () => {
+      document.documentElement.dataset.theme = 'dark'
+      await Promise.resolve()
+    })
+    expect(result.current).toBe('dark')
+    await act(async () => {
+      document.documentElement.removeAttribute('data-theme')
+      await Promise.resolve()
+    })
+    expect(result.current).toBe('light')
+    unmount()
+  })
+  it('part du thème déjà posé', () => {
+    document.documentElement.dataset.theme = 'dark'
+    expect(renderHook(() => usePageTheme()).result.current).toBe('dark')
+  })
+})
+
+/** Une scène factice : chaque pièce que les effets touchent est espionnée. */
+const fakeScene = () => {
+  const root = new THREE.Group()
+  const plugLed = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial())
+  plugLed.userData.plugLed = true
+  root.add(plugLed)
+  const handle = {
+    root,
+    setDaylight: vi.fn(),
+    lighting: { apply: vi.fn(), sources: vi.fn(() => []) },
+    spill: { apply: vi.fn() },
+    labels: { apply: vi.fn() },
+    invalidate: vi.fn(),
+    tintLamps: vi.fn(),
+    tintCameras: vi.fn(),
+    tintDevices: vi.fn(),
+    matrixTheme: vi.fn(),
+  }
+  return { handle, plugLed, ref: { current: handle as unknown as SceneHandle } }
+}
+
+const base = (): SceneState => ({
+  lampsKey: '[]',
+  closedKey: '{"cuisine":0}',
+  acKey: '{"salon":true}',
+  acTempsKey: '{"salon":21}',
+  plugOn: true,
+  matrixOn: false,
+  light: 'day',
+  sky: 0.5,
+  animateUntil: { current: 0 },
+  supported: true,
+})
+
+describe('useSceneBindings', () => {
+  it('la scène suit la maison : lampes, jour, clims, caméras, thème, cercles et voyant du radiateur', () => {
+    const { handle, plugLed, ref } = fakeScene()
+    renderHook(() => useSceneBindings(ref, base(), '{"a":"on"}', 'dark'))
+    expect(handle.lighting.apply).toHaveBeenCalledWith([], false)
+    expect(handle.spill.apply).toHaveBeenCalledWith([], { cuisine: 0 })
+    expect(handle.setDaylight).toHaveBeenCalledWith(1)
+    expect(handle.labels.apply).toHaveBeenCalledWith({ salon: 21 }, { salon: true })
+    expect(handle.tintCameras).toHaveBeenCalledWith({ a: 'on' })
+    expect(handle.matrixTheme).toHaveBeenCalledWith(false)
+    expect(handle.tintDevices).toHaveBeenCalledWith({ salon: true, plug: true })
+    expect(handle.invalidate).toHaveBeenCalledWith(true)
+    expect((plugLed.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0xff3b30)
+  })
+  it('« Heure actuelle » : le jour dosé par la clarté du ciel et la part de vitre découverte', () => {
+    const { handle, ref } = fakeScene()
+    renderHook(() => useSceneBindings(ref, { ...base(), light: 'now', sky: 0.5 }, '{}', 'light'))
+    // Aucun volet dans la scène factice : la part découverte est nulle.
+    expect(handle.setDaylight).toHaveBeenLastCalledWith(0)
+    expect(handle.matrixTheme).toHaveBeenCalledWith(true)
+  })
+  it('le voyant du radiateur : gris éteint ou inconnu, en vue Matrix vert allumé et rouge éteint', () => {
+    const { plugLed, ref } = fakeScene()
+    const color = () => (plugLed.material as THREE.MeshBasicMaterial).color.getHex()
+    const { rerender } = renderHook(({ state }) => useSceneBindings(ref, state, '{}', 'light'), { initialProps: { state: { ...base(), plugOn: false } as SceneState } })
+    expect(color()).toBe(0x4a4640)
+    rerender({ state: { ...base(), plugOn: null, matrixOn: true } })
+    expect(color()).toBe(0xd43a2f)
+    rerender({ state: { ...base(), plugOn: true, matrixOn: true } })
+    expect(color()).toBe(0x2fd45a)
+  })
+  it('un changement de volet animé quand l’ordre vient d’être donné ici', () => {
+    const { handle, ref } = fakeScene()
+    renderHook(() => useSceneBindings(ref, { ...base(), animateUntil: { current: performance.now() + 10_000 } }, '{}', 'light'))
+    expect(handle.setDaylight).toHaveBeenCalled()
+  })
+  it('sans scène (pas encore construite), rien ne se passe', () => {
+    const ref = { current: null }
+    expect(() => renderHook(() => useSceneBindings(ref, base(), '{}', 'dark'))).not.toThrow()
+  })
+})
