@@ -14,7 +14,7 @@ Un site pour **suivre le système domotique d'une maison** : cinq onglets (Camé
 
 ## Démo en ligne
 
-https://mathieujullien77190.github.io/house/ : la **vue 3D de la maison et du jardin** de la WebApp, avec des données fictives (lampes, volets, clims, caméras, prise). On peut y allumer une lampe, baisser un volet ou tourner autour de la maison ; **rien n'est envoyé à House API ni ailleurs** : un faux `fetch` répond sur place, tout ce qui n'est pas un service de la maison est refusé (pas même la météo).
+https://mathieujullien77190.github.io/house/ : la **WebApp** avec des données fictives. Six pages marchent (Home et sa **vue 3D de la maison et du jardin**, Caméras, Lumière, Volet, Clim, Prise) grâce à une **fausse API locale** qui tourne dans le navigateur : on peut allumer une lampe, baisser un volet, régler une clim, allumer la prise ou couper une caméra, et c'est la **vue 3D** qui réagit à vue d'œil (les pages se lisent dans la même mémoire). Les images des caméras sont des dessins fictifs. **Rien n'est envoyé à House API ni ailleurs** : tout ce qui n'est pas un service de la maison est refusé (pas même la météo), et un rechargement remet tout à zéro. La Box, la Box TV et la page invité n'y sont pas.
 
 - GitHub Actions la construit à chaque push sur `main` qui touche la WebApp ou `ui` (`.github/workflows/pages.yml`, à activer une fois : Settings > Pages > Source « GitHub Actions »).
 - En local : `cd code/stack/web && VITE_DEMO=1 VITE_BASE=/house/ npm run build` (puis `npx vite preview`), ou `VITE_DEMO=1 npm run dev`.
