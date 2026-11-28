@@ -8,7 +8,6 @@ export const KEY_HEADER_NAME = 'X-House-Key'
 const TAGS: Record<Group, string> = {
   Général: 'Bienvenue, clé et session, certificat, ce document',
   Caméra: 'Direct, événements, clips, images, PoE, zones, repères, enregistrement à la main',
-  Plan: 'Le plan de la maison',
   Lumière: 'Pont Philips Hue : pièces, lampes, détecteurs, extinction en douceur',
   Volet: 'Volets roulants Somfy RTS (ESP32)',
   Prise: 'Prise Kasa du chauffage, règle automatique et journal',

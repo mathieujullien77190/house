@@ -15,16 +15,16 @@ test('un document absent lève ENOENT', () => {
 test('écrire crée la ligne, réécrire la remplace, chaque clé a la sienne', () => {
   const db = memoryDatabase()
   const zones = createDocStore(db, 'zones', () => 5_500)
-  const plan = createDocStore(db, 'plan', () => 9_000)
+  const markers = createDocStore(db, 'markers', () => 9_000)
   zones.write('{"a":1}')
-  plan.write('{"b":2}')
+  markers.write('{"b":2}')
   zones.write('{"a":3}')
   assert.equal(zones.read(), '{"a":3}')
-  assert.equal(plan.read(), '{"b":2}')
+  assert.equal(markers.read(), '{"b":2}')
   assert.deepEqual(
     db.all<{ key: string; updated_at: number }>('SELECT key, updated_at FROM house_state ORDER BY key').map((row) => ({ ...row })),
     [
-      { key: 'plan', updated_at: 9 },
+      { key: 'markers', updated_at: 9 },
       { key: 'zones', updated_at: 5 },
     ],
   )

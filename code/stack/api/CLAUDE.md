@@ -13,7 +13,7 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - Pilote le PoE du switch, le zoom optique des caméras qui en ont un, le pont Hue, la prise Kasa, les climatisations, les volets, la Freebox (WiFi, appareils) et la télécommande du Player ; relaie l'enregistreur pour les clips à la main.
 - Ses seules écritures : les ordres aux équipements (dont ceux de la page « Chez Matou », qui n'écrit jamais la base), la table `house_state` (les documents de l'utilisateur, `lib/docStore.ts`), l'ajout d'un appareil à la maison et le dossier `STATE_DIR` (`/state`, volume `data/house`) pour `tv/`.
 - `data/house` est à créer avec l'utilisateur qui lance Docker : le conteneur écrit en `node` (uid 1000).
-- Contenu de `STATE_DIR` : seulement `tv/` (certificat client et clé privée du Player appairé, **secret**, droits `0700` / `0600`). Tous les autres documents sont dans `house_state` (positions des ampoules, clips sauvegardés, notes et emoji des clips, zones, repères, plan, garde de la prise, `heating`, volets automatiques, `servos`).
+- Contenu de `STATE_DIR` : seulement `tv/` (certificat client et clé privée du Player appairé, **secret**, droits `0700` / `0600`). Tous les autres documents sont dans `house_state` (positions des ampoules, clips sauvegardés, notes et emoji des clips, zones, repères, garde de la prise, `heating`, volets automatiques, `servos`).
 
 ## Fichiers clés
 

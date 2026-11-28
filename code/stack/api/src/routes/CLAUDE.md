@@ -152,12 +152,6 @@ Défauts : seuil 3 °C, 5 min allumée, délai 20 min, règle activée. C'est le
 - `GET /markers` : `{"<caméra>": [{target, x, y}, ...]}`, 8 au plus, `x` et `y` de -0,5 à 1,5 (hors vidéo permis).
 - `PUT /markers/<caméra>` `{"markers": [...]}` ou `null` (places de départ). Document `markers` de `house_state`.
 
-## Plan de la maison
-
-- `GET /plan` : `{"plan": {...}}` ou `{"plan": null}` ; `PUT /plan` remplace (128 ko au plus). Document `plan` de `house_state`, seul ce qui est bien formé est gardé (7 décimales).
-- **Positions en longitude/latitude** (`version`: 2), tailles en mètres, angles en caps (degrés depuis le nord).
-- House Sync l'importe dans la table `plan`.
-
 ## Clip à la main (`routes/record.ts`)
 
 - `GET`/`POST`/`DELETE /record/<caméra>` relaient l'enregistreur (`RECORDER_URL`, `http://motion:8080`) : 503 sans lui, 502 s'il ne répond pas, 409 à l'arrêt sans enregistrement, arrêt auto à 3 min.

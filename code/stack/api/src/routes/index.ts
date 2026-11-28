@@ -1,7 +1,6 @@
 // Toutes les routes : welcome et logout sans clé, le reste derrière requireKey (clé ou session).
 import { Router } from 'express'
 import type { BackupFiles } from '../lib/backupFiles.ts'
-import type { PlanStore } from '../lib/planStore.ts'
 import type { SavedClipsStore } from '../lib/savedClipsStore.ts'
 import type { MarkersStore } from '../lib/markersStore.ts'
 import type { ZonesStore } from '../lib/zonesStore.ts'
@@ -37,7 +36,6 @@ import { shuttersRouter } from './shutters.ts'
 import { poeRouter } from './poe.ts'
 import { snapshotsRouter } from './snapshots.ts'
 import { welcomeRouter } from './welcome.ts'
-import { planRouter } from './plan.ts'
 import { recordRouter } from './record.ts'
 import { markersRouter } from './markers.ts'
 import { zonesRouter } from './zones.ts'
@@ -77,8 +75,6 @@ export interface Services {
   zones: ZonesStore
   /** Les repères de caméras posés sur l'image de chaque caméra (une icône de caméra par autre caméra, déplaçable). */
   markers: MarkersStore
-  /** Le plan de la maison (la carte de la WebApp). */
-  plan: PlanStore
   /** L'adresse de l'enregistreur (motion), ou null : /record répond 503. */
   recorderUrl: string | null
   /** La liste des clips sauvegardés (un clip enregistré à la main en fait partie d'office). */
@@ -107,7 +103,6 @@ export const SECURED_PATHS = [
   '/hue',
   '/zones',
   '/markers',
-  '/plan',
   '/record',
   '/guest-lan',
   '/openapi.json',
@@ -150,7 +145,6 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(hueRouter(services.hue))
   router.use(zonesRouter(services.zones))
   router.use(markersRouter(services.markers))
-  router.use(planRouter(services.plan))
   router.use(recordRouter(services.recorderUrl, services.savedClips))
   // La page invité du réseau : sa propre garde (réseau local + LAN_KEY, `middleware/lanGuard.ts`), pas la clé de la WebApp ; seule `/guest-lan/link` (qui rend la clé de la page) est derrière celle-ci.
   router.use(guestLanRouter(lan.key, lan.doc, lan.host, lan.port))

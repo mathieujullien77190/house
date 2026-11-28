@@ -14,7 +14,6 @@ import { createCamerasService } from './services/camerasService.ts'
 import { createEventsService } from './services/eventsService.ts'
 import { createHueClient, type HueClient } from './lib/hueClient.ts'
 import { createPositionsStore } from './lib/positionsStore.ts'
-import { createPlanStore } from './lib/planStore.ts'
 import { createMarkersStore } from './lib/markersStore.ts'
 import { createZonesStore } from './lib/zonesStore.ts'
 import { createClipEmojisStore } from './lib/clipEmojisStore.ts'
@@ -128,7 +127,6 @@ export const createApp = (config: Config): Express => {
     files: createBackupFiles(config.dataDir),
     zones: createZonesStore(createDocStore(db, 'zones')),
     markers: createMarkersStore(createDocStore(db, 'markers')),
-    plan: createPlanStore(createDocStore(db, 'plan')),
     recorderUrl: config.recorderUrl,
     savedClips,
     hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions'))) : null,

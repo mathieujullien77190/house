@@ -33,7 +33,7 @@ const toDto = (row: EventRow, saved: ReadonlySet<string>, notes: Readonly<Record
   saved: saved.has(row.id),
   note: notes[row.id] ?? '',
   emoji: emojis[row.id] ?? '',
-  orientation: row.orientation === 'portrait' ? 'portrait' : 'landscape',
+  orientation: row.orientation === 'portrait' || row.orientation === 'upright' ? row.orientation : 'landscape',
 })
 
 export const createEventsService = (events: EventsRepository, savedClips: SavedClipsStore, clipNotes: ClipNotesStore, clipEmojis: ClipEmojisStore) => ({

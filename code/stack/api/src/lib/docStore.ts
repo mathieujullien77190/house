@@ -1,4 +1,4 @@
-// Un document JSON de l'utilisateur (positions des lampes, notes des clips, zones, plan, réglages…) rangé dans la table `house_state` de la base : une ligne par clé (texte JSON, date).
+// Un document JSON de l'utilisateur (positions des lampes, notes des clips, zones, réglages…) rangé dans la table `house_state` de la base : une ligne par clé (texte JSON, date).
 // C'est l'action de l'utilisateur dans la WebApp qui l'écrit, jamais une observation. Chaque magasin (`*Store.ts`) lit et écrit son texte par `read` et `write`, comme il le faisait avec un fichier :
 // `read` lève une erreur de code `ENOENT` quand le document n'existe pas encore, et toute autre erreur quand la base n'est pas prête.
 import type { Database } from '../db/database.ts'
