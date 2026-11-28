@@ -1,0 +1,50 @@
+name: Pages
+
+# Publie la démo de la WebApp (la vue 3D de la maison, données fictives) sur GitHub Pages : https://mathieujullien77190.github.io/house/
+# La démo est la WebApp compilée avec VITE_DEMO=1 : un `fetch` local répond à sa place, rien n'est envoyé à House API (voir code/stack/web/CLAUDE.md, « Démo »).
+# Réglage à faire une fois dans GitHub : Settings > Pages > Source : « GitHub Actions ».
+on:
+  push:
+    branches: [main]
+    paths: ['code/stack/web/**', 'code/stack/ui/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # La WebApp consomme @house/ui en source (file:../ui) : ses dépendances d'abord.
+      - run: npm --prefix code/stack/ui ci
+      - run: npm ci
+        working-directory: code/stack/web
+      - run: npm run build
+        working-directory: code/stack/web
+        env:
+          VITE_DEMO: '1'
+          VITE_BASE: /house/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: code/stack/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
