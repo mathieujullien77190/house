@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { Camera, EventRow, HueSensor } from '@/types'
 import LiveTile from './LiveTile'
 
@@ -146,5 +146,26 @@ describe('LiveTile', () => {
     h.power = null
     mount({ camera: camera({ name: 'autre' }) })
     expect(screen.queryByText('9,5 °C')).toBeNull()
+  })
+})
+
+describe('LiveTile : sans direct et portrait droit', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+  it('`still` : une image fixe, relue toutes les 2 s', () => {
+    mount({ still: true })
+    expect(document.querySelector('img')).toHaveAttribute('src', '/frame?camera=voliere-interieur&t=0')
+    act(() => vi.advanceTimersByTime(2000))
+    expect(document.querySelector('img')).toHaveAttribute('src', '/frame?camera=voliere-interieur&t=1')
+  })
+  it('sans `still` : le direct, et le temps ne change rien', () => {
+    mount()
+    act(() => vi.advanceTimersByTime(4000))
+    expect(document.querySelector('img')).toHaveAttribute('src', '/stream?camera=voliere-interieur')
+  })
+  it('une caméra `upright` : cadre en portrait, image non tournée', () => {
+    mount({ camera: camera({ orientation: 'upright' }) })
+    expect(document.querySelector('[data-straight-frame]')).not.toBeNull()
+    expect(document.querySelector('[data-rotated-frame]')).toBeNull()
   })
 })

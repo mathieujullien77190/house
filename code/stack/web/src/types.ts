@@ -1,7 +1,10 @@
 /** Ce que renvoient les services de House API. */
 
-/** Paysage (le direct tel quel) ou portrait (caméra posée de côté : l'image est tournée d'un quart de tour horaire pour être droite). Réglé dans House Sync. */
-export type Orientation = 'landscape' | 'portrait'
+/**
+ * Paysage (le direct tel quel), portrait (caméra posée de côté : l'image est tournée d'un quart de tour horaire pour être droite) ou portrait droit (`upright` : caméra tournée dans
+ * ses propres réglages, son flux est déjà en portrait : cadre en portrait, image non tournée). Réglé dans House Sync.
+ */
+export type Orientation = 'landscape' | 'portrait' | 'upright'
 
 /** Un repère posé sur l'image d'une caméra : une icône de caméra qui ouvre la caméra `target` ; sa place en parts de l'image (x de 0 à gauche à 1 à droite, y de 0 en haut à 1 en bas). */
 export interface CameraMarker {

@@ -23,7 +23,7 @@ const errorMessage = (error: unknown): string => (error instanceof Error ? error
 const toCameras = (live: { camera: string; orientation?: Camera['orientation']; rain?: Camera['rain']; eyes?: number }[]): Camera[] =>
   live.map(({ camera, orientation, rain, eyes }) => ({
     name: camera,
-    orientation: orientation === 'portrait' ? 'portrait' : 'landscape',
+    orientation: orientation === 'portrait' || orientation === 'upright' ? orientation : 'landscape',
     rain: rain === 'rain' || rain === 'heavy' || rain === 'fog' || rain === 'wind' ? rain : 'off',
     eyes: eyes === 1,
   }))

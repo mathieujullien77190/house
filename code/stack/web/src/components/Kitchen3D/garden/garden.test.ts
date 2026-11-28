@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
-import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, CAGE_CAMERA, GARDEN_CAMERA, INNER_CAGE_CAMERA, REST } from '@/components/Kitchen3D/constants'
+import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA, REST } from '@/components/Kitchen3D/constants'
 import { cameraMeshes } from '@/components/Kitchen3D/live'
 import { GRASS, HEDGE, LOT, PAVING, TERRACE } from './constants'
 import { buildGarden } from './garden'
@@ -40,9 +40,9 @@ describe('buildGarden', () => {
     expect(meshes).toBeLessThan(2500)
   })
 
-  it('les caméras du jardin portent le nom de la vraie : celle du salon de jardin, celle du coin de la cage, celle posée dedans et les deux du pommier', () => {
+  it('les caméras du jardin portent le nom de la vraie : celle du salon de jardin, celle du coin de la cage, celle posée dedans, celle du portail et les deux du pommier', () => {
     const cameras = cameraMeshes(buildGarden())
-    expect(cameras.map((camera) => camera.name).sort()).toEqual([APPLE_BACK_CAMERA, APPLE_CAMERA, CAGE_CAMERA, GARDEN_CAMERA, INNER_CAGE_CAMERA].sort())
+    expect(cameras.map((camera) => camera.name).sort()).toEqual([APPLE_BACK_CAMERA, APPLE_CAMERA, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA].sort())
     const position = (name: string) => (cameras.find((camera) => camera.name === name) as (typeof cameras)[number]).object.position
     const [corner, inside] = [position(GARDEN_CAMERA), position(CAGE_CAMERA)]
     // Toutes deux au coin de la cage ; celle du jardin est plus haute.
@@ -57,7 +57,7 @@ describe('buildGarden', () => {
     const laurel = groupsLike(garden, laurelBush(11)).find((tree) => tree.position.x === treeX) as THREE.Group
     expect(laurel.position.toArray()).toEqual([treeX, GRASS, treeZ])
     const cherries = groupsLike(garden, cherryTree(7))
-    expect(cherries.some((tree) => tree.position.x === house[1] + 2 && tree.position.y === GRASS && tree.position.z === house[2] - 2.5)).toBe(true)
+    expect(cherries.some((tree) => tree.position.x === house[1] + 2 && tree.position.y === GRASS && tree.position.z === house[2] - TERRACE)).toBe(true)
   })
 
   it('devant : un second cerisier, un pommier trapu, un massif de fleurs fuchsia sous chacun', () => {

@@ -11,7 +11,6 @@ import {
   fetchLampPositions,
   fetchLights,
   fetchLive,
-  fetchPlan,
   fetchPlug,
   fetchShutters,
   closeShutterHalf,
@@ -30,7 +29,6 @@ import {
   fetchZones,
   isKeyRefused,
   KEY_STORAGE,
-  putPlan,
   putMarkers,
   putZone,
   setCameraPower,
@@ -45,7 +43,6 @@ import {
   startFade,
   startRecording,
   stopRecording,
-  type PlanDocument,
 } from './api'
 
 describe('ApiError et isKeyRefused', () => {
@@ -107,13 +104,6 @@ describe('lectures (GET)', () => {
     expect(spy.mock.calls[0][0]).toBe('/events?camera=c')
   })
 
-  it('fetchPlan rend le plan ou null', async () => {
-    stubFetch(() => reply({ plan: null }))
-    expect(await fetchPlan('k')).toBeNull()
-    stubFetch(() => reply({ plan: { trees: [] } }))
-    expect(await fetchPlan('k')).toEqual({ trees: [] })
-  })
-
   it('fetchClipShapes lit les contours du clip', async () => {
     const spy = stubFetch(() => reply({ frames: [[1, [[[0.1, 0.1], [0.2, 0.1], [0.2, 0.2]]]]] }))
     const result = await fetchClipShapes('k', '/clips/e1/shapes')
@@ -138,7 +128,6 @@ describe('lectures (GET)', () => {
 })
 
 describe('écritures', () => {
-  const plan = { trees: [], hedges: [], cage: null, offsets: {}, items: {}, cameras: [], links: {} } as PlanDocument
   const writes: [string, (k: string) => Promise<unknown>, string, string, unknown][] = [
     ['setClipSaved', (k) => setClipSaved(k, 'a/b', true), '/clips/a%2Fb/saved', 'PUT', { saved: true }],
     ['setClipEmoji', (k) => setClipEmoji(k, 'a/b', '🦊'), '/clips/a%2Fb/emoji', 'PUT', { emoji: '🦊' }],
@@ -155,7 +144,6 @@ describe('écritures', () => {
     ['putZone null', (k) => putZone(k, 'c', null), '/zones/c', 'PUT', { points: null }],
     ['putMarkers', (k) => putMarkers(k, 'c 1', [{ target: 'd', x: 0.2, y: 0.3 }]), '/markers/c%201', 'PUT', { markers: [{ target: 'd', x: 0.2, y: 0.3 }] }],
     ['putMarkers null', (k) => putMarkers(k, 'c', null), '/markers/c', 'PUT', { markers: null }],
-    ['putPlan', (k) => putPlan(k, plan), '/plan', 'PUT', plan],
     ['startFade', (k) => startFade(k, 'l 1'), '/hue/lights/l%201/fade', 'POST', { minutes: 15 }],
   ]
   it.each(writes)('%s envoie la bonne requête', async (_n, call, path, method, body) => {

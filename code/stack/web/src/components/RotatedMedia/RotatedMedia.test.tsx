@@ -21,3 +21,19 @@ describe('RotatedMedia', () => {
     expect(screen.getByText('sur')).toBeInTheDocument()
   })
 })
+
+describe('RotatedMedia : portrait droit', () => {
+  it('`straight` : un cadre en portrait repérable, rien n’est tourné, la surcouche suit', () => {
+    const { container } = render(
+      <RotatedMedia turned={false} straight overlay={<i>sur</i>}>
+        <b>média</b>
+      </RotatedMedia>,
+    )
+    const frame = container.querySelector('[data-straight-frame]') as HTMLElement
+    expect(frame).not.toBeNull()
+    expect(frame.className).toContain('aspect-[9/16]')
+    expect(container.querySelector('[data-rotated-frame]')).toBeNull()
+    expect(screen.getByText('média')).toBeInTheDocument()
+    expect(screen.getByText('sur')).toBeInTheDocument()
+  })
+})

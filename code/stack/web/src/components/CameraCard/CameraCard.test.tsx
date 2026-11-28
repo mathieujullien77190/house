@@ -166,6 +166,14 @@ beforeEach(() => {
 /** Choisit un événement comme le fait la frise. */
 const pick = (e: EventRow, at: number | null = 995) => act(() => h.timeline.onEvent(e, at))
 
+describe('CameraCard : caméra upright', () => {
+  it('ouvre le direct léger (le 4K sort en bande étroite) dans un cadre en portrait', () => {
+    mount({ camera: camera({ orientation: 'upright' }) })
+    expect(document.querySelector('img')).toHaveAttribute('src', '/stream?camera=voliere-interieur')
+    expect(document.querySelector('[data-straight-frame]')).not.toBeNull()
+  })
+})
+
 describe('CameraCard : le direct', () => {
   it('montre le nom et l’adresse du flux (4K par défaut)', () => {
     mount()

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { PLAN_LAMP_POSITION } from '@/components/Lights/constants'
-import { fromHousePlan } from '@/components/MapPlan/helpers'
+import { fromHousePlan } from '@/components/Lights/helpers'
 import { flush } from '@/test/fetch'
 import type { HueRoom } from '@/types'
 import { useLampPlan } from './useLampPlan'

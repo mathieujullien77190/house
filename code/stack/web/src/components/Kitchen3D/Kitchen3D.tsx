@@ -1,12 +1,14 @@
 import { createAcLabels, createMatrix } from './matrix'
 import type { CameraState } from './matrix'
 import { createTv } from './tv'
+import { parseView, viewReadout } from './view'
 import { createSpill } from './spill'
 import { OUTDOOR, renderLayers, splitLayers } from './layers'
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Button, Tabs } from '@house/ui'
+import { LAMP_PLACES } from '@/components/Lights/constants'
 import { disposeObject, supportsWebGL } from '@/lib/three'
 import { fetchPower, setPlug } from '@/lib/api'
 import { useAcUnits } from '@/lib/useAcUnits'
@@ -14,7 +16,6 @@ import { usePlug } from '@/lib/usePlug'
 import { useSensors } from '@/lib/useSensors'
 import { useMobile } from '@/lib/useMobile'
 import { useLampPlan } from '@/lib/useLampPlan'
-import { usePlan } from '@/lib/usePlan'
 import { useShutters } from '@/lib/useShutters'
 import { useWeather } from '@/lib/useWeather'
 import { HOUSE_LATITUDE, HOUSE_LONGITUDE } from '@/components/Weather/constants'
@@ -28,6 +29,17 @@ import {
   WHEEL_STEP,
   HINT,
   HINT_CLASS,
+  PHONE_IMAGE_CLASS,
+  PHONE_MATRIX_ID,
+  PHONE_MATRIX_LABEL,
+  PHONE_VIEWS,
+  PHONE_VIEWS_LABEL,
+  READOUT_CLASS,
+  READOUT_GO_LABEL,
+  READOUT_GO_PLACEHOLDER,
+  READOUT_COPIED_LABEL,
+  READOUT_COPY_LABEL,
+  READOUT_INPUT_CLASS,
   LAMP_FIXTURES,
   HOST_CLASS,
   INTRO_CLASS,
@@ -63,12 +75,21 @@ import type { Kitchen3DProps, LightMode, SceneHandle, SceneLamp } from './types'
  */
 const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
   const hostRef = useRef<HTMLDivElement>(null)
+  // Les paramètres de la vue (position, cible, cap…), écrits directement dans ce bloc à chaque mouvement de la caméra, sans repasser par React.
+  const readoutRef = useRef<HTMLPreElement>(null)
+  const [copied, setCopied] = useState(false)
+  // Le texte d'une vue à rejoindre (collé depuis « Copier la vue ») et si on a pu le lire.
+  const [goText, setGoText] = useState('')
+  const [goBad, setGoBad] = useState(false)
   const sceneRef = useRef<SceneHandle | null>(null)
   const [supported] = useState(supportsWebGL)
   // La qualité du rendu est choisie une fois, à l'ouverture, selon l'appareil : un téléphone qu'on tourne (ou une fenêtre qu'on
   // rétrécit) garde celle du départ, la scène n'est pas reconstruite.
   const mobile = useMobile()
   const [quality] = useState(() => (mobile ? QUALITY.phone : QUALITY.desktop))
+  // Sur téléphone : la vue montrée, la scène en direct (Matrix) ou l'une des images (`PHONE_VIEWS`).
+  const [phoneView, setPhoneView] = useState(PHONE_MATRIX_ID)
+  const phoneImage = quality.matrixOnly ? PHONE_VIEWS.find((view) => view.id === phoneView) : undefined
   // La lumière : plein jour forcé, ou le jour qu'il fait vraiment ; choisie au-dessus de la vue, gardée sur l'appareil.
   const [light, setLight] = useState(loadLight)
   // La vue « Matrix » : éteinte à chaque ouverture (rien n'est gardé).
@@ -84,8 +105,7 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
   }
   // L'heure du moment, remise à jour avec la pendule : sans météo, c'est elle qui dit s'il fait jour.
   const [hour, setHour] = useState(() => new Date().getHours())
-  const plan = usePlan(apiKey)
-  const { lamps, toggle } = useLampPlan(apiKey, plan.items, true)
+  const { lamps, toggle } = useLampPlan(apiKey, LAMP_PLACES, true)
   // La scène est construite une fois : elle appelle le `toggle` du moment par cette référence.
   const toggleRef = useRef(toggle)
   useEffect(() => {
@@ -257,7 +277,14 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
       frame = requestAnimationFrame(tick)
     }
     // La caméra a bougé (à la souris, au doigt, ou en finissant sa course) : une image.
-    const onMove = () => invalidate()
+    const showView = () => {
+      // Le bloc du texte est toujours là quand la scène existe (il est dessiné avec la vue).
+      ;(readoutRef.current as HTMLPreElement).textContent = viewReadout(camera, controls.target, { width: host.clientWidth, height: VIEW_HEIGHT })
+    }
+    const onMove = () => {
+      showView()
+      invalidate()
+    }
     controls.addEventListener('change', onMove)
     // Une photo accrochée au mur finit de se charger : une image pour la montrer.
     const unwatch = onPhotoLoad(invalidate)
@@ -438,6 +465,7 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
     const observer = new ResizeObserver(resize)
     observer.observe(host)
     resize()
+    showView()
 
     // Pas de rendu quand la vue est hors de l'écran ; à son retour, une image.
     const visibility = new IntersectionObserver(([entry]) => {
@@ -472,7 +500,16 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
       renderer.setClearColor(background, matrixShown ? 1 : 0)
       invalidate(true)
     }
-    sceneRef.current = { root: parts.root, ambient, sun, controls, lighting, spill: createSpill(parts.root), labels, invalidate, resetView: () => lookFrom(START), topView: () => lookFrom(TOP), matrix, matrixTheme, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
+    sceneRef.current = { root: parts.root, ambient, sun, controls, lighting, spill: createSpill(parts.root), labels, invalidate, resetView: () => lookFrom(START), topView: () => lookFrom(TOP), setView: (position, target, fov) => {
+        camera.position.set(...position)
+        controls.target.set(...target)
+        if (fov) {
+          camera.fov = fov
+          camera.updateProjectionMatrix()
+        }
+        controls.update()
+        invalidate()
+      }, matrix, matrixTheme, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
     if (quality.matrixOnly) matrix(true)
 
     return () => {
@@ -598,6 +635,17 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
         <p className={INTRO_CLASS}>{NO_WEBGL_TEXT}</p>
       ) : (
         <div>
+          {quality.matrixOnly ? (
+            <div className={BUTTONS_CLASS}>
+              <Tabs
+                compact
+                label={PHONE_VIEWS_LABEL}
+                options={[{ id: PHONE_MATRIX_ID, label: PHONE_MATRIX_LABEL }, ...PHONE_VIEWS.map((view) => ({ id: view.id, label: view.label }))]}
+                value={phoneView}
+                onChange={setPhoneView}
+              />
+            </div>
+          ) : null}
           <div className={BUTTONS_CLASS}>
             <Button onClick={() => sceneRef.current?.topView()}>{TOP_LABEL}</Button>
             <Button onClick={() => sceneRef.current?.resetView()}>{RESET_LABEL}</Button>
@@ -607,8 +655,45 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
           <div className={BUTTONS_CLASS}>
             <Tabs compact label={LIGHT_LABEL} options={LIGHT_OPTIONS} value={light} onChange={chooseLight} />
           </div>
-          <div ref={hostRef} className={HOST_CLASS} style={{ height: VIEW_HEIGHT }} role="img" aria-label={ARIA_LABEL} />
+          {phoneImage ? <img className={PHONE_IMAGE_CLASS} src={phoneImage.image} alt={`${phoneImage.label} de la maison en 3D`} /> : null}
+          <div ref={hostRef} className={phoneImage ? `${HOST_CLASS} hidden` : HOST_CLASS} style={{ height: VIEW_HEIGHT }} role="img" aria-label={ARIA_LABEL} />
           <p className={HINT_CLASS}>{HINT}</p>
+          <pre ref={readoutRef} className={READOUT_CLASS} />
+          <div className={BUTTONS_CLASS}>
+            <Button
+              onClick={() => {
+                const text = `${(readoutRef.current as HTMLPreElement).textContent}`
+                navigator.clipboard
+                  .writeText(text)
+                  .then(() => setCopied(true))
+                  .catch(() => undefined)
+                setTimeout(() => setCopied(false), 1500)
+              }}
+            >
+              {copied ? READOUT_COPIED_LABEL : READOUT_COPY_LABEL}
+            </Button>
+            <textarea
+              id="kitchen-view-go"
+              className={READOUT_INPUT_CLASS}
+              rows={2}
+              value={goText}
+              placeholder={READOUT_GO_PLACEHOLDER}
+              aria-invalid={goBad}
+              onChange={(event) => {
+                setGoText(event.target.value)
+                setGoBad(false)
+              }}
+            />
+            <Button
+              onClick={() => {
+                const view = parseView(goText)
+                setGoBad(view === null)
+                if (view) sceneRef.current?.setView(view.position, view.target, view.fov)
+              }}
+            >
+              {READOUT_GO_LABEL}
+            </Button>
+          </div>
         </div>
       )}
     </section>

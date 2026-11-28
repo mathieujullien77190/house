@@ -163,6 +163,30 @@ export const PLAN_GATES = [
 ]
 /** La maison est poussée de 1 m vers la droite (vers l'est). */
 export const HOUSE_SHIFT = UNITS_PER_METER
+/** Les unités du repère des lampes par mètre : la maison y fait 540 unités de large pour 12,4 m. */
+export const LAMP_UNITS_PER_METER = 540 / 12.4
+/** La hauteur de la maison dans ce repère : 7,65 m (l'ancien dessin des lumières la faisait de 300 unités, `fromHousePlan` l'allonge). */
+export const LAMP_HOUSE_HEIGHT = Math.round(7.65 * LAMP_UNITS_PER_METER)
+/**
+ * La place des lampes du pont dans ce repère (celles qu'on avait posées sur l'ancienne carte, reprises une fois en dur) ; une lampe qui n'y est pas prend sa place dans
+ * l'ancien plan des lumières (`LAMP_POSITIONS`, `/hue/positions`).
+ */
+export const LAMP_PLACES: Record<string, { x: number; y: number }> = {
+  '2': { x: 146.08, y: 260.87 },
+  '3': { x: 300.03, y: 138.2 },
+  '5': { x: 406.86, y: 64.82 },
+  '7': { x: 207.93, y: 167.11 },
+  '9': { x: 192.89, y: 20.05 },
+  '10': { x: 192.94, y: 119.88 },
+  '13': { x: 305.02, y: 63.27 },
+  '14': { x: 354.95, y: 136.8 },
+  '18': { x: 568.94, y: 291.86 },
+  '19': { x: 191.96, y: 69.78 },
+  '22': { x: 570.92, y: 219.86 },
+  '26': { x: 728.03, y: -160.73 },
+  '27': { x: 479.88, y: 164.02 },
+  '28': { x: 236.17, y: 120.16 },
+}
 /** L entrée : une avancée de 1,5 m (sur 2 m de large), fondue dans le toit de la maison (un seul contour) et centrée sur la pièce Entrée (centre à 183 sur la carte de 333 de haut, d où y = 140). */
 export const PLAN_EXTENSION = { x: 540, y: 140, w: Math.round(1.5 * UNITS_PER_METER), h: 2 * UNITS_PER_METER }
 /** Le sol carrelé : à droite de la maison, de sa terrasse à la limite de propriété (x = 700) et jusqu au bas de la cage ; le sol de la cage elle-même ; le chemin du portillon. */

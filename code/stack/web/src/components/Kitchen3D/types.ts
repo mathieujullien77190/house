@@ -73,6 +73,8 @@ export interface SceneHandle {
   invalidate: (shadows?: boolean) => void
   resetView: () => void
   topView: () => void
+  /** Place la caméra à une position, tournée vers une cible (m, axes de la scène). */
+  setView: (position: [number, number, number], target: [number, number, number], fov?: number | null) => void
   /** La vue « Matrix » : seulement les arêtes de la scène, en vert sur fond noir, et les caméras telles quelles. */
   matrix: (on: boolean) => void
   /** En vue Matrix, remet la couleur des cercles des lampes : jaunes allumées, rouges éteintes. */

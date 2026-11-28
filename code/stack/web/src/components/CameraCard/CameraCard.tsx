@@ -103,7 +103,8 @@ const CameraCard = ({
   const [resumeAt, setResumeAt] = useState(0)
   // La résolution réelle du direct, lue dans l'image du navigateur à la première image reçue.
   // Le direct en 4K par défaut (le 4K est recodé en MJPEG par le mini PC : lourd) ; « Léger » reste au choix.
-  const [liveQuality, setLiveQuality] = useState<LiveQuality>('hd')
+  // Une caméra tournée dans ses réglages (flux 4K en portrait) : l'image 4K sort en bande étroite du transcodeur (cause pas trouvée), on ouvre donc le direct léger.
+  const [liveQuality, setLiveQuality] = useState<LiveQuality>(camera.orientation === 'upright' ? 'light' : 'hd')
   // Le 4K est lourd à démarrer : on montre d'abord le flux léger, le 4K se charge caché derrière et le remplace dès que sa première image est là (au lieu d'un « chargement »).
   const [hdReady, setHdReady] = useState(false)
   // Le clip dont la vidéo est téléchargée : tant que ce n'est pas celui de l'événement choisi, on garde l'image.
@@ -115,8 +116,11 @@ const CameraCard = ({
   // « Afficher en grand » : le média en plein écran, en paysage.
   // Caméra posée de côté : tout son média (direct, image, clip, zone) est tourné d'un quart de tour horaire, donc en portrait ; la vue en grand reste en portrait.
   // L'orientation de ce qu'on regarde : celle de l'événement (un clip pris avant que la caméra soit tournée reste en paysage), celle de l'événement le plus récent avant l'instant d'une image gardée, sinon celle de la caméra.
-  const turned = orientationShown(camera, selected, cursor, events) === 'portrait'
-  const bigView = useBigView(turned)
+  const look = orientationShown(camera, selected, cursor, events)
+  const turned = look === 'portrait'
+  // Une caméra déjà en portrait (tournée dans ses réglages) : cadre en portrait, image non tournée.
+  const straight = look === 'upright'
+  const bigView = useBigView(turned || straight)
   // Le zoom au doigt de la vue en grand (pincer, déplacer, double toucher).
   // Zoom au doigt : en vue en grand, et sur la vidéo de l'écran du téléphone (où elle n'est pas tournée) ; un autre média (direct, image, autre clip) ou l'entrée et la sortie de la vue en grand le remettent à zéro.
   // Le zoom optique (caméra à objectif motorisé) : seulement en vue en grand et sur le direct d'une caméra allumée. Molette et pincement le montent avant le zoom numérique et le baissent après lui.
@@ -314,6 +318,7 @@ const CameraCard = ({
   const media = (
     <RotatedMedia
       turned={turned}
+      straight={straight}
       overlay={uprightControls && clipPath ? <div ref={setControlsHost} className={CONTROLS_OVERLAY_CLASS} /> : undefined}
     >
       <div className={MEDIA_HOST_CLASS}>
@@ -404,7 +409,7 @@ const CameraCard = ({
       onExpand={bigView.open}
       onCollapse={bigView.close}
       // Pendant le dessin de la zone, les gestes du média (zoom, déplacement) laissent place aux sommets.
-      portraitMedia={turned}
+      portraitMedia={turned || straight}
       mediaGesture={zoneEditing ? undefined : pinchZoom}
       // Sur téléphone, seulement les valeurs, un bloc chacune (sans le nom du capteur) ; sur grand écran, une ligne par capteur.
       // Sur téléphone, en bas à gauche de la vidéo : le partage d'un clip déjà sauvegardé pendant un clip (pas d'interrupteur « Sauvegardé » sur téléphone), sinon la température.

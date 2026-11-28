@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import { HOUSE_SHIFT } from '@/components/Lights/constants'
-import { MAP_HOUSE_HEIGHT, MAP_UNITS_PER_METER } from '@/components/MapPlan/constants'
+import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_UNITS_PER_METER } from '@/components/Lights/constants'
 import { KITCHEN, LAMP_LIGHT, PLAN_HOUSE, ROOM } from './constants'
 import { INDOOR, OUTDOOR } from './layers'
 import { createLighting, lampPlace } from './lighting'
@@ -8,14 +7,14 @@ import { BULB_OFF, cylinder, fixtureBulb, standard } from './primitives'
 import type { SceneLamp } from './types'
 
 /** Une place du plan de la maison (unités de la carte) d'après une place dans la maison (unités du plan, 540 × 300). */
-const fromHouse = (houseX: number, houseY: number) => lampPlace(houseX + HOUSE_SHIFT, (houseY * MAP_HOUSE_HEIGHT) / PLAN_HOUSE.height)
+const fromHouse = (houseX: number, houseY: number) => lampPlace(houseX + HOUSE_SHIFT, (houseY * LAMP_HOUSE_HEIGHT) / PLAN_HOUSE.height)
 
 describe('lampPlace', () => {
   it('la cuisine : du mur des fenêtres (nord) à la cloison, étirée sur sa profondeur', () => {
     const corner = fromHouse(PLAN_HOUSE.livingWest, 0)
     expect(corner?.x).toBeCloseTo(KITCHEN.xMax)
     expect(corner?.z).toBeCloseTo(ROOM.zMin)
-    const middle = fromHouse(PLAN_HOUSE.livingWest + MAP_UNITS_PER_METER, PLAN_HOUSE.kitchenSouth / 2)
+    const middle = fromHouse(PLAN_HOUSE.livingWest + LAMP_UNITS_PER_METER, PLAN_HOUSE.kitchenSouth / 2)
     expect(middle?.x).toBeCloseTo((KITCHEN.xMin + KITCHEN.xMax) / 2)
     expect(middle?.z).toBeCloseTo(ROOM.zMin + 1)
     expect(fromHouse(300, PLAN_HOUSE.kitchenSouth)?.x).toBeCloseTo(KITCHEN.xMin)
@@ -26,7 +25,7 @@ describe('lampPlace', () => {
     expect(middle?.x).toBeCloseTo((KITCHEN.xMin + ROOM.xMin) / 2)
     const corner = fromHouse(PLAN_HOUSE.east, PLAN_HOUSE.height)
     expect(corner?.x).toBeCloseTo(ROOM.xMin)
-    expect(corner?.z).toBeCloseTo(ROOM.zMin + (PLAN_HOUSE.east - PLAN_HOUSE.livingWest) / MAP_UNITS_PER_METER)
+    expect(corner?.z).toBeCloseTo(ROOM.zMin + (PLAN_HOUSE.east - PLAN_HOUSE.livingWest) / LAMP_UNITS_PER_METER)
     // Sous l'escalier, côté salon : dans la pièce.
     expect(fromHouse(PLAN_HOUSE.stairsWest + 10, PLAN_HOUSE.kitchenSouth + 10)).not.toBeNull()
   })

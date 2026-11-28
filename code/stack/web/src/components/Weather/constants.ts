@@ -1,6 +1,6 @@
-/** Chez soi (Dammarie-lès-Lys) : la météo est celle de ce point. À changer ici pour une autre maison. */
-export const HOUSE_LATITUDE = 48.52
-export const HOUSE_LONGITUDE = 2.64
+/** La mairie de Dammarie-lès-Lys (pas l'adresse de la maison, pour ne pas la publier) : la météo est celle de ce point. À changer ici pour une autre ville. */
+export const HOUSE_LATITUDE = 48.5175
+export const HOUSE_LONGITUDE = 2.6403
 /** Le nom du lieu, écrit à côté de la météo (sur grand écran). */
 export const HOUSE_PLACE = 'Dammarie-lès-Lys'
 

@@ -1,7 +1,6 @@
 import type { HueAutomation, HueLight, HueRoom, HueSensor } from '@/types'
-import { fromHousePlan } from '@/components/MapPlan/helpers'
 import { LAMP_POSITIONS, LEGACY_STORAGE_KEY, PLAN_LAMP_POSITION, SIDE_ZONE } from './constants'
-import { allLights, buildAutomationItems, buildZones, planLamps, readLegacyPositions } from './helpers'
+import { allLights, buildAutomationItems, buildZones, fromHousePlan, planLamps, readLegacyPositions } from './helpers'
 
 const light = (id: string, over: Partial<HueLight> = {}): HueLight => ({ id, name: `L${id}`, on: true, bri: 100, reachable: true, ...over })
 const room = (lights: HueLight[]): HueRoom => ({ id: 'r', name: 'R', on: true, bri: null, lights })

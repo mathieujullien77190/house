@@ -24,6 +24,6 @@ Lampes du pont Hue (`/hue`, 5 s), rendues par `LightsPanel` de `@house/ui`. Pont
 
 ## Positions des lampes
 
-- Gardées dans le **plan de l'API** (`items` par identifiant, `usePlan.moveItem`, `PUT /plan`).
-- **Migration sans perte** (`planLamps`, `helpers.ts`) : sans place dans le plan, la lampe prend dans l'ordre la place de départ de la cage, `/hue/positions` (puis `localStorage` `house-lights-positions-v1`, `lib/useLegacyPositions.ts`), puis `LAMP_POSITIONS`, le tout converti à la lecture. Une ancienne position dans « À placer » (x >= `SIDE_ZONE.x`) compte pour non placée.
-- `/hue/positions` n'est plus écrit. Une lampe n'entre dans le plan qu'une fois déplacée à la main.
+- Les places posées à la main sur l'ancienne carte sont reprises une fois en dur (`LAMP_PLACES`, `constants.ts`) : plus rien ne les garde ni ne les modifie.
+- **Migration sans perte** (`planLamps`, `helpers.ts`) : sans place dans `LAMP_PLACES`, la lampe prend dans l'ordre la place de départ de la cage, `/hue/positions` (puis `localStorage` `house-lights-positions-v1`, `lib/useLegacyPositions.ts`), puis `LAMP_POSITIONS`, le tout converti à la lecture. Une ancienne position dans « À placer » (x >= `SIDE_ZONE.x`) compte pour non placée.
+- `/hue/positions` n'est plus écrit.

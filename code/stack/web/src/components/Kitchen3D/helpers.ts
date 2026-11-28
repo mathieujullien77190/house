@@ -25,7 +25,7 @@ export const buildScene = (quality: Quality = QUALITY.desktop): SceneParts => {
   root.add(named('shell', buildShell(materials, maps)), named('furniture', buildFurniture()), named('garden', buildGarden(quality.grass, quality.leafyHedges)))
   for (const spec of RUNS) root.add(run(materials, spec, hoodParts))
   // Une ampoule et un voyant de clim gardent leur matériau : leur couleur suit la maison.
-  shareMaterials(root, (mesh) => mesh.userData.fixture === true || mesh.userData.acLed !== undefined)
+  shareMaterials(root, (mesh) => mesh.userData.fixture === true || mesh.userData.acLed !== undefined || mesh.userData.blink !== undefined || mesh.userData.plugLed === true)
   // Les fenêtres à volet (on les clique en entier) et la hotte restent entières.
   mergeStatic(root, [hoodParts, ...shutterWindows(root).map((window) => window.object)])
   root.traverse((child) => {

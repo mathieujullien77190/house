@@ -3,7 +3,8 @@ import RotatedMedia from '@/components/RotatedMedia'
 import { CAMERA_LAMP, CAMERA_SENSOR, CAMERA_WITH_PLUG } from '@/components/CameraCard/constants'
 import CameraIndicators from '@/components/CameraIndicators'
 import { temperatureItems } from '@/components/CameraCard/helpers'
-import { liveSrc } from '@/lib/live'
+import { liveSrc, stillSrc } from '@/lib/live'
+import { useTicker } from '@/lib/useTicker'
 import { useMobile } from '@/lib/useMobile'
 import { useLamp } from '@/lib/useLamp'
 import { usePlug } from '@/lib/usePlug'
@@ -25,6 +26,7 @@ import {
   NO_IMAGE_TEXT,
   OFF_TEXT,
   STARTING_TEXT,
+  STILL_MS,
 } from './constants'
 import type { LiveTileProps } from './types'
 
@@ -32,7 +34,9 @@ import type { LiveTileProps } from './types'
  * La vignette d'une caméra dans la mosaïque : son direct (le flux MJPEG que l'API relaie depuis go2rtc), ou un cadre
  * noir quand la caméra est éteinte ou démarre ; un clic ouvre son détail. L'alimentation est lue comme pour la carte.
  */
-const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveTileProps) => {
+const LiveTile = ({ apiKey, camera, lastEvent, read, still = false, onOpenClip, onOpen }: LiveTileProps) => {
+  // Une vignette sans direct : l'image change toutes les 2 s (le numéro de l'image change l'adresse).
+  const tick = useTicker(STILL_MS, still)
   const { power } = usePower(apiKey, camera.name)
   const mobile = useMobile()
   // La température du détecteur de la caméra, posée sur la vignette.
@@ -47,6 +51,7 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
   // Le carré de la prise connectée (vert allumée, rouge éteinte), à côté du rond de la lampe.
   const plug = usePlug(apiKey, CAMERA_WITH_PLUG.includes(camera.name))
   const turned = camera.orientation === 'portrait'
+  const straight = camera.orientation === 'upright'
   const off = power !== null && !power.on
   const starting = power !== null && power.on && !power.streaming
   const placeholder = off ? OFF_TEXT : starting ? STARTING_TEXT : ''
@@ -62,8 +67,13 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
         ) : undefined
       }
       media={
-        <RotatedMedia turned={turned}>
-          <ImageBox src={placeholder ? '' : liveSrc(camera.name, false, mobile)} message={placeholder || NO_IMAGE_TEXT} upright={turned} />
+        <RotatedMedia turned={turned} straight={straight}>
+          <ImageBox
+            src={placeholder ? '' : still ? stillSrc(camera.name, tick) : liveSrc(camera.name, false, mobile)}
+            message={placeholder || NO_IMAGE_TEXT}
+            upright={turned}
+            quiet={still}
+          />
         </RotatedMedia>
       }
       footer={

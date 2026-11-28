@@ -56,5 +56,8 @@ export const GRASS = -LOW + 0.1
 /** Les poubelles sont à 1,16 m de la façade des baies (mesuré). */
 export const BINS_FROM_FACADE = 1.16
 
+/** Le potager (bacs, paillis, claustra) est décalé de tant de mètres vers l'est, vers le cerisier : tout y est compté depuis le mur ouest de la maison, ce décalage s'ajoute. */
+export const POTAGER_SHIFT = 1.5
+
 /** La terrasse en ipé : la longueur de ses lattes, et la hauteur de leur dessus (m). */
 export const DECK = { long: 3, thick: 0.025, top: GRASS + 0.14 + 0.025 }

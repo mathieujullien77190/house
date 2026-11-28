@@ -165,7 +165,7 @@ Le terrain n'est pas plat côté rue : des chemins descendent sous la pelouse, d
 
   - **Étiquettes de température** (`createAcLabels`) : au-dessus de chaque clim (verte en marche, rouge sinon) et aux places des détecteurs Hue (orange) ; « – » si la température est inconnue. Ce sont des `Sprite` : toujours face à l'utilisateur, visibles à travers les murs.
   - Les états reçus avant la première ouverture de la vue sont gardés, et appliqués quand les cercles sont créés.
-  - **Sur téléphone**, la scène s'ouvre en vue Matrix et y reste (`QUALITY.phone.matrixOnly`).
+  - **Sur téléphone**, la scène s'ouvre en vue Matrix et y reste (`QUALITY.phone.matrixOnly`) ; des onglets « Matrix » et « Vue 1 » à « Vue 6 » (`PHONE_VIEWS`) montrent à la place une image de la scène (`public/kitchen3d/views/`, adresse sous `import.meta.env.BASE_URL` : la démo est publiée dans `/house/`).
 
 ## Les clics
 
@@ -187,7 +187,7 @@ Un clic sans glisser (moins de `CLICK_SLOP` pixels) ; la souris devient une main
 
 ## Les lampes Hue éclairent la scène
 
-- `usePlan` et `useLampPlan` donnent les lampes du pont et leur place sur le plan, relues toutes les 5 s.
+- `useLampPlan` donne les lampes du pont et leur place (`LAMP_PLACES`), relues toutes les 5 s.
 - `lampPlace` convertit une place du plan en place dans la scène ; une lampe hors de l'espace de vie (chambres, salle de bain, escalier, jardin) n'y est pas, **sauf si son luminaire est nommé** dans la scène (`LAMP_FIXTURES` : couloir, chambre, spots de la salle de bain, lampe de la cage…).
 - Chaque lampe a une `PointLight` : couleur de la lampe (blanc chaud sans couleur), intensité selon sa luminosité ; éteinte ou injoignable, sa source est cachée (voir « Performance »). Pas d'ombres portées par les lampes (seul le soleil en porte) : elles n'éclairent que leur couche (voir « Deux couches »).
 - **Luminaires** : une ampoule dessinée est marquée par `fixtureBulb(mesh, nom)`. Une lampe prend d'abord le luminaire qui porte son nom (nom du pont, en minuscules), sinon le luminaire le plus proche (à moins de `LAMP_LIGHT.matchDistance`, un par lampe) : la lumière part de lui et son ampoule prend la couleur de la lampe. Sans luminaire, une ampoule nue pend du plafond à la place de la lampe.

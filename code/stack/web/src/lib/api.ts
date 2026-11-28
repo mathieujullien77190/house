@@ -312,32 +312,6 @@ export const putMarkers = async (key: string, camera: string, markers: CameraMar
   if (!res.ok) throw new ApiError(res.status, `/markers : HTTP ${res.status}`)
 }
 
-/** Le plan de la maison tel que House API le garde (même document sur tous les appareils). */
-export interface PlanDocument {
-  /** 2 : positions en longitude (x) et latitude (y), tailles en mètres, angles en caps ; 1 ou absent : l'ancien plan, en unités du dessin. */
-  version?: number
-  trees: { id: string; x: number; y: number; r: number }[]
-  hedges: { id: string; points: [number, number][] }[]
-  cage: { x: number; y: number } | null
-  offsets: Record<string, { dx: number; dy: number }>
-  items: Record<string, { x: number; y: number }>
-  cameras: { id: string; name: string; x: number; y: number; angle: number; fov: number; near: number; far: number }[]
-  links: Record<string, string>
-}
-/** Le plan gardé, ou null s'il n'y en a pas encore. */
-export const fetchPlan = async (key: string): Promise<PlanDocument | null> =>
-  ((await (await request(key, '/plan')).json()) as { plan: PlanDocument | null }).plan
-/** Remplace le plan gardé par celui de cet appareil. */
-export const putPlan = async (key: string, plan: PlanDocument): Promise<void> => {
-  const res = await fetch('/plan', {
-    method: 'PUT',
-    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify(plan),
-  })
-  if (res.status === 401) throw new ApiError(401, 'clé refusée')
-  if (!res.ok) throw new ApiError(res.status, `/plan : HTTP ${res.status}`)
-}
-
 /** L'extinction en douceur d'une lampe (la luminosité descend au minimum en 15 minutes, puis elle s'éteint) : en cours ou non, et quand elle finit (secondes depuis 1970). */
 export interface FadeState {
   fading: boolean

@@ -222,3 +222,28 @@ describe('createTv', () => {
     expect(dispose).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('createTv : ce que la caméra ne doit pas voir', () => {
+  it('un objet marqué `hideFrom` est caché le temps de l’image de ces caméras, remis ensuite ; les autres le voient', () => {
+    const { tvScreen, root, renderer } = stage()
+    const tree = new THREE.Group()
+    tree.userData.hideFrom = ['voliere-toit']
+    const hiddenAlready = new THREE.Group()
+    hiddenAlready.userData.hideFrom = ['voliere-toit']
+    hiddenAlready.visible = false
+    root.add(tree, hiddenAlready)
+    const rebuilt = createTv(root)
+    const seen: boolean[] = []
+    renderer.render.mockImplementation(() => {
+      seen.push(tree.visible)
+    })
+    // Première caméra (volière extérieur) : l'arbre est là ; deuxième (toit) : caché pendant l'image ; remis après.
+    rebuilt.next(tvScreen)
+    rebuilt.render(renderer as unknown as THREE.WebGLRenderer, root.parent as THREE.Scene)
+    rebuilt.next(tvScreen)
+    rebuilt.render(renderer as unknown as THREE.WebGLRenderer, root.parent as THREE.Scene)
+    expect(seen).toEqual([true, false])
+    expect(tree.visible).toBe(true)
+    expect(hiddenAlready.visible).toBe(false)
+  })
+})

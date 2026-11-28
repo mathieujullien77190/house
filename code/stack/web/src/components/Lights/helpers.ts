@@ -4,6 +4,8 @@ import type { HueAutomation, HueLight, HueRoom, HueSensor } from '@/types'
 import {
   CALM_TEXT,
   DARK_TEXT,
+  HOUSE_SHIFT,
+  LAMP_HOUSE_HEIGHT,
   LAMP_POSITIONS,
   LEGACY_STORAGE_KEY,
   PLAN_LAMP_POSITION,
@@ -12,8 +14,16 @@ import {
   UNKNOWN_MOTION_TEXT,
   ZONES,
 } from './constants'
-import { fromHousePlan } from '@/components/MapPlan/helpers'
 import type { Positions } from './types'
+
+/** La hauteur de la maison de l'ancien plan des lumières (540 × 300) : le repère des lampes l'allonge à `LAMP_HOUSE_HEIGHT`. */
+const OLD_HOUSE_HEIGHT = 300
+
+/** Un point de l'ancien plan des lumières (origine en haut à gauche de la maison) en point du repère des lampes : la maison est poussée de `HOUSE_SHIFT` et allongée. */
+export const fromHousePlan = (x: number, y: number): { x: number; y: number } => ({
+  x: x + HOUSE_SHIFT,
+  y: (y * LAMP_HOUSE_HEIGHT) / OLD_HOUSE_HEIGHT,
+})
 
 /**
  * Toutes les lampes du pont (une seule fois chacune), dans l'ordre de leur identifiant. Une lampe injoignable est montrée
@@ -84,9 +94,9 @@ export const buildAutomationItems = (automations: HueAutomation[]): SpecItem[] =
 const CAGE_LAMP = CAMERA_LAMP['voliere-interieur']
 
 /**
- * Les ampoules de la carte, en unités du plan (le repère de la carte). La place d'une lampe, par ordre :
- * 1. celle gardée dans le plan de l'API (`items`, en longitude et latitude, déjà convertie) ;
- * 2. pour la lampe de la cage, sa place de départ sur la carte ;
+ * Les ampoules de la scène, dans le repère des lampes. La place d'une lampe, par ordre :
+ * 1. celle de `items` (`LAMP_PLACES`) ;
+ * 2. pour la lampe de la cage, sa place de départ ;
  * 3. celle de l'ancien plan des lumières (`/hue/positions` et la copie du navigateur, `legacy`), convertie à la lecture ; elle n'est jamais effacée ni réécrite ;
  *    une position dans l'ancienne zone « À placer » (x au-delà de `SIDE_ZONE.x`) compte pour « pas placée » ;
  * 4. celle de `LAMP_POSITIONS` (l'ancien plan, convertie) ;

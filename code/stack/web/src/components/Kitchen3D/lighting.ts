@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import { HOUSE_SHIFT } from '@/components/Lights/constants'
-import { MAP_HOUSE_HEIGHT, MAP_UNITS_PER_METER } from '@/components/MapPlan/constants'
+import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_UNITS_PER_METER } from '@/components/Lights/constants'
 import { KITCHEN, LAMP_LIGHT, PLAN_HOUSE, ROOM } from './constants'
 import { INDOOR, OUTDOOR, indoors } from './layers'
 import { BULB_OFF, box } from './primitives'
@@ -13,11 +12,11 @@ import type { Lighting, SceneLamp } from './types'
  */
 export const lampPlace = (planX: number, planY: number): { x: number; z: number } | null => {
   const houseX = planX - HOUSE_SHIFT
-  const houseY = (planY * PLAN_HOUSE.height) / MAP_HOUSE_HEIGHT
+  const houseY = (planY * PLAN_HOUSE.height) / LAMP_HOUSE_HEIGHT
   const { livingWest, east, kitchenSouth, height, stairsWest } = PLAN_HOUSE
   if (houseX < livingWest || houseX > east || houseY < 0 || houseY > height) return null
   if (houseY < kitchenSouth && houseX > stairsWest) return null
-  const z = ROOM.zMin + (houseX - livingWest) / MAP_UNITS_PER_METER
+  const z = ROOM.zMin + (houseX - livingWest) / LAMP_UNITS_PER_METER
   const x =
     houseY <= kitchenSouth
       ? KITCHEN.xMax - (houseY / kitchenSouth) * (KITCHEN.xMax - KITCHEN.xMin)

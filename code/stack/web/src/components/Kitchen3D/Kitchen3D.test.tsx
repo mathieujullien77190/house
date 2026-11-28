@@ -1,8 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import * as THREE from 'three'
 import type { PlanLamp } from '@house/ui'
-import { HOUSE_SHIFT } from '@/components/Lights/constants'
-import { MAP_HOUSE_HEIGHT } from '@/components/MapPlan/constants'
+import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights/constants'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
 import type { AcUnit, CameraPower, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
 import { DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, TARGET, TOP, VIEW_HEIGHT, WHEEL_STEP } from './constants'
@@ -155,7 +154,6 @@ vi.mock('three/examples/jsm/controls/OrbitControls.js', async () => {
 })
 vi.mock('@/lib/three', async (original) => ({ ...(await original<typeof import('@/lib/three')>()), supportsWebGL: () => h.supported }))
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.mobile }))
-vi.mock('@/lib/usePlan', () => ({ usePlan: () => ({ items: { l1: { x: 1, y: 2 } } }) }))
 vi.mock('@/lib/useLampPlan', () => ({
   useLampPlan: (apiKey: string, items: Record<string, unknown>, enabled: boolean) => {
     h.planKeys.push(`${apiKey} ${Object.keys(items).join()} ${enabled}`)
@@ -192,7 +190,7 @@ const lamp = (id: string, houseX: number, houseY: number, over: Partial<PlanLamp
   id,
   name: id,
   x: houseX + HOUSE_SHIFT,
-  y: (houseY * MAP_HOUSE_HEIGHT) / PLAN_HOUSE.height,
+  y: (houseY * LAMP_HOUSE_HEIGHT) / PLAN_HOUSE.height,
   on: true,
   reachable: true,
   ...over,
@@ -405,7 +403,7 @@ describe('Kitchen3D', () => {
     // Un nouveau rendu du composant ne recrée rien.
     view.rerender(<Kitchen3D apiKey="k" />)
     expect(h.renderers).toHaveLength(1)
-    expect(h.planKeys.at(-1)).toBe('k l1 true')
+    expect(h.planKeys.at(-1)).toBe(`k ${Object.keys(LAMP_PLACES).join(',')} true`)
   })
 
   it('pas de rendu quand la vue est hors de l’écran ; à son retour, une image', () => {
@@ -447,7 +445,7 @@ describe('Kitchen3D', () => {
   it('les boutons : la vue du dessus et le retour à la vue de départ ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
     render(<Kitchen3D apiKey="k" />)
     // (Plus de bouton « Vent ».)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', 'Copier la vue', 'Aller à cette vue'])
     expect(h.parts[0].hood.visible).toBe(true)
     frame()
     fireEvent.click(screen.getByRole('button', { name: 'Vue du dessus' }))
@@ -1167,7 +1165,7 @@ describe('Kitchen3D : la qualité selon l’appareil', () => {
     expect(QUALITY.desktop.matrixOnly).toBe(false)
     // La scène s'ouvre en vue Matrix : fond opaque, arêtes montrées, et pas de bouton « Vue Matrix ».
     expect(renderer.setClearColor).toHaveBeenLastCalledWith(MATRIX_LIGHT.background, 1)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Copier la vue', 'Aller à cette vue'])
     let edges = 0
     root().traverse((child) => {
       if ((child as THREE.LineSegments).isLineSegments && child.visible) edges += 1
@@ -1291,8 +1289,8 @@ describe('Kitchen3D : les écrans', () => {
     h.shots.length = 0
     frame()
     expect(h.shots.map((shot) => shot.screen)).toEqual([true, false, false])
-    // Six caméras dans la scène : cinq clics de plus, toujours allumée, la vue ne bouge plus ; le septième éteint.
-    for (let more = 0; more < 5; more += 1) {
+    // Sept caméras dans la scène : six clics de plus, toujours allumée, la vue ne bouge plus ; le huitième éteint.
+    for (let more = 0; more < 6; more += 1) {
       clickScreen(tv)
       expect(paintOf(tv).map).not.toBeNull()
     }
@@ -1330,8 +1328,8 @@ describe('Kitchen3D : les écrans', () => {
     const moved = camera().position.clone()
     click()
     expect(camera().position.distanceTo(moved)).toBe(0)
-    // Encore quatre caméras, puis l'écran s'éteint : retour à la vue du tout début.
-    for (let more = 0; more < 4; more += 1) clickScreen(monitors[0])
+    // Encore cinq caméras, puis l'écran s'éteint : retour à la vue du tout début.
+    for (let more = 0; more < 5; more += 1) clickScreen(monitors[0])
     expect(paintOf(monitors[0]).map).toBeNull()
     expect(camera().position.distanceTo(before)).toBeCloseTo(0)
   })
@@ -1669,5 +1667,93 @@ describe('Kitchen3D : la vue Matrix suit la maison', () => {
       await Promise.resolve()
     })
     expect(renderer.setClearColor).not.toHaveBeenCalled()
+  })
+})
+
+describe('Kitchen3D : les paramètres de la vue', () => {
+  const field = () => screen.getByPlaceholderText('Colle ici une vue (position et cible) à rejoindre') as HTMLTextAreaElement
+  const write = (text: string) => fireEvent.change(field(), { target: { value: text } })
+  const go = () => fireEvent.click(screen.getByRole('button', { name: 'Aller à cette vue' }))
+
+  it('le texte de la vue suit la caméra à chaque mouvement', () => {
+    render(<Kitchen3D apiKey="k" />)
+    act(() => h.controls[0].move())
+    const text = document.querySelector('pre')?.textContent ?? ''
+    expect(text).toContain('position  x')
+    expect(text).toContain('cap ')
+  })
+  it('« Aller à cette vue » : la caméra et sa cible rejoignent celles du texte, avec leur champ s’il y est, et la vue est redessinée', () => {
+    render(<Kitchen3D apiKey="k" />)
+    frame()
+    const [controls] = h.controls
+    const updates = controls.update.mock.calls.length
+    write('position  x 1.5  y 2  z 3\ncible  x 4  y 5  z 6\nchamp 50°')
+    go()
+    expect(field()).toHaveAttribute('aria-invalid', 'false')
+    expect(camera().position.toArray()).toEqual([1.5, 2, 3])
+    expect(controls.target.toArray()).toEqual([4, 5, 6])
+    expect(camera().fov).toBe(50)
+    expect(controls.update.mock.calls.length).toBe(updates + 1)
+  })
+  it('sans champ dans le texte, celui de la vue ne change pas', () => {
+    render(<Kitchen3D apiKey="k" />)
+    const fov = camera().fov
+    write('position x 1 y 2 z 3 cible x 4 y 5 z 6')
+    go()
+    expect(camera().position.toArray()).toEqual([1, 2, 3])
+    expect(camera().fov).toBe(fov)
+  })
+  it('un texte illisible : la vue ne bouge pas et le champ est marqué faux, jusqu’à la prochaine frappe', () => {
+    render(<Kitchen3D apiKey="k" />)
+    const before = camera().position.clone()
+    write('n’importe quoi')
+    go()
+    expect(field()).toHaveAttribute('aria-invalid', 'true')
+    expect(camera().position.distanceTo(before)).toBe(0)
+    write('position x 1 y 2 z 3')
+    expect(field()).toHaveAttribute('aria-invalid', 'false')
+  })
+  it('« Copier la vue » : le texte part au presse-papiers, le bouton dit « Copié » puis redevient lui-même', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const writeText = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    render(<Kitchen3D apiKey="k" />)
+    act(() => h.controls[0].move())
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copier la vue' }))
+    })
+    expect(writeText).toHaveBeenCalledWith(document.querySelector('pre')?.textContent)
+    expect(screen.getByRole('button', { name: 'Copié' })).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(1500))
+    expect(screen.getByRole('button', { name: 'Copier la vue' })).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+  it('un presse-papiers qui refuse : rien ne casse, le bouton reste « Copier la vue »', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: () => Promise.reject(new Error('non')) } })
+    render(<Kitchen3D apiKey="k" />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copier la vue' }))
+    })
+    expect(screen.getByRole('button', { name: 'Copier la vue' })).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(1500))
+    vi.useRealTimers()
+  })
+})
+
+describe('Kitchen3D : les vues du téléphone', () => {
+  it('une vue image remplace la scène (cachée), avec son adresse sous la base du site ; « Matrix » rend la scène', () => {
+    h.mobile = true
+    render(<Kitchen3D apiKey="k" />)
+    expect(document.querySelector('img')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Vue 2' }))
+    const image = document.querySelector('img') as HTMLImageElement
+    expect(image.getAttribute('src')).toBe(`${import.meta.env.BASE_URL}kitchen3d/views/vue-2.jpg`)
+    expect(image.alt).toBe('Vue 2 de la maison en 3D')
+    const scene = screen.getByRole('img', { name: /Cuisine en U/ })
+    expect(scene.classList.contains('hidden')).toBe(true)
+    fireEvent.click(screen.getByRole('tab', { name: 'Matrix' }))
+    expect(document.querySelector('img')).toBeNull()
+    expect(screen.getByRole('img', { name: /Cuisine en U/ }).classList.contains('hidden')).toBe(false)
   })
 })

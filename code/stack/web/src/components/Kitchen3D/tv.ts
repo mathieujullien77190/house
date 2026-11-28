@@ -40,6 +40,11 @@ export const createTv = (root: THREE.Object3D): Tv => {
     if (object.userData.tv === true) screens.push(object as THREE.Mesh)
   })
   const cameras = cameraMeshes(root)
+  // Ce que la caméra ne doit pas voir (marqué `userData.hideFrom`, la liste des caméras qui l'ignorent) : un arbre qui lui bouche la vue, caché le temps de son image.
+  const hidden: { object: THREE.Object3D; from: string[] }[] = []
+  root.traverse((object) => {
+    if (Array.isArray(object.userData.hideFrom)) hidden.push({ object, from: object.userData.hideFrom as string[] })
+  })
   // Une image nette : pleine définition, et un filtrage qui tient quand on regarde l'écran de biais. (Pas de lissage multi-échantillons : avec lui, l'image restait noire ou gardait des restes de la précédente.)
   const target = new THREE.WebGLRenderTarget(VIEW.width, VIEW.height)
   target.texture.anisotropy = 8
@@ -110,7 +115,10 @@ export const createTv = (root: THREE.Object3D): Tv => {
       leds.intensity = night ? 14 : 0
       if (night) root.worldToLocal(leds.position.copy(eye.position))
       renderer.setRenderTarget(target)
+      const ignored = hidden.filter(({ object, from }) => object.visible && from.includes(cameras[index].name))
+      for (const { object } of ignored) object.visible = false
       renderer.render(scene, eye)
+      for (const { object } of ignored) object.visible = true
       renderer.setRenderTarget(null)
       leds.visible = false
     },

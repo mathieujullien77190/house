@@ -122,7 +122,7 @@ describe('lawnFlowers', () => {
     expect((petals.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0xfbfbf6)
     expect((hearts.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0xf2c531)
     // Les fleurs de couleur sont plus rares, chacune d'une des quatre teintes.
-    expect(blooms.count).toBeGreaterThan(100)
+    expect(blooms.count).toBeGreaterThan(50)
     expect(blooms.count).toBeLessThan(500)
     expect(blooms.count).toBeLessThan(petals.count)
     const tint = new THREE.Color()

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
-import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, PATIO_DOOR, REST } from '@/components/Kitchen3D/constants'
+import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, GATE_CAMERA, PATIO_DOOR, REST } from '@/components/Kitchen3D/constants'
 import { box } from '@/components/Kitchen3D/primitives'
 import { reolink } from '@/components/Kitchen3D/reolink'
 import { gardenMaterials } from '@/components/Kitchen3D/materials'
@@ -15,15 +15,16 @@ import { SITE } from './layout'
 import { lounge } from './lounge'
 import { buildPergola, PERGOLA, PERGOLA_FRONT } from './pergola'
 import { gardenX, gardenZ } from './plan'
+import { lightWell, potager } from './potager'
 import { bush, choisya, flowerPatch, paleTree, passionflower, rosemary, vineArch, wildConifer, wisteria } from './plants'
 import { cherryTree, cherryTrunk, clippedTree, medlarTree, prunusTree } from './trees'
 
-/** Le cerisier, au coin de la maison côté chambre d’invité (le coin nord-ouest), dans la partie basse du jardin. */
+/** Le cerisier, au coin de la maison côté chambre d’invité (le coin nord-ouest), dans la partie basse du jardin : son tronc est aligné sur le bord de la terrasse. */
 const backCherry = (group: THREE.Group): void => {
   const { house } = SITE
   const cherry = cherryTree(7)
   cherry.name = 'tree'
-  cherry.position.set(house[1] + 2, GRASS, house[2] - 2.5)
+  cherry.position.set(house[1] + 2, GRASS, house[2] - TERRACE)
   group.add(cherry)
 }
 
@@ -111,6 +112,23 @@ const frontTrees = (group: THREE.Group): THREE.Vector3 => {
   clipped.position.set(binSouth - 0.15 - 0.1, 0, binWest + 0.075 + 0.1)
   group.add(clipped)
   return coniferAt
+}
+
+/**
+ * Les arbres et buissons (les « boules de feuilles ») tout près de la caméra du portail, posée sur la barrière, lui bouchent la vue : ils restent dans la scène, mais le dessin que fait la télé
+ * de cette caméra les cache (`userData.hideFrom`, lu par `tv.ts`). Marqués, ils ne sont pas fondus avec le reste de la scène par `mergeStatic`.
+ */
+/** La distance (m) en deçà de laquelle un arbre est caché de la caméra du portail. */
+const HIDE_RADIUS = 4
+const hideFromGateCamera = (group: THREE.Group): void => {
+  group.updateMatrixWorld(true)
+  const eye = new THREE.Vector3()
+  group.traverse((object) => {
+    if (object.userData.camera === GATE_CAMERA) object.getWorldPosition(eye)
+  })
+  for (const child of group.children) {
+    if (child.name === 'tree' && new THREE.Box3().setFromObject(child).distanceToPoint(eye) < HIDE_RADIUS) child.userData.hideFrom = [GATE_CAMERA]
+  }
 }
 
 /**
@@ -213,10 +231,13 @@ export const buildGarden = (grass = 1, leafyHedges = true): THREE.Group => {
   powerLine(group)
   gardenCamera(group)
   backCherry(group)
+  potager(group)
+  lightWell(group)
   deck(group, m)
   lounge(group)
   gardenTable(group, frontTrees(group))
   pergolaOnTerrace(group)
   laurelByCage(group)
+  hideFromGateCamera(group)
   return group
 }

@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { PLAN_GARAGE_CORNERS, UNITS_PER_METER } from '@/components/Lights/constants'
-import { BASE, ENTRY, OUTER_WALL, PATIO_DOOR, ROOM, SAS } from '@/components/Kitchen3D/constants'
+import { BASE, ENTRY, GATE_CAMERA, OUTER_WALL, PATIO_DOOR, ROOM, SAS } from '@/components/Kitchen3D/constants'
 import { faceted } from '@/components/Kitchen3D/materials'
 import type { GardenMaterials } from '@/components/Kitchen3D/materials'
 import { formedConcreteTexture } from '@/components/Kitchen3D/textures'
 import { box, seeded, standard, woodTexture } from '@/components/Kitchen3D/primitives'
+import { reolink } from '@/components/Kitchen3D/reolink'
 import { CAGE_NORTH, CAGE_WEST, GARAGE_DEPTH, GATE_DROP, GRASS, HEDGE, LOT, LOW, PATH_STEPS, PAVING, PLAN, TERRACE } from './constants'
 import type { PlanPoint } from './constants'
 import { tuftsOf } from './branches'
@@ -397,6 +398,16 @@ export const paving = (group: THREE.Group, m: GardenMaterials): void => {
   const rail = { tall: 1, floor: SITE.raised }
   group.add(box(railLong, 0.04, 0.04, m.iron, railMiddle, rail.floor + rail.tall, railZ), box(railLong, 0.03, 0.03, m.iron, railMiddle, rail.floor + 0.1, railZ))
   for (const edge of [railNorth - 0.02, railMiddle, railSouth + 0.02]) group.add(box(0.04, rail.tall, 0.04, m.iron, edge, rail.floor + rail.tall / 2, railZ))
+  // La caméra du portail : posée sur la main courante, à droite du milieu quand on regarde la maison (vers le sud, à 0,4 m de plus que le cinquième de la longueur), tournée vers le portail et l'allée en contrebas.
+  const gateMiddle = [(gateNorth[0] + gateSouth[0]) / 2, (gateNorth[1] + gateSouth[1]) / 2] as const
+  group.add(
+    reolink(
+      new THREE.Vector3(railMiddle - railLong * 0.2 - 0.4, rail.floor + rail.tall + 0.05, railZ - 0.03),
+      // Tournée d'une vingtaine de degrés sur sa droite (vers le nord, la caméra regardant vers l'ouest) : visée décalée de 1,8 m.
+      new THREE.Vector3(gardenX(gateMiddle[1]) + 1.8, rail.floor - 3.1, gardenZ(gateMiddle[0])),
+      GATE_CAMERA,
+    ),
+  )
   const bars = Math.round(railLong / 0.11)
   for (let bar = 1; bar < bars; bar += 1) group.add(box(0.014, rail.tall - 0.1, 0.014, m.iron, railSouth + (railLong * bar) / bars, rail.floor + 0.1 + (rail.tall - 0.1) / 2, railZ))
   // Du lierre, près de l'arbre sombre : il couvre le mur de droite (du sol de l'allée jusqu'à la barrière), monte sur la barrière (sur toute sa longueur, surtout en bas), et déborde un peu sur l'épaisseur du carrelage.

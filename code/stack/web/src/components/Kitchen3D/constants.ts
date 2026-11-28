@@ -27,6 +27,8 @@ export const INNER_CAGE_CAMERA = 'voliere-interieur'
 export const APPLE_CAMERA = 'pommier'
 /** La caméra accrochée de l'autre côté du même tronc : elle regarde à l'opposé. */
 export const APPLE_BACK_CAMERA = 'pommier-inverse'
+/** La caméra du portail : sur la barrière de l'allée du garage, elle regarde le portail et la voiture en contrebas. */
+export const GATE_CAMERA = 'portail'
 export const RESET_LABEL = 'Réinitialiser la vue'
 export const TOP_LABEL = 'Vue du dessus'
 /** Le bouton de la vue « Matrix » (arêtes vertes sur fond noir, caméras telles quelles) : activer, puis revenir à la vue normale. */
@@ -194,6 +196,30 @@ export const INTRO_CLASS = 'mb-3 mt-0.5 text-[0.9rem] text-muted'
 export const BUTTONS_CLASS = 'mb-2 flex flex-wrap items-center gap-2'
 export const HOST_CLASS = 'w-full overflow-hidden rounded-lg border border-line'
 export const HINT_CLASS = 'mb-0 mt-2 text-xs text-muted'
+/** Les paramètres de la vue, sous la scène : du texte à largeur fixe, qu'on peut sélectionner ou copier d'un bouton. */
+export const READOUT_CLASS = 'm-0 mt-2 overflow-x-auto whitespace-pre rounded-md border border-line bg-card px-3 py-2 font-mono text-xs text-fg'
+export const READOUT_COPY_LABEL = 'Copier la vue'
+export const READOUT_COPIED_LABEL = 'Copié'
+/**
+ * Les vues de la maison proposées sur téléphone, à côté de la vue Matrix (la scène en direct) : de simples images (`public/kitchen3d/views/`, prises de la scène depuis ces points de vue). Chaque vue garde
+ * sa place de caméra, sa cible et son champ (les paramètres de « Copier la vue », axes de la scène en mètres) pour qu'on puisse refaire l'image.
+ */
+export const PHONE_VIEWS: { id: string; label: string; image: string; position: [number, number, number]; target: [number, number, number]; fov: number }[] = [
+  { id: 'vue-1', label: 'Vue 1', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-1.jpg`, position: [7.8, 8.31, -17.64], target: [1.76, 2.99, -7.98], fov: 35 },
+  { id: 'vue-2', label: 'Vue 2', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-2.jpg`, position: [-19.8, 6.78, -3.41], target: [-7.85, 2.86, -3.81], fov: 35 },
+  { id: 'vue-3', label: 'Vue 3', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-3.jpg`, position: [-20.55, 6.55, 11.22], target: [-11.07, 1.23, 4.88], fov: 35 },
+  { id: 'vue-4', label: 'Vue 4', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-4.jpg`, position: [10.32, 9.27, 13.05], target: [3.21, 3, 4.78], fov: 35 },
+  { id: 'vue-5', label: 'Vue 5', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-5.jpg`, position: [4.87, 10.95, -5.67], target: [-1.49, 2.36, 0.97], fov: 35 },
+  { id: 'vue-6', label: 'Vue 6', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-6.jpg`, position: [-9.86, 11.73, 5.37], target: [-2.79, 2.39, 0.77], fov: 35 },
+]
+export const PHONE_VIEWS_LABEL = 'Vue de la maison'
+/** L'onglet de la scène en direct (la vue Matrix), le premier des vues du téléphone. */
+export const PHONE_MATRIX_ID = 'matrix'
+export const PHONE_MATRIX_LABEL = 'Matrix'
+export const PHONE_IMAGE_CLASS = 'block aspect-[1066/520] w-full rounded-md object-cover'
+export const READOUT_GO_LABEL = 'Aller à cette vue'
+export const READOUT_GO_PLACEHOLDER = 'Colle ici une vue (position et cible) à rejoindre'
+export const READOUT_INPUT_CLASS = 'min-w-0 flex-1 rounded-md border border-line bg-card px-2 py-1 font-mono text-xs text-fg'
 
 /** La bibliothèque (caisses et livres du projet « order ») : l'écart avec le mur est, l'épaisseur d'un panneau, le bois des caisses et le noir du meuble vitré. */
 export const LIBRARY = { gap: 0.05, board: 0.012, wood: 0xb08a5a, dark: 0x1a1c1f }

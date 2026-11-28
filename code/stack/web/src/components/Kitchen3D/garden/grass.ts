@@ -3,6 +3,7 @@ import { PLAN_GARAGE_CORNERS } from '@/components/Lights/constants'
 import { ROOM } from '@/components/Kitchen3D/constants'
 import { noShadow, seeded } from '@/components/Kitchen3D/primitives'
 import { DECK, GRASS, HEDGE, LOT, PAVING, TERRACE } from './constants'
+import { potagerZone } from './potager'
 import { SITE } from './layout'
 import { PERGOLA_FRONT } from './pergola'
 import { walkOutline } from './ground'
@@ -69,6 +70,9 @@ const grassLevel = (planX: number, planY: number): number | null => {
   const [x, z] = [gardenX(planY), gardenZ(planX)]
   // La maison, ses terrasses, la jardinière de devant et la bande de béton de derrière.
   if (x > house[0] - PERGOLA_FRONT - 0.7 && x < house[1] + TERRACE + 0.2 && z > house[2] - TERRACE - 0.15 && z < house[3] + TERRACE) return null
+  // Le potager, dans le coin nord-ouest : du paillis d'écorce, pas d'herbe (voir `potager.ts`).
+  const potager = potagerZone()
+  if (x > potager.x0 - 0.05 && x < potager.x1 + 0.05 && z > potager.z0 - 0.05 && z < potager.z1 + 0.05) return null
   // Tout l'est de la maison, au nord du muret des poubelles : le pavage, la cage, la dalle, et derrière la cage jusqu'à la haie (de la terre).
   if (z > ROOM.zMax - 0.1 && x > binSouth - 0.3) return null
   // Le petit bout de pelouse enclavé entre le mur de l'allée du garage, l'escalier et le carrelage de la terrasse : pas d'herbe ni de pâquerettes.

@@ -12,6 +12,7 @@ vi.mock('@/components/LiveTile', () => ({
       <button onClick={props.onOpen}>ouvrir {props.camera.name}</button>
       {props.onOpenClip ? <button onClick={props.onOpenClip}>clip {props.camera.name}</button> : null}
       <span>{props.read ? 'lu' : 'non lu'}</span>
+      {props.still ? <span>image fixe</span> : null}
     </div>
   ),
 }))
@@ -103,20 +104,20 @@ describe('CameraMosaic : caméras prévues', () => {
     fireEvent.click(screen.getAllByText('Pas encore de flux')[0])
     expect(onOpen).not.toHaveBeenCalled()
   })
-  it('leur ordre : potager, pommier-inverse, portail, pommier, après les quatre premières', () => {
+  it('leur ordre : potager, portail, pommier-inverse, pommier, après les quatre premières', () => {
     mount({ cameras: [camera('voliere-interieur'), camera('autre')] })
     const names = [...document.querySelectorAll('div')].map((e) => e.textContent ?? '').filter((text) => PLANNED.includes(text))
-    expect(names).toEqual(['potager', 'pommier-inverse', 'portail', 'pommier'])
+    expect(names).toEqual(['potager', 'portail', 'pommier-inverse', 'pommier'])
     expect(screen.getByTestId('tile-autre').compareDocumentPosition(screen.getByText('pommier')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
-  it('le potager est empilé sous le salon de jardin (colonne 3) ; pommier-inverse, portail et pommier sont sur la deuxième rangée', () => {
+  it('le potager est empilé sous le salon de jardin (colonne 3) ; portail, pommier-inverse et pommier sont sur la deuxième rangée', () => {
     mount({ cameras: [camera('salon-de-jardin')] })
     const right = wrapper('salon-de-jardin').parentElement as HTMLElement
     expect(right.className).toContain('lg:col-start-3')
     expect(within(right).getByText('potager')).toBeInTheDocument()
-    expect(planned('pommier-inverse').className).toContain('lg:col-start-1')
+    expect(planned('portail').className).toContain('lg:col-start-1')
     expect(planned('pommier-inverse').className).toContain('lg:row-start-2')
-    expect(planned('portail').className).toContain('lg:col-start-2')
+    expect(planned('pommier-inverse').className).toContain('lg:col-start-2')
     expect(planned('pommier').className).toContain('lg:col-start-3')
   })
   it('le portail rehausse son cadre noir quand l’extérieur est en portrait, pas sinon ; les autres jamais', () => {
@@ -132,5 +133,23 @@ describe('CameraMosaic : caméras prévues', () => {
     expect(screen.getByTestId('tile-potager')).toBeInTheDocument()
     expect(screen.getByTestId('tile-portail')).toBeInTheDocument()
     expect(screen.getAllByText('Pas encore de flux')).toHaveLength(2)
+  })
+})
+
+describe('CameraMosaic : directs limités', () => {
+  it('au-delà de MAX_LIVE directs, les vignettes suivantes sont des images fixes (les caméras prévues n’en comptent pas)', () => {
+    const names = ['voliere-interieur', 'voliere-toit', 'voliere-exterieur', 'salon-de-jardin', 'potager', 'portail', 'pommier-inverse']
+    mount({ cameras: names.map((name) => camera(name)) })
+    const still = names.filter((name) => screen.getByTestId(`tile-${name}`).textContent?.includes('image fixe'))
+    expect(still).toEqual(['portail', 'pommier-inverse'])
+  })
+  it('moins de cinq caméras : que des directs', () => {
+    mount()
+    expect(screen.queryByText('image fixe')).toBeNull()
+  })
+  it('une caméra upright dans la colonne 2 resserre la colonne comme un portrait', () => {
+    mount({ cameras: [camera('voliere-exterieur', 'upright'), camera('voliere-interieur')] })
+    expect(wrapper('voliere-exterieur').parentElement?.className).toContain('298px')
+    expect(wrapper('voliere-exterieur').className).toContain('--big-h')
   })
 })
