@@ -3,8 +3,9 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { backfillSnapshotCodes } from './snapshotCodes.ts'
 
-export const ORIENTATIONS = ['landscape', 'portrait']
-export type Orientation = 'landscape' | 'portrait'
+// `upright` : une caméra tournée dans ses propres réglages (Reolink) : son flux est déjà en portrait, l'image n'est pas tournée par les pages.
+export const ORIENTATIONS = ['landscape', 'portrait', 'upright']
+export type Orientation = 'landscape' | 'portrait' | 'upright'
 export const DEFAULT_ORIENTATION: Orientation = 'landscape'
 
 /** Ajoute une colonne à une table qui existe déjà (les bases créées avant elle ne l'ont pas). */

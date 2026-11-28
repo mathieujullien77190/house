@@ -21,7 +21,6 @@ import { createHouseStateTable, HOUSE_STATE_TABLE } from './houseState.ts'
 import { createShutterLogTable } from './shutterLog.ts'
 import { createBoxTables } from './boxWatcher.ts'
 import { createHueLog } from './hueLog.ts'
-import { createPlanTable } from './plan.ts'
 import { createSettings } from './settings.ts'
 
 /** Range un document de l'utilisateur (comme le fait House API) dans la table `house_state`. */
@@ -62,7 +61,7 @@ export const testContext = (handler: Handler = () => new Response('', { status: 
   console.log = () => undefined
   try {
     initDatabase(db, dir, time.now)
-    // Les autres tables de la base, créées au démarrage par le journal Hue, les visites et le plan.
+    // Les autres tables de la base, créées au démarrage par le journal Hue, et les visites.
     createHueLog(db, { address: '', key: '', log: () => undefined })
     createGuestVisitsTable(db)
     createHeatingLogTable(db)
@@ -72,7 +71,6 @@ export const testContext = (handler: Handler = () => new Response('', { status: 
     createCameraEnergyTable(db)
     createLampEnergyTable(db)
     createMachineEnergyTable(db)
-    createPlanTable(db)
     createTemperatureTable(db)
   } finally {
     console.log = log

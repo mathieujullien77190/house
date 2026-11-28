@@ -1,6 +1,6 @@
-// Les documents que l'utilisateur change depuis la WebApp (clips sauvegardés, notes et emojis des clips, zones, repères, plan, positions des lampes, réglages du chauffage, volets
+// Les documents que l'utilisateur change depuis la WebApp (clips sauvegardés, notes et emojis des clips, zones, repères, positions des lampes, réglages du chauffage, volets
 // automatiques, garde de la prise) : la table `house_state` de SQLite, une ligne par document (clé, JSON, date). House API les écrit (action de l'utilisateur) et les relit ; House Sync
-// lit ceux dont il a besoin (zones, clips sauvegardés, plan). Avant, chaque document était un fichier JSON de `data/house` : au démarrage, House Sync reprend une seule fois chaque fichier
+// lit ceux dont il a besoin (zones, clips sauvegardés). Avant, chaque document était un fichier JSON de `data/house` : au démarrage, House Sync reprend une seule fois chaque fichier
 // dont la clé n'existe pas encore (les fichiers ne sont plus lus ensuite).
 import { existsSync, readFileSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
@@ -14,7 +14,6 @@ export const HOUSE_FILES: Record<string, string> = {
   'clip-emojis': 'clip-emojis.json',
   zones: 'zones.json',
   markers: 'markers.json',
-  plan: 'plan.json',
   'lights-positions': 'lights-positions.json',
   heating: 'heating.json',
   'shutters-auto': 'shutters-auto.json',

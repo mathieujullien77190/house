@@ -1,35 +1,11 @@
-// Tests des imports périodiques : plan de la maison et visites de la page invité.
+// Tests des imports périodiques : visites de la page invité.
 import assert from 'node:assert/strict'
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { createImports } from './imports.ts'
-import { putState, testContext } from './testing.ts'
+import { testContext } from './testing.ts'
 
-const PLAN = { version: 2, trees: [{ id: 't1', x: 1, y: 2, r: 3 }] }
 const visit = (at: number) => JSON.stringify({ at, kind: 'page', ip: '1.2.3.4', origin: 'maison', device: 'x', key: 'avec clé' })
-
-test('syncPlan : importe le plan quand il change, se tait sinon', async () => {
-  const ctx = testContext()
-  const imports = createImports(ctx)
-  putState(ctx.db, 'plan', JSON.stringify(PLAN))
-  await imports.syncPlan()
-  assert.deepEqual(ctx.logs, ['Plan de la maison : 1 élément(s) enregistré(s)'])
-  await imports.syncPlan()
-  assert.equal(ctx.logs.length, 1)
-  putState(ctx.db, 'plan', '{abîmé')
-  await imports.syncPlan()
-  assert.equal(ctx.logs.length, 1)
-})
-
-test('syncPlan : une erreur de la base reste dans le journal', async () => {
-  const ctx = testContext()
-  ctx.db.exec('DROP TABLE plan')
-  const imports = createImports(ctx)
-  putState(ctx.db, 'plan', JSON.stringify(PLAN))
-  // La table du plan n'existe pas encore : l'import échoue, le service continue.
-  await imports.syncPlan()
-  assert.match(ctx.logs[0] ?? '', /^Plan de la maison : /)
-})
 
 test('syncGuestVisits : importe les visites, et purge les vieilles une fois par jour', async () => {
   const ctx = testContext()

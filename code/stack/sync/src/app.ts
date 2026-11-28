@@ -26,7 +26,6 @@ import { createHeatingLogTable } from './heatingLog.ts'
 import { createShutterLogTable } from './shutterLog.ts'
 import { createHouseStateTable, migrateHouseState } from './houseState.ts'
 import { createBoxTables, createBoxWatcher, migrateBoxFiles, WATCH_INTERVAL_MS } from './boxWatcher.ts'
-import { createPlanTable } from './plan.ts'
 import { createSunsetLights } from './sunsetLights.ts'
 import type { ApiTarget } from './power.ts'
 
@@ -56,7 +55,7 @@ export const startApp = async (deps: AppDeps) => {
   // Le journal des lampes Hue : l'écoute du flux d'événements du pont, gardée dans la table hue_events (hueLog.ts).
   // Il lui faut l'adresse du pont et sa clé d'application (HUE_BRIDGE_IP et HUE_APP_KEY) ; sans l'une, il reste inactif.
   const hueLog = createHueLog(db, { address: config.hueAddress, key: config.hueKey, log: deps.log, now: deps.now })
-  // Les visites de la page invité et le plan de la maison : des fichiers que les autres services écrivent (lecture seule ici), importés dans la base.
+  // Les visites de la page invité : un fichier que les autres services écrivent (lecture seule ici), importés dans la base.
   db.exec('CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
   createGuestVisitsTable(db)
   createHeatingLogTable(db)
@@ -71,7 +70,6 @@ export const startApp = async (deps: AppDeps) => {
   createLampEnergyTable(db)
   createMachineEnergyTable(db)
   createTemperatureTable(db)
-  createPlanTable(db)
 
   const rec = createRecorder(ctx)
   const clips = createClips(ctx, rec)
@@ -95,8 +93,6 @@ export const startApp = async (deps: AppDeps) => {
   const sunset = createSunsetLights(ctx, apiTarget)
   const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current }, sunsetNext: sunset.next })
 
-  void imports.syncPlan()
-  const planTimer = setInterval(() => void imports.syncPlan(), 30_000)
   void imports.syncGuestVisits()
   const visitsTimer = setInterval(() => void imports.syncGuestVisits(), 15_000)
   // La surveillance de la box : les appareils connus et invités, leurs connexions (via GET /box de House API).
@@ -135,7 +131,6 @@ export const startApp = async (deps: AppDeps) => {
     clearInterval(timer)
     clearInterval(snapshotTimer)
     clearInterval(weatherTimer)
-    clearInterval(planTimer)
     clearInterval(visitsTimer)
     clearInterval(boxTimer)
     clearInterval(energyTimer)

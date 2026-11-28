@@ -42,7 +42,6 @@ const database = () => {
     CREATE TABLE camera_energy (camera TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (camera, hour));
     CREATE TABLE lamp_energy (lamp TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (lamp, hour));
     CREATE TABLE machine_energy (device TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (device, hour));
-    CREATE TABLE plan (kind TEXT NOT NULL, id TEXT NOT NULL, longitude REAL, latitude REAL, data TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (kind, id));
   `)
   const insert = db.prepare('INSERT INTO events (id, camera, started_at) VALUES (?, ?, ?)')
   insert.run('a', 'voliere-interieur', 1000)
@@ -158,19 +157,6 @@ test('clipFilterParams : sauvegardés (1), les autres (0), tous (absent) ; une c
   assert.equal(clipFilterParams(new URLSearchParams()).saved, null)
   assert.equal(clipFilterParams(new URLSearchParams('camera=../etc')).camera, undefined)
   assert.equal(clipFilterParams(new URLSearchParams('camera=voliere-interieur&from=5')).camera, 'voliere-interieur')
-})
-
-test('la table plan se lit, triée par genre et identifiant, sans filtre', () => {
-  const db = new DatabaseSync(':memory:')
-  db.exec(
-    `CREATE TABLE plan (kind TEXT NOT NULL, id TEXT NOT NULL, x REAL, y REAL, data TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (kind, id))`,
-  )
-  db.exec(`INSERT INTO plan VALUES ('arbre', 't2', 1, 2, '{}', 1), ('arbre', 't1', 3, 4, '{}', 1), ('cage', 'cage', 5, 6, '{}', 1)`)
-  const all = readTable(db, 'plan', 0, 10)
-  assert.deepEqual(
-    all?.items.map((row) => `${row.kind}:${row.id}`),
-    ['arbre:t1', 'arbre:t2', 'cage:cage'],
-  )
 })
 
 test('une table inconnue ne se lit pas ; chaque table a son ordre naturel', () => {

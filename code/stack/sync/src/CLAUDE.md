@@ -14,7 +14,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
    - `syncMerges` relit les 6 dernières heures : l'événement absorbé va dans la table `merges`, puis disparaît de `events` avec ses fichiers.
    - Le survivant est recopié (clip, début réel), copie légère redemandée. La fusion efface aussi le son (recopié avec lui).
    - `syncLabels` : l'enregistreur calcule l'étiquette (pluie bleue, feuillage vert) 30 min après la fin du mouvement, après la fusion ; House Sync relit les 6 dernières heures (`labelled_after`) et met à jour `events.label`.
-7. **Réglages** (`control.ts`), imports (plan, visites invité : `imports.ts`) et surveillance de la box (`boxWatcher.ts`), puis ménage quotidien.
+7. **Réglages** (`control.ts`), imports (visites invité : `imports.ts`) et surveillance de la box (`boxWatcher.ts`), puis ménage quotidien.
 8. **Images** toutes les `SNAPSHOT_INTERVAL_SECONDS` (60 s, réglable par caméra, minuteur d'1 s) : dernière image de chaque caméra (720 px) dans `snapshots`.
 
 **Code permanent des images** (`snapshots.code`, `snapshotCodes.ts`) :
@@ -112,7 +112,6 @@ La recherche des yeux qui brillent a été retirée en novembre 2026 (code, rég
 
 Tous idempotents, fichiers lus en lecture seule. Un fichier absent ou abîmé ne touche pas la table.
 
-- **Plan** : toutes les 30 s, le document `plan` de `house_state` (`plan.ts`) refait la table `plan` s'il a changé. Colonnes : `kind` (`arbre`, `haie`, `cage`, `decalage`, `objet`, `camera`), `id`, `x`, `y`, `data` (JSON). Le fichier reste la source.
 - **Visites invité** : toutes les 15 s, `visits.jsonl` (`GUEST_VISITS_FILE`, volume `./data/guest-visits`, `guestVisits.ts`) vers `guest_visits`.
   - `kind` : `page`, `stream`, `refused` ; `origin` : maison, VPN, mini PC, internet ; `cle` : `avec clé`, `sans clé`, `clé fausse`.
   - Position lue dans `app_settings.guest_visits_offset` ; fichier qui a tourné relu depuis le début ; seules les lignes complètes comptent.

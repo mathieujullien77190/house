@@ -1,6 +1,6 @@
 export type ClipMode = 'always' | 'night' | 'off'
 
-export type Orientation = 'landscape' | 'portrait'
+export type Orientation = 'landscape' | 'portrait' | 'upright'
 
 /** Le mode pluie : off ou on (on : il suit la météo). */
 export type RainMode = 'off' | 'on'

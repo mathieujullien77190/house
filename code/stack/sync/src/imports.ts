@@ -1,20 +1,10 @@
 // Les imports périodiques de fichiers écrits par les autres services (lecture seule ici) dans la base :
-// le plan de la maison et le journal du chauffage (toutes les 30 s, écrits par House API) et les visites de la page invité (toutes les 15 s).
+// les visites de la page invité (toutes les 15 s).
 import { messageOf, type Context } from './context.ts'
 import { importGuestVisits, purgeGuestVisits } from './guestVisits.ts'
-import { importPlan, readPlan } from './plan.ts'
 
 export const createImports = (ctx: Context) => {
   const { db, config } = ctx
-
-  const syncPlan = async (): Promise<void> => {
-    try {
-      const written = importPlan(db, readPlan(db), Math.floor(ctx.now() / 1000))
-      if (written > 0) ctx.log(`Plan de la maison : ${written} élément(s) enregistré(s)`)
-    } catch (error) {
-      ctx.log(`Plan de la maison : ${messageOf(error)}`)
-    }
-  }
 
   let lastVisitsPurgeAt = 0
   const syncGuestVisits = async (): Promise<void> => {
@@ -31,5 +21,5 @@ export const createImports = (ctx: Context) => {
     }
   }
 
-  return { syncPlan, syncGuestVisits }
+  return { syncGuestVisits }
 }

@@ -200,13 +200,4 @@ describe('TableSection', () => {
     fireEvent.click(row)
     await waitFor(() => expect(screen.queryByText('user_agent')).toBeNull())
   })
-
-  it('plan : ses colonnes principales existantes seulement', async () => {
-    fetchTable.mockResolvedValue(page([{ kind: 'arbre', id: 't1', longitude: 2.7, latitude: 48.6, data: '{}', updated_at: 5 }]))
-    const table: TableSummary = { name: 'plan', columns: ['kind', 'id', 'longitude', 'latitude', 'data', 'updated_at'], count: 1 }
-    render(<TableSection table={table} refreshTick={0} onOpen={() => undefined} />)
-    open()
-    await screen.findByText('arbre')
-    expect(screen.getAllByRole('columnheader')).toHaveLength(5)
-  })
 })

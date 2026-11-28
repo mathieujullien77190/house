@@ -21,11 +21,12 @@ export const CLIPS_OPTIONS = [
   { id: 'night', label: 'La nuit' },
   { id: 'off', label: 'Jamais' },
 ] as const
-/** Paysage (le direct tel quel) ou portrait (caméra posée de côté : l'image est tournée d'un quart de tour horaire). Les clips déjà pris gardent l'orientation qu'avait la caméra à ce moment. */
+/** Paysage (le direct tel quel), portrait (caméra posée de côté : l'image est tournée d'un quart de tour horaire) ou portrait droit (caméra tournée dans ses propres réglages : son flux est déjà en portrait). Les clips déjà pris gardent l'orientation qu'avait la caméra à ce moment. */
 export const ORIENTATION_LABEL = 'Orientation'
 export const ORIENTATION_OPTIONS = [
   { id: 'landscape', label: 'Paysage' },
   { id: 'portrait', label: 'Portrait' },
+  { id: 'upright', label: 'Portrait droit' },
 ] as const
 /** Le mode pluie : la pluie fait trop bouger l'image pour la détection. Sur ON, quand la météo dit pluie ou pluie forte, les clips s'arrêtent (la détection est coupée) et une image est gardée toutes les 5 s ; quand il ne pleut plus, les réglages ci-dessus reviennent. Sur OFF, on ne fait rien. La WebApp montre le symbole sur la caméra. */
 /** La recherche des yeux qui brillent : la nuit, des reflets d'yeux comptent comme un mouvement et sont entourés en rouge sur la vidéo. */

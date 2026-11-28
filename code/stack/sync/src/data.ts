@@ -3,7 +3,7 @@ import { readdir, stat, statfs } from 'node:fs/promises'
 import type { DatabaseSync } from 'node:sqlite'
 import { cameraOrderSql, compareCameras } from './cameraOrder.ts'
 
-export const TABLES = ['events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'guest_visits', 'heating_log', 'shutter_log', 'box_connections', 'plan', 'camera_energy', 'lamp_energy', 'machine_energy', 'temperature_log']
+export const TABLES = ['events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'guest_visits', 'heating_log', 'shutter_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'temperature_log']
 export const MAX_PAGE_SIZE = 100
 
 export interface BackupFile {
@@ -101,7 +101,6 @@ const orderOf = (columns: string[]): string => {
   if (columns.includes('hour') && columns.includes('lamp')) return 'ORDER BY hour DESC, lamp'
   if (columns.includes('hour') && columns.includes('device')) return 'ORDER BY hour DESC, device'
   if (columns.includes('hour')) return `ORDER BY hour DESC, ${cameraOrderSql()}`
-  if (columns.includes('kind')) return 'ORDER BY kind, id'
   return `ORDER BY ${cameraOrderSql()}`
 }
 

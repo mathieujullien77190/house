@@ -6,7 +6,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { afterEach, mock, test } from 'node:test'
 import { startApp, unhandledRejectionMessage } from './app.ts'
-import { clock, putState, tempDir } from './testing.ts'
+import { clock, tempDir } from './testing.ts'
 
 afterEach(() => {
   mock.timers.reset()
@@ -54,15 +54,14 @@ const defaultAnswer = (url: string): Response => (url.endsWith('/api/config') ? 
 test('démarrage : la base, la page, un premier tour ; arrêt : tout est fermé et le processus quitte', async () => {
   const serverEvents = fakeServer()
   const { logs, exits, deps, dir } = boot()
-  writeFileSync(`${dir}/plan.json`, JSON.stringify({ version: 2, trees: [{ id: 't', x: 1, y: 2, r: 3 }] }))
+  writeFileSync(`${dir}/markers.json`, '{}')
   const app = await startApp(deps)
   assert.deepEqual(serverEvents, ['listen 8081'])
   assert.ok(logs.includes('Page de House Sync en HTTP sur le port 8081'))
   assert.ok(logs.includes(`House Sync démarré (${dir}/events.db, toutes les 5 s)`))
   assert.ok(logs.some((line) => /journal inactif/.test(line)))
   assert.ok(logs.some((line) => /^1 caméra\(s\), 0 nouvel\(aux\) événement\(s\)/.test(line)))
-  await new Promise((resolve) => setImmediate(resolve))
-  assert.ok(logs.includes('Plan de la maison : 1 élément(s) enregistré(s)'))
+  assert.ok(logs.includes('Maison : 1 document(s) repris des anciens fichiers de House API'))
   assert.equal((app.db.prepare('SELECT COUNT(*) AS n FROM last_images').get() as { n: number }).n, 1)
   await app.stop()
   assert.deepEqual(exits, [0])
@@ -70,18 +69,14 @@ test('démarrage : la base, la page, un premier tour ; arrêt : tout est fermé 
   assert.throws(() => app.db.prepare('SELECT 1').get())
 })
 
-test('les tours reviennent à leur rythme : polling, plan et visites', async () => {
+test('les tours reviennent à leur rythme : polling et visites', async () => {
   fakeServer()
   mock.timers.enable({ apis: ['setInterval'] })
   const { urls, deps } = boot()
   const app = await startApp(deps)
   const before = urls.length
-  putState(app.db, 'plan', JSON.stringify({ version: 2, trees: [{ id: 'nouveau', x: 1, y: 2, r: 3 }] }))
   mock.timers.tick(30_000)
-  const planRows = () => (app.db.prepare('SELECT COUNT(*) AS n FROM plan').get() as { n: number }).n
-  for (let waited = 0; planRows() === 0 && waited < 100; waited += 1) await new Promise((resolve) => setTimeout(resolve, 10))
   assert.ok(urls.length > before)
-  assert.equal(planRows(), 1)
   mock.timers.tick(30_000)
   await app.stop()
 })
