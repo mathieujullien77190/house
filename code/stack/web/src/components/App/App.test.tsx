@@ -367,3 +367,27 @@ describe('App : téléphone', () => {
     expect(screen.getByText('Entrez votre clé.')).toBeInTheDocument()
   })
 })
+
+describe('App : démo', () => {
+  beforeEach(() => vi.stubEnv('VITE_DEMO', '1'))
+  afterEach(() => vi.unstubAllEnvs())
+  it('un bandeau, la Home seule : ni onglets, ni notifications', () => {
+    render(<App />)
+    expect(screen.getByText(/Démo : données fictives/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Le projet sur GitHub' })).toHaveAttribute('href', 'https://github.com/mathieujullien77190/house')
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Activer les notifications de mouvement' })).toBeNull()
+    expect(screen.getByTestId('home')).toBeInTheDocument()
+  })
+  it('une caméra de la scène n’ouvre rien', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('home camera'))
+    expect(screen.getByTestId('home')).toBeVisible()
+    expect(screen.queryByTestId('mosaic')).toBeNull()
+  })
+  it('hors démo, pas de bandeau', () => {
+    vi.stubEnv('VITE_DEMO', '')
+    render(<App />)
+    expect(screen.queryByText(/Démo : données fictives/)).toBeNull()
+  })
+})

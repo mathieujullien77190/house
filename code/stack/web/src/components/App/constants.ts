@@ -31,3 +31,8 @@ export const NOTIFY_TITLE = {
   off: 'Activer les notifications de mouvement',
   on: 'Notifications de mouvement activées',
 } as const
+/** Le bandeau de la démo (GitHub Pages) : les données sont fictives et rien ne part vers une vraie maison. */
+export const DEMO_TEXT = 'Démo : données fictives, rien n’est commandé ni envoyé.'
+export const DEMO_LINK_TEXT = 'Le projet sur GitHub'
+export const DEMO_CLASS = 'mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-card px-3 py-2 text-sm text-muted'
+export const DEMO_LINK_CLASS = 'text-fg underline'

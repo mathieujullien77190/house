@@ -17,6 +17,8 @@ export interface AppUIProps {
   /** Le thème de la page (clair par défaut) et le bouton qui le bascule. */
   theme: Theme
   onTheme: () => void
+  /** La démo (GitHub Pages) : un bandeau, la seule page est Home, ni onglets ni notifications. */
+  demo: boolean
   tab: TabId
   /** Le nom de la caméra ouverte en détail, ou null pour la mosaïque. */
   openCamera: string | null

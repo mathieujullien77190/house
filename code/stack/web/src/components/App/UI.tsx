@@ -12,6 +12,7 @@ import Lights from '@/components/Lights'
 import PlugPanel from '@/components/PlugPanel'
 import ShuttersPanel from '@/components/ShuttersPanel'
 import TvPanel from '@/components/TvPanel'
+import { DEMO_REPO_URL } from '@/demo/env'
 import {
   BACK_CLASS,
   NOTIFY_LABEL,
@@ -20,6 +21,10 @@ import {
   THEME_TITLE,
   BACK_LABEL,
   CHECKING_TEXT,
+  DEMO_CLASS,
+  DEMO_LINK_CLASS,
+  DEMO_LINK_TEXT,
+  DEMO_TEXT,
   LOCKED_TEXT,
   NO_CAMERA_TEXT,
   TABS_LABEL,
@@ -39,6 +44,7 @@ const AppUI = ({
   onNotify,
   theme,
   onTheme,
+  demo,
   tab,
   openCamera,
   openEvent,
@@ -93,14 +99,14 @@ const AppUI = ({
         status={message || statusText}
         tone={message ? 'error' : 'muted'}
         info={ready ? <Weather apiKey={apiKey} /> : undefined}
-        tabs={ready ? { label: TABS_LABEL, options: tabs, value: tab, onChange: onTab } : undefined}
+        tabs={ready && !demo ? { label: TABS_LABEL, options: tabs, value: tab, onChange: onTab } : undefined}
         // Les boutons du thème et des notifications restent dans la barre (sur téléphone : juste à gauche du sandwich).
         barActions={
           <>
             <Button aria-label={THEME_TITLE[theme]} title={THEME_TITLE[theme]} onClick={onTheme}>
               {THEME_LABEL[theme]}
             </Button>
-            {ready && notify !== 'unsupported' ? (
+            {ready && !demo && notify !== 'unsupported' ? (
               <Button
                 variant={notify === 'on' ? 'active' : 'default'}
                 disabled={notify === 'denied'}
@@ -115,6 +121,15 @@ const AppUI = ({
         }
       />
 
+      {demo ? (
+        <p className={DEMO_CLASS}>
+          {DEMO_TEXT}
+          <a className={DEMO_LINK_CLASS} href={DEMO_REPO_URL} target="_blank" rel="noreferrer">
+            {DEMO_LINK_TEXT}
+          </a>
+        </p>
+      ) : null}
+
       {!ready ? <KeyForm busy={status === 'checking'} onSubmit={onConnect} /> : null}
 
       {ready ? (
@@ -124,6 +139,8 @@ const AppUI = ({
             <Home
               apiKey={apiKey}
               onOpenCamera={(camera) => {
+                // La démo n'a que la Home : une caméra de la scène n'ouvre rien.
+                if (demo) return
                 onTab('cameras')
                 onOpenCamera(camera)
               }}

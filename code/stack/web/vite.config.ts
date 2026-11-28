@@ -9,6 +9,8 @@ const API_PATHS = ['/auth', '/direct', '/image', '/events', '/clips', '/snapshot
 const API_URL = process.env.HOUSE_API_URL ?? 'https://localhost:8080'
 
 export default defineConfig({
+  // `VITE_BASE` : le dossier où la démo est publiée (GitHub Pages : `/house/`) ; `/` pour tout le reste.
+  base: process.env.VITE_BASE ?? '/',
   // React Compiler : mémoïsation automatique des composants et hooks (pas sous Vitest : son code ajouté fausserait la couverture).
   plugins: [react(), ...(process.env.VITEST ? [] : [babel({ presets: [reactCompilerPreset()] })]), tailwindcss()],
   resolve: {

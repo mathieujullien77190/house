@@ -5,6 +5,7 @@ import { useMobile } from '@/lib/useMobile'
 import { useReadClips } from '@/lib/useReadClips'
 import { useMotionNotifications } from '@/lib/useMotionNotifications'
 import { useTheme } from '@/lib/useTheme'
+import { isDemo } from '@/demo/env'
 import type { EventRow, TabId } from '@/types'
 import AppUI from './UI'
 import { DEFAULT_TAB, TABS } from './constants'
@@ -67,7 +68,8 @@ const App = () => {
       isRead={read.isRead}
       onRead={read.markRead}
       onOpenCamera={openCameraWith}
-      tabs={TABS}
+      demo={isDemo()}
+      tabs={isDemo() ? [] : TABS}
       onTab={setTab}
       onConnect={house.connect}
     />

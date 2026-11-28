@@ -7,9 +7,15 @@ import './index.css'
 
 watchRangeFill()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    {/* La page invité du réseau (`/chezmatou`) est la même application : elle seule s'affiche, sans la clé de la WebApp. */}
-    {window.location.pathname === '/chezmatou' ? <ChezMatou /> : <App />}
-  </StrictMode>,
-)
+const start = async () => {
+  // La démo (GitHub Pages) : un `fetch` local, avant le premier rendu ; un build normal n'en garde rien.
+  if (import.meta.env.VITE_DEMO === '1') (await import('@/demo')).installDemo()
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      {/* La page invité du réseau (`/chezmatou`) est la même application : elle seule s'affiche, sans la clé de la WebApp. */}
+      {window.location.pathname === '/chezmatou' ? <ChezMatou /> : <App />}
+    </StrictMode>,
+  )
+}
+
+void start()

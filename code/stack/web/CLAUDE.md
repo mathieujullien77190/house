@@ -8,11 +8,12 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 ## Fichiers clés
 
 - `lib/api.ts` : client de House API. La clé n'est jamais gardée : l'en-tête `X-House-Key` sert le temps de la saisie, `/auth` ouvre la session par cookie (`../docs/securite.md`).
+- `src/demo/` : la démo (voir « Démo »).
 - `lib/useHouse.ts` : la clé et son statut (essaie d'abord le cookie), caméras et événements rafraîchis chaque seconde.
 - `lib/useAcUnits.ts`, `lib/useShutters.ts` : lecture et ordres, **partagés** entre l'onglet et la vue 3D de Home.
 - `lib/usePinchZoom.ts`, `lib/useOpticalZoom.ts` : le zoom de la vue en grand d'une caméra (numérique, et optique pour une caméra à objectif motorisé) ; détail : `components/CameraCard/CLAUDE.md`.
 - `lib/useBox.ts` : la Freebox (lecture, WiFi), pour l'onglet Box.
-- `lib/usePlan.ts`, `lib/useLampPlan.ts` : le plan gardé par l'API et les lampes Hue à leur place, pour la vue 3D (plus rien ne modifie le plan depuis la WebApp).
+- `lib/useLampPlan.ts` : les lampes Hue à leur place (`LAMP_PLACES` de `components/Lights/constants.ts`, sinon l'ancien plan des lumières), pour la vue 3D.
 - `lib/useClipThumb.ts`, `lib/useClipDuration.ts` : vignette (image fixe) et durée d'un clip, sans garder de vidéo ouverte (`components/SavedClips/CLAUDE.md`).
 - `lib/useTv.ts` : la télécommande du Freebox Player (état, touches, association par code affiché sur la TV), pour l'onglet Box TV.
 - `components/App` : barre du haut (`TopBar` de `@house/ui`), clé (`KeyForm`), neuf onglets (`TABS`, dont Box TV et Page invité). Ouvre sur **Home** (`DEFAULT_TAB`), qui reste montée (cachée) sur les autres onglets.
@@ -32,7 +33,6 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 | Je travaille sur… | Je lis |
 |---|---|
 | Home : la maison et le jardin en 3D, qui suivent la maison (lampes Hue, volets, clims, heure) et se cliquent (ampoules, clims, caméras, radiateur de la cage, écrans, volets) ; lumière au choix (plein jour ou heure actuelle) ; dessinée à la demande, allégée sur téléphone | `Home/`, `Kitchen3D/` |
-| Repère du plan gardé par l'API (unités, cadastre, haies de départ) | `MapPlan/` |
 | Onglet Caméras : mosaïque, clips sauvegardés | `CameraMosaic/`, `SavedClips/` |
 | Détail d'une caméra, frise | `CameraCard/`, `Timeline/` |
 | Lumière, Volet, Clim, Prise, Box, Box TV | `Lights/`, `ShuttersPanel/`, `AcPanel/`, `PlugPanel/`, `BoxPanel/`, `TvPanel/` |
@@ -52,6 +52,17 @@ Chemins : `src/components/<nom>/CLAUDE.md`.
 - Ensuite, tant que la WebApp est ouverte (même onglet caché), un événement commencé il y a moins de 2 min affiche « Mouvement · caméra ».
 - **Ce n'est pas du push** : onglet fermé ou endormi, rien n'arrive. Le vrai push (Web Push, VAPID) reste à faire.
 - Demande HTTPS.
+
+## Démo (GitHub Pages)
+
+La WebApp compilée avec `VITE_DEMO=1` est publiée sur https://mathieujullien77190.github.io/house/ (`../../../.github/workflows/pages.yml`, base `VITE_BASE=/house/`). Elle ne montre que **Home** (la vue 3D) sous un bandeau « Démo : données fictives… » : ni onglets, ni clé, ni notifications ; une caméra de la scène n'ouvre rien.
+
+- `src/main.tsx` installe `installDemo()` (import dynamique, seulement si `import.meta.env.VITE_DEMO === '1'` : un build normal n'en garde rien) **avant** le premier rendu.
+- `src/demo/demoFetch.ts` remplace `window.fetch` : les services de House API (`API_PREFIXES`) sont servis par `src/demo/data.ts` (lampes aux noms des luminaires de la scène, volets, clims, détecteurs, prise, huit caméras, tout allumé), gardés en mémoire (une lampe, un volet, une clim, la prise ou une caméra qu'on change reste changé jusqu'au rechargement) ; un service inconnu répond 404 ; **toute autre requête (météo Open-Meteo, autre site, fichier) est rejetée sur place**, sans réseau. `/auth` répond 200 : la page démarre prête.
+- `src/demo/env.ts` : `isDemo()` (lu par `components/App`) et le lien du dépôt.
+- Les images des vues du téléphone (`PHONE_VIEWS`) et les textures passent par `import.meta.env.BASE_URL`.
+- Jamais de clé, mot de passe, adresse réelle, MAC ni coordonnée GPS dans `src/demo/` : le dépôt est public.
+- Local : `VITE_DEMO=1 npm run dev`, ou `VITE_DEMO=1 VITE_BASE=/house/ npm run build` puis `npx vite preview` (sous Git Bash, préfixer `MSYS_NO_PATHCONV=1` : sinon `/house/` devient un chemin Windows).
 
 ## Développement et tests
 
