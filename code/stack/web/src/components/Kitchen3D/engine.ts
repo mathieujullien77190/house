@@ -1,0 +1,252 @@
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { disposeObject } from '@/lib/three'
+import { BASE, DAYLIGHT, REST, ROOM, START, TARGET, TOP, VIEW_HEIGHT } from './constants'
+import type { Quality } from './constants'
+import { SITE } from './garden/layout'
+import { buildScene } from './helpers'
+import { OUTDOOR, renderLayers, splitLayers } from './layers'
+import { applyClock } from './live'
+import { createLighting } from './lighting'
+import { createAcLabels, createMatrix } from './matrix'
+import { createSpill } from './spill'
+import { shutterSlats, stepShutters } from './shutters'
+import { onPhotoLoad } from './textures'
+import { createSwitchBlink } from './blink'
+import { createTv } from './tv'
+import { createPicking } from './picking'
+import type { SceneHandle } from './types'
+import { viewReadout } from './view'
+
+/** Ce qu'un clic dans la scène déclenche : l'allumage d'une lampe ou d'une clim, l'ouverture d'une caméra, la prise du radiateur, l'ordre d'un volet. */
+export interface Actions {
+  lamp: (id: string) => void
+  ac: (id: string) => void
+  camera?: (name: string) => void
+  plug: () => void
+  shutter: (key: string) => void
+}
+
+/** Ce que le moteur demande au composant : les actions du moment (relues à chaque clic, pas figées à la création), l'heure de la pendule, et le texte des paramètres de la vue. */
+export interface EngineHooks {
+  actions: { current: Actions }
+  onHour: (hour: number) => void
+  onView: (text: string) => void
+}
+
+export interface Engine {
+  /** Ce que la scène expose au composant pour réagir aux boutons et à la maison. */
+  handle: SceneHandle
+  /** Détruit la scène : minuteurs, écouteurs, géométries, rendu, contexte WebGL. */
+  dispose: () => void
+}
+
+/**
+ * Le moteur de la vue 3D, sans React : le rendu à la demande, la caméra et ses commandes (molette à pas fixe, clic molette), les clics sur la scène (lampes, clims, caméras,
+ * télé, radiateur, volets), la pendule, les voyants du switch, la vue Matrix. Le composant le crée à l'ouverture, le règle par son `handle`, et le détruit (`dispose`).
+ */
+export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: EngineHooks): Engine => {
+  const renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, alpha: true })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.pixelRatio))
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  // L'ombre du soleil n'est refaite que sur demande (`invalidate(true)`) : la scène n'est pas dessinée deux fois par image.
+  renderer.shadowMap.autoUpdate = false
+  host.appendChild(renderer.domElement)
+
+  const scene = new THREE.Scene()
+  const parts = buildScene(quality)
+  scene.add(parts.root)
+  // Une lumière d'ambiance faible, et le soleil : dosés plus bas selon le jour qui entre ; le reste vient des lampes de la maison.
+  const ambient = new THREE.HemisphereLight(0xffffff, 0xb59a7a, DAYLIGHT.night)
+  // L'ambiance et le soleil éclairent la maison et le jardin (les deux couches).
+  ambient.layers.enable(OUTDOOR)
+  scene.add(ambient)
+  const sun = new THREE.DirectionalLight(0xfff4e0, 0)
+  sun.position.set(3, 9, 7)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(quality.shadowMap, quality.shadowMap)
+  sun.shadow.camera.left = -8
+  sun.shadow.camera.right = 8
+  sun.shadow.camera.top = 8
+  sun.shadow.camera.bottom = -8
+  sun.shadow.camera.near = 0.5
+  sun.shadow.camera.far = 30
+  sun.shadow.bias = -0.0005
+  sun.layers.enable(OUTDOOR)
+  scene.add(sun)
+  splitLayers(parts.root)
+  const lighting = createLighting(parts.root)
+  const tv = createTv(parts.root)
+  applyClock(parts.root, new Date())
+
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 260)
+  const controls = new OrbitControls(camera, renderer.domElement)
+  controls.enableDamping = true
+  // La molette zoome vers ce qui est sous la souris, pas vers le point de pivot : sinon son pas dépend de la distance à ce pivot (qui
+  // bouge quand on déplace la vue), et le zoom bute dessus sans raison apparente.
+  controls.zoomToCursor = true
+  // Pas de limite de zoom (la molette avance d'un pas fixe : `onWheel`).
+  controls.minDistance = 0
+  controls.maxDistance = Infinity
+  controls.maxPolarAngle = Math.PI / 2 - 0.02
+  // Le clic molette tourne la vue comme le clic gauche (par défaut il zoomait) ; sans preventDefault, le navigateur lance son défilement automatique.
+  controls.mouseButtons.MIDDLE = THREE.MOUSE.ROTATE
+
+  // Rendu à la demande : une image n'est dessinée que si quelque chose a changé (`invalidate`), ou tant que quelque chose bouge
+  // (un volet, la caméra qui finit sa course). Au repos, rien ne tourne : ni boucle, ni rendu.
+  let visible = true
+  let frame = 0
+  let last = 0
+  let dirty = false
+  // L'ombre du soleil est à refaire (à la première image, puis quand ce qui la porte change).
+  let stale = true
+  const shutters = shutterSlats(parts.root)
+  // Une lame de volet apparaît ou disparaît : il faut une image, et son ombre change aussi.
+  const onSlat = () => {
+    dirty = true
+    stale = true
+  }
+  const tick = () => {
+    frame = 0
+    const now = performance.now()
+    // Les volets en mouvement avancent du temps écoulé (au plus un quart de seconde, après une pause de l'onglet), même hors de l'écran.
+    const elapsed = Math.min(0.25, (now - last) / 1000)
+    last = now
+    const moving = stepShutters(shutters, elapsed, onSlat)
+    // Hors de l'écran, rien n'est dessiné.
+    if (visible) {
+      // La caméra finit sa course (amortissement) : tant qu'elle bouge, son `change` redemande une image.
+      controls.update()
+      if (dirty) {
+        dirty = false
+        const shadows = stale
+        stale = false
+        // La télé allumée est redessinée d'abord : elle montre la vue d'une caméra de la scène.
+        if (tv.active()) tv.render(renderer, scene, !sun.visible)
+        // Le jardin puis la maison, chacun avec ses lampes (elles ne traversent pas les murs).
+        renderLayers(renderer, scene, camera, shadows)
+      }
+    }
+    if (moving && frame === 0) frame = requestAnimationFrame(tick)
+  }
+  const invalidate = (shadows = false) => {
+    dirty = true
+    if (shadows) stale = true
+    if (frame !== 0) return
+    // Après un repos, le temps repart de maintenant : le premier pas ne compte pas la pause.
+    last = performance.now()
+    frame = requestAnimationFrame(tick)
+  }
+  // La caméra a bougé (à la souris, au doigt, ou en finissant sa course) : une image.
+  const showView = () => {
+    hooks.onView(viewReadout(camera, controls.target, { width: host.clientWidth, height: VIEW_HEIGHT }))
+  }
+  const onMove = () => {
+    showView()
+    invalidate()
+  }
+  controls.addEventListener('change', onMove)
+  // Une photo accrochée au mur finit de se charger : une image pour la montrer.
+  const unwatch = onPhotoLoad(invalidate)
+  // La pendule de la cuisine donne l'heure, remise à jour quatre fois par minute (ses aiguilles portent une ombre).
+  const clockTimer = setInterval(() => {
+    const now = new Date()
+    applyClock(parts.root, now)
+    hooks.onHour(now.getHours())
+    invalidate(true)
+  }, 15_000)
+  const blink = createSwitchBlink(parts.root, () => visible, invalidate)
+  const canvas = renderer.domElement
+  const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, actions: hooks.actions, invalidate })
+
+  const lookFrom = (from: { x: number; y: number; z: number }) => {
+    camera.position.set(from.x, from.y, from.z)
+    controls.target.set(TARGET.x, TARGET.y, TARGET.z)
+    controls.update()
+    invalidate()
+  }
+  lookFrom(START)
+
+  const resize = () => {
+    const width = host.clientWidth
+    if (width === 0) return
+    renderer.setSize(width, VIEW_HEIGHT)
+    camera.aspect = width / VIEW_HEIGHT
+    camera.updateProjectionMatrix()
+    invalidate()
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe(host)
+  resize()
+  showView()
+
+  // Pas de rendu quand la vue est hors de l'écran ; à son retour, une image.
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    if (visible) invalidate()
+  })
+  visibility.observe(host)
+
+  invalidate()
+
+  // La vue Matrix : fond noir opaque et arêtes vertes ; à la sortie, le fond redevient transparent.
+  const showMatrix = createMatrix(parts.root)
+  // En vue Matrix, la température de chaque pièce s'affiche à côté de sa clim (une étiquette toujours tournée vers l'utilisateur).
+  const labels = createAcLabels(parts.root, [
+    { id: 'sdb', at: new THREE.Vector3((REST.bathSouth + ROOM.xMax) / 2, 1.9, (REST.bathWest + ROOM.zMin) / 2) },
+    // Dans la cage : dans le coin du fond (les deux pans de bois, côté haie). Dehors : juste au-dessus de la caméra « volière extérieur ».
+    { id: 'cage-in', at: new THREE.Vector3(SITE.cageX2 - 0.25, 1.5 - BASE.rise, SITE.cageZ2 - 0.25) },
+    { id: 'cage-out', at: new THREE.Vector3(SITE.cageX2 - 0.2, 0.9 - BASE.rise, SITE.cageZ1 + 0.14 + 0.85) },
+  ])
+  let matrixShown = false
+  let background = 0x000000
+  const matrix = (on: boolean) => {
+    matrixShown = on
+    showMatrix(on)
+    showMatrix.tint()
+    labels.show(on)
+    renderer.setClearColor(background, on ? 1 : 0)
+    invalidate(true)
+  }
+  const matrixTheme = (day: boolean) => {
+    background = showMatrix.theme(day)
+    renderer.setClearColor(background, matrixShown ? 1 : 0)
+    invalidate(true)
+  }
+  const handle: SceneHandle = { root: parts.root, ambient, sun, setDaylight: (daylight) => {
+    ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
+    sun.intensity = DAYLIGHT.sun * daylight
+    sun.visible = sun.intensity > 0
+  }, controls, lighting, spill: createSpill(parts.root), labels, invalidate, resetView: () => lookFrom(START), topView: () => lookFrom(TOP), setView: (position, target, fov) => {
+      camera.position.set(...position)
+      controls.target.set(...target)
+      if (fov) {
+        camera.fov = fov
+        camera.updateProjectionMatrix()
+      }
+      controls.update()
+      invalidate()
+    }, matrix, matrixTheme, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
+  if (quality.matrixOnly) matrix(true)
+
+  const dispose = () => {
+    cancelAnimationFrame(frame)
+    unwatch()
+    clearInterval(clockTimer)
+    blink.dispose()
+    controls.removeEventListener('change', onMove)
+    observer.disconnect()
+    picking.dispose()
+    visibility.disconnect()
+    tv.dispose()
+    controls.dispose()
+    disposeObject(scene)
+    sun.shadow.map?.dispose()
+    renderer.dispose()
+    // Libère le contexte WebGL tout de suite au lieu d'attendre le ramasse-miettes.
+    renderer.forceContextLoss()
+    renderer.domElement.remove()
+  }
+  return { handle, dispose }
+}

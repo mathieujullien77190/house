@@ -60,9 +60,10 @@ export interface Lighting {
 export interface SceneHandle {
   /** Toute la scène construite, pour y retrouver les volets. */
   root: THREE.Group
-  /** La lumière d'ambiance et le soleil, dosés selon le jour qui entre. */
+  /** La lumière d'ambiance et le soleil, dosés selon le jour qui entre (de 0, la nuit, à 1, plein jour) : un soleil éteint ne compte plus dans les programmes ni dans la carte d'ombre. */
   ambient: THREE.HemisphereLight
   sun: THREE.DirectionalLight
+  setDaylight: (daylight: number) => void
   controls: OrbitControls
   lighting: Lighting
   /** La lumière des lampes qui sort par les fenêtres aux volets ouverts. */
