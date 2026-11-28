@@ -207,11 +207,11 @@ export const READOUT_COPIED_LABEL = 'Copié'
  * sa place de caméra, sa cible et son champ (les paramètres de « Copier la vue », axes de la scène en mètres) pour qu'on puisse refaire l'image.
  */
 export const PHONE_VIEWS: { id: string; label: string; image: string; position: [number, number, number]; target: [number, number, number]; fov: number }[] = [
-  { id: 'vue-1', label: 'Vue 1', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-1.jpg`, position: [7.8, 8.31, -17.64], target: [1.76, 2.99, -7.98], fov: 35 },
-  { id: 'vue-2', label: 'Vue 2', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-2.jpg`, position: [-19.8, 6.78, -3.41], target: [-7.85, 2.86, -3.81], fov: 35 },
-  { id: 'vue-3', label: 'Vue 3', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-3.jpg`, position: [-20.55, 6.55, 11.22], target: [-11.07, 1.23, 4.88], fov: 35 },
-  { id: 'vue-4', label: 'Vue 4', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-4.jpg`, position: [10.32, 9.27, 13.05], target: [3.21, 3, 4.78], fov: 35 },
-  { id: 'vue-5', label: 'Vue 5', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-5.jpg`, position: [4.87, 10.95, -5.67], target: [-1.49, 2.36, 0.97], fov: 35 },
+  { id: 'vue-1', label: 'Vue 1', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-1.jpg`, position: [9.19, 10.95, -16.7], target: [4.03, 1.23, -10.62], fov: 35 },
+  { id: 'vue-2', label: 'Vue 2', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-2.jpg`, position: [5.4, 8.7, -14.8], target: [-1.7, 0.01, -9.12], fov: 35 },
+  { id: 'vue-3', label: 'Vue 3', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-3.jpg`, position: [-17.63, 8.1, 4.67], target: [-9.11, 2.23, -2.49], fov: 35 },
+  { id: 'vue-4', label: 'Vue 4', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-4.jpg`, position: [-13.76, 8.88, 12.72], target: [-8.5, 1.72, 3.81], fov: 35 },
+  { id: 'vue-5', label: 'Vue 5', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-5.jpg`, position: [-2.14, 12.93, -3.68], target: [2.11, 3.91, 4], fov: 35 },
   { id: 'vue-6', label: 'Vue 6', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-6.jpg`, position: [-9.86, 11.73, 5.37], target: [-2.79, 2.39, 0.77], fov: 35 },
 ]
 export const PHONE_VIEWS_LABEL = 'Vue de la maison'
