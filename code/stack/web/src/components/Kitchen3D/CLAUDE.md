@@ -7,6 +7,20 @@ Toute la maison et son jardin en Three.js (mètres) : c'est ce que montre **Home
 - **Les murs extérieurs** : 30 cm (`OUTER_WALL`), percés aux fenêtres, sur un soubassement en retrait (`BASE` : le sol de la maison est 33 cm au-dessus du terrain).
 - **Le jardin** (`garden/`), d'après le plan de la maison : pelouse sur deux niveaux (murs de soutènement), terrasses, pavage, chemins et allée du garage en contrebas (voir « Le relief du jardin »), haies, portail, cage à perruches et ses bacs, poubelles, table, pompe à chaleur, ligne électrique, terrasse en ipé et son salon de jardin, pergola, arbres, massifs, herbes.
 
+## Architecture
+
+Le composant est découpé pour que le moteur 3D ne sache rien de React.
+
+- `Kitchen3D.tsx` : **le conteneur**. Il garde l'état React (lumière choisie, vue Matrix, onglet de vue du téléphone, texte des paramètres de la vue), lit la maison par les hooks (`useLampPlan`, `useShutters`, `useAcUnits`, `usePlug`, `useSensors`, `useWeather`), en tire l'état de la scène avec `sceneState.ts` et le répercute avec `bindings.ts`.
+- `UI.tsx` (`Kitchen3DUI`) : **le rendu pur**, sans logique (convention du dépôt : un `UI.tsx` par composant).
+- `engine.ts` (`createEngine(host, quality, hooks)` rend `{ handle, dispose }`) : **le moteur**, sans React. Rendu WebGL, caméra et contrôles, rendu à la demande, taille de la vue, visibilité, pendule, vue Matrix, jour (`handle.setDaylight`), libération. Il construit la scène une fois (`helpers.ts`).
+- `picking.ts` (`createPicking`) : la souris dans la scène (molette à pas fixe, main au-dessus d'une cible, clics sur lampe, clim, caméra, radiateur, écran, volet) ; elle appelle les `Actions` du moment.
+- `blink.ts` (`createSwitchBlink`) : les voyants du switch.
+- `bindings.ts` : `useCameraStates` (l'état des caméras lu sur le switch PoE), `usePageTheme` (l'attribut `data-theme` de la page) et `useSceneBindings` (**un effet par source** de données, qui règle la scène par sa poignée).
+- `sceneState.ts` : les dérivations pures (`acPowersOf`, `temperaturesOf`, `sceneLampsOf`, `shutterOf`, `closedStatesOf`).
+
+**Règle** : le moteur ne connaît pas React. Le composant lui parle par la poignée (`SceneHandle`, `types.ts` : `invalidate`, `setView`, `matrix`, `setDaylight`, `tint*`…) et par les rappels qu'il lui donne (`EngineHooks` : les actions du moment, relues à chaque clic et non figées, l'heure de la pendule, le texte de la vue). Ajouter une donnée de la maison à la scène = un état dans `sceneState.ts` + un effet dans `useSceneBindings`, pas de code React dans `engine.ts`.
+
 ## D'où viennent les formes
 
 - **Les cotes générales** : le modèle SketchUp de la maison (`cuisine.skp`, exporté en Collada et lu une fois ; il n'est pas dans le dépôt). Murs, cuisine (2,86 m sur 4,59 m (longueur mesurée), plan de travail à 92 cm, côtés du U de 2,50 m), mur plein de 1,58 m puis bar de 1,24 m entre cuisine et salon, retour de mur à droite du frigo (mesuré : 61 cm côté entrée), salon de 7,45 m (mesuré) sur 3,90 m, plafond à 2,36 m (mesuré), entrée, claustra, cellier, poteau et poutres.
@@ -21,7 +35,7 @@ Toute la maison et son jardin en Three.js (mètres) : c'est ce que montre **Home
 
 À la racine, ce qui sert à toute la scène ; un sous-dossier par partie. Dans un sous-dossier, on importe ses voisins par `./` et le reste par `@/components/Kitchen3D/…`.
 
-- `Kitchen3D.tsx` : le conteneur (rendu WebGL, caméra à la souris, rendu à la demande, boutons, clics, état de la maison) ; `lib/three.ts` : libération d'une scène et test de WebGL (fait une seule fois).
+- `Kitchen3D.tsx`, `UI.tsx`, `engine.ts`, `picking.ts`, `blink.ts`, `bindings.ts`, `sceneState.ts` : le composant et ses modules (voir « Architecture ») ; `lib/three.ts` : libération d'une scène et test de WebGL (fait une seule fois).
 - `helpers.ts` : `buildScene`, qui assemble le gros œuvre, le mobilier, le jardin et les files de caissons, puis partage les matériaux identiques, fond ce qui ne bouge pas et règle qui porte une ombre. Les trois premières parties sont nommées `shell`, `furniture` et `garden` : c'est leur **genre** (voir `kindOf`).
 - `merge.ts` : `shareMaterials` (un seul matériau par allure) et `mergeStatic` (un maillage par matériau **et par genre** pour tout ce qui ne bouge jamais ; le maillage fondu porte le nom de son genre). `KINDS` (`shell`, `furniture`, `tree`, `garden`) et `kindOf(objet)` : le genre d'un objet est le nom du groupe le plus proche qui en porte un, sinon `furniture` (les caissons de cuisine). Les arbres du jardin sont des groupes nommés `tree` (`garden/garden.ts`).
 - `matrix.ts` : la vue Matrix (`createMatrix`, `createAcLabels`, `MATRIX_COLORS`, `MATRIX_LIGHT`, `MATRIX_CAMERA`, `MATRIX_SHUTTER`, voir « La vue Matrix »).
@@ -84,9 +98,9 @@ Ce que la scène anime ou rend cliquable est marqué dans `userData` par les con
 | `acUnit`, `acLed` (identifiant de la clim) | `furniture/office.ts`, `furniture/guestRoom.ts`, `furniture/matouRoom.ts` | `live.ts` |
 | `camera` (nom de la vraie caméra, sur le groupe du modèle) | `reolink` (`reolink.ts`) | `live.ts` (`cameraMeshes`) |
 | `clockHand` | `furniture/nook.ts` | `live.ts` |
-| `tv` (un écran à cliquer), `tvFacing` (−1 : il regarde vers −z) | `furniture/living.ts`, `furniture/office.ts` | `tv.ts`, `Kitchen3D.tsx` |
-| `blink` (le rang d'un voyant du switch) | `library.ts` | `Kitchen3D.tsx` |
-| `plug` (le radiateur de la cage), `plugLed` (son voyant) | `cageComfort` (`garden/aviary.ts`) | `Kitchen3D.tsx`, `matrix.ts` |
+| `tv` (un écran à cliquer), `tvFacing` (−1 : il regarde vers −z) | `furniture/living.ts`, `furniture/office.ts` | `tv.ts`, `picking.ts` |
+| `blink` (le rang d'un voyant du switch) | `library.ts` | `blink.ts` |
+| `plug` (le radiateur de la cage), `plugLed` (son voyant) | `cageComfort` (`garden/aviary.ts`) | `picking.ts`, `bindings.ts`, `matrix.ts` |
 | `lampBulb` (l'ampoule nue d'une lampe sans luminaire) | `lighting.ts` | `matrix.ts` |
 | `noShadow` (l'objet ne porte pas d'ombre) | `noShadow` (`primitives.ts`) : voir « Performance » | `buildScene` (`helpers.ts`) |
 
@@ -181,7 +195,8 @@ Un clic sans glisser (moins de `CLICK_SLOP` pixels) ; la souris devient une main
 ## Tests
 
 - Un `*.test.ts` à côté de chaque module, dans son dossier. Les constructeurs de scène (`helpers.ts`, `merge.ts`, `kitchen/`, `house/`, `furniture/`, `garden/`, `library.ts`, `lighting.ts`, `shutters.ts`, `live.ts`, `light.ts`, `primitives.ts`, `textures.ts`, `materials.ts`, `reolink.ts`, `matrix.ts`, `layers.ts`, `spill.ts`, `tv.ts`) sont du three.js sans WebGL : testés tels quels sous jsdom (objets, places, marques, matériaux partagés, même forme pour la même graine, appariement lampe–luminaire, rayons).
-- Le conteneur : `WebGLRenderer` et `OrbitControls` simulés, `ResizeObserver`, `IntersectionObserver` et `requestAnimationFrame` remplacés, les hooks de la maison simulés (et `fetchPower`, `setPlug`) ; la scène est la vraie. Le faux rendu retient chaque passe (`h.shots` : couches vues, cible, ombre) : une image dessinée, c'est la passe de la maison à l'écran (`drawn()`). Pour cliquer un objet, le test place la caméra face à lui et clique au milieu de la vue. Le choix de la lumière y est posé dans le `localStorage` avant le rendu (« Heure actuelle » par défaut dans ces tests, pour voir le jour qui entre). Les images demandées (`requestAnimationFrame`) attendent dans une file que le test fait passer une à une (`frame()`) : il vérifie qu'une image est dessinée quand il le faut, et seulement alors ; `useMobile` y est simulé pour choisir la qualité.
+- Un test par module : `sceneState`, `blink`, `picking` (caméra, canevas et cibles de vrais objets three.js), `bindings` (hooks avec une poignée factice) et `UI` sont testés seuls ; le moteur l'est par le conteneur.
+- Le conteneur (et le moteur qu'il crée) : `WebGLRenderer` et `OrbitControls` simulés, `ResizeObserver`, `IntersectionObserver` et `requestAnimationFrame` remplacés, les hooks de la maison simulés (et `fetchPower`, `setPlug`) ; la scène est la vraie. Le faux rendu retient chaque passe (`h.shots` : couches vues, cible, ombre) : une image dessinée, c'est la passe de la maison à l'écran (`drawn()`). Pour cliquer un objet, le test place la caméra face à lui et clique au milieu de la vue. Le choix de la lumière y est posé dans le `localStorage` avant le rendu (« Heure actuelle » par défaut dans ces tests, pour voir le jour qui entre). Les images demandées (`requestAnimationFrame`) attendent dans une file que le test fait passer une à une (`frame()`) : il vérifie qu'une image est dessinée quand il le faut, et seulement alors ; `useMobile` y est simulé pour choisir la qualité.
 - Les plantes sont dessinées par lots : `src/test/batched.ts` en retrouve les morceaux (`tuftsIn` : les touffes, copie par copie ; `limbsIn` : les tronçons du bois fondu).
 - jsdom n'a pas de contexte 2D et ne charge pas les images : les textures et les étiquettes restent vides, sauf avec le faux contexte de `src/test/canvas.ts`.
 
@@ -197,7 +212,7 @@ Un clic sans glisser (moins de `CLICK_SLOP` pixels) ; la souris devient une main
 
 La vue doit rester fluide sur téléphone. Les règles :
 
-- **Rendu à la demande** (`Kitchen3D.tsx`) : pas de boucle permanente. `invalidate()` demande une image ; elle n'est dessinée que si quelque chose a changé : la caméra (`change` des contrôles, y compris tant qu'elle finit sa course), une lampe, une clim, la prise, un volet, la pendule, un voyant du switch, l'état d'une caméra, le choix de la lumière ou du thème, la taille de la vue, une photo qui finit de se charger, le retour à l'écran. Une image suit l'autre seulement tant qu'un volet bouge (`stepShutters`). Au repos : aucun `requestAnimationFrame`, aucun rendu. **Tout ce qui change la scène doit appeler `invalidate`**, sinon l'écran ne le montre pas.
+- **Rendu à la demande** (`engine.ts`) : pas de boucle permanente. `invalidate()` demande une image ; elle n'est dessinée que si quelque chose a changé : la caméra (`change` des contrôles, y compris tant qu'elle finit sa course), une lampe, une clim, la prise, un volet, la pendule, un voyant du switch, l'état d'une caméra, le choix de la lumière ou du thème, la taille de la vue, une photo qui finit de se charger, le retour à l'écran. Une image suit l'autre seulement tant qu'un volet bouge (`stepShutters`). Au repos : aucun `requestAnimationFrame`, aucun rendu. **Tout ce qui change la scène doit appeler `invalidate`**, sinon l'écran ne le montre pas.
 - **Ombre du soleil** : `shadowMap.autoUpdate = false`. Elle n'est refaite que sur `invalidate(true)` : à la première image, quand une lame de volet apparaît ou disparaît, quand le choix de la lumière change, quand la pendule avance, quand le soleil revient. Ni la caméra, ni les lampes ne la refont. Un soleil d'intensité nulle est caché (`sun.visible`).
 - **Ne portent pas d'ombre** (`noShadow`) : les bouquets d'herbe, les fleurs de la pelouse, les massifs de fleurs, les fleurs et les fruits des arbres (`blossomOf`, `berriesOf`, `fruitsOf`), les bouquets et les fleurs des spirées (leur bloc en porte une), les grappes de la glycine, le grillage de la cage (il laisse passer le soleil) ; et, comme avant, les ampoules. Tout le reste en porte.
 - **Peu d'appels de dessin** (environ 550 au lieu de 7 300) :
