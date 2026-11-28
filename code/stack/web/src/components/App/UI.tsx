@@ -99,7 +99,7 @@ const AppUI = ({
         status={message || statusText}
         tone={message ? 'error' : 'muted'}
         info={ready ? <Weather apiKey={apiKey} /> : undefined}
-        tabs={ready && !demo ? { label: TABS_LABEL, options: tabs, value: tab, onChange: onTab } : undefined}
+        tabs={ready ? { label: TABS_LABEL, options: tabs, value: tab, onChange: onTab } : undefined}
         // Les boutons du thème et des notifications restent dans la barre (sur téléphone : juste à gauche du sandwich).
         barActions={
           <>
@@ -139,8 +139,6 @@ const AppUI = ({
             <Home
               apiKey={apiKey}
               onOpenCamera={(camera) => {
-                // La démo n'a que la Home : une caméra de la scène n'ouvre rien.
-                if (demo) return
                 onTab('cameras')
                 onOpenCamera(camera)
               }}

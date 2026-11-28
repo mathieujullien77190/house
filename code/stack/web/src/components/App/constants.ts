@@ -14,6 +14,8 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'tv', label: 'Box TV' },
   { id: 'guest', label: 'Page invité' },
 ]
+/** Les pages de la démo (GitHub Pages) : celles qui parlent à la maison simulée ; la Box, la Box TV et la page invité n'y sont pas. */
+export const DEMO_TABS: TabId[] = ['home', 'cameras', 'lights', 'shutters', 'ac', 'plug']
 export const BACK_LABEL = '← Toutes les caméras'
 export const LOCKED_TEXT = 'Entrez votre clé.'
 export const CHECKING_TEXT = 'Vérification de la clé…'

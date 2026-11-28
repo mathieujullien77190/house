@@ -1,4 +1,4 @@
-import type { AcUnit, CameraPower, CameraRow, HueLight, PlugState, ShutterInfo } from '@/types'
+import type { AcUnit, CameraPower, CameraRow, EventRow, HueLight, Orientation, PlugState, ShutterInfo } from '@/types'
 import type { DemoRoom, DemoState } from './types'
 
 /** Les services de House API : une requête vers l'un d'eux reçoit une réponse de la démo (404 s'il n'est pas simulé), toute autre est refusée sur place. */
@@ -15,6 +15,32 @@ const CAMERAS: CameraRow[] = [
   { camera: 'portail', url: '', orientation: 'landscape' },
   { camera: 'potager', url: '', orientation: 'landscape' },
 ]
+
+/** L'orientation d'une caméra de la démo (paysage pour une caméra inconnue). */
+export const orientationOf = (camera: string): Orientation => CAMERAS.find((row) => row.camera === camera)?.orientation ?? 'landscape'
+
+/** Les événements de départ : un mouvement toutes les dix minutes ou presque, sur chaque caméra à tour de rôle ; sans clip (la démo n'a aucune vidéo), la page le dit. */
+const LABELS = ['person', 'cat', 'bird']
+const eventsFrom = (now: number): EventRow[] =>
+  Array.from({ length: 16 }, (_, index) => {
+    const camera = CAMERAS[index % CAMERAS.length]
+    const started = Math.floor(now) - 420 - index * 610
+    return {
+      id: `demo-${index}`,
+      camera: camera.camera,
+      label: LABELS[index % LABELS.length],
+      started_at: started,
+      ended_at: started + 14,
+      clip: null,
+      clip_h264: null,
+      clip_audio: null,
+      clip_shapes: null,
+      clip_started_at: null,
+      saved: false,
+      note: '',
+      orientation: camera.orientation,
+    }
+  })
 
 /** Les pièces de la démo et les identifiants de leurs lampes (ceux des places de la scène : `LAMP_PLACES` de la page Lumière). */
 const ROOMS: DemoRoom[] = [
@@ -48,11 +74,11 @@ const LIGHTS: [id: string, name: string, on: boolean][] = [
 ]
 
 /** Les volets : leur nom contient le mot que la scène cherche (`SHUTTER_KEYS`). */
-const SHUTTERS: [id: string, name: string][] = [
-  ['cuisine', 'Volet cuisine'],
-  ['salon', 'Volet salon'],
-  ['pc', 'Volet PC'],
-  ['porte', 'Volet porte'],
+const SHUTTERS: [id: string, name: string, auto: boolean][] = [
+  ['cuisine', 'Volet cuisine', true],
+  ['salon', 'Volet salon', true],
+  ['pc', 'Volet PC', false],
+  ['porte', 'Volet porte', false],
 ]
 
 /** Les trois clims (identifiants de la vraie maison) et la température de leur pièce. */
@@ -72,14 +98,22 @@ export const SENSORS = [
 const PLUG: PlugState = { alias: 'Chauffage', model: 'HS100', on: false, rssi: -62, onTime: 0, timerSeconds: null, offOnMotion: false }
 
 /** L'état de départ de la démo (neuf à chaque appel : chaque page, chaque test repart de là). */
-export const createDemoState = (): DemoState => ({
+export const createDemoState = (now = Date.now() / 1000): DemoState => ({
   cameras: CAMERAS.map((camera) => ({ ...camera })),
   power: CAMERAS.map(({ camera }, index): CameraPower => ({ camera, port: index + 1, on: true, powered: true, watts: 4.5, streaming: true })),
+  events: eventsFrom(now),
+  recordings: {},
   rooms: ROOMS.map((room) => ({ ...room, lightIds: [...room.lightIds] })),
   lights: LIGHTS.map(([id, name, on]): HueLight => ({ id, name, on, bri: on ? 200 : 1, reachable: true, color: null, watts: 6 })),
-  shutters: SHUTTERS.map(([id, name]): ShutterInfo => ({ id, name, lastCommand: 'up', lastAt: null, auto: null, closeSeconds: null })),
+  fades: {},
+  shutters: SHUTTERS.map(([id, name, auto]): ShutterInfo => ({ id, name, lastCommand: 'up', lastAt: null, auto: auto ? { open: true, close: false } : null, closeSeconds: null })),
   acUnits: AC_UNITS.map(
     ([id, name, power, roomTemp]): AcUnit => ({ id, name, reachable: true, power, mode: 'heat', targetTemp: 21, roomTemp, fan: 'auto', vane: 'auto', wideVane: 'center' }),
   ),
   plug: { ...PLUG },
+  plugSince: null,
+  plugEnd: null,
+  heating: { enabled: true, thresholdC: 8, minutes: 30, cooldownMinutes: 120, lastActivationAt: null, nextAllowedAt: null },
+  zones: {},
+  markers: {},
 })

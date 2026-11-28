@@ -1,4 +1,5 @@
 import type { AcUnit, CameraPower, CameraRow, HueRoom, HueSensor, PlugState, ShutterInfo } from '@/types'
+import { liveSrc, setLiveSources } from '@/lib/live'
 import { createDemoFetch, installDemo } from './demoFetch'
 
 const call = async (demo: typeof fetch, path: string, method = 'GET', body?: unknown): Promise<{ status: number; json: unknown }> => {
@@ -11,7 +12,7 @@ describe('demoFetch : les services de la maison', () => {
     const demo = createDemoFetch()
     expect((await call(demo, '/auth')).status).toBe(200)
     expect((await call(demo, '/logout')).status).toBe(200)
-    expect((await call(demo, '/events?limit=5')).json).toEqual([])
+    expect((await call(demo, '/events?limit=5')).json as unknown[]).toHaveLength(16)
     expect((await call(demo, '/markers')).json).toEqual({})
     expect((await call(demo, '/zones')).json).toEqual({})
     expect((await call(demo, '/hue/positions')).json).toEqual({})
@@ -72,13 +73,6 @@ describe('demoFetch : les services de la maison', () => {
     expect((await call(demo, '/ac/salon', 'POST', {})).json).toMatchObject({ power: true, mode: 'heat', targetTemp: 21 })
     expect((await call(demo, '/ac/cave', 'POST', { on: true })).status).toBe(404)
   })
-  it('la prise : allumée, avec minuteur et détecteur, puis éteinte', async () => {
-    const demo = createDemoFetch()
-    expect(((await call(demo, '/plug')).json as PlugState).on).toBe(false)
-    expect((await call(demo, '/plug', 'POST', { on: true, minutes: 10, offOnMotion: true })).json).toMatchObject({ on: true, timerSeconds: 600, offOnMotion: true })
-    expect((await call(demo, '/plug', 'POST', { on: true })).json).toMatchObject({ on: true, timerSeconds: null, offOnMotion: false })
-    expect((await call(demo, '/plug', 'POST', { on: false, minutes: 5 })).json).toMatchObject({ on: false, onTime: 0, timerSeconds: null })
-  })
   it('chaque page repart d’un état neuf', async () => {
     const first = createDemoFetch()
     await call(first, '/plug', 'POST', { on: true })
@@ -90,8 +84,7 @@ describe('demoFetch : rien ne sort de la page', () => {
   it('un service inconnu de la démo répond 404', async () => {
     const demo = createDemoFetch()
     expect((await call(demo, '/box')).status).toBe(404)
-    expect((await call(demo, '/hue/lights/3/fade')).status).toBe(404)
-    expect((await call(demo, '/plug/heating')).status).toBe(404)
+    expect((await call(demo, '/tv')).status).toBe(404)
     expect((await call(demo, '/auth', 'DELETE')).status).toBe(404)
   })
   it('une requête hors de la maison est refusée sur place', async () => {
@@ -122,5 +115,7 @@ describe('demoFetch : rien ne sort de la page', () => {
     installDemo()
     expect(window.fetch).not.toBe(before)
     expect((await window.fetch('/auth')).status).toBe(200)
+    expect(liveSrc('portail')).toMatch(/^data:image\/svg\+xml/)
+    setLiveSources(null)
   })
 })

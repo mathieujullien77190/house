@@ -1,0 +1,181 @@
+import type { EventRow, HeatingStatus, HueRoom, PlugState, ShutterInfo } from '@/types'
+import { createDemoFetch } from './demoFetch'
+
+const call = async (demo: typeof fetch, path: string, method = 'GET', body?: unknown): Promise<{ status: number; json: unknown }> => {
+  const res = await demo(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
+  return { status: res.status, json: await res.json() }
+}
+
+describe('routes : la prise', () => {
+  it('allumée avec minuteur et détecteur, le temps passe, le minuteur la coupe', async () => {
+    let clock = 1_000_000
+    const demo = createDemoFetch(() => clock)
+    expect(((await call(demo, '/plug')).json as PlugState).on).toBe(false)
+    expect((await call(demo, '/plug', 'POST', { on: true, minutes: 10, offOnMotion: true })).json).toMatchObject({ on: true, timerSeconds: 600, offOnMotion: true })
+    clock += 90
+    expect((await call(demo, '/plug')).json).toMatchObject({ on: true, onTime: 90, timerSeconds: 510 })
+    // Un nouvel ordre « allumée » garde l'heure d'allumage ; sans minuteur, plus de compte à rebours.
+    expect((await call(demo, '/plug', 'POST', { on: true })).json).toMatchObject({ on: true, onTime: 90, timerSeconds: null, offOnMotion: false })
+    expect((await call(demo, '/plug', 'POST', { on: true, minutes: 1 })).json).toMatchObject({ timerSeconds: 60 })
+    clock += 61
+    expect((await call(demo, '/plug')).json).toMatchObject({ on: false, onTime: 0, timerSeconds: null })
+    expect((await call(demo, '/plug', 'POST', { on: true })).json).toMatchObject({ on: true, onTime: 0 })
+    expect((await call(demo, '/plug', 'POST', { on: false, minutes: 5 })).json).toMatchObject({ on: false, onTime: 0, timerSeconds: null })
+  })
+})
+
+describe('routes : le chauffage', () => {
+  it('lu avec la température de la cage, réglé, refusé si la valeur est mauvaise', async () => {
+    const demo = createDemoFetch(() => new Date('2026-11-28T12:00:00').getTime() / 1000)
+    const status = (await call(demo, '/plug/heating')).json as HeatingStatus
+    expect(status).toMatchObject({ enabled: true, thresholdC: 8, temperature: 18.2, night: false, cold: false })
+    const saved = await call(demo, '/plug/heating', 'PUT', { thresholdC: 20, enabled: false })
+    expect(saved.json).toMatchObject({ enabled: false, thresholdC: 20, minutes: 30, cold: true })
+    expect((await call(demo, '/plug/heating', 'PUT', { minutes: 'beaucoup' })).status).toBe(400)
+    expect((await call(demo, '/plug/heating', 'PUT', { cooldownMinutes: -1 })).status).toBe(400)
+    expect((await call(demo, '/plug/heating', 'PUT', { enabled: 'oui' })).status).toBe(400)
+  })
+  it('la nuit va de 21 h à 7 h', async () => {
+    const late = createDemoFetch(() => new Date('2026-11-28T23:00:00').getTime() / 1000)
+    expect(((await call(late, '/plug/heating')).json as HeatingStatus).night).toBe(true)
+    const early = createDemoFetch(() => new Date('2026-11-28T05:00:00').getTime() / 1000)
+    expect(((await call(early, '/plug/heating')).json as HeatingStatus).night).toBe(true)
+  })
+})
+
+describe('routes : les lampes', () => {
+  it('l’extinction en douceur : la luminosité descend, puis la lampe s’éteint', async () => {
+    let clock = 2_000_000
+    const demo = createDemoFetch(() => clock)
+    const lamp = async () => ((await call(demo, '/hue')).json as HueRoom[]).flatMap((room) => room.lights).find((light) => light.id === '18')
+    expect((await call(demo, '/hue/lights/18/fade')).json).toEqual({ fading: false, ends_at: null })
+    expect((await call(demo, '/hue/lights/18/fade', 'POST')).json).toMatchObject({ fading: true, duration_seconds: 900, from_bri: 200 })
+    clock += 450
+    expect((await lamp())?.bri).toBe(101)
+    expect((await call(demo, '/hue/lights/18/fade')).json).toMatchObject({ fading: true })
+    clock += 450
+    expect(await lamp()).toMatchObject({ on: false, bri: 1 })
+    expect((await call(demo, '/hue/lights/18/fade')).json).toEqual({ fading: false, ends_at: null })
+  })
+  it('annulée, ou arrêtée par un ordre manuel ; une lampe inconnue : 404', async () => {
+    const demo = createDemoFetch()
+    await call(demo, '/hue/lights/22/fade', 'POST')
+    expect((await call(demo, '/hue/lights/22/fade', 'DELETE')).json).toEqual({ fading: false, ends_at: null })
+    await call(demo, '/hue/lights/22/fade', 'POST')
+    await call(demo, '/hue/lights/22', 'PUT', { bri: 254 })
+    expect((await call(demo, '/hue/lights/22/fade')).json).toEqual({ fading: false, ends_at: null })
+    expect((await call(demo, '/hue/lights/999/fade', 'POST')).status).toBe(404)
+  })
+  it('une extinction dont la lampe a disparu est ignorée', async () => {
+    // Rien ne retire une lampe de la démo : on vérifie seulement que la lecture des pièces reste valide après plusieurs extinctions.
+    const demo = createDemoFetch()
+    await call(demo, '/hue/lights/18/fade', 'POST')
+    await call(demo, '/hue/lights/3/fade', 'POST')
+    expect((await call(demo, '/hue')).status).toBe(200)
+  })
+})
+
+describe('routes : les volets', () => {
+  it('l’action automatique se règle pour ceux qui en ont une', async () => {
+    const demo = createDemoFetch()
+    const { shutters } = (await call(demo, '/shutters')).json as { shutters: ShutterInfo[] }
+    expect(shutters.find((shutter) => shutter.id === 'pc')?.auto).toBeNull()
+    expect((await call(demo, '/shutters/salon/auto', 'PUT', { close: true, open: false })).status).toBe(200)
+    expect((await call(demo, '/shutters/salon/auto', 'PUT', {})).status).toBe(200)
+    const after = ((await call(demo, '/shutters')).json as { shutters: ShutterInfo[] }).shutters.find((shutter) => shutter.id === 'salon')
+    expect(after?.auto).toEqual({ open: false, close: true })
+    expect((await call(demo, '/shutters/pc/auto', 'PUT', { open: true })).status).toBe(404)
+    expect((await call(demo, '/shutters/cave/auto', 'PUT', { open: true })).status).toBe(404)
+  })
+})
+
+describe('routes : les événements', () => {
+  it('les derniers, ceux d’une caméra dans une fenêtre, tous sans clip', async () => {
+    const clock = 3_000_000
+    const demo = createDemoFetch(() => clock)
+    const all = (await call(demo, '/events')).json as EventRow[]
+    expect(all).toHaveLength(16)
+    expect(all.every((event) => event.clip === null && event.clip_h264 === null)).toBe(true)
+    expect(all[0].started_at).toBeGreaterThan(all[1].started_at)
+    const mine = (await call(demo, '/events?camera=portail')).json as EventRow[]
+    expect(mine.length).toBeGreaterThan(0)
+    expect(mine.every((event) => event.camera === 'portail')).toBe(true)
+    expect((await call(demo, '/events?camera=portail&limit=1')).json as EventRow[]).toHaveLength(1)
+    expect((await call(demo, `/events?camera=portail&from=${clock}&to=${clock + 10}`)).json).toEqual([])
+    expect(((await call(demo, `/events?camera=portail&from=${clock - 100000}&to=${clock}&limit=x`)).json as EventRow[]).length).toBe(mine.length)
+    expect((await call(demo, `/events?camera=portail&from=0&to=${clock - 100000}`)).json).toEqual([])
+  })
+  it('sauvegarder un événement et lui poser un emoji', async () => {
+    const demo = createDemoFetch()
+    expect((await call(demo, '/events?saved=1')).json).toEqual([])
+    const [{ id }] = (await call(demo, '/events')).json as EventRow[]
+    expect((await call(demo, `/clips/${id}/saved`, 'PUT', { saved: true })).status).toBe(200)
+    expect(((await call(demo, '/events?saved=1')).json as EventRow[]).map((event) => event.id)).toEqual([id])
+    expect((await call(demo, `/clips/${id}/emoji`, 'PUT', { emoji: '🦊' })).json).toEqual({ emoji: '🦊' })
+    expect((await call(demo, `/clips/${id}/emoji`, 'PUT', { emoji: null })).json).toEqual({ emoji: '' })
+    expect((await call(demo, '/clips/nope/saved', 'PUT', { saved: true })).status).toBe(404)
+    expect((await call(demo, '/clips/nope/emoji', 'PUT', { emoji: 'x' })).status).toBe(404)
+  })
+})
+
+describe('routes : les images gardées', () => {
+  const clock = 4_000_030
+  it('une par minute, jamais dans le futur, 1 500 au plus', async () => {
+    const demo = createDemoFetch(() => clock)
+    expect((await call(demo, `/snapshots?camera=portail&from=${clock - 300}&to=${clock + 1000}`)).json).toEqual([3_999_780, 3_999_840, 3_999_900, 3_999_960, 4_000_020])
+    expect((await call(demo, `/snapshots?camera=portail&from=0&to=${clock}`)).json as number[]).toHaveLength(1500)
+    expect((await call(demo, '/snapshots?camera=portail')).json as number[]).toHaveLength(1500)
+    expect((await call(demo, '/snapshots?camera=ailleurs&from=0&to=100')).json).toEqual([])
+    expect((await call(demo, '/snapshots')).json).toEqual([])
+    expect((await call(demo, `/snapshots?camera=portail&from=${clock + 100}&to=${clock + 200}`)).json).toEqual([])
+  })
+  it('une image est un SVG daté, en portrait pour la caméra droite', async () => {
+    const demo = createDemoFetch(() => clock)
+    const res = await demo(`/snapshot?camera=pommier-inverse&at=${clock - 100}`)
+    expect(res.headers.get('Content-Type')).toBe('image/svg+xml')
+    expect(res.headers.get('X-Snapshot-At')).toBe('3999960')
+    const svg = await res.text()
+    expect(svg.startsWith('<svg')).toBe(true)
+    expect(svg).toContain('width="360" height="640"')
+    expect((await call(demo, '/snapshot?camera=ailleurs&at=10')).status).toBe(404)
+    expect((await call(demo, '/snapshot?camera=portail')).status).toBe(404)
+    expect((await call(demo, '/snapshot?at=10')).status).toBe(404)
+    expect((await call(demo, `/snapshot?camera=portail&at=${clock + 1000}`)).status).toBe(404)
+  })
+})
+
+describe('routes : enregistrement, zones, repères, zoom', () => {
+  it('l’enregistrement à la main', async () => {
+    const clock = 5_000_000
+    const demo = createDemoFetch(() => clock)
+    expect((await call(demo, '/record/portail')).json).toEqual({ recording: false, id: null, started_at: null })
+    expect((await call(demo, '/record/portail', 'POST')).status).toBe(200)
+    expect((await call(demo, '/record/portail')).json).toEqual({ recording: true, id: 'demo-record-portail-5000000', started_at: clock })
+    expect((await call(demo, '/record/portail', 'DELETE')).status).toBe(200)
+    expect(((await call(demo, '/record/portail')).json as { recording: boolean }).recording).toBe(false)
+    expect((await call(demo, '/record/ailleurs')).status).toBe(404)
+    expect((await call(demo, '/record/ailleurs', 'POST')).status).toBe(404)
+  })
+  it('les zones et les repères', async () => {
+    const demo = createDemoFetch()
+    const points = [
+      { x: 0.1, y: 0.1 },
+      { x: 0.9, y: 0.1 },
+      { x: 0.5, y: 0.9 },
+    ]
+    expect((await call(demo, '/zones/portail', 'PUT', { points })).status).toBe(200)
+    expect((await call(demo, '/zones')).json).toEqual({ portail: points })
+    await call(demo, '/zones/portail', 'PUT', { points: null })
+    expect((await call(demo, '/zones')).json).toEqual({})
+    expect((await call(demo, '/zones/ailleurs', 'PUT', { points })).status).toBe(404)
+    const markers = [{ target: 'potager', x: 0.2, y: 0.3 }]
+    expect((await call(demo, '/markers/portail', 'PUT', { markers })).status).toBe(200)
+    expect((await call(demo, '/markers')).json).toEqual({ portail: markers })
+    await call(demo, '/markers/portail', 'PUT', { markers: null })
+    expect((await call(demo, '/markers')).json).toEqual({})
+    expect((await call(demo, '/markers/ailleurs', 'PUT', { markers })).status).toBe(404)
+  })
+  it('le zoom optique n’existe pas dans la démo : 404', async () => {
+    expect((await call(createDemoFetch(), '/cameras/portail/zoom')).status).toBe(404)
+  })
+})

@@ -8,7 +8,7 @@ import { useTheme } from '@/lib/useTheme'
 import { isDemo } from '@/demo/env'
 import type { EventRow, TabId } from '@/types'
 import AppUI from './UI'
-import { DEFAULT_TAB, TABS } from './constants'
+import { DEFAULT_TAB, DEMO_TABS, TABS } from './constants'
 
 /** La WebApp : la clé, puis deux pages (caméras, API). */
 const App = () => {
@@ -69,7 +69,7 @@ const App = () => {
       onRead={read.markRead}
       onOpenCamera={openCameraWith}
       demo={isDemo()}
-      tabs={isDemo() ? [] : TABS}
+      tabs={isDemo() ? TABS.filter((entry) => DEMO_TABS.includes(entry.id)) : TABS}
       onTab={setTab}
       onConnect={house.connect}
     />

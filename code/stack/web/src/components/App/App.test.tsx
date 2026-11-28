@@ -371,19 +371,22 @@ describe('App : téléphone', () => {
 describe('App : démo', () => {
   beforeEach(() => vi.stubEnv('VITE_DEMO', '1'))
   afterEach(() => vi.unstubAllEnvs())
-  it('un bandeau, la Home seule : ni onglets, ni notifications', () => {
+  it('un bandeau et six pages (ni Box, ni Box TV, ni Page invité) ; pas de notifications', () => {
     render(<App />)
     expect(screen.getByText(/Démo : données fictives/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Le projet sur GitHub' })).toHaveAttribute('href', 'https://github.com/mathieujullien77190/house')
-    expect(screen.queryByRole('tablist')).toBeNull()
+    for (const name of ['Home', 'Caméras', 'Lumière', 'Volet', 'Clim', 'Prise']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
+    for (const name of ['Box', 'Box TV', 'Page invité']) expect(screen.queryByRole('tab', { name })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Activer les notifications de mouvement' })).toBeNull()
     expect(screen.getByTestId('home')).toBeInTheDocument()
   })
-  it('une caméra de la scène n’ouvre rien', () => {
+  it('les pages s’ouvrent, et une caméra de la scène ouvre sa page', () => {
     render(<App />)
+    tab('Lumière')
+    expect(screen.getByTestId('lights')).toBeInTheDocument()
+    tab('Home')
     fireEvent.click(screen.getByText('home camera'))
-    expect(screen.getByTestId('home')).toBeVisible()
-    expect(screen.queryByTestId('mosaic')).toBeNull()
+    expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
   })
   it('hors démo, pas de bandeau', () => {
     vi.stubEnv('VITE_DEMO', '')
