@@ -62,13 +62,15 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
   // Les caméras aussi : leur modèle (fût, face, casquette, rotule).
   const cameraParts = cameraMeshes(root)
   // La caméra visée est la plus proche du regard : avec deux modèles sur le même rayon, c'est celle de devant qui s'ouvre.
+  // Une caméra derrière un écran (la télé, un écran du bureau) n'est pas visée : c'est l'écran, devant elle, qu'on clique.
   const cameraUnder = (): string | null => {
     let nearest: { name: string; distance: number } | null = null
     for (const part of cameraParts) {
       const hit = raycaster.intersectObject(part.object, true)[0]
       if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { name: part.name, distance: hit.distance }
     }
-    return nearest?.name ?? null
+    const screen = raycaster.intersectObjects(tv.screens, false)[0]
+    return nearest && (!screen || nearest.distance < screen.distance) ? nearest.name : null
   }
   // La télé du salon : un clic sur son écran (ou sur un écran du bureau) y montre la vue 3D d'une caméra de la scène, puis de la suivante, puis l'éteint.
   let before: { position: THREE.Vector3; target: THREE.Vector3 } | null = null

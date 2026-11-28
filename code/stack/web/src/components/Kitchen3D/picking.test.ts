@@ -7,7 +7,7 @@ import type { PickingDeps } from './picking'
 import type { Tv } from './tv'
 import type { Lighting } from './types'
 
-type Target = 'none' | 'ac' | 'camera' | 'plug' | 'tv' | 'shutter'
+type Target = 'none' | 'ac' | 'camera' | 'plug' | 'tv' | 'shutter' | 'screenInFront' | 'screenBehind'
 
 const box = (size = 1): THREE.Mesh => new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshBasicMaterial())
 
@@ -21,7 +21,15 @@ const stage = (target: Target = 'none', picked: string | null = null) => {
     hit.userData.tv = true
     hit.userData.tvFacing = -1
   }
-  if (target === 'camera') {
+  // Une caméra de la scène au centre de la vue, et un écran : devant elle (2 m plus près de l'œil) ou derrière (2 m plus loin).
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 0.1), new THREE.MeshBasicMaterial())
+  screen.userData.tv = true
+  screen.userData.tvFacing = 1
+  if (target === 'screenInFront' || target === 'screenBehind') {
+    screen.position.z = target === 'screenInFront' ? 2 : -2
+    root.add(screen)
+  }
+  if (target === 'camera' || target === 'screenInFront' || target === 'screenBehind') {
     const model = new THREE.Group()
     model.userData.camera = 'portail'
     model.add(hit)
@@ -45,7 +53,7 @@ const stage = (target: Target = 'none', picked: string | null = null) => {
   const lighting = { pick: vi.fn(() => picked) } as unknown as Lighting
   // Trois caméras : l'écran est allumé aux deux premiers appels de `next`, éteint au troisième.
   let calls = 0
-  const tv = { screens: target === 'tv' ? [hit] : [], active: vi.fn(() => calls % 3 !== 0), next: vi.fn(() => (calls += 1)) } as unknown as Tv
+  const tv = { screens: target === 'tv' ? [hit] : target === 'screenInFront' || target === 'screenBehind' ? [screen] : [], active: vi.fn(() => calls % 3 !== 0), next: vi.fn(() => (calls += 1)) } as unknown as Tv
   const actions: Actions = { lamp: vi.fn(), ac: vi.fn(), camera: vi.fn(), plug: vi.fn(), shutter: vi.fn() }
   const invalidate = vi.fn()
   const deps: PickingDeps = { host, canvas, camera, controls, root, lighting, tv, actions: { current: actions }, invalidate }
@@ -118,6 +126,16 @@ describe('createPicking : les clics', () => {
     const bare = stage('camera')
     bare.actions.camera = undefined
     expect(() => bare.click()).not.toThrow()
+  })
+  it('une caméra derrière un écran n’est pas visée : c’est l’écran, devant elle, qu’on clique ; derrière lui, c’est elle', () => {
+    const front = stage('screenInFront')
+    front.click()
+    expect(front.actions.camera).not.toHaveBeenCalled()
+    expect(front.tv.next).toHaveBeenCalledTimes(1)
+    const behind = stage('screenBehind')
+    behind.click()
+    expect(behind.actions.camera).toHaveBeenCalledWith('portail')
+    expect(behind.tv.next).not.toHaveBeenCalled()
   })
   it('le radiateur de la cage', () => {
     const { click, actions } = stage('plug')
