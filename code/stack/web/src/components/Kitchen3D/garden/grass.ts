@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { PLAN_GARAGE_CORNERS } from '@/components/Lights/constants'
 import { ROOM } from '@/components/Kitchen3D/constants'
 import { noShadow, seeded } from '@/components/Kitchen3D/primitives'
-import { DECK, GRASS, HEDGE, LOT, PAVING, TERRACE } from './constants'
+import { DECK, GRASS, HEDGE, LOT, PATH_STRIP, PAVING, TERRACE } from './constants'
 import { potagerZone } from './potager'
 import { SITE } from './layout'
 import { PERGOLA_FRONT } from './pergola'
@@ -67,6 +67,9 @@ const grassLevel = (planX: number, planY: number): number | null => {
   const inBand = planY <= LOT.centerY && planY > HEDGE.north + margin && planX > HEDGE.west + margin
   if ((!inArc && !inBand) || planX > HEDGE.east - margin) return null
   if (nearInside(planX, planY, PLAN_GARAGE_CORNERS)) return null
+  // La fosse au pied de la haie, près du portail du garage.
+  const { pit } = SITE
+  if (planX > pit.west - 10 && planX < pit.east + 10 && planY > pit.north - 10 && planY < pit.south + 10) return null
   const [x, z] = [gardenX(planY), gardenZ(planX)]
   // La maison, ses terrasses, la jardinière de devant et la bande de béton de derrière.
   if (x > house[0] - PERGOLA_FRONT - 0.7 && x < house[1] + TERRACE + 0.2 && z > house[2] - TERRACE - 0.15 && z < house[3] + TERRACE) return null
@@ -81,6 +84,9 @@ const grassLevel = (planX: number, planY: number): number | null => {
   if (nearInside(planX, planY, WALK_AREA)) return null
   // Le chemin du portillon et ses murets.
   if (z > gardenZ(PAVING.pathWest) - 0.2 && z < gardenZ(PAVING.pathEast) + 0.2 && x < house[0]) return null
+  // La bande de béton qui va du cerisier du fond à la haie du nord.
+  const stripZ = house[2] - TERRACE + PATH_STRIP.from
+  if (x > stepLine + TERRACE && z > stripZ - 0.1 && z < stripZ + PATH_STRIP.wide + 0.1) return null
   // Derrière la maison : la terrasse en ipé et ce qui longe la cage.
   const low = x > stepLine && z < stepZ
   if (low && z > cageZ1 - 0.4 - DECK.long - 0.15) return null

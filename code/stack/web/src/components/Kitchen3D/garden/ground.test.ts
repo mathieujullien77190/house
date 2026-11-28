@@ -372,9 +372,12 @@ describe('paving', () => {
     expect(gardenZ(backSouth[0])).toBeLessThan(SITE.house[2])
     // Les murs de béton banché : ils dépassent de 20 cm du terrain le long de la rampe, et s'arrêtent sous la terrasse (5 mm sous le terrain), sans dépasser dans son bloc.
     const tops = formedOf(meshes).map(topOf)
-    expect(tops.filter((y) => y === 0.2).length).toBeGreaterThanOrEqual(10)
+    expect(tops.filter((y) => y === 0.2).length).toBeGreaterThanOrEqual(5)
     expect(tops.filter((y) => y === -0.005)).toHaveLength(10)
-    expect(Math.max(...tops)).toBe(0.2)
+    // Le côté nord borde la pelouse remontée à la hauteur des carreaux : son dessus monte jusqu'à elle (1 cm au-dessus), en deux pans de part et d'autre de l'ouverture de la fosse (cinq faces chacun).
+    const northTop = SITE.raised + 0.01
+    expect(tops.filter((y) => Math.abs(y - northTop) < 1e-6)).toHaveLength(10)
+    expect(Math.max(...tops)).toBeCloseTo(northTop)
     expect(Math.min(...formedOf(meshes).map(footOf))).toBe(-GARAGE_DEPTH)
     // Le mur plein, du muret de la descente au portail en bois : il monte jusqu'au niveau du terrain, sous le bloc de la terrasse.
     expect(tops.filter((y) => y === 0)).toHaveLength(4)

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
-import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA, REST } from '@/components/Kitchen3D/constants'
+import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA, POTAGER_CAMERA, REST } from '@/components/Kitchen3D/constants'
 import { cameraMeshes } from '@/components/Kitchen3D/live'
 import { GRASS, HEDGE, LOT, PAVING, TERRACE } from './constants'
 import { buildGarden } from './garden'
@@ -32,17 +32,17 @@ describe('buildGarden', () => {
     expect(again.children.map((child) => child.position.toArray())).toEqual(garden.children.map((child) => child.position.toArray()))
     expect(garden.children.length).toBeGreaterThan(150)
     // Les arbres et les arbustes sont dessinés par lots. Le mur côté rue, le trottoir et les murs de béton sont faits de petits pans (un millier) : avec eux, le jardin tient en
-    // moins de 2 500 maillages, que la scène fond ensuite par matière (voir « peu d'appels de dessin », `helpers.test.ts`).
+    // moins de 3 000 maillages, que la scène fond ensuite par matière (voir « peu d'appels de dessin », `helpers.test.ts`).
     let meshes = 0
     garden.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) meshes += 1
     })
-    expect(meshes).toBeLessThan(2500)
+    expect(meshes).toBeLessThan(3000)
   })
 
-  it('les caméras du jardin portent le nom de la vraie : celle du salon de jardin, celle du coin de la cage, celle posée dedans, celle du portail et les deux du pommier', () => {
+  it('les caméras du jardin portent le nom de la vraie : celle du salon de jardin, celle du coin de la cage, celle posée dedans, celle du portail, celle du potager et les deux du pommier', () => {
     const cameras = cameraMeshes(buildGarden())
-    expect(cameras.map((camera) => camera.name).sort()).toEqual([APPLE_BACK_CAMERA, APPLE_CAMERA, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA].sort())
+    expect(cameras.map((camera) => camera.name).sort()).toEqual([APPLE_BACK_CAMERA, APPLE_CAMERA, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA, POTAGER_CAMERA].sort())
     const position = (name: string) => (cameras.find((camera) => camera.name === name) as (typeof cameras)[number]).object.position
     const [corner, inside] = [position(GARDEN_CAMERA), position(CAGE_CAMERA)]
     // Toutes deux au coin de la cage ; celle du jardin est plus haute.
@@ -57,7 +57,8 @@ describe('buildGarden', () => {
     const laurel = groupsLike(garden, laurelBush(11)).find((tree) => tree.position.x === treeX) as THREE.Group
     expect(laurel.position.toArray()).toEqual([treeX, GRASS, treeZ])
     const cherries = groupsLike(garden, cherryTree(7))
-    expect(cherries.some((tree) => tree.position.x === house[1] + 2 && tree.position.y === GRASS && tree.position.z === house[2] - TERRACE)).toBe(true)
+    // 40 cm plus loin de la maison que le bord de la terrasse, et 30 cm plus près de la cage.
+    expect(cherries.some((tree) => tree.position.x === house[1] + 2.4 && tree.position.y === GRASS && tree.position.z === house[2] - TERRACE + 0.3)).toBe(true)
   })
 
   it('devant : un second cerisier, un pommier trapu, un massif de fleurs fuchsia sous chacun', () => {
@@ -73,7 +74,8 @@ describe('buildGarden', () => {
     // Un massif : trois maillages de copies, posé au pied de son arbre.
     const patches = (garden.children as THREE.Group[]).filter((child) => child.children.length === 3 && child.children.every((part) => (part as THREE.InstancedMesh).isInstancedMesh))
     const fuchsia = patches.filter((patch) => ((patch.children[2] as THREE.Mesh).material as THREE.MeshStandardMaterial).color.getHex() === 0xd6247f)
-    expect(fuchsia.map((patch) => patch.position.toArray())).toEqual([cherryTwo.position.toArray(), apple.position.toArray()])
+    const backCherry = groupsLike(garden, cherryTree(7)).find((tree) => tree.position.x === house[1] + 2.4) as THREE.Group
+    expect(fuchsia.map((patch) => patch.position.toArray())).toEqual([backCherry.position.toArray(), cherryTwo.position.toArray(), apple.position.toArray()])
     for (const patch of fuchsia) {
       const stems = patch.children[0] as THREE.InstancedMesh
       // Rien ne pousse sur les carreaux : moins de pieds que de tirages.
@@ -99,8 +101,8 @@ describe('buildGarden', () => {
     const garden = buildGarden()
     const trees = (garden.children as THREE.Group[]).filter((child) => child.name === 'tree')
     // L'arbre étroit de l'allée du garage, le cerisier du fond, le second, le pommier, le néflier, le conifère et le laurier à droite du portillon, le buisson clair du lopin, le prunus, le romarin,
-    // l'arbre taillé, les deux derrière la cage, le laurier de la cage.
-    expect(trees).toHaveLength(14)
+    // l'arbre taillé, les deux derrière la cage, le laurier de la cage, et au potager les deux pêchers, l'arbuste derrière les cuves et le petit arbuste rond.
+    expect(trees).toHaveLength(18)
     // Derrière la cage, dans la haie du nord : le conifère au droit du milieu du toit, l'arbre clair du côté du salon de jardin, tous deux hauts de plus de 4 m.
     const behind = trees.filter((tree) => tree.position.x === gardenX(HEDGE.north))
     expect(behind).toHaveLength(2)
@@ -117,7 +119,7 @@ describe('buildGarden', () => {
     const planOfTree = (tree: THREE.Object3D) => planOf(tree.position.x, tree.position.z)
     const fromCenter = (tree: THREE.Object3D) => Math.hypot(planOfTree(tree)[0] - LOT.centerX, planOfTree(tree)[1] - LOT.centerY)
     const [conifer] = groupsLike(garden, roundLaurel(151, 1.2, 4, [0x2f5a35, 0x37663a, 0x284d30], true)).filter((tree) => tree.scale.x === 1)
-    const [palm] = groupsLike(garden, roundLaurel(14, 1.25, 4.8))
+    const [palm] = groupsLike(garden, roundLaurel(14, 1.25, 4.8)).filter((tree) => tree.position.y === 0)
     for (const tree of [conifer, palm]) {
       expect(tree.name).toBe('tree')
       expect(tree.position.y).toBe(0)

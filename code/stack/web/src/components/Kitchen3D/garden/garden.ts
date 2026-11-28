@@ -6,7 +6,7 @@ import { reolink } from '@/components/Kitchen3D/reolink'
 import { gardenMaterials } from '@/components/Kitchen3D/materials'
 import { cageComfort, cageFrame, cagePanels, cageRoof, cageTools, cageWire, planters } from './aviary'
 import { binWalls, hedges, pathAndGates } from './borders'
-import { CAGE_HEIGHT, GRASS, HEDGE, LOT, PAVING, TERRACE } from './constants'
+import { CAGE_HEIGHT, GRASS, HEDGE, LOT, PATH_STRIP, PAVING, TERRACE } from './constants'
 import { bins, deck, gardenCamera, gardenTable, heatPump, powerLine, upturnedBin } from './equipment'
 import { grassTufts, lawnFlowers } from './grass'
 import { groundTerrace, lawns, paving, raisedTerrace, retainingWalls } from './ground'
@@ -15,17 +15,39 @@ import { SITE } from './layout'
 import { lounge } from './lounge'
 import { buildPergola, PERGOLA, PERGOLA_FRONT } from './pergola'
 import { gardenX, gardenZ } from './plan'
-import { lightWell, potager } from './potager'
+import { lightWell, potager, potagerCameraPlace } from './potager'
 import { bush, choisya, flowerPatch, paleTree, passionflower, rosemary, vineArch, wildConifer, wisteria } from './plants'
 import { cherryTree, cherryTrunk, clippedTree, medlarTree, prunusTree } from './trees'
+
+/** Autour de l'objectif de la caméra du potager, le cerisier du fond est taillé (m). */
+const CAMERA_CLEARANCE = 0.9
 
 /** Le cerisier, au coin de la maison côté chambre d’invité (le coin nord-ouest), dans la partie basse du jardin : son tronc est aligné sur le bord de la terrasse. */
 const backCherry = (group: THREE.Group): void => {
   const { house } = SITE
-  const cherry = cherryTree(7)
+  // (40 cm plus loin de la maison, et 30 cm plus près de la cage à perruches que le bord de la terrasse.)
+  const place = new THREE.Vector3(house[1] + 2.4, GRASS, house[2] - TERRACE + 0.3)
+  // Il est taillé devant la caméra du potager : rien de lui à moins de 90 cm de son objectif (une branche lui bouchait la vue).
+  const lens = potagerCameraPlace().sub(place)
+  const cherry = cherryTree(7, false, (at) => at.distanceTo(lens) < CAMERA_CLEARANCE)
   cherry.name = 'tree'
-  cherry.position.set(house[1] + 2, GRASS, house[2] - TERRACE)
+  cherry.position.copy(place)
   group.add(cherry)
+  // Sous lui, des fleurs fuchsia éparses, dans l'herbe seulement : ni sur la bande de béton derrière la maison, ni sur celle qui va à la haie, ni sur le paillis du potager.
+  const onGrass = (x: number, z: number): boolean => {
+    const [worldX, worldZ] = [place.x + x, place.z + z - (house[2] - TERRACE)]
+    return worldX > house[1] + 1.7 && worldZ > 0.1 && (worldZ < PATH_STRIP.from - 0.1 || worldZ > PATH_STRIP.from + PATH_STRIP.wide + 0.1)
+  }
+  const patch = flowerPatch(127, 1.4, 0.6, 0xd6247f, onGrass, 40)
+  patch.position.copy(place)
+  group.add(patch)
+  // Le long du muret de la bande de béton, dans l'herbe : une rangée de buissons, de la bande qui va à la haie vers l'est, sur 4,50 m (trois buissons de hauteurs inégales).
+  const rowFrom = house[2] - TERRACE + PATH_STRIP.from + PATH_STRIP.wide + 0.1
+  for (const [index, tall] of [1, 1.3, 0.9].entries()) {
+    const shrub = bush(181 + index, tall, 1.6)
+    shrub.position.set(house[1] + TERRACE + 0.45, GRASS, rowFrom + 0.75 + index * 1.5)
+    group.add(shrub)
+  }
 }
 
 /** Les arbres de devant : un second cerisier et un pommier près de la table blanche, le prunus près des poubelles et l’arbre taillé à côté. */

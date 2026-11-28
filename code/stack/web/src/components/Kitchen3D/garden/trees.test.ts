@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import { copiesOf, instancedIn, limbsIn, near, plainIn, tuftsIn } from '@/test/batched'
 import type { Tuft } from '@/test/batched'
-import { cherryTree, clippedTree, medlarTree, prunusTree } from './trees'
+import { cherryTree, clippedTree, medlarTree, peachTree, prunusTree } from './trees'
 
 /** Les touffes de feuilles d'un arbre : des cailloux à facettes de rayon 1, étirés par leur copie (pas ses fruits, taillés à leur rayon). */
 const leavesOf = (tree: THREE.Group): Tuft[] => tuftsIn(tree).filter((tuft) => (tuft.mesh.geometry as THREE.IcosahedronGeometry).parameters.radius === 1)
@@ -71,6 +71,75 @@ describe('cherryTree', () => {
     expect(limbsIn(apple).length).toBeGreaterThan(200)
     expect(shapeOf(apple)[0]).not.toEqual(shapeOf(cherry)[0])
     expect(shapeOf(cherryTree(31, true))).toEqual(shapeOf(apple))
+  })
+})
+
+describe('cherryTree taillé (`prune`)', () => {
+  const tree = cherryTree(7)
+  // Une zone de 60 cm de rayon, autour d'une touffe du milieu de la couronne.
+  const center = leavesOf(tree)[Math.floor(leavesOf(tree).length / 2)].at
+  const inZone = (at: THREE.Vector3): boolean => at.distanceTo(center) < 0.6
+  const pruned = cherryTree(7, false, inZone)
+
+  it('ni bois ni touffe dans la zone taillée, ni fleur ni cerise qui y pende', () => {
+    expect(leavesOf(tree).some((leaf) => inZone(leaf.at))).toBe(true)
+    expect(limbsIn(tree).some((limb) => inZone(limb.to))).toBe(true)
+    expect(leavesOf(pruned).some((leaf) => inZone(leaf.at))).toBe(false)
+    expect(limbsIn(pruned).some((limb) => inZone(limb.to))).toBe(false)
+    expect(leavesOf(pruned).length).toBeLessThan(leavesOf(tree).length)
+    expect(limbsIn(pruned).length).toBeLessThan(limbsIn(tree).length)
+    expect(fruitsOf(pruned, 0xfff3f7)).toHaveLength(leavesOf(pruned).length * 3)
+  })
+
+  it('hors de la zone, la forme n’a pas bougé : mêmes touffes, mêmes tronçons', () => {
+    const key = (at: THREE.Vector3): string => at.toArray().map((value) => value.toFixed(4)).join()
+    expect(leavesOf(pruned).map((leaf) => key(leaf.at))).toEqual(leavesOf(tree).filter((leaf) => !inZone(leaf.at)).map((leaf) => key(leaf.at)))
+    expect(limbsIn(pruned).map((limb) => key(limb.to))).toEqual(limbsIn(tree).filter((limb) => !inZone(limb.to)).map((limb) => key(limb.to)))
+  })
+
+  it('sans taille, ou avec une taille qui ne touche rien, c’est le même arbre ; le pommier se taille de même', () => {
+    expect(shapeOf(cherryTree(7, false, () => false))).toEqual(shapeOf(tree))
+    const apple = cherryTree(31, true)
+    const cut = cherryTree(31, true, (at) => at.y > 2.5)
+    expect(leavesOf(cut).length).toBeLessThan(leavesOf(apple).length)
+    expect(Math.max(...leavesOf(cut).map((leaf) => leaf.at.y))).toBeLessThanOrEqual(2.5)
+  })
+})
+
+describe('peachTree', () => {
+  it('la même graine donne le même arbre, une autre un arbre différent', () => {
+    expect(shapeOf(peachTree(61))).toEqual(shapeOf(peachTree(61)))
+    expect(shapeOf(peachTree(61))).not.toEqual(shapeOf(peachTree(67)))
+  })
+
+  it('un tronc qui penche vers +z et se fourche à la hauteur demandée (2,10 m par défaut)', () => {
+    for (const [trunk, expected] of [[undefined, 2.1], [1.4, 1.4]] as const) {
+      const tree = trunk === undefined ? peachTree(61) : peachTree(61, trunk)
+      const [low, upper] = limbsIn(tree)
+      // Un genou à 55 % de la hauteur, la fourche au bout du second tronçon, couchée de 1,15 m vers +z.
+      expect(low.from.length()).toBeCloseTo(0)
+      expect(low.to.y).toBeCloseTo(expected * 0.55)
+      expect(low.to.z).toBeCloseTo(0.45)
+      expect(upper.to.y).toBeCloseTo(expected)
+      expect(upper.to.z).toBeCloseTo(1.15)
+      // La couronne est au-dessus de la fourche, du côté où il penche.
+      const leaves = leavesOf(tree)
+      expect(leaves.length).toBeGreaterThan(50)
+      expect(leaves.reduce((sum, leaf) => sum + leaf.at.z, 0) / leaves.length).toBeGreaterThan(0.5)
+      expect(Math.max(...leaves.map((leaf) => leaf.at.y))).toBeGreaterThan(expected)
+    }
+    expect(Math.max(...limbsIn(peachTree(61, 2.4)).map((limb) => limb.to.y))).toBeGreaterThan(Math.max(...limbsIn(peachTree(61, 1.4)).map((limb) => limb.to.y)))
+  })
+
+  it('du bois fondu en un maillage, trois verts clairs pour les feuilles, des pêches orangées en dernier ; peu de maillages', () => {
+    const tree = peachTree(61)
+    expect(plainIn(tree)).toHaveLength(1)
+    expect(new Set(leavesOf(tree).map(colorOf))).toEqual(new Set([0x5f9a45, 0x6dac4e, 0x4f8a3c]))
+    const peaches = fruitsOf(tree, 0xf0a064)
+    expect(peaches.length).toBeGreaterThan(0)
+    // Elles pendent sous le bout d'un rameau, et ne portent pas d'ombre.
+    expect(peaches[0].mesh.userData.noShadow).toBe(true)
+    expect(tree.children.length).toBeLessThanOrEqual(6)
   })
 })
 

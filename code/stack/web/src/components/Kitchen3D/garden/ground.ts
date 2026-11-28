@@ -88,10 +88,13 @@ export const lawns = (group: THREE.Group, m: GardenMaterials): void => {
   // Le contour de la pelouse suit l'arc de la haie, mais fait un creux à l'allée du garage et au chemin du portillon (qui descendent en contrebas) : le creux
   // s'ouvre sur l'arc lui-même, donc pas de bande d'herbe derrière le portail ni derrière le portillon.
   const [garageNorth, garageSouth, garageBackSouth, garageBackNorth] = PLAN_GARAGE_CORNERS
+  const { pit } = SITE
+  const pitDoor = (planY: number): PlanPoint => [LOT.centerX - Math.sqrt(LAWN_RADIUS ** 2 - (planY - LOT.centerY) ** 2), planY]
   const lawn: PlanPoint[] = [
     [LOT.east, CAGE_NORTH], [stepX, CAGE_NORTH], [stepX, recessPlan], [midPlan, recessPlan], [midPlan, stepY],
-    ...arc(LAWN_RADIUS, stepWest, arcToward(garageNorth)),
-    garageNorth, garageBackNorth, garageBackSouth,
+    // (La fosse au pied de la haie, `SITE.pit` : la pelouse est échancrée de son bord jusqu'au fond de la fosse ; sous la haie, il n'y a pas d'herbe mais un mur, voir `potager.ts` ; l'échancrure va jusqu'au bord de l'allée, pour qu'aucune herbe ne traverse l'ouverture de son mur.)
+    ...arc(LAWN_RADIUS, stepWest, pitDoor(pit.north)), [pit.east, pit.north], [pit.east, garageNorth[1]],
+    garageBackNorth, garageBackSouth,
     [walkNotch()[0][0], garageSouth[1]], ...walkNotch(), [walkEndCorner()[0], garageSouth[1]],
     garageSouth,
     ...arc(LAWN_RADIUS, arcToward(garageSouth), arcAt(PAVING.pathWest)),
@@ -163,14 +166,16 @@ export const lawns = (group: THREE.Group, m: GardenMaterials): void => {
   group.add(flat(lowLawn, grass, -LOW - 0.02))
   // L'herbe de la partie basse est surélevée de 10 cm par rapport au béton qui longe la maison : la même surface, moins la bande de béton.
   const bandY = stepY - (TERRACE + BASE.setback) * UNITS_PER_METER
-  const bandWest = PLAN.west - (OUTER_WALL + TERRACE) * UNITS_PER_METER
-  const highGrass: PlanPoint[] = [[LOT.east, LOT.north], [LOT.centerX - LAWN_RADIUS, LOT.north], ...arc(LAWN_RADIUS, [LOT.centerX - LAWN_RADIUS, LOT.centerY], stepWest), [bandWest, stepY], [bandWest, bandY], [midPlan, bandY], [midPlan, recessPlan], [stepX, recessPlan], [stepX, CAGE_NORTH], [LOT.east, CAGE_NORTH]]
+  // À l'ouest de la maison, cette bande basse continue jusqu'à la haie (de la terre, voir `potager.ts`) : l'herbe surélevée s'arrête à la même ligne, jusqu'à l'arc.
+  const bandArc: PlanPoint = [LOT.centerX - Math.sqrt(LAWN_RADIUS ** 2 - (bandY - LOT.centerY) ** 2), bandY]
+  const highGrass: PlanPoint[] = [[LOT.east, LOT.north], [LOT.centerX - LAWN_RADIUS, LOT.north], ...arc(LAWN_RADIUS, [LOT.centerX - LAWN_RADIUS, LOT.centerY], bandArc), [midPlan, bandY], [midPlan, recessPlan], [stepX, recessPlan], [stepX, CAGE_NORTH], [LOT.east, CAGE_NORTH]]
   group.add(flat(highGrass, grass, GRASS))
   const bandNorth = gardenX(bandY)
-  const bandFrom = gardenZ(bandWest)
   // Un muret de béton tient ce terrain surélevé, tout le long de la bande derrière la maison : il dépasse un peu de l'herbe.
+  // À l'ouest, il continue au-delà de la bande, dans l'herbe, jusqu'à la haie de l'arc (son axe).
   const curb = GRASS + 0.04 + LOW
-  group.add(box(0.12, curb, gardenZ(midPlan) - bandFrom, m.wall, bandNorth + 0.06, -LOW + curb / 2, (gardenZ(midPlan) + bandFrom) / 2))
+  const curbWest = gardenZ(LOT.centerX - Math.sqrt(HEDGE.radius ** 2 - (bandY - LOT.centerY) ** 2))
+  group.add(box(0.12, curb, gardenZ(midPlan) - curbWest, m.wall, bandNorth + 0.06, -LOW + curb / 2, (gardenZ(midPlan) + curbWest) / 2))
 }
 
 /**
@@ -316,8 +321,12 @@ export const paving = (group: THREE.Group, m: GardenMaterials): void => {
     group.add(quad([at(from, fromLevel), at(outFrom, fromLevel), at(outFrom, top), at(from, top)], formed, true))
     group.add(quad([at(to, toLevel), at(outTo, toLevel), at(outTo, top), at(to, top)], formed, true))
   }
-  // Le côté nord : le talus de la rampe, puis le mur droit sous la terrasse.
-  concreteWall(gateNorth, rampNorth, shallow, deep, -1)
+  // Le côté nord : le talus de la rampe, puis le mur droit sous la terrasse. Il borde la pelouse remontée à la hauteur des carreaux (voir `potager.ts`) : son dessus monte jusqu'à elle (1 cm au-dessus).
+  // Il est ouvert sur la largeur de la fosse qui longe la haie (`SITE.pit`) : on passe de l'allée à la fosse, au même niveau.
+  const northLevel = (planX: number): number => shallow + ((deep - shallow) * (planX - gateNorth[0])) / (rampEnd - gateNorth[0])
+  const [doorWest, doorEast]: PlanPoint[] = [[SITE.pit.west, gateNorth[1]], [SITE.pit.east, gateNorth[1]]]
+  concreteWall(gateNorth, doorWest, shallow, northLevel(doorWest[0]), -1, gateNorth[0], SITE.raised + 0.01)
+  concreteWall(doorEast, rampNorth, northLevel(doorEast[0]), deep, -1, doorEast[0], SITE.raised + 0.01)
   // (Sous la terrasse, les murs s'arrêtent sous son bloc, au niveau du terrain : ils ne dépassent pas dans sa face, où ils scintilleraient.)
   concreteWall(rampNorth, backNorth, deep, deep, -1, rampNorth[0], -0.005)
   // Le côté sud s'interrompt là où le chemin le long de la haie arrive sur la rampe (toute la largeur du chemin, et un peu plus, de part et d'autre de son arrivée).

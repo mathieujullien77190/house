@@ -12,6 +12,8 @@ export default mergeConfig(
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
       css: false,
+      // La scène 3D se construit en quelques secondes quand toutes les mesures de couverture tournent en parallèle : 5 s par défaut ne suffisent pas.
+      testTimeout: 30_000,
       restoreMocks: true,
       unstubGlobals: true,
       coverage: {

@@ -4,7 +4,7 @@ import { BASE, CAGE_CAMERA, GARDEN_CAMERA, INNER_CAGE_CAMERA, MAST, OUTER_WALL, 
 import type { GardenMaterials } from '@/components/Kitchen3D/materials'
 import { box, cylinder, standard, woodTexture } from '@/components/Kitchen3D/primitives'
 import { reolink } from '@/components/Kitchen3D/reolink'
-import { DECK, GRASS, HEDGE, LOT, PANEL, TERRACE } from './constants'
+import { DECK, GRASS, HEDGE, LOT, PANEL, PATH_STRIP, TERRACE } from './constants'
 import { SITE } from './layout'
 import { gardenX, gardenZ, planOf } from './plan'
 
@@ -113,6 +113,9 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
   // Au pied de la haie du fond, une bande de béton de 30 cm la longe, de la terrasse en ipé jusqu'à la haie de l'ouest : elle dépasse l'herbe de 5 cm.
   const stripWest = gardenZ(HEDGE.west) + HEDGE.thickness / 2
   group.add(box(0.3, 0.1, deckFar - stripWest, m.concrete, deckEnd + 0.005 - 0.15, GRASS, (deckFar + stripWest) / 2))
+  // Une autre bande de béton, de 50 cm de large, traverse l'herbe du bout ouest de la bande derrière la maison (au pied du cerisier) jusqu'à celle de la haie du fond (voir `grassLevel` : pas d'herbe dessus).
+  const [pathFrom, pathTo] = [stepLine + TERRACE + BASE.setback + 0.12, deckEnd + 0.005 - 0.3]
+  group.add(box(pathTo - pathFrom, 0.1, PATH_STRIP.wide, m.concrete, (pathFrom + pathTo) / 2, GRASS, SITE.house[2] - TERRACE + PATH_STRIP.from + PATH_STRIP.wide / 2))
   const pot = 0.5
   const count = Math.round((deckEnd - deckFrom + slat.gap) / (slat.wide + slat.gap))
   // Les lattes sont ajustées pour que la dernière touche la haie.

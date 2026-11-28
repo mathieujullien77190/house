@@ -1289,8 +1289,8 @@ describe('Kitchen3D : les écrans', () => {
     h.shots.length = 0
     frame()
     expect(h.shots.map((shot) => shot.screen)).toEqual([true, false, false])
-    // Sept caméras dans la scène : six clics de plus, toujours allumée, la vue ne bouge plus ; le huitième éteint.
-    for (let more = 0; more < 6; more += 1) {
+    // Huit caméras dans la scène : sept clics de plus, toujours allumée, la vue ne bouge plus ; le neuvième éteint.
+    for (let more = 0; more < 7; more += 1) {
       clickScreen(tv)
       expect(paintOf(tv).map).not.toBeNull()
     }
@@ -1328,8 +1328,8 @@ describe('Kitchen3D : les écrans', () => {
     const moved = camera().position.clone()
     click()
     expect(camera().position.distanceTo(moved)).toBe(0)
-    // Encore cinq caméras, puis l'écran s'éteint : retour à la vue du tout début.
-    for (let more = 0; more < 5; more += 1) clickScreen(monitors[0])
+    // Encore six caméras, puis l'écran s'éteint : retour à la vue du tout début.
+    for (let more = 0; more < 6; more += 1) clickScreen(monitors[0])
     expect(paintOf(monitors[0]).map).toBeNull()
     expect(camera().position.distanceTo(before)).toBeCloseTo(0)
   })

@@ -6,7 +6,7 @@ import { berriesOf, blossomOf, fruitsOf, sprinkleOf, tuftOf, tuftsOf, woodOf } f
 /**
  * Un cerisier à facettes (peu de polygones) : un tronc qui penche un peu, des branches maîtresses qui partent au hasard vers le haut et
  * le dehors, chacune avec ses rameaux et leurs brindilles, et beaucoup de petites touffes de feuilles au bout et le long du bois. `seed` fixe le hasard :
- * le même nombre donne le même arbre. Il est en fleurs (blanches) et porte ses cerises ; `apple` : c'est un pommier, sans fleurs, qui porte ses pommes. Les fleurs et les cerises ont leur propre tirage : la forme de l'arbre n'en dépend pas.
+ * le même nombre donne le même arbre (`prune` le taille par endroits). Il est en fleurs (blanches) et porte ses cerises ; `apple` : c'est un pommier, sans fleurs, qui porte ses pommes. Les fleurs et les cerises ont leur propre tirage : la forme de l'arbre n'en dépend pas.
  */
 /** Le tronc d'un cerisier, en deux tronçons qui ne sont pas d'aplomb : son genou et sa fourche (les quatre premiers tirages de l'arbre). */
 const trunkOf = (rand: () => number): { knee: THREE.Vector3; fork: THREE.Vector3 } => {
@@ -21,20 +21,28 @@ export const cherryTrunk = (seed: number): THREE.Vector3 => {
   return knee.lerp(fork, 0.5)
 }
 
-export const cherryTree = (seed: number, apple = false): THREE.Group => {
+export const cherryTree = (seed: number, apple = false, prune: (at: THREE.Vector3) => boolean = () => false): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const greens = [0x4f8a3a, 0x5f9a44, 0x437a34].map((color) => faceted(color, 0.9))
   const wood = woodOf(faceted(0x5a3a2a, 0.95))
-  const { limb } = wood
+  // `prune` : l'arbre est taillé là où elle répond vrai (repère de l'arbre) : ni bois ni feuilles n'y arrivent. Les tirages restent les mêmes : le reste de l'arbre ne change pas.
+  const limb: typeof wood.limb = (from, to, thick, thin) => {
+    if (!prune(to)) wood.limb(from, to, thick, thin)
+  }
   // Une touffe de feuilles, un peu écrasée.
   const crown = tuftsOf(greens)
   const leaves = tuftOf(rand, crown, [0.75, 0.2])
+  // (Les touffes taillées vont dans un lot qu'on ne plante pas : elles consomment les mêmes tirages.)
+  const cut = tuftOf(rand, tuftsOf(greens), [0.75, 0.2])
   // La place et la taille de chaque touffe : les fleurs et les cerises s'y posent.
   const tufts: [THREE.Vector3, number][] = []
   const tuft = (at: THREE.Vector3, size: number) => {
-    leaves(at, size)
-    tufts.push([at.clone(), size])
+    if (prune(at)) cut(at, size)
+    else {
+      leaves(at, size)
+      tufts.push([at.clone(), size])
+    }
     // Le pommier tire un nombre par touffe (autrefois : y pendre ou non une pomme) : sans ce tirage, sa forme changerait.
     if (apple) rand()
   }
@@ -285,5 +293,55 @@ export const medlarTree = (seed: number): THREE.Group => {
   wood.grow(group)
   crown.grow(group)
   group.add(fruitsOf(fruits, 0.035, 0xe2a23a))
+  return group
+}
+
+/**
+ * Un pêcher qui penche : un tronc couché vers +z (il tombe de ce côté), puis trois niveaux de branches (des charpentières, leurs sous-branches, leurs rameaux), qui partent en éventail,
+ * surtout du côté où il penche, et retombent de plus en plus vers leur bout ; des touffes de feuilles d'un vert clair au bout des rameaux et le long du bois, et des pêches. `seed` fixe le hasard ; `trunk` : la hauteur de sa fourche (m).
+ */
+export const peachTree = (seed: number, trunk = 2.1): THREE.Group => {
+  const group = new THREE.Group()
+  const rand = seeded(seed)
+  const wood = woodOf(faceted(0x5a4336, 0.95))
+  const { limb } = wood
+  const crown = tuftsOf([0x5f9a45, 0x6dac4e, 0x4f8a3c].map((color) => faceted(color, 0.8)))
+  const tuft = tuftOf(rand, crown)
+  const fruits: THREE.Vector3[] = []
+  const knee = new THREE.Vector3(0, trunk * 0.55, 0.45)
+  const fork = new THREE.Vector3((rand() - 0.5) * 0.1, trunk, 1.15)
+  limb(new THREE.Vector3(0, 0, 0), knee, 0.09, 0.075)
+  limb(knee, fork, 0.075, 0.06)
+  // Une branche et ses filles : `level` 0 pour une charpentière, 2 pour un rameau (qui porte les feuilles). Chaque niveau est plus court, plus fin, et pend davantage.
+  const grow = (from: THREE.Vector3, toward: THREE.Vector3, long: number, thick: number, level: number): void => {
+    const sag = 0.12 + level * 0.2
+    const middle = from.clone().addScaledVector(toward, long * 0.5).add(new THREE.Vector3(0, long * 0.08, 0))
+    const tip = from.clone().addScaledVector(toward, long).add(new THREE.Vector3(0, -long * sag, 0))
+    limb(from, middle, thick, thick * 0.75)
+    limb(middle, tip, thick * 0.75, thick * 0.45)
+    if (level === 2) {
+      tuft(tip, 0.15 + rand() * 0.06)
+      tuft(middle, 0.12 + rand() * 0.05)
+      if (rand() < 0.45) fruits.push(new THREE.Vector3(tip.x, tip.y - 0.14, tip.z))
+      return
+    }
+    const children = level === 0 ? 3 : 2 + Math.floor(rand() * 2)
+    for (let child = 0; child < children; child += 1) {
+      const start = (child === children - 1 ? tip : middle.clone().lerp(tip, rand())).clone()
+      const spread = new THREE.Vector3(rand() - 0.5, (rand() - 0.35) * 0.7, rand() - 0.5).multiplyScalar(1.3)
+      grow(start, toward.clone().add(spread).normalize(), long * (0.55 + rand() * 0.15), thick * 0.5, level + 1)
+    }
+  }
+  const mains = 6
+  for (let main = 0; main < mains; main += 1) {
+    const turn = (main / mains) * Math.PI * 2 + (rand() - 0.5) * 0.5
+    // Du côté où il penche (+z), les charpentières sont plus longues et plus couchées.
+    const lean = Math.max(0, Math.sin(turn))
+    const toward = new THREE.Vector3(Math.cos(turn) * 0.8, 0.75 - lean * 0.5, Math.sin(turn) * 0.8 + 0.35).normalize()
+    grow(fork, toward, 0.7 + lean * 0.3 + rand() * 0.15, 0.045, 0)
+  }
+  wood.grow(group)
+  crown.grow(group)
+  group.add(fruitsOf(fruits, 0.04, 0xf0a064))
   return group
 }

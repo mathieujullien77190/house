@@ -59,5 +59,8 @@ export const BINS_FROM_FACADE = 1.16
 /** Le potager (bacs, paillis, claustra) est décalé de tant de mètres vers l'est, vers le cerisier : tout y est compté depuis le mur ouest de la maison, ce décalage s'ajoute. */
 export const POTAGER_SHIFT = 1.5
 
+/** La bande de béton qui traverse l'herbe du cerisier du fond à la haie du nord : où elle commence, à l'est du bout de la bande derrière la maison, et sa largeur (m). */
+export const PATH_STRIP = { from: 0.75, wide: 0.5 }
+
 /** La terrasse en ipé : la longueur de ses lattes, et la hauteur de leur dessus (m). */
 export const DECK = { long: 3, thick: 0.025, top: GRASS + 0.14 + 0.025 }

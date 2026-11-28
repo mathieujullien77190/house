@@ -1,4 +1,4 @@
-import { PLAN_GATES, UNITS_PER_METER } from '@/components/Lights/constants'
+import { PLAN_GARAGE_CORNERS, PLAN_GATES, UNITS_PER_METER } from '@/components/Lights/constants'
 import { BASE, OUTER_WALL, REST, ROOM } from '@/components/Kitchen3D/constants'
 import { BINS_FROM_FACADE, CAGE, CAGE_NORTH, CAGE_WEST, HEDGE, LOT, PANEL, PATH_SHIFT, PAVING, TERRACE } from './constants'
 import type { PlanPoint } from './constants'
@@ -28,7 +28,13 @@ const binX = house[0] - BINS_FROM_FACADE - 0.28
 // Le portillon suit son allée.
 const wicket = { ...PLAN_GATES[1], x1: PLAN_GATES[1].x1 - PATH_SHIFT, x2: PLAN_GATES[1].x2 - PATH_SHIFT }
 
+// La fosse au pied de la haie, entre le mur de l'allée du garage et le muret des cuves : une tranchée de 50 cm de large le long de la haie (depuis sa face intérieure), au niveau du trottoir ; elle s'arrête 60 cm avant le muret des cuves (unités du plan, et sa profondeur en m).
+const pitSouth = PLAN_GARAGE_CORNERS[0][1] - 0.2 * UNITS_PER_METER
+const pitWest = LOT.centerX - Math.sqrt((HEDGE.radius - 0.25 * UNITS_PER_METER) ** 2 - (pitSouth - LOT.centerY) ** 2)
+const pit = { west: pitWest, east: pitWest + 0.5 * UNITS_PER_METER, north: stepY + (0.128 + 0.6) * UNITS_PER_METER, south: pitSouth, floor: -1.022 }
+
 export const SITE = {
+  pit,
   house,
   stepY,
   stepLine,

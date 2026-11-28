@@ -3,7 +3,7 @@ import { UNITS_PER_METER } from '@/components/Lights/constants'
 import { stubCanvasContext } from '@/test/canvas'
 import { BASE, CAGE_CAMERA, GARDEN_CAMERA, INNER_CAGE_CAMERA, MAST, OUTER_WALL, REST, ROOM, SAS } from '@/components/Kitchen3D/constants'
 import { gardenMaterials } from '@/components/Kitchen3D/materials'
-import { DECK, GRASS, HEDGE, LOT, PANEL, PATH_DROP, TERRACE } from './constants'
+import { DECK, GRASS, HEDGE, LOT, PANEL, PATH_DROP, PATH_STRIP, TERRACE } from './constants'
 import { bins, deck, gardenCamera, gardenTable, heatPump, powerLine, upturnedBin } from './equipment'
 import { SITE } from './layout'
 import { gardenX, gardenZ, planOf } from './plan'
@@ -133,8 +133,8 @@ describe('heatPump', () => {
 describe('deck', () => {
   it('des lattes d’ipé de 3 m en un seul maillage, coupées en deux autour du carré de l’arbre, et la planche de rive', () => {
     const { children, m } = built(deck)
-    expect(children).toHaveLength(11)
-    const slats = children[1] as THREE.InstancedMesh
+    expect(children).toHaveLength(12)
+    const slats = children[2] as THREE.InstancedMesh
     expect(slats.isInstancedMesh).toBe(true)
     // Le nombre de lattes : ce qui tient entre la bande de béton et la haie du fond, à 14 cm la latte et 1 cm d'écart, ajustées pour que la dernière touche la haie.
     const from = SITE.stepLine + TERRACE + BASE.setback + 0.03
@@ -164,19 +164,19 @@ describe('deck', () => {
     // Les deux morceaux d'une latte coupée laissent 1 m pour l'arbre.
     expect(lengths.filter((length) => length < DECK.long - 0.5).reduce((sum, length) => sum + length, 0)).toBeCloseTo(cut * (DECK.long - 1))
     // La planche de rive, de l'herbe au dessus des lattes, dans le même bois.
-    const rim = children.slice(2, 6) as THREE.Mesh[]
+    const rim = children.slice(3, 7) as THREE.Mesh[]
     for (const board of rim) {
       expect(board.material).toBe(slats.material)
       expect(board.position.y - sizeOf(board).height / 2).toBeCloseTo(GRASS)
       expect(board.position.y + sizeOf(board).height / 2).toBeCloseTo(DECK.top)
     }
     // Le bac de l'arbre : quatre planches de douglas, 15 cm plus hautes que la terrasse, autour de la terre.
-    const pot = children.slice(6, 10) as THREE.Mesh[]
+    const pot = children.slice(7, 11) as THREE.Mesh[]
     for (const board of pot) {
       expect(board.material).toBe(m.post)
       expect(board.position.y + sizeOf(board).height / 2).toBeCloseTo(DECK.top + 0.15)
     }
-    const soil = children[10] as THREE.Mesh
+    const soil = children[11] as THREE.Mesh
     expect(soil.material).toBe(m.soil)
     expect(soil.position.x).toBe(SITE.treeX)
     expect(soil.position.z).toBe(SITE.treeZ)
@@ -194,6 +194,19 @@ describe('deck', () => {
     const west = strip.position.z - sizeOf(strip).depth / 2
     expect(west).toBeCloseTo(gardenZ(HEDGE.west) + HEDGE.thickness / 2)
     expect(strip.position.z + sizeOf(strip).depth / 2).toBeCloseTo(SITE.cageZ1 - 0.4 - 3)
+  })
+
+  it('une bande de béton de 50 cm traverse l’herbe, du bout de la bande derrière la maison à celle de la haie du fond', () => {
+    const { children, m } = built(deck)
+    const path = children[1] as THREE.Mesh
+    expect(path.material).toBe(m.concrete)
+    expect(sizeOf(path)).toMatchObject({ depth: PATH_STRIP.wide, height: 0.1 })
+    expect(path.position.z - PATH_STRIP.wide / 2).toBeCloseTo(SITE.house[2] - TERRACE + PATH_STRIP.from)
+    // Du muret de la bande derrière la maison jusqu'à la bande de la haie (qui fait 30 cm).
+    const bounds = new THREE.Box3().setFromObject(path)
+    expect(bounds.min.x).toBeCloseTo(SITE.stepLine + TERRACE + BASE.setback + 0.12)
+    expect(bounds.max.x).toBeCloseTo(gardenX(HEDGE.north) - HEDGE.thickness / 2 - 0.3)
+    expect(path.position.y + sizeOf(path).height / 2).toBeCloseTo(GRASS + 0.05)
   })
 })
 

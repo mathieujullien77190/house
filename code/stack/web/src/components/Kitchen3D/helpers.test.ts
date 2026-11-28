@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, CABINET, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, HOOD, INNER_CAGE_CAMERA, LAMP_FIXTURES, MAST_CAMERA, QUALITY, RUNS } from './constants'
+import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, CABINET, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, HOOD, INNER_CAGE_CAMERA, LAMP_FIXTURES, MAST_CAMERA, POTAGER_CAMERA, QUALITY, RUNS } from './constants'
 import { buildScene } from './helpers'
 import { acMeshes, cameraMeshes } from './live'
 import { KINDS } from './merge'
@@ -57,8 +57,8 @@ describe('buildScene', () => {
     const meshes = meshesOf(root)
     // (Plus de 7 000 avant que les plantes soient dessinées par lots et que ce qui ne bouge pas soit fondu par matériau.)
     expect(meshes.length).toBeGreaterThan(300)
-    expect(meshes.length).toBeLessThan(700)
-    expect(new Set(meshes.map((mesh) => mesh.material)).size).toBeLessThan(400)
+    expect(meshes.length).toBeLessThan(900)
+    expect(new Set(meshes.map((mesh) => mesh.material)).size).toBeLessThan(500)
     // Le groupe fondu : des maillages simples et opaques, sans marque, un par matériau (ou presque : un par jeu d'attributs).
     const fused = root.children.at(-1) as THREE.Group
     expect(fused.children.length).toBeGreaterThan(100)
@@ -76,7 +76,7 @@ describe('buildScene', () => {
     expect(new Set(own.map((mesh) => mesh.material)).size).toBe(own.length)
   })
 
-  it('ce qui se clique est dans la scène : trois clims, sept caméras, une fenêtre par volet relié, restée entière', () => {
+  it('ce qui se clique est dans la scène : trois clims, huit caméras, une fenêtre par volet relié, restée entière', () => {
     const { root } = buildScene()
     expect(
       acMeshes(root)
@@ -87,7 +87,7 @@ describe('buildScene', () => {
       cameraMeshes(root)
         .map((camera) => camera.name)
         .sort(),
-    ).toEqual([APPLE_BACK_CAMERA, APPLE_CAMERA, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA, MAST_CAMERA].sort())
+    ).toEqual([APPLE_BACK_CAMERA, APPLE_CAMERA, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA, MAST_CAMERA, POTAGER_CAMERA].sort())
     const windows = shutterWindows(root)
     expect(new Set(windows.map((window) => window.key))).toEqual(new Set(SHUTTER_KEYS))
     for (const { object } of windows) {

@@ -19,6 +19,8 @@ export const DAYLIGHT = { night: 0.2, day: 1.9, sun: 1.5 }
 /** Les vraies caméras des deux modèles de la scène : celle du mât de l'entrée et celle du coin de la cage (les mêmes liens que `PLAN_CAMERA_LINKS` de `Lights/constants.ts`). */
 export const MAST_CAMERA = 'voliere-toit'
 export const GARDEN_CAMERA = 'salon-de-jardin'
+/** La caméra du potager : en haut du coin du claustra des cuves, elle regarde les bacs. */
+export const POTAGER_CAMERA = 'potager'
 /** La caméra posée dans la cage, juste derrière celle du jardin : elle regarde vers les poubelles, à travers la cage. */
 export const CAGE_CAMERA = 'voliere-exterieur'
 /** La caméra de l'intérieur de la cage, à côté de sa porte intérieure : son nom dans la maison. */

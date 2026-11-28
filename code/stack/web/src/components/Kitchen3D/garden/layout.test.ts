@@ -1,6 +1,6 @@
-import { PLAN_GATES, UNITS_PER_METER } from '@/components/Lights/constants'
+import { PLAN_GARAGE_CORNERS, PLAN_GATES, UNITS_PER_METER } from '@/components/Lights/constants'
 import { BASE, OUTER_WALL, REST, ROOM } from '@/components/Kitchen3D/constants'
-import { BINS_FROM_FACADE, CAGE, CAGE_NORTH, CAGE_WEST, PANEL, PATH_SHIFT, TERRACE } from './constants'
+import { BINS_FROM_FACADE, CAGE, CAGE_NORTH, CAGE_WEST, HEDGE, LOT, PANEL, PATH_SHIFT, TERRACE } from './constants'
 import { SITE } from './layout'
 import { gardenX, gardenZ } from './plan'
 
@@ -50,5 +50,16 @@ describe('SITE', () => {
     expect(SITE.treeX).toBeCloseTo((SITE.backX + SITE.cageX2) / 2)
     expect(SITE.treeZ).toBeCloseTo(SITE.cageZ1 - 1.05)
     expect(SITE.raised).toBeCloseTo(BASE.rise - 0.04)
+  })
+
+  it('la fosse : 50 cm de large le long de la haie (depuis sa face intérieure), à 20 cm du mur de l’allée du garage, s’arrêtant 60 cm avant le muret des cuves, au niveau du trottoir', () => {
+    const { pit } = SITE
+    expect(pit.east - pit.west).toBeCloseTo(0.5 * UNITS_PER_METER)
+    expect(pit.south).toBeCloseTo(PLAN_GARAGE_CORNERS[0][1] - 0.2 * UNITS_PER_METER)
+    expect(pit.north).toBeCloseTo(SITE.stepY + 0.728 * UNITS_PER_METER)
+    expect(pit.north).toBeLessThan(pit.south)
+    // Son bord ouest est sur la face intérieure de la haie (25 cm en dedans de son axe), à la hauteur du mur de l'allée.
+    expect(Math.hypot(pit.west - LOT.centerX, pit.south - LOT.centerY)).toBeCloseTo(HEDGE.radius - 0.25 * UNITS_PER_METER)
+    expect(pit.floor).toBe(-1.022)
   })
 })
