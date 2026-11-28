@@ -23,6 +23,12 @@ export const PEAK_PRICE_KWH = 0.2142
 export const OFF_PEAK_START = '23:10'
 export const OFF_PEAK_END = '07:10'
 
+/**
+ * Les caméras que le switch lu par l'API ne voit pas (potager et portail sont sur le second switch, dont la lecture PoE est en attente : il parle HTTPS avec un certificat auto-signé) : une puissance **estimée** (W), celle
+ * mesurée sur une caméra du même modèle (potager : RLC-810A comme pommier-inverse, 5,1 W ; portail : RLC-811A comme pommier, 7,1 W). Elle ne sert que tant que `GET /poe` ne rend pas la caméra : la vraie mesure la remplace.
+ */
+export const ESTIMATED_WATTS: Record<string, number> = { potager: 5.1, portail: 7.1 }
+
 export const createCameraEnergyTable = (db: DatabaseSync): void => {
   db.exec(`
     CREATE TABLE IF NOT EXISTS ${CAMERA_ENERGY_TABLE} (
@@ -130,7 +136,9 @@ export const createCameraEnergy = (ctx: Context, targetOf: () => ApiTarget | nul
     } catch (error) {
       ctx.log(`Énergie des caméras : ${messageOf(error)}`)
     }
-    previous = { at, watts: new Map(cameras.map((camera) => [camera.camera, camera.watts])) }
+    const watts = new Map(cameras.map((camera) => [camera.camera, camera.watts]))
+    for (const [camera, estimate] of Object.entries(ESTIMATED_WATTS)) if (!watts.has(camera)) watts.set(camera, estimate)
+    previous = { at, watts }
     return true
   }
   /** La dernière puissance connue (W) de chaque caméra ; vide tant qu'aucun relevé n'a réussi. */

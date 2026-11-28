@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createCameraEnergy, isOffPeak, OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH, readCameraEnergy, slicesOf, type PowerFetcher } from './cameraEnergy.ts'
+import { createCameraEnergy, ESTIMATED_WATTS, isOffPeak, OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH, readCameraEnergy, slicesOf, type PowerFetcher } from './cameraEnergy.ts'
 import type { ApiTarget } from './power.ts'
 import { testContext } from './testing.ts'
 
@@ -62,7 +62,7 @@ test('un relevé normal en heures creuses : le premier pose la date de départ, 
   ctx.time.advance(60_000)
   answer.current = [cam('a', 100), cam('b', 100)]
   await energy.sample()
-  const [a, b] = rows()
+  const [a, b, ...estimated] = rows()
   assert.equal(a.camera, 'a')
   assert.equal(a.hour, '2026-11-09T02:00:00.000Z')
   near(a.wh_offpeak, 0.1)
@@ -76,10 +76,18 @@ test('un relevé normal en heures creuses : le premier pose la date de départ, 
   const totals = readCameraEnergy(ctx.db)
   assert.deepEqual(
     totals.cameras.map((c) => c.camera),
-    ['a', 'b'],
+    ['potager', 'portail', 'a', 'b'],
   )
-  near(totals.total.kwh, (0.1 + 0.2 + 200 / 60) / 1000)
-  near(totals.total.cost, totals.cameras[0].cost + totals.cameras[1].cost)
+  assert.deepEqual(
+    estimated.map((row) => row.camera),
+    ['portail', 'potager'],
+  )
+  const estimatedWh = Object.values(ESTIMATED_WATTS).reduce((sum, w) => sum + w, 0)
+  near(totals.total.kwh, (0.1 + 0.2 + 200 / 60 + (estimatedWh / 60) * 2) / 1000)
+  near(
+    totals.total.cost,
+    totals.cameras.reduce((sum, c) => sum + c.cost, 0),
+  )
 })
 
 test('un relevé à cheval sur 23:10 (Paris) se partage entre heures pleines et creuses, aux prix constants', async () => {
@@ -141,5 +149,18 @@ test('current : vide avant le premier relevé, puis la dernière puissance de ch
   assert.deepEqual([...energy.current()], [])
   answer.current = [cam('a', 6), cam('b', 12)]
   await energy.sample()
-  assert.deepEqual([...energy.current()], [['a', 6], ['b', 12]])
+  assert.deepEqual([...energy.current()], [['a', 6], ['b', 12], ...Object.entries(ESTIMATED_WATTS)])
+})
+
+test('ESTIMATED_WATTS : une caméra absente de /poe compte sa puissance estimée, la mesure l’emporte dès qu’elle arrive', async () => {
+  assert.deepEqual(ESTIMATED_WATTS, { potager: 5.1, portail: 7.1 })
+  const { answer, energy } = setup('2026-11-09T02:00:00Z')
+  answer.current = [cam('a', 6)]
+  await energy.sample()
+  assert.equal(energy.current().get('potager'), 5.1)
+  assert.equal(energy.current().get('portail'), 7.1)
+  answer.current = [cam('a', 6), cam('potager', 4.2)]
+  await energy.sample()
+  assert.equal(energy.current().get('potager'), 4.2)
+  assert.equal(energy.current().get('portail'), 7.1)
 })

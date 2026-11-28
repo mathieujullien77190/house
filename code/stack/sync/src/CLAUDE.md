@@ -124,6 +124,7 @@ Tous idempotents, fichiers lus en lecture seule. Un fichier absent ou abîmé ne
 Hors polling : minuteur d'une minute dans `app.ts`. Entre deux relevés, on compte la **dernière valeur connue** × le temps écoulé, **plafonné à 5 min** (un trou après panne n'est pas rattrapé). Source absente : le tour est sauté, aucune valeur inventée. Tranches coupées à la minute entière, chacune dans une heure et un tarif (heure de Paris, `slicesOf` de `cameraEnergy.ts`).
 
 - **Prix et heures creuses constants** : 0,1589 / 0,2142 €/kWh, 23:10 à 07:10 (`cameraEnergy.ts`), **identiques à `api/src/lib/heatingSettings.ts` : à tenir d'accord**.
+- **Caméras sans mesure** (`ESTIMATED_WATTS` de `cameraEnergy.ts`) : `potager` et `portail` sont sur le second switch, que l'API ne lit pas encore (HTTPS auto-signé, en attente). Tant que `GET /poe` ne les rend pas, on leur compte la puissance mesurée sur une caméra du même modèle (5,1 W pour la RLC-810A, 7,1 W pour la RLC-811A) : **une estimation, pas une mesure**. Dès que l'API les rend, la vraie valeur passe devant. Les retirer de la table quand le second switch est lu.
 - Tables (onglet Base), une ligne par entité et par heure, cumulées par UPSERT : colonnes `hour` (début d'heure ISO UTC), `wh_offpeak`, `wh_peak`, `cost`. Début du suivi : `app_settings.<x>_energy_since`.
 - Chaque `GET /api/*-energy` rend aussi `watts`, la puissance actuelle (`create*Energy().current()`, null sans relevé).
 
