@@ -67,7 +67,8 @@ const App = () => {
       openSound={openSound}
       isRead={read.isRead}
       onRead={read.markRead}
-      onOpenCamera={openCameraWith}
+      // La démo n'ouvre pas la page d'une caméra : on reste sur la mosaïque.
+      onOpenCamera={isDemo() ? () => openCameraWith(null) : openCameraWith}
       demo={isDemo()}
       tabs={isDemo() ? TABS.filter((entry) => DEMO_TABS.includes(entry.id)) : TABS}
       onTab={setTab}

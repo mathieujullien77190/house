@@ -48,4 +48,26 @@ describe('useTheme', () => {
     act(() => result.current.toggle())
     expect(result.current.theme).toBe('dark')
   })
+
+  describe('démo', () => {
+    beforeEach(() => vi.stubEnv('VITE_DEMO', '1'))
+    afterEach(() => vi.unstubAllEnvs())
+
+    it('sombre par défaut', () => {
+      expect(renderHook(() => useTheme()).result.current.theme).toBe('dark')
+      expect(document.documentElement.dataset.theme).toBe('dark')
+    })
+
+    it('un clair gardé est repris', () => {
+      localStorage.setItem('house-theme', 'light')
+      expect(renderHook(() => useTheme()).result.current.theme).toBe('light')
+    })
+
+    it('sans stockage : sombre', () => {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('bloqué')
+      })
+      expect(renderHook(() => useTheme()).result.current.theme).toBe('dark')
+    })
+  })
 })

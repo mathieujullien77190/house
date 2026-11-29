@@ -26,7 +26,7 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 - Elle donne aussi le vent (km/h, `wind_speed_10m`) : « 💨 X km/h » par heure dans la prévision et dans l'infobulle.
 - Un clic sur la météo ouvre la prévision des 24 h ; un clic ailleurs ou Échap la ferme.
 - Sur téléphone, un menu « sandwich » regroupe les onglets ; météo, bouton du thème et bouton des notifications restent dans la barre.
-- **Thème** : clair par défaut (fond `#e9ecf1`), le réglage du système n'est **pas** suivi. Le bouton 🌙 / ☀️ de la barre (à côté de 🔔) bascule clair/sombre ; le choix est gardé sur l'appareil (`localStorage` `house-theme`, `lib/useTheme.ts`) et posé en attribut `data-theme` sur la page : les jetons de `@house/ui/tokens.css` et le variant Tailwind `dark:` (`@custom-variant` de `src/index.css`) le suivent.
+- **Thème** : clair par défaut (fond `#e9ecf1`), sombre par défaut dans la démo (un choix gardé, clair ou sombre, reste suivi) ; le réglage du système n'est **pas** suivi. Le bouton 🌙 / ☀️ de la barre (à côté de 🔔) bascule clair/sombre ; le choix est gardé sur l'appareil (`localStorage` `house-theme`, `lib/useTheme.ts`) et posé en attribut `data-theme` sur la page : les jetons de `@house/ui/tokens.css` et le variant Tailwind `dark:` (`@custom-variant` de `src/index.css`) le suivent.
 
 ## Détail par composant
 
@@ -55,7 +55,7 @@ Chemins : `src/components/<nom>/CLAUDE.md`.
 
 ## Démo (GitHub Pages)
 
-La WebApp compilée avec `VITE_DEMO=1` est publiée sur https://mathieujullien77190.github.io/house/ : `../../../.github/workflows/pages.yml`, base `VITE_BASE=/house/`. Six pages marchent (Home et sa vue 3D, Caméras, Lumière, Volet, Clim, Prise) sous un bandeau « Démo : données fictives… » ; **pas** la Box, la Box TV ni la Page invité (`DEMO_TABS` de `components/App/constants.ts`), ni les notifications. Rien ne parle à une vraie maison : une **fausse API locale** répond dans le navigateur.
+La WebApp compilée avec `VITE_DEMO=1` est publiée sur https://mathieujullien77190.github.io/house/ : `../../../.github/workflows/pages.yml`, base `VITE_BASE=/house/`. Six pages marchent (Home et sa vue 3D, Caméras, Lumière, Volet, Clim, Prise) sous un bandeau « Démo : données fictives… » ; **pas** la Box, la Box TV ni la Page invité (`DEMO_TABS` de `components/App/constants.ts`), ni les notifications. **Pas de page de caméra** : un clic sur une vignette de la mosaïque ou sur une caméra de la vue 3D reste sur la mosaïque (`onOpenCamera` de `components/App/App.tsx`). Rien ne parle à une vraie maison : une **fausse API locale** répond dans le navigateur.
 
 - `src/main.tsx` installe `installDemo()` (import dynamique, seulement si `import.meta.env.VITE_DEMO === '1'` : un build normal n'en garde rien, le code de la démo est un morceau à part) **avant** le premier rendu.
 - `src/demo/demoFetch.ts` remplace `window.fetch` : une requête vers un service de House API (`API_PREFIXES`) est servie par `src/demo/routes.ts`, un service inconnu répond 404, **toute autre requête (météo Open-Meteo, autre site, fichier) est rejetée sur place**, sans réseau. `/auth` répond 200 : la page démarre prête.

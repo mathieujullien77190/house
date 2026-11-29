@@ -380,13 +380,22 @@ describe('App : démo', () => {
     expect(screen.queryByRole('button', { name: 'Activer les notifications de mouvement' })).toBeNull()
     expect(screen.getByTestId('home')).toBeInTheDocument()
   })
-  it('les pages s’ouvrent, et une caméra de la scène ouvre sa page', () => {
+  it('les pages s’ouvrent ; une caméra de la scène mène à la mosaïque, sans page de caméra', () => {
     render(<App />)
     tab('Lumière')
     expect(screen.getByTestId('lights')).toBeInTheDocument()
     tab('Home')
     fireEvent.click(screen.getByText('home camera'))
-    expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
+    expect(screen.getByTestId('mosaic')).toBeInTheDocument()
+    expect(screen.queryByTestId('card')).toBeNull()
+  })
+  it('une vignette de la mosaïque reste sur la mosaïque', () => {
+    render(<App />)
+    tab('Caméras')
+    fireEvent.click(screen.getByText('ouvrir'))
+    fireEvent.click(screen.getByText('ouvrir clip'))
+    expect(screen.getByTestId('mosaic')).toBeInTheDocument()
+    expect(screen.queryByTestId('card')).toBeNull()
   })
   it('hors démo, pas de bandeau', () => {
     vi.stubEnv('VITE_DEMO', '')

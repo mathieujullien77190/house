@@ -1,15 +1,20 @@
-// Le thème de la WebApp : clair par défaut, le bouton de la barre bascule en sombre (et inversement). Le choix est gardé sur l'appareil ; le réglage du système n'est pas suivi.
+// Le thème de la WebApp : clair par défaut (sombre dans la démo), le bouton de la barre bascule en sombre (et inversement). Le choix est gardé sur l'appareil ; le réglage du système n'est pas suivi.
 import { useCallback, useEffect, useState } from 'react'
+import { isDemo } from '@/demo/env'
 
 const STORAGE_KEY = 'house-theme'
 
 export type Theme = 'light' | 'dark'
 
+/** Sans choix gardé : clair, sauf la démo (GitHub Pages), sombre. */
+const fallback = (): Theme => (isDemo() ? 'dark' : 'light')
+
 const readTheme = (): Theme => {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light'
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved === 'dark' || saved === 'light' ? saved : fallback()
   } catch {
-    return 'light'
+    return fallback()
   }
 }
 
