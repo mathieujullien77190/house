@@ -14,14 +14,16 @@ describe('useCameraStates', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  it('lit le switch : en marche, en démarrage, coupée ; relu toutes les 5 s', async () => {
-    h.power = vi.fn(() => Promise.resolve([power('a', {}), power('b', { streaming: false }), power('c', { powered: false })]))
+  it('lit le switch : en marche (le flux suffit, même sans mesure), en démarrage, coupée ; relu toutes les 5 s', async () => {
+    h.power = vi.fn(() =>
+      Promise.resolve([power('a', {}), power('b', { streaming: false }), power('c', { powered: false, streaming: false }), power('d', { port: 0, powered: false })]),
+    )
     const { result } = renderHook(() => useCameraStates('k'))
     expect(result.current).toBe('{}')
     await act(async () => {
       await Promise.resolve()
     })
-    expect(JSON.parse(result.current)).toEqual({ a: 'on', b: 'starting', c: 'off' })
+    expect(JSON.parse(result.current)).toEqual({ a: 'on', b: 'starting', c: 'off', d: 'on' })
     expect(h.power).toHaveBeenCalledTimes(1)
     await act(async () => {
       vi.advanceTimersByTime(5000)

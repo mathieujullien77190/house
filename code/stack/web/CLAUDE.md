@@ -63,7 +63,7 @@ La WebApp compilée avec `VITE_DEMO=1` est publiée sur https://mathieujullien77
 - Les images : `lib/live.ts` garde `setLiveSources` ; la démo y met `src/demo/media.ts`, qui fabrique des **images SVG fictives** en adresses `data:` (un direct animé, une image fixe qui change à chaque numéro, un silence). `/snapshot` rend aussi un SVG daté (la frise) ; `/snapshots` en annonce une par minute. Aucune vraie image n'entre dans la démo.
 - Les événements sont fictifs et **sans clip** (`clip: null`) : la page dit qu'il n'y a pas de clip. La mosaïque garde ses règles (8 caméras, l'extérieur de la volière en portrait, le pommier inversé `upright`, `MAX_LIVE` directs puis des images fixes).
 - `src/demo/env.ts` : `isDemo()` (lu par `components/App`) et le lien du dépôt.
-- Les images des vues du téléphone (`PHONE_VIEWS`) et les textures passent par `import.meta.env.BASE_URL`.
+- Les textures passent par `import.meta.env.BASE_URL`.
 - Jamais de clé, mot de passe, adresse réelle, MAC ni coordonnée GPS dans `src/demo/` : le dépôt est public.
 - Local : `VITE_DEMO=1 npm run dev`, ou `VITE_DEMO=1 VITE_BASE=/house/ npm run build` puis `npx vite preview` (sous Git Bash, préfixer `MSYS_NO_PATHCONV=1` : sinon `/house/` devient un chemin Windows).
 

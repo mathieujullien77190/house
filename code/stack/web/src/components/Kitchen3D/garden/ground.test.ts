@@ -250,7 +250,9 @@ describe('groundTerrace', () => {
     // Derrière la maison, du béton, dans la partie basse.
     expect(band.material).toBe(m.concrete)
     expect(band.position.y).toBeCloseTo(-LOW - 0.001)
-    expect(sizeOf(band).width).toBeCloseTo(TERRACE + BASE.setback)
+    // Elle passe 5 cm sous le muret de la maison.
+    expect(sizeOf(band).width).toBeCloseTo(TERRACE + BASE.setback + 0.05)
+    expect(boundsOf(band).min.x).toBeCloseTo(SITE.stepLine - 0.05)
     // Le perron, devant la porte d'entrée, de la largeur du sas.
     expect(porch.material).toBe(m.terrace)
     expect(sizeOf(porch).width).toBeCloseTo(SAS.north - SAS.south)
@@ -499,9 +501,9 @@ describe('paving', () => {
 })
 
 describe('raisedTerrace', () => {
-  it('le massif carrelé presque au niveau de la maison, ses deux marches, le muret prolongé jusqu’à la haie, et les murets de la jardinière ouverte devant la porte-fenêtre', () => {
+  it('le massif carrelé presque au niveau de la maison, ses deux marches au bout nord, ses deux marches, le muret prolongé jusqu’à la haie, et les murets de la jardinière ouverte devant la porte-fenêtre', () => {
     const { meshes, m } = built(raisedTerrace)
-    expect(meshes).toHaveLength(18)
+    expect(meshes).toHaveLength(22)
     const { house, raised, terraceEnd, terraceWest } = SITE
     const wide = PERGOLA_FRONT - 0.075
     // Devant les baies : le massif et ses carreaux, à la hauteur surélevée.
@@ -515,11 +517,19 @@ describe('raisedTerrace', () => {
     expect(sizeOf(westBlock).depth).toBe(TERRACE)
     expect(westTiles.position.y).toBeCloseTo(raised)
     expect(boundsOf(westTiles).max.x).toBeCloseTo(house[1] - BASE.setback)
+    // Au bout nord, deux marches carrelées de 30 cm descendent vers la bande de béton de derrière, aux deux tiers puis au tiers de la hauteur.
+    const drop = raised + LOW
+    expect(meshes[5].material).toBe(m.terrace)
+    expect(meshes[5].position.y).toBeCloseTo(-LOW + (drop * 2) / 3)
+    expect(meshes[7].position.y).toBeCloseTo(-LOW + drop / 3)
+    expect(boundsOf(meshes[7]).min.x).toBeCloseTo(house[1] - BASE.setback + 0.3)
+    expect(boundsOf(meshes[7]).max.x).toBeCloseTo(house[1] - BASE.setback + 0.6)
+    expect(sizeOf(meshes[4]).height).toBeCloseTo((drop * 2) / 3 - 0.002)
     // Deux marches de 30 cm, aux deux tiers puis au tiers de la hauteur.
-    expect(meshes[5].position.y).toBeCloseTo((raised * 2) / 3)
-    expect(meshes[7].position.y).toBeCloseTo(raised / 3)
-    expect(boundsOf(meshes[7]).min.z).toBeCloseTo(terraceEnd + 0.3)
-    expect(boundsOf(meshes[7]).max.z).toBeCloseTo(terraceEnd + 0.6)
+    expect(meshes[9].position.y).toBeCloseTo((raised * 2) / 3)
+    expect(meshes[11].position.y).toBeCloseTo(raised / 3)
+    expect(boundsOf(meshes[11]).min.z).toBeCloseTo(terraceEnd + 0.3)
+    expect(boundsOf(meshes[11]).max.z).toBeCloseTo(terraceEnd + 0.6)
     // Les murets : tous de la hauteur des carreaux surélevés, posés au sol.
     const walls = meshes.filter((mesh) => mesh.material === m.wall)
     expect(walls).toHaveLength(8)

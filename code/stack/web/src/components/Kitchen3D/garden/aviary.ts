@@ -1,3 +1,4 @@
+import { named } from '@/components/Kitchen3D/legend'
 import * as THREE from 'three'
 import type { GardenMaterials } from '@/components/Kitchen3D/materials'
 import { box, bulbBall, cylinder, fixtureBulb, noShadow, standard } from '@/components/Kitchen3D/primitives'
@@ -191,7 +192,7 @@ export const planters = (group: THREE.Group, m: GardenMaterials): void => {
     plant.position.set(sideFrom + along, bedY, cageZ1 - 0.2)
     group.add(plant)
   })
-  const bush = hydrangea(5)
+  const bush = named(hydrangea(5), 'Hortensia')
   bush.position.set(cageX2 - 0.55, bedY, cageZ1 - 0.2)
   group.add(bush)
 }

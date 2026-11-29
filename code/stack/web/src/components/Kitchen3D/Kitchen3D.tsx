@@ -15,7 +15,7 @@ import { useLampPlan } from '@/lib/useLampPlan'
 import { useShutters } from '@/lib/useShutters'
 import { useWeather } from '@/lib/useWeather'
 import { HOUSE_LATITUDE, HOUSE_LONGITUDE } from '@/components/Weather/constants'
-import { SHUTTER_ANIMATE_MS, PHONE_MATRIX_ID, PHONE_VIEWS, QUALITY } from './constants'
+import { SHUTTER_ANIMATE_MS, QUALITY } from './constants'
 import { loadLight, saveLight } from './light'
 import { acPowersOf, closedStatesOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
 import { skyOf } from './shutters'
@@ -39,15 +39,22 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
   // rétrécit) garde celle du départ, la scène n'est pas reconstruite.
   const mobile = useMobile()
   const [quality] = useState(() => (mobile ? QUALITY.phone : QUALITY.desktop))
-  // Sur téléphone : la vue montrée, la scène en direct (Matrix) ou l'une des images (`PHONE_VIEWS`).
-  const [phoneView, setPhoneView] = useState(PHONE_MATRIX_ID)
-  const phoneImage = quality.matrixOnly ? PHONE_VIEWS.find((view) => view.id === phoneView) : undefined
   // La lumière : plein jour forcé, ou le jour qu'il fait vraiment ; choisie au-dessus de la vue, gardée sur l'appareil.
   const [light, setLight] = useState(loadLight)
   // La vue « Matrix » : éteinte à chaque ouverture (rien n'est gardé).
   // Sur téléphone, la scène ne se montre qu'en vue Matrix (pas de bouton pour en sortir).
   const [matrixOn, setMatrixOn] = useState(mobile)
+  // La légende des plantes (vue normale seulement) : éteinte à chaque ouverture, et quand on passe en vue Matrix.
+  const [legendOn, setLegendOn] = useState(false)
+  const toggleLegend = () => {
+    sceneRef.current?.legend(!legendOn)
+    setLegendOn(!legendOn)
+  }
   const toggleMatrix = () => {
+    if (!matrixOn && legendOn) {
+      sceneRef.current?.legend(false)
+      setLegendOn(false)
+    }
     sceneRef.current?.matrix(!matrixOn)
     setMatrixOn(!matrixOn)
   }
@@ -142,13 +149,12 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
     <Kitchen3DUI
       supported={supported}
       phone={quality.matrixOnly}
-      phoneView={phoneView}
-      onPhoneView={setPhoneView}
-      phoneImage={phoneImage}
       light={light}
       onLight={chooseLight}
       matrixOn={matrixOn}
       onMatrix={toggleMatrix}
+      legendOn={legendOn}
+      onLegend={toggleLegend}
       onTop={() => sceneRef.current?.topView()}
       onReset={() => sceneRef.current?.resetView()}
       lit={lit}

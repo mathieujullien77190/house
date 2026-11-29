@@ -1,3 +1,4 @@
+import { named } from '@/components/Kitchen3D/legend'
 import * as THREE from 'three'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
 import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, GATE_CAMERA, PATIO_DOOR, REST } from '@/components/Kitchen3D/constants'
@@ -16,7 +17,7 @@ import { lounge } from './lounge'
 import { buildPergola, PERGOLA, PERGOLA_FRONT } from './pergola'
 import { gardenX, gardenZ } from './plan'
 import { lightWell, potager, potagerCameraPlace } from './potager'
-import { bush, choisya, flowerPatch, paleTree, passionflower, rosemary, vineArch, wildConifer, wisteria } from './plants'
+import { boxwood, bush, choisya, flowerPatch, paleTree, passionflower, rosemary, vineArch, wildConifer, wisteria } from './plants'
 import { cherryTree, cherryTrunk, clippedTree, medlarTree, prunusTree } from './trees'
 
 /** Autour de l'objectif de la caméra du potager, le cerisier du fond est taillé (m). */
@@ -29,7 +30,7 @@ const backCherry = (group: THREE.Group): void => {
   const place = new THREE.Vector3(house[1] + 2.4, GRASS, house[2] - TERRACE + 0.3)
   // Il est taillé devant la caméra du potager : rien de lui à moins de 90 cm de son objectif (une branche lui bouchait la vue).
   const lens = potagerCameraPlace().sub(place)
-  const cherry = cherryTree(7, false, (at) => at.distanceTo(lens) < CAMERA_CLEARANCE)
+  const cherry = named(cherryTree(7, false, (at) => at.distanceTo(lens) < CAMERA_CLEARANCE), 'Cerisier')
   cherry.name = 'tree'
   cherry.position.copy(place)
   group.add(cherry)
@@ -38,13 +39,13 @@ const backCherry = (group: THREE.Group): void => {
     const [worldX, worldZ] = [place.x + x, place.z + z - (house[2] - TERRACE)]
     return worldX > house[1] + 1.7 && worldZ > 0.1 && (worldZ < PATH_STRIP.from - 0.1 || worldZ > PATH_STRIP.from + PATH_STRIP.wide + 0.1)
   }
-  const patch = flowerPatch(127, 1.4, 0.6, 0xd6247f, onGrass, 40)
+  const patch = named(flowerPatch(127, 1.4, 0.6, 0xd6247f, onGrass, 40), 'Fleurs fuchsia')
   patch.position.copy(place)
   group.add(patch)
   // Le long du muret de la bande de béton, dans l'herbe : une rangée de buissons, de la bande qui va à la haie vers l'est, sur 4,50 m (trois buissons de hauteurs inégales).
   const rowFrom = house[2] - TERRACE + PATH_STRIP.from + PATH_STRIP.wide + 0.1
   for (const [index, tall] of [1, 1.3, 0.9].entries()) {
-    const shrub = bush(181 + index, tall, 1.6)
+    const shrub = named(bush(181 + index, tall, 1.6), 'Arbuste')
     shrub.position.set(house[1] + TERRACE + 0.45, GRASS, rowFrom + 0.75 + index * 1.5)
     group.add(shrub)
   }
@@ -54,11 +55,11 @@ const backCherry = (group: THREE.Group): void => {
 const frontTrees = (group: THREE.Group): THREE.Vector3 => {
   const { house, wicket, binSouth, binWest, binEast } = SITE
   // Près de la table blanche, entre elle et la maison, devant la chambre de Matou : un second cerisier, et à côté un pommier (plus trapu, avec ses pommes).
-  const cherryTwo = cherryTree(19)
+  const cherryTwo = named(cherryTree(19), 'Cerisier')
   cherryTwo.name = 'tree'
   // Rapproché de 30 cm du pommier, et éloigné de 20 cm de la maison (vers le sud) : 30 cm vers le sud, 28 cm vers l'est.
   cherryTwo.position.set(house[0] - TERRACE - 0.9, 0, REST.west - 0.32)
-  const apple = cherryTree(31, true)
+  const apple = named(cherryTree(31, true), 'Pommier')
   apple.name = 'tree'
   apple.scale.set(1.1, 0.85, 1.1)
   apple.position.set(house[0] - TERRACE - 2.1, 0, REST.west + 3.6)
@@ -67,12 +68,12 @@ const frontTrees = (group: THREE.Group): THREE.Vector3 => {
   for (const [index, tree] of [cherryTwo, apple].entries()) {
     // Elles ne poussent que dans l'herbe : pas sur les carreaux de la terrasse, ni dans la jardinière et ses murets.
     const onLawn = (x: number, z: number): boolean => tree.position.x + x < house[0] - PERGOLA_FRONT - 0.65 || tree.position.z + z < SITE.terraceWest - 0.1
-    const patch = flowerPatch(121 + index, 1.3, 0.6, 0xd6247f, onLawn, 70)
+    const patch = named(flowerPatch(121 + index, 1.3, 0.6, 0xd6247f, onLawn, 70), 'Fleurs fuchsia')
     patch.position.copy(tree.position)
     group.add(patch)
   }
   // Près du coin de la propriété, près du portillon (le coin sud-est ; 1 m à l'écart des spirées de l'est) : un petit néflier, aux branches qui montent.
-  const medlar = medlarTree(53)
+  const medlar = named(medlarTree(53), 'Néflier')
   medlar.name = 'tree'
   medlar.position.set(gardenX(735), 0, gardenZ(668) - 1)
   group.add(medlar)
@@ -84,14 +85,14 @@ const frontTrees = (group: THREE.Group): THREE.Vector3 => {
   }
   const [coniferPlanX, coniferPlanY] = inside(620)
   // Même forme que le laurier, un peu plus petit (1,20 m de rayon, 4 m), d'un vert plus sombre : ses touffes commencent tout près du sol.
-  const bigConifer = roundLaurel(151, 1.2, 4, [0x2f5a35, 0x37663a, 0x284d30], true)
+  const bigConifer = named(roundLaurel(151, 1.2, 4, [0x2f5a35, 0x37663a, 0x284d30], true), 'Laurier')
   bigConifer.name = 'tree'
   // Le laurier ne gêne pas le chemin : à 3 m à droite de lui (à l'ouest, quand on va vers le portillon) ; le conifère est reculé de 2 m aussi.
   // Le laurier palme est rond (couronne de 1,25 m de rayon, 4,80 m de haut, du sol) : à 1,40 m de l'axe de la haie, juste ce qu'il faut pour ne pas dépasser sur la rue.
   const [roughX, roughY] = [PAVING.pathWest - 3 * UNITS_PER_METER, 735]
   const pull = (HEDGE.radius - 1.4 * UNITS_PER_METER) / Math.hypot(roughX - LOT.centerX, roughY - LOT.centerY)
   const [palmPlanX, palmPlanY] = [LOT.centerX + (roughX - LOT.centerX) * pull, LOT.centerY + (roughY - LOT.centerY) * pull]
-  const palmLaurel = roundLaurel(14, 1.25, 4.8)
+  const palmLaurel = named(roundLaurel(14, 1.25, 4.8), 'Laurier')
   palmLaurel.name = 'tree'
   palmLaurel.position.set(gardenX(palmPlanY), 0, gardenZ(palmPlanX))
   // Le conifère est rapproché de 1 m du laurier (en ligne droite vers lui).
@@ -101,21 +102,21 @@ const frontTrees = (group: THREE.Group): THREE.Vector3 => {
   group.add(bigConifer, palmLaurel)
   // Dans le petit bout de pelouse entre l'escalier, l'allée du garage et la terrasse : un gros buisson qui prend toute la place, comme le laurier de la cage (des branches dans tous les sens) mais à
   // feuilles claires, et feuillu dès le sol (ses troncs nus sont enterrés) ; sa branche la plus haute est raccourcie de 40 cm.
-  const patchBush = laurelBush(157, [0x7fb552, 0x8fc25a, 0x6aa548], 6.1)
+  const patchBush = named(laurelBush(157, [0x7fb552, 0x8fc25a, 0x6aa548], 6.1), 'Gros buisson')
   patchBush.name = 'tree'
   patchBush.scale.setScalar(0.5)
   patchBush.position.set(gardenX(296), -0.75, gardenZ(-65))
   group.add(patchBush)
   const coniferAt = bigConifer.position
   // Près des poubelles, devant leur muret : un prunus au feuillage bordeaux, qui penche beaucoup du côté du portillon (décalé de 80 cm vers les spirées de l'est, pour l'éloigner du coin).
-  const prunus = prunusTree(47)
+  const prunus = named(prunusTree(47), 'Prunus')
   prunus.name = 'tree'
   prunus.position.set(binSouth - 1.1, 0, binEast - 0.8)
   const toWicket = new THREE.Vector3(gardenX((wicket.y1 + wicket.y2) / 2) - prunus.position.x, 0, gardenZ((wicket.x1 + wicket.x2) / 2) - prunus.position.z).normalize()
   prunus.quaternion.setFromAxisAngle(new THREE.Vector3(toWicket.z, 0, -toWicket.x), 0.45)
   group.add(prunus)
   // Entre le prunus et le portillon, contre le muret du chemin : un gros romarin touffu.
-  const rosemaryBush = rosemary(149)
+  const rosemaryBush = named(rosemary(149), 'Romarin')
   rosemaryBush.name = 'tree'
   rosemaryBush.position.set((prunus.position.x + gardenX((wicket.y1 + wicket.y2) / 2)) / 2, 0, gardenZ(PAVING.pathEast) + 0.55)
   rosemaryBush.scale.setScalar(0.95)
@@ -129,7 +130,7 @@ const frontTrees = (group: THREE.Group): THREE.Vector3 => {
   group.add(reolink(trunk.clone().addScaledVector(toPrunus, -0.15), trunk.clone().addScaledVector(toPrunus, -6).setY(1), APPLE_BACK_CAMERA))
   // À côté du prunus, dans l'angle que font le muret des poubelles et celui du chemin : un arbre haut et touffu qui a pris la forme
   // du coin (posé dans l'angle même : ses deux flancs longent les murets), avec des branches folles.
-  const clipped = clippedTree(61)
+  const clipped = named(clippedTree(61), 'Arbre')
   clipped.name = 'tree'
   clipped.position.set(binSouth - 0.15 - 0.1, 0, binWest + 0.075 + 0.1)
   group.add(clipped)
@@ -167,7 +168,7 @@ const pergolaOnTerrace = (group: THREE.Group): void => {
   const pergolaZ = terraceEnd - PERGOLA.rafters.long / 2
   pergola.position.set(pergolaFront, raised, pergolaZ)
   // Une glycine y monte par un seul pied et en couvre la moitié.
-  const vine = wisteria(83)
+  const vine = named(wisteria(83), 'Glycine')
   vine.name = 'tree'
   pergola.add(vine)
   group.add(pergola)
@@ -180,23 +181,27 @@ const pergolaOnTerrace = (group: THREE.Group): void => {
   // À eux trois, ils prennent toute la longueur de la jardinière : chacun en occupe un tiers.
   const third = (westTo - westFrom) / 3
   for (const index of [0, 1, 2]) {
-    const shrub = bush(111 + index, 1.2, third + 0.1, index === 0 ? 0xf2cf2e : undefined)
+    const shrub = named(bush(111 + index, 1.2, third + 0.1, index === 0 ? 0xf2cf2e : undefined), index === 0 ? 'Arbuste à fleurs jaunes' : 'Arbuste')
     shrub.position.set(house[0] - PERGOLA_FRONT - 0.225, raised - 0.04, westFrom + third * (index + 0.5))
     group.add(shrub)
   }
   const bedFrom = PATIO_DOOR.z + PATIO_DOOR.width / 2 + 0.1
   const bedTo = gardenZ(PAVING.pathWest) - 0.075
   for (const [index, share] of [1 / 3, 2 / 3].entries()) {
-    const shrub = choisya(91 + index)
+    const shrub = named(choisya(91 + index), 'Oranger du Mexique')
     shrub.position.set(house[0] - PERGOLA_FRONT - 0.225, raised - 0.04, bedFrom + (bedTo - bedFrom) * share)
     group.add(shrub)
   }
+  // Dans le coin de la jardinière, au bout côté chemin du portillon : un petit buis, aussi haut que les orangers.
+  const buis = named(boxwood(97), 'Buis')
+  buis.position.set(house[0] - PERGOLA_FRONT - 0.225, raised - 0.04, bedTo - 0.16)
+  group.add(buis)
 }
 
 /** Le laurier, à côté de la cage, devant son grand côté grillagé (dans la partie basse du jardin), tout contre le long bac. */
 const laurelByCage = (group: THREE.Group): void => {
   const { treeX, treeZ } = SITE
-  const laurel = laurelBush(11)
+  const laurel = named(laurelBush(11), 'Laurier')
   laurel.name = 'tree'
   laurel.position.set(treeX, GRASS, treeZ)
   group.add(laurel)
@@ -240,12 +245,12 @@ export const buildGarden = (grass = 1, leafyHedges = true): THREE.Group => {
   upturnedBin(group, m, new THREE.Vector3(gardenX(HEDGE.north) - HEDGE.thickness / 2 - 0.38, GRASS, SITE.cageZ2 - 0.35))
   // Derrière la cage, son tronc dans la haie du nord, au droit du milieu du toit : un conifère jamais taillé, qui suit la haie, dépasse la cage et tend des branches par-dessus.
   const [coniferZ, paleZ] = [(SITE.cageZ1 + SITE.cageZ2) / 2, SITE.cageZ1 - 0.9]
-  const conifer = wildConifer(137, 4.3, CAGE_HEIGHT - GRASS, coniferZ - paleZ)
+  const conifer = named(wildConifer(137, 4.3, CAGE_HEIGHT - GRASS, coniferZ - paleZ), 'Conifère')
   conifer.name = 'tree'
   conifer.position.set(gardenX(HEDGE.north), GRASS, coniferZ)
   group.add(conifer)
   // À côté de lui, du côté du salon de jardin, dans la haie aussi : un arbre aussi haut, à feuilles claires ; les branches du conifère vont jusqu'à lui et s'y mêlent.
-  const pale = paleTree(139, 4.3)
+  const pale = named(paleTree(139, 4.3), 'Arbre à feuilles claires')
   pale.name = 'tree'
   pale.position.set(gardenX(HEDGE.north), GRASS, paleZ)
   group.add(pale)

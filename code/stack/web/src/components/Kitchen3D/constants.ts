@@ -196,29 +196,12 @@ export const LAMPS_ON_TEXT = (on: number, total: number): string => `${on} lampe
 export const TITLE_CLASS = 'm-0 text-[1.15rem] font-semibold text-fg'
 export const INTRO_CLASS = 'mb-3 mt-0.5 text-[0.9rem] text-muted'
 export const BUTTONS_CLASS = 'mb-2 flex flex-wrap items-center gap-2'
-export const HOST_CLASS = 'w-full overflow-hidden rounded-lg border border-line'
+export const HOST_CLASS = 'relative w-full overflow-hidden rounded-lg border border-line'
 export const HINT_CLASS = 'mb-0 mt-2 text-xs text-muted'
 /** Les paramètres de la vue, sous la scène : du texte à largeur fixe, qu'on peut sélectionner ou copier d'un bouton. */
 export const READOUT_CLASS = 'm-0 mt-2 overflow-x-auto whitespace-pre rounded-md border border-line bg-card px-3 py-2 font-mono text-xs text-fg'
 export const READOUT_COPY_LABEL = 'Copier la vue'
 export const READOUT_COPIED_LABEL = 'Copié'
-/**
- * Les vues de la maison proposées sur téléphone, à côté de la vue Matrix (la scène en direct) : de simples images (`public/kitchen3d/views/`, prises de la scène depuis ces points de vue). Chaque vue garde
- * sa place de caméra, sa cible et son champ (les paramètres de « Copier la vue », axes de la scène en mètres) pour qu'on puisse refaire l'image.
- */
-export const PHONE_VIEWS: { id: string; label: string; image: string; position: [number, number, number]; target: [number, number, number]; fov: number }[] = [
-  { id: 'vue-1', label: 'Vue 1', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-1.jpg`, position: [9.19, 10.95, -16.7], target: [4.03, 1.23, -10.62], fov: 35 },
-  { id: 'vue-2', label: 'Vue 2', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-2.jpg`, position: [5.4, 8.7, -14.8], target: [-1.7, 0.01, -9.12], fov: 35 },
-  { id: 'vue-3', label: 'Vue 3', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-3.jpg`, position: [-17.63, 8.1, 4.67], target: [-9.11, 2.23, -2.49], fov: 35 },
-  { id: 'vue-4', label: 'Vue 4', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-4.jpg`, position: [-13.76, 8.88, 12.72], target: [-8.5, 1.72, 3.81], fov: 35 },
-  { id: 'vue-5', label: 'Vue 5', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-5.jpg`, position: [-2.14, 12.93, -3.68], target: [2.11, 3.91, 4], fov: 35 },
-  { id: 'vue-6', label: 'Vue 6', image: `${import.meta.env.BASE_URL}kitchen3d/views/vue-6.jpg`, position: [-9.86, 11.73, 5.37], target: [-2.79, 2.39, 0.77], fov: 35 },
-]
-export const PHONE_VIEWS_LABEL = 'Vue de la maison'
-/** L'onglet de la scène en direct (la vue Matrix), le premier des vues du téléphone. */
-export const PHONE_MATRIX_ID = 'matrix'
-export const PHONE_MATRIX_LABEL = 'Matrix'
-export const PHONE_IMAGE_CLASS = 'block aspect-[1066/520] w-full rounded-md object-cover'
 export const READOUT_GO_LABEL = 'Aller à cette vue'
 export const READOUT_GO_PLACEHOLDER = 'Colle ici une vue (position et cible) à rejoindre'
 export const READOUT_INPUT_CLASS = 'min-w-0 flex-1 rounded-md border border-line bg-card px-2 py-1 font-mono text-xs text-fg'
@@ -351,3 +334,7 @@ export const MAST = {
   from: SAS.window.bottom + SAS.window.height,
   tall: 1.5,
 }
+/** Le bouton de la légende des plantes (vue normale seulement), son calque posé sur la scène et ses étiquettes : blanches, bord noir, texte noir. */
+export const LEGEND_LABEL = 'Légende'
+export const LEGEND_LAYER_CLASS = 'pointer-events-none absolute inset-0 overflow-hidden'
+export const LEGEND_LABEL_CLASS = 'absolute left-0 top-0 whitespace-nowrap rounded border border-black bg-white px-1.5 py-0.5 text-xs text-black'

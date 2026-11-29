@@ -6,7 +6,7 @@ import { SITE } from './layout'
 import { PERGOLA } from './pergola'
 import { gardenX, gardenZ, inLot } from './plan'
 import { instancedIn, limbsIn, limbsOf, near, plainIn, tuftsIn } from '@/test/batched'
-import { bush, choisya, fern, flowerPatch, hydrangea, paleTree, passionflower, rosemary, spireaHedge, vineArch, wildConifer, wisteria } from './plants'
+import { boxwood, bush, choisya, fern, flowerPatch, hydrangea, paleTree, passionflower, rosemary, spireaHedge, vineArch, wildConifer, wisteria } from './plants'
 
 const meshesOf = (group: THREE.Group): THREE.Mesh[] => group.children as THREE.Mesh[]
 const colorOf = (mesh: THREE.Mesh): number => (mesh.material as THREE.MeshStandardMaterial).color.getHex()
@@ -53,6 +53,21 @@ describe('fern', () => {
   it('la même graine donne la même fougère, une autre une fougère différente', () => {
     expect(shapeOf(fern(21))).toEqual(shapeOf(fern(21)))
     expect(shapeOf(fern(21))).not.toEqual(shapeOf(fern(22)))
+  })
+})
+
+describe('boxwood', () => {
+  it('une boule taillée de soixante petites touffes de trois verts sombres, de 40 cm de haut au plus, toujours la même', () => {
+    const shrub = boxwood(97)
+    const all = tuftsIn(shrub)
+    expect(all).toHaveLength(60)
+    expect(new Set(all.map((tuft) => tuft.material.color.getHex()))).toEqual(new Set([0x2f5f2c, 0x3a6e33, 0x284f26]))
+    for (const tuft of all) {
+      expect(tuft.at.y).toBeGreaterThanOrEqual(0)
+      expect(tuft.at.y).toBeLessThanOrEqual(0.4)
+      expect(Math.hypot(tuft.at.x, tuft.at.z)).toBeLessThanOrEqual(0.16 + 1e-9)
+    }
+    expect(shapeOf(boxwood(97))).toEqual(shapeOf(shrub))
   })
 })
 

@@ -103,8 +103,7 @@ const CameraCard = ({
   const [resumeAt, setResumeAt] = useState(0)
   // La résolution réelle du direct, lue dans l'image du navigateur à la première image reçue.
   // Le direct en 4K par défaut (le 4K est recodé en MJPEG par le mini PC : lourd) ; « Léger » reste au choix.
-  // Une caméra tournée dans ses réglages (flux 4K en portrait) : l'image 4K sort en bande étroite du transcodeur (cause pas trouvée), on ouvre donc le direct léger.
-  const [liveQuality, setLiveQuality] = useState<LiveQuality>(camera.orientation === 'upright' ? 'light' : 'hd')
+  const [liveQuality, setLiveQuality] = useState<LiveQuality>('hd')
   // Le 4K est lourd à démarrer : on montre d'abord le flux léger, le 4K se charge caché derrière et le remplace dès que sa première image est là (au lieu d'un « chargement »).
   const [hdReady, setHdReady] = useState(false)
   // Le clip dont la vidéo est téléchargée : tant que ce n'est pas celui de l'événement choisi, on garde l'image.

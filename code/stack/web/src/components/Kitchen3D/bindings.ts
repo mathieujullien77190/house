@@ -32,7 +32,7 @@ export const useCameraStates = (apiKey: string): string => {
     const load = () =>
       fetchPower(apiKey)
         .then((list) => {
-          if (alive) setStates(JSON.stringify(Object.fromEntries(list.map((item) => [item.camera, item.powered ? (item.streaming ? 'on' : 'starting') : 'off']))))
+          if (alive) setStates(JSON.stringify(Object.fromEntries(list.map((item) => [item.camera, item.streaming ? 'on' : item.powered ? 'starting' : 'off']))))
         })
         .catch(() => undefined)
     load()

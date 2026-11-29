@@ -78,6 +78,8 @@ export interface SceneHandle {
   setView: (position: [number, number, number], target: [number, number, number], fov?: number | null) => void
   /** La vue « Matrix » : seulement les arêtes de la scène, en vert sur fond noir, et les caméras telles quelles. */
   matrix: (on: boolean) => void
+  /** La légende des plantes (vue normale) : le nom de chaque plante sur une étiquette au-dessus d'elle. */
+  legend: (on: boolean) => void
   /** En vue Matrix, remet la couleur des cercles des lampes : jaunes allumées, rouges éteintes. */
   tintLamps: () => void
   /** Le thème de la vue Matrix : clair (gris sur fond clair, thème clair de la WebApp) ou sombre (verts sur fond noir). */

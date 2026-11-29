@@ -77,6 +77,22 @@ export const choisya = (seed: number): THREE.Group => {
   return group
 }
 
+/** Un petit buis, de la taille d'un jeune oranger du Mexique (40 cm) : une boule taillée, serrée, de toutes petites feuilles vert sombre. */
+export const boxwood = (seed: number): THREE.Group => {
+  const group = new THREE.Group()
+  const rand = seeded(seed)
+  const greens = tuftsOf([0x2f5f2c, 0x3a6e33, 0x284f26].map((color) => faceted(color, 0.7)))
+  for (let leaf = 0; leaf < 60; leaf += 1) {
+    const turn = rand() * Math.PI * 2
+    const lift = Math.acos(1 - rand() * 1.8)
+    const size = 0.035 + rand() * 0.02
+    const at = new THREE.Vector3(Math.cos(turn) * Math.sin(lift) * 0.16, 0.2 + Math.cos(lift) * 0.18, Math.sin(turn) * Math.sin(lift) * 0.16)
+    greens.add(leaf % greens.tints, at, [rand() * 3, rand() * 3, rand() * 3], [size, size, size])
+  }
+  greens.grow(group)
+  return group
+}
+
 /** Un hortensia : un buisson rond de feuilles vertes, et dessus de grosses boules de fleurs, roses et bleues. */
 export const hydrangea = (seed: number): THREE.Group => {
   const group = new THREE.Group()

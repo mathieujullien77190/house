@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { BASE, BATH_WINDOW, ENTRY, GUEST_WINDOW, KITCHEN_BAYS, MAST, MAST_CAMERA, MATOU_WINDOW, NOOK_WINDOW, OUTER_WALL, PASSAGE, REST, ROOM, SALON_BAYS, SAS } from '@/components/Kitchen3D/constants'
 import { SITE } from '@/components/Kitchen3D/garden/layout'
-import { box, bulbBall, facing, fixtureBulb, standard } from '@/components/Kitchen3D/primitives'
+import { box, bulbBall, cylinder, facing, fixtureBulb, standard } from '@/components/Kitchen3D/primitives'
 import { reolink } from '@/components/Kitchen3D/reolink'
 import { terracottaTexture } from '@/components/Kitchen3D/textures'
 import type { Area, Bay, Gap, Shell } from './walls'
@@ -127,6 +127,29 @@ const entrySteps = (group: THREE.Group): void => {
 }
 
 /**
+ * La descente d'eau du mur nord (d'après la photo) : un tuyau beige qui tombe du haut du mur entre les deux fenêtres de la cuisine, tenu par des colliers, avec un coude au pied.
+ */
+const gutter = (group: THREE.Group): void => {
+  const wall = ROOM.xMax + OUTER_WALL
+  const beige = standard(0xd8c8a6, 0.55)
+  const collar = standard(0xc4b38f, 0.6)
+  // La descente : du haut du mur (un coude) droite jusqu'au pied, entre les deux fenêtres de la cuisine.
+  const z = -0.2
+  const x = wall + 0.045
+  const top = ROOM.height - 0.1
+  const bottom = -BASE.rise - 0.1
+  group.add(cylinder(0.045, 0.045, top - bottom, beige, x, (top + bottom) / 2, z, 14))
+  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), beige)
+  elbow.position.set(x, top, z)
+  group.add(elbow)
+  for (const y of [top - 0.4, 1.4, 0.35]) group.add(cylinder(0.052, 0.052, 0.035, collar, x, y, z, 14))
+  // Le pied : un coude qui rentre dans le sol.
+  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), beige)
+  foot.position.set(x, bottom, z)
+  group.add(foot, cylinder(0.045, 0.045, 0.14, beige, x, bottom - 0.07, z, 14))
+}
+
+/**
  * Les murs extérieurs : l'ouest (chambres), le sud (chambre 2 et baies du salon), le nord (chambre 1, salle de bain, fenêtres de la cuisine,
  * escalier), puis l'est en trois morceaux : le mur du bureau, le sas (en avancée) et le mur de l'escalier.
  */
@@ -150,5 +173,6 @@ export const outerWalls = (shell: Shell): void => {
   shell.group.add(outside)
   entrySteps(outside)
   entryLantern(outside)
+  gutter(outside)
   outer('x', SAS.north + 0.01, xMax, zMax, 1)
 }

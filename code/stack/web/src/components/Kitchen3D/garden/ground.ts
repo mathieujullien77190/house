@@ -1,3 +1,4 @@
+import { named } from '@/components/Kitchen3D/legend'
 import * as THREE from 'three'
 import { PLAN_GARAGE_CORNERS, UNITS_PER_METER } from '@/components/Lights/constants'
 import { BASE, ENTRY, GATE_CAMERA, OUTER_WALL, PATIO_DOOR, ROOM, SAS } from '@/components/Kitchen3D/constants'
@@ -212,7 +213,8 @@ export const groundTerrace = (group: THREE.Group, m: GardenMaterials): void => {
   tiled(house[0] + foot, stepLine, house[3] - foot, house[3] + TERRACE, -0.004)
   // Derrière la maison (au nord), pas de carreaux : une bande de béton, dans la partie basse du jardin.
   const lowWest = house[2] - TERRACE
-  group.add(box(TERRACE + BASE.setback, 0.004, midZ - lowWest, concrete, stepLine + (TERRACE + BASE.setback) / 2, -LOW - 0.001, (midZ + lowWest) / 2))
+  // Elle passe 5 cm sous le muret : sans quoi un fil de l'herbe d'en dessous se voit au pied du mur.
+  group.add(box(TERRACE + BASE.setback + 0.05, 0.004, midZ - lowWest, concrete, stepLine - 0.05 + (TERRACE + BASE.setback + 0.05) / 2, -LOW - 0.001, (midZ + lowWest) / 2))
   const porchFrom = ENTRY.doorZ + OUTER_WALL
   group.add(box(SAS.north - SAS.south, 0.004, house[3] - porchFrom, terrace, (SAS.north + SAS.south) / 2, -0.006, (house[3] + porchFrom) / 2))
 }
@@ -362,7 +364,7 @@ export const paving = (group: THREE.Group, m: GardenMaterials): void => {
   // Entre ce muret et le mur de droite : de la terre, 5 cm sous le dessus du muret (vue des deux côtés : elle ne dépend pas du sens de son contour).
   group.add(quad([at([curbFrom, curbNear], curbTop - 0.05), at([curbTo, curbNear], curbTop - 0.05), at([curbTo, gateSouth[1]], curbTop - 0.05), at([curbFrom, gateSouth[1]], curbTop - 0.05)], standard(0x4a2e22, 1, 0, THREE.DoubleSide)))
   // Dans cette terre, un arbre étroit, feuillu dès le pied, assez large (80 cm de rayon, 2,60 m), du côté du garage : feuillage sombre, peu dense.
-  const column = roundLaurel(163, 2, 6.5, [0x2f5a35, 0x37663a, 0x284d30], false, 150)
+  const column = named(roundLaurel(163, 2, 6.5, [0x2f5a35, 0x37663a, 0x284d30], false, 150), 'Arbre')
   column.name = 'tree'
   column.scale.setScalar(0.4)
   column.position.copy(at([curbFrom + (curbTo - curbFrom) * 0.82, (curbNear + gateSouth[1]) / 2], curbTop - 0.05))
@@ -467,6 +469,11 @@ export const paving = (group: THREE.Group, m: GardenMaterials): void => {
   const black = standard(0x1b1c1e, 0.5, 0.4)
   const [northEdge, southEdge, doorZ] = [gardenX(backNorth[1]), gardenX(backSouth[1]), gardenZ(backNorth[0])]
   // (À droite pour qui regarde le garage, au sud, le mur fait 20 cm de plus : 50 cm ; à gauche, 30 cm.)
+  // Dans les deux murs de l'allée, au fond, entre le caniveau et le portail : de chaque côté, une entrée percée dans le béton qui mène à une petite pièce (pas dessinée : un rectangle noir).
+  const [nookFrom, nookTo] = [gardenZ(rampEnd), doorZ]
+  const nook = { wide: 0.8, tall: 1.9, z: (nookFrom + nookTo) / 2 }
+  const dark = standard(0x050506, 1)
+  group.add(box(0.01, nook.tall, nook.wide, dark, gardenX(gateNorth[1]) - 0.006, deep + nook.tall / 2, nook.z), box(0.01, nook.tall, nook.wide, dark, gardenX(curbFar) + 0.006, deep + nook.tall / 2, nook.z))
   const [sideNorth, sideSouth, doorTall] = [0.3, 0.5, 1.9]
   const doorWide = Math.abs(northEdge - southEdge) - sideNorth - sideSouth
   const middleX = (northEdge - sideNorth + southEdge + sideSouth) / 2
@@ -506,6 +513,13 @@ export const raisedTerrace = (group: THREE.Group, m: GardenMaterials): void => {
   const westNorth = house[1] - BASE.setback
   group.add(box(westNorth - house[0], raised - 0.002, TERRACE, clay, (westNorth + house[0]) / 2, (raised - 0.002) / 2, house[2] - TERRACE / 2))
   tiled(house[0], westNorth, terraceWest, house[2], raised)
+  // Au bout nord, deux marches carrelées descendent vers la bande de béton de derrière (`-LOW`) : chacune d'un tiers de la hauteur, 30 cm de giron, sur toute la largeur des carreaux.
+  const drop = raised + LOW
+  for (const [index, share] of [2 / 3, 1 / 3].entries()) {
+    const [from, top] = [westNorth + index * 0.3, -LOW + drop * share]
+    group.add(box(0.3, drop * share - 0.002, TERRACE, clay, from + 0.15, -LOW + (drop * share - 0.002) / 2, house[2] - TERRACE / 2))
+    tiled(from, from + 0.3, terraceWest, house[2], top)
+  }
   for (const [index, share] of [2 / 3, 1 / 3].entries()) {
     const from = terraceEnd + index * 0.3
     group.add(box(wide, raised * share - 0.002, 0.3, clay, house[0] - wide / 2, (raised * share - 0.002) / 2, from + 0.15))

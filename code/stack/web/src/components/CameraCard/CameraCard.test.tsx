@@ -167,9 +167,9 @@ beforeEach(() => {
 const pick = (e: EventRow, at: number | null = 995) => act(() => h.timeline.onEvent(e, at))
 
 describe('CameraCard : caméra upright', () => {
-  it('ouvre le direct léger (le 4K sort en bande étroite) dans un cadre en portrait', () => {
+  it('ouvre le direct 4K, comme les autres, dans un cadre en portrait', () => {
     mount({ camera: camera({ orientation: 'upright' }) })
-    expect(document.querySelector('img')).toHaveAttribute('src', '/stream?camera=voliere-interieur')
+    expect(document.querySelector('img')).toHaveAttribute('src', '/stream?camera=voliere-interieur&quality=hd')
     expect(document.querySelector('[data-straight-frame]')).not.toBeNull()
   })
 })

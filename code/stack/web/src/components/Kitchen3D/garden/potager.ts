@@ -1,3 +1,4 @@
+import { named, plantAt } from '@/components/Kitchen3D/legend'
 import * as THREE from 'three'
 import { PLAN_GARAGE_CORNERS } from '@/components/Lights/constants'
 import { BASE, POTAGER_CAMERA, REST } from '@/components/Kitchen3D/constants'
@@ -19,6 +20,8 @@ interface Bed {
   alongZ: number
   tall: number
   dark?: boolean
+  /** Un des deux grands bacs contre la haie : planches croisées aux angles, bâche jusqu'à la terre, restée basse. */
+  big?: boolean
 }
 
 /** Le milieu des deux grands bacs du nord (m au nord de la maison) : leur face touche celle de la haie du nord. Ils ont la même longueur et la même hauteur, et 20 cm les séparent. */
@@ -39,31 +42,46 @@ const BEDS: Bed[] = [
   { north: ROW - 0.1, west: 7.1, alongX: 1.8, alongZ: 1, tall: 0.45 },
   // Le bac carré : dans le rang du bac du treillis (mêmes bords nord et sud), et son bord ouest au droit de celui du grand bac de gauche.
   { north: AGAINST_HEDGE - 0.45 - 0.4 - 0.5, west: 7.1, alongX: 1, alongZ: 1, tall: 0.45 },
-  { north: AGAINST_HEDGE, west: 6.6, alongX: 0.9, alongZ: 2, tall: 0.85, dark: true },
-  { north: AGAINST_HEDGE, west: 4.4, alongX: 0.9, alongZ: 2, tall: 0.85, dark: true },
+  { north: AGAINST_HEDGE, west: 6.6, alongX: 0.9, alongZ: 2, tall: 0.85, dark: true, big: true },
+  { north: AGAINST_HEDGE, west: 4.4, alongX: 0.9, alongZ: 2, tall: 0.85, dark: true, big: true },
 ]
 /** L'épaisseur des planches d'un bac, leur hauteur, et la largeur du plat qui le coiffe (m). */
 const BOARD = { thick: 0.045, tall: 0.095, cap: 0.14 }
 
-/** Un bac : des planches empilées sur ses quatre côtés, un large plat de bois grisé par le temps qui le coiffe (il déborde un peu), une bâche (grise ou blanche) qui dépasse en haut, et la terre dedans. */
-const bed = (group: THREE.Group, { north, west, alongX, alongZ, tall, dark }: Bed, wood: THREE.Material, top_: THREE.Material, soil: THREE.Material, floor: number): void => {
+/**
+ * Un bac : des planches empilées sur ses quatre côtés, un large plat de bois grisé par le temps qui le coiffe (il déborde un peu), une bâche (grise ou blanche) qui dépasse en haut, et la terre dedans.
+ * Un grand bac (`big`, d'après photos) : ses planches se croisent aux angles (un rang sur deux s'arrête avant l'angle et laisse voir le montant sombre), deux teintes de bois alternent, son plat est du même
+ * bois que lui, et sa bâche grise descend le long des parois jusqu'à la terre, restée 28 cm sous le bord.
+ */
+const bed = (group: THREE.Group, { north, west, alongX, alongZ, tall, dark, big }: Bed, wood: THREE.Material, top_: THREE.Material, soil: THREE.Material, floor: number): void => {
   const [x, z] = [SITE.house[1] + north, SITE.house[2] - west + POTAGER_SHIFT]
   const { thick, cap } = BOARD
   const rows = Math.round(tall / BOARD.tall)
   const row = tall / rows
+  const other = big ? standard(woodTexture(0xb98c58, 213), 0.85) : wood
   for (let index = 0; index < rows; index += 1) {
     const y = floor + row * (index + 0.5)
+    const short = big && index % 2 === 1 ? thick * 2 : 0
+    const plank = index % 3 === 1 ? other : wood
     for (const side of [-1, 1]) {
-      group.add(box(thick, row - 0.004, alongZ, wood, x + side * (alongX / 2 - thick / 2), y, z), box(alongX - thick * 2, row - 0.004, thick, wood, x, y, z + side * (alongZ / 2 - thick / 2)))
+      group.add(box(thick, row - 0.004, alongZ - short, plank, x + side * (alongX / 2 - thick / 2), y, z), box(alongX - thick * 2, row - 0.004, thick, plank, x, y, z + side * (alongZ / 2 - thick / 2)))
     }
   }
   const top = floor + tall
   const liner = standard(dark ? 0x3a3d42 : 0xe6e2d8, 0.9)
+  if (big) {
+    const post = standard(0x2b2019, 0.95)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) group.add(box(thick - 0.006, tall - 0.01, thick - 0.006, post, x + sx * (alongX / 2 - thick / 2), floor + tall / 2, z + sz * (alongZ / 2 - thick / 2)))
+  }
+  // Où la bâche tombe (au nu du plat pour un grand bac, sinon contre les planches), de combien, et la terre.
+  const inset = big ? cap - 0.025 + 0.003 : thick + 0.002
+  const sunk = big ? 0.28 : 0.08
+  const [linerTall, linerMid] = big ? [sunk + 0.036, top + 0.036 - (sunk + 0.036) / 2] : [0.09, top - 0.04]
   for (const side of [-1, 1]) {
     group.add(box(cap, 0.03, alongZ + 0.05, top_, x + side * (alongX / 2 + 0.025 - cap / 2), top + 0.015, z), box(alongX + 0.05 - cap * 2, 0.03, cap, top_, x, top + 0.015, z + side * (alongZ / 2 + 0.025 - cap / 2)))
-    group.add(box(0.004, 0.09, alongZ - thick * 2, liner, x + side * (alongX / 2 - thick - 0.002), top - 0.04, z), box(alongX - thick * 2, 0.09, 0.004, liner, x, top - 0.04, z + side * (alongZ / 2 - thick - 0.002)))
+    group.add(box(0.004, linerTall, alongZ - inset * 2, liner, x + side * (alongX / 2 - inset), linerMid, z), box(alongX - inset * 2, linerTall, 0.004, liner, x, linerMid, z + side * (alongZ / 2 - inset)))
   }
-  group.add(box(alongX - thick * 2 - 0.01, 0.02, alongZ - thick * 2 - 0.01, soil, x, top - 0.08, z))
+  group.add(box(alongX - inset * 2 - 0.006, 0.02, alongZ - inset * 2 - 0.006, soil, x, top - sunk, z))
 }
 
 /** Un panneau de grillage : des fils en long et en travers, debout dans le plan y-z, son bas à l'origine du groupe rendu (on le penche ensuite). */
@@ -140,7 +158,63 @@ export const potager = (group: THREE.Group): void => {
   group.add(box(mulch.x1 - mulch.x0, 0.02, mulch.z1 - mulch.z0, standard(0x4a3324, 1), (mulch.x0 + mulch.x1) / 2, floor + 0.004, (mulch.z0 + mulch.z1) / 2))
   const log = standard(woodTexture(0x9c7a52, 233), 0.9)
   for (let at = mulch.x0 + 0.03; at < mulch.x1 - 0.3; at += 0.055) group.add(cylinder(0.026, 0.026, 0.16, log, at, floor + 0.05, mulch.z0 - 0.026, 6))
-  for (const item of BEDS) bed(group, item, wood, weathered, soil, floor)
+  for (const item of BEDS) bed(group, item, wood, item.big ? wood : weathered, soil, floor)
+  // Les deux grands bacs contre la haie (d'après photos) : dans chacun, deux poteaux plantés aux coins du côté de la haie ; chaque poteau porte deux bras (une paire de lames qui le prend en sandwich)
+  // qui avancent vers le sud au-dessus du bac, chacun soutenu par une jambe de force ; des fers à béton gris vont d'un bras à l'autre du même bac (pas d'un bac à l'autre). Des concombres y grimpent.
+  const frame = standard(woodTexture(0xa9773f, 251), 0.8)
+  const rebar = standard(0x8c9196, 0.5, 0.6)
+  const cucumberStems = woodOf(faceted(0x5d8f3c, 0.9))
+  const cucumberLeaves = tuftsOf([0x3d7a34, 0x4a8a3c, 0x33692d].map((color) => faceted(color, 0.9)))
+  const cucumberFlowers = tuftsOf([faceted(0xf2c42e, 0.6)], 1)
+  const cucumbers = tuftsOf([0x2f5e2a, 0x3c7333].map((color) => faceted(color, 0.6)), 1)
+  const cucumberRand = seeded(283)
+  const postInset = BOARD.cap - 0.025 + 0.055
+  const postX = house[1] + AGAINST_HEDGE + 0.45 - postInset
+  const levels = [floor + 1.4, floor + 1.93]
+  const outs = [0.3, 0.62]
+  for (const { west, alongZ, tall } of BEDS.filter((item) => item.big)) {
+    const soilTop = floor + tall - 0.28
+    const [zA, zB] = [zOf(west) - (alongZ / 2 - postInset), zOf(west) + (alongZ / 2 - postInset)]
+    for (const z of [zA, zB]) {
+      group.add(box(0.09, floor + 2.04 - soilTop, 0.09, frame, postX, (floor + 2.04 + soilTop) / 2, z))
+      for (const y of levels) {
+        for (const lame of [-1, 1]) group.add(box(0.72, 0.07, 0.025, frame, postX - 0.3, y, z + lame * 0.058))
+        const brace = box(0.54, 0.07, 0.045, frame, postX - 0.045 - 0.1775, y - 0.035 - 0.2025, z)
+        brace.rotation.z = Math.atan2(0.405, -0.355)
+        group.add(brace)
+      }
+    }
+    for (const y of levels) for (const out of outs) group.add(noShadow(box(0.012, 0.012, zB - zA + 0.1, rebar, postX - out, y + 0.011, (zA + zB) / 2)))
+    // Les concombres : des pieds plantés dans la terre du bac, dont la tige monte jusqu'au fer du bas, le suit un peu puis gagne celui du haut ; de grandes feuilles tout du long, des fleurs jaunes, des concombres qui pendent.
+    for (let plant = 0; plant < 4; plant += 1) {
+      const out = outs[plant % 2]
+      const z = zA + 0.15 + (plant + 0.5) * ((zB - zA - 0.3) / 4)
+      const root = new THREE.Vector3(postX - out + (cucumberRand() - 0.5) * 0.1, soilTop + 0.01, z + (cucumberRand() - 0.5) * 0.08)
+      const low = new THREE.Vector3(postX - out, levels[0] + 0.05, z + (cucumberRand() - 0.5) * 0.15)
+      const along = low.clone().setZ(Math.min(zB, Math.max(zA, low.z + (cucumberRand() - 0.5) * 0.4)))
+      const high = new THREE.Vector3(postX - out, levels[1] + 0.05, along.z + (cucumberRand() - 0.5) * 0.2)
+      const path = [root, low, along, high]
+      for (let leg = 0; leg < path.length - 1; leg += 1) {
+        const [from, to] = [path[leg], path[leg + 1]]
+        cucumberStems.limb(from, to, 0.008, 0.006)
+        const steps = Math.max(2, Math.round(from.distanceTo(to) / 0.13))
+        for (let step = 1; step <= steps; step += 1) {
+          const at = from.clone().lerp(to, step / steps)
+          const turn = cucumberRand() * Math.PI * 2
+          const leaf = at.clone().add(new THREE.Vector3(Math.cos(turn) * 0.07, (cucumberRand() - 0.3) * 0.05, Math.sin(turn) * 0.07))
+          const size = 0.07 + cucumberRand() * 0.04
+          cucumberLeaves.add(Math.floor(cucumberRand() * cucumberLeaves.tints), leaf, [cucumberRand() * 3, cucumberRand() * 3, cucumberRand() * 3], [size, size * 0.35, size])
+          if (cucumberRand() < 0.25) cucumberFlowers.add(0, at.clone().add(new THREE.Vector3(0, 0.03, 0)), [0, 0, 0], [0.018, 0.012, 0.018])
+          if (at.y > soilTop + 0.4 && cucumberRand() < 0.22) cucumbers.add(Math.floor(cucumberRand() * cucumbers.tints), at.clone().add(new THREE.Vector3(Math.cos(turn) * 0.03, -0.09, Math.sin(turn) * 0.03)), [(cucumberRand() - 0.5) * 0.4, 0, (cucumberRand() - 0.5) * 0.4], [0.022, 0.09, 0.022])
+        }
+      }
+    }
+  }
+  cucumberStems.grow(group)
+  for (const { west } of BEDS.filter((item) => item.big)) plantAt(group, 'Concombres', new THREE.Vector3(postX - 0.45, floor + 2.2, zOf(west)))
+  cucumberLeaves.grow(group)
+  for (const flower of cucumberFlowers.grow(group)) noShadow(flower)
+  for (const fruit of cucumbers.grow(group)) noShadow(fruit)
   // Dans le prolongement de la bordure de rondins, vers le sud : un muret de béton coupe le chemin de terre, du muret de la bande de béton à celui des cuves (15 cm plus haut que le premier).
   const crossTall = GRASS + 0.04 + LOW + 0.15
   group.add(box(mulch.x0 - 0.12 - SITE.stepLine - 0.005, crossTall, 0.12, standard(0xcbc7bd, 0.95), (mulch.x0 - 0.12 + SITE.stepLine + 0.005) / 2, -LOW + crossTall / 2, mulch.z0 - 0.026))
@@ -178,6 +252,7 @@ export const potager = (group: THREE.Group): void => {
   beanStems.grow(group)
   beanLeaves.grow(group)
   for (const pod of pods.grow(group)) noShadow(pod)
+  plantAt(group, 'Haricots', new THREE.Vector3(house[1] + trellis.north, floor + trellis.tall + 1.5, zOf(trellis.west)))
   // Dans le bac carré : un pied de courgette qui le remplit (de grandes feuilles au bout de leurs tiges, en gerbe depuis le cœur, quelques fleurs jaunes, deux courgettes couchées sur la terre).
   const square = BEDS[4]
   const heart = new THREE.Vector3(house[1] + square.north, floor + square.tall - 0.07, zOf(square.west))
@@ -196,6 +271,7 @@ export const potager = (group: THREE.Group): void => {
   squashStems.grow(group)
   squashLeaves.grow(group)
   for (const flower of squashFlowers.grow(group)) noShadow(flower)
+  plantAt(group, 'Courgette', new THREE.Vector3(house[1] + square.north, floor + square.tall + 0.6, zOf(square.west)))
   const zucchini = faceted(0x2f5f2c, 0.6)
   for (const [turn, far] of [[0.6, 0.22], [3.5, 0.26]]) {
     const fruit = cylinder(0.03, 0.035, 0.26, zucchini, heart.x + Math.cos(turn) * far, heart.y + 0.04, heart.z + Math.sin(turn) * far, 7)
@@ -225,6 +301,7 @@ export const potager = (group: THREE.Group): void => {
   }
   stakes.grow(group)
   tomatoStems.grow(group)
+  plantAt(group, 'Tomates', new THREE.Vector3(house[1] + tomatoBed.north, floor + tomatoBed.tall + 1.75, zOf(tomatoBed.west)))
   tomatoLeaves.grow(group)
   for (const tomato of tomatoes.grow(group)) noShadow(tomato)
   // Dans le bac du milieu du rang de devant (à droite des tomates) : des fraisiers, en touffes basses sur trois rangs, avec leurs fraises.
@@ -243,7 +320,23 @@ export const potager = (group: THREE.Group): void => {
     }
   }
   strawLeaves.grow(group)
+  plantAt(group, 'Fraisiers', new THREE.Vector3(house[1] + strawberryBed.north, floor + strawberryBed.tall + 0.25, zOf(strawberryBed.west)))
   for (const fruit of strawberries.grow(group)) noShadow(fruit)
+  // Dans le bac à côté des fraisiers (celui du rang de devant le plus près du cerisier) : des salades, en rosettes de feuilles larges et froncées, sur trois rangs ; vertes (laitues claires, plus foncées), quelques-unes rouges.
+  const saladBed = BEDS[0]
+  const saladLeaves = tuftsOf([0x9ccb52, 0x78b445, 0x5f9e3a, 0x8f3d3c].map((color) => faceted(color, 0.85)))
+  for (let head = 0; head < 15; head += 1) {
+    const at = new THREE.Vector3(house[1] + saladBed.north + ((head % 5) - 2) * 0.34 + (beanRand() - 0.5) * 0.05, floor + saladBed.tall - 0.05, zOf(saladBed.west) + (Math.floor(head / 5) - 1) * 0.3 + (beanRand() - 0.5) * 0.05)
+    const tint = beanRand() < 0.2 ? 3 : Math.floor(beanRand() * 3)
+    for (let leaf = 0; leaf < 11; leaf += 1) {
+      const turn = leaf * 2.4 + beanRand() * 0.6
+      const ring = leaf % 3
+      const reach = 0.03 + ring * 0.035
+      saladLeaves.add(tint, at.clone().add(new THREE.Vector3(Math.cos(turn) * reach, 0.02 + (2 - ring) * 0.025, Math.sin(turn) * reach)), [0, -turn, 0.9 - ring * 0.3], [0.085 + ring * 0.01, 0.03, 0.06])
+    }
+  }
+  saladLeaves.grow(group)
+  plantAt(group, 'Salades', new THREE.Vector3(house[1] + saladBed.north, floor + saladBed.tall + 0.3, zOf(saladBed.west)))
   // Le local des cuves à eau : un claustra en équerre (un grand pan le long de z, un retour le long de x), décalé de 1,5 m vers le cerisier (l'est) et de 1 m vers le garage (le sud) ; dans l'équerre, deux cuves
   // cubiques d'un mètre côte à côte. Le coin de l'équerre est (`cornerX`, `cornerZ`) ; les cuves sont dans le quart qui va vers la maison et vers le portail.
   // (Le local est avancé de 1 m vers les bacs, à la même hauteur : des palettes empilées le portent, voir plus bas.)
@@ -266,13 +359,13 @@ export const potager = (group: THREE.Group): void => {
   // (Ce mur va jusqu'au bout du mur qui ferme la fosse au nord : pas de carré d'herbe à leur angle.)
   // Sur cette pelouse, dans son coin (côté haie et côté allée, contre la fosse) : un second pêcher, qui penche vers le sud et retombe un peu sur la descente du garage.
   // (Son tronc est plus court que celui du coin ; il est tourné vers l'allée et un peu vers la maison, pour ne pas dépasser sur la rue.)
-  const slopePeach = peachTree(67, 1.4)
+  const slopePeach = named(peachTree(67, 1.4), 'Pêcher')
   slopePeach.name = 'tree'
   slopePeach.position.set(south + 0.55, high, pitEast + rim + 0.7)
   slopePeach.rotation.y = -0.95
   group.add(slopePeach)
   // Juste derrière les cuves, entre elles et ce pêcher : un arbuste touffu, feuillu dès le sol, qui monte à 2,60 m.
-  const shrub = roundLaurel(173, 0.75, 2.6, undefined, false, 210)
+  const shrub = named(roundLaurel(173, 0.75, 2.6, undefined, false, 210), 'Arbuste')
   shrub.name = 'tree'
   shrub.position.set(SITE.stepLine - 0.85, high, tankCorner()[1] - 1.5)
   group.add(shrub)
@@ -327,7 +420,7 @@ export const potager = (group: THREE.Group): void => {
   twigs.grow(group)
   smallLeaves.grow(group)
   // Au milieu de cette pelouse, entre l'arbuste qui retombe et le buisson de la terrasse : un petit arbuste rond de 1,50 m.
-  const smallShrub = roundLaurel(179, 0.5, 1.5, undefined, false, 110)
+  const smallShrub = named(roundLaurel(179, 0.5, 1.5, undefined, false, 110), 'Arbuste')
   smallShrub.name = 'tree'
   smallShrub.position.set((north + south) / 2, high, (weepAt.z + SITE.terraceWest) / 2)
   group.add(smallShrub)
@@ -384,6 +477,7 @@ export const potager = (group: THREE.Group): void => {
     vineLeaves.add(leaf % vineLeaves.tints, at, [rand() * 3, rand() * 3, rand() * 3], [size, size * 0.6, size])
   }
   vineLeaves.grow(group)
+  plantAt(group, 'Vigne', new THREE.Vector3(cornerX, SITE.raised + 2.05, cornerZ))
   const grapes = tuftsOf([0x4a2a5e, 0x3a2350, 0x5b3470].map((color) => faceted(color, 0.5)), 1)
   for (let bunch = 0; bunch < 7; bunch += 1) {
     const top = onScreen(-1 + rand() * 2).setY(crest - 0.15 - rand() * 0.4).add(new THREE.Vector3(0.07, 0, 0.07))
@@ -428,6 +522,7 @@ export const potager = (group: THREE.Group): void => {
     }
   }
   for (const grape of meshGrapes.grow(group)) noShadow(grape)
+  plantAt(group, 'Vigne', new THREE.Vector3(mesh.x, floor + mesh.tall + 0.25, mesh.z))
   // Entre les cuves et la haie, sur la terre : un tas de compost (un monticule brun, deux bosses plus petites, et des débris clairs et verts dessus).
   const heapX = cornerX - 0.35
   const [heapFrom, heapTo] = [hedgeAt(heapX) + HEDGE.thickness / 2 + 0.1, cornerZ - 2.3]
@@ -450,7 +545,7 @@ export const potager = (group: THREE.Group): void => {
   }
   for (const scrap of scraps.grow(group)) noShadow(scrap)
   // Entre le bac carré et le bac du treillis, sur le paillis : une rose trémière de 3 m (trois hampes, de grandes feuilles au pied, des fleurs roses étagées sur les deux tiers du haut, des boutons au bout).
-  const hollyAt = new THREE.Vector3(house[1] + BEDS[1].north, floor, zOf((BEDS[1].west + BEDS[1].alongZ / 2 + BEDS[4].west - BEDS[4].alongZ / 2) / 2))
+  const hollyAt = new THREE.Vector3(house[1] + BEDS[1].north - 0.7, floor, zOf((BEDS[1].west + BEDS[1].alongZ / 2 + BEDS[4].west - BEDS[4].alongZ / 2) / 2))
   const stalks = woodOf(faceted(0x5d8a3e, 0.9))
   const hollyLeaves = tuftsOf([0x4f8f3a, 0x5c9e42].map((color) => faceted(color, 0.9)))
   const blooms = tuftsOf([0xe0608e, 0xd24a7c, 0xf08fb0].map((color) => faceted(color, 0.7)))
@@ -476,8 +571,9 @@ export const potager = (group: THREE.Group): void => {
   stalks.grow(group)
   hollyLeaves.grow(group)
   for (const bloom of blooms.grow(group)) noShadow(bloom)
+  plantAt(group, 'Rose trémière', hollyAt.clone().setY(floor + 3.05))
   // Dans le coin du jardin (nord-ouest), derrière la bordure de rondins : un pêcher qui penche sur les bacs.
-  const peach = peachTree(61)
+  const peach = named(peachTree(61), 'Pêcher')
   peach.name = 'tree'
   // (Tout au coin ; il penche vers le bac carré, sur lequel ses branches retombent.)
   // (Son pied est dans la haie, à 10 cm en dedans de ses deux faces : la haie du nord et celle de l'ouest.)
@@ -496,24 +592,32 @@ export const potager = (group: THREE.Group): void => {
 }
 
 /**
- * La fenêtre enterrée de la cave, sous la chambre d'invité, dans la façade nord (celle de la fenêtre de la salle de bain) : une fenêtre blanche à lames dans le
- * soubassement, une cour anglaise bordée de béton devant elle, et un grillage vert posé en biais dessus.
+ * La fenêtre enterrée de la cave, sous la chambre d'invité, dans la façade nord (celle de la fenêtre de la salle de bain), d'après photo : dans le soubassement, une fenêtre
+ * au volet roulant blanc baissé, entre des tableaux peints en blanc ; devant elle, une cour anglaise en béton (une bordure épaisse sur trois côtés, des parois tachées de vert,
+ * un fond clair mouillé par endroits), un grillage vert à grandes mailles appuyé du fond de la cour au mur.
  */
 export const lightWell = (group: THREE.Group): void => {
   const face = SITE.house[1] - BASE.setback
   const z = (REST.west + REST.guestEast) / 2
-  const well = { wide: 1.5, deep: 0.5, wall: 0.08 }
-  const concrete = standard(0xb9b6ad, 0.95)
+  const well = { wide: 1.5, deep: 0.5, wall: 0.12, tall: 0.12 }
+  const concrete = standard(0xb5b2a7, 0.95)
+  const mossy = standard(0x8e9182, 0.95)
   const white = standard(0xf1efe8, 0.6)
-  // La bordure (trois côtés, le quatrième est le mur) et le fond clair de la cour.
-  group.add(box(well.wall, 0.07, well.wide + well.wall * 2, concrete, face + well.deep + well.wall / 2, GRASS + 0.03, z), box(well.deep, 0.006, well.wide, standard(0xdad8d2, 0.9), face + well.deep / 2, GRASS + 0.004, z))
-  for (const side of [-1, 1]) group.add(box(well.deep, 0.07, well.wall, concrete, face + well.deep / 2, GRASS + 0.03, z + side * (well.wide / 2 + well.wall / 2)))
-  // La fenêtre : un cadre blanc et ses lames.
-  group.add(box(0.03, 0.34, 1.1, white, face + 0.015, GRASS + 0.2, z))
-  for (let slat = 0; slat < 8; slat += 1) group.add(box(0.012, 0.028, 1, standard(0xdedcd5, 0.6), face + 0.034, GRASS + 0.06 + slat * 0.04, z))
-  // Le grillage vert, du fond de la cour au mur.
+  // La bordure (trois côtés, le quatrième est le mur), leurs parois intérieures tachées, et le fond clair de la cour avec une flaque sombre.
+  group.add(box(well.wall, well.tall, well.wide + well.wall * 2, concrete, face + well.deep + well.wall / 2, GRASS + well.tall / 2, z))
+  for (const side of [-1, 1]) group.add(box(well.deep, well.tall, well.wall, concrete, face + well.deep / 2, GRASS + well.tall / 2, z + side * (well.wide / 2 + well.wall / 2)))
+  group.add(box(0.004, well.tall - 0.02, well.wide, mossy, face + well.deep - 0.002, GRASS + well.tall / 2, z))
+  for (const side of [-1, 1]) group.add(box(well.deep, well.tall - 0.02, 0.004, mossy, face + well.deep / 2, GRASS + well.tall / 2, z + side * (well.wide / 2 - 0.002)))
+  group.add(box(well.deep, 0.006, well.wide, standard(0xd6d2c8, 0.9), face + well.deep / 2, GRASS + 0.004, z), box(0.22, 0.007, 0.5, standard(0x77786c, 0.5), face + well.deep - 0.15, GRASS + 0.005, z + 0.3))
+  // La fenêtre : ses tableaux blancs, son linteau, son appui, et le volet roulant baissé (des lames blanches serrées).
+  const win = { wide: 1.05, tall: 0.46, bottom: GRASS + 0.03 }
+  for (const side of [-1, 1]) group.add(box(0.07, win.tall + 0.04, 0.05, white, face + 0.035, win.bottom + win.tall / 2, z + side * (win.wide / 2 + 0.025)))
+  group.add(box(0.07, 0.04, win.wide + 0.1, white, face + 0.035, win.bottom + win.tall + 0.02, z), box(0.09, 0.025, win.wide + 0.1, white, face + 0.045, win.bottom - 0.0125, z))
+  const slat = standard(0xe4e2dc, 0.55)
+  for (let at = 0; at < win.tall - 0.01; at += 0.024) group.add(box(0.012, 0.02, win.wide, slat, face + 0.02, win.bottom + 0.012 + at, z))
+  // Le grillage vert à grandes mailles, du fond de la cour au mur, un peu de travers.
   const mesh = wirePanel(1.3, 0.62, 0.05, 0.1, 0.004, standard(0x2f6b4f, 0.6, 0.3))
-  mesh.position.set(face + 0.3, GRASS + 0.01, z)
-  mesh.rotation.z = 0.45
+  mesh.position.set(face + 0.3, GRASS + 0.01, z - 0.05)
+  mesh.rotation.set(0.04, 0, 0.45)
   group.add(mesh)
 }

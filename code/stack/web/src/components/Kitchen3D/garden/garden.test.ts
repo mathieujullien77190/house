@@ -11,9 +11,11 @@ import { gardenX, gardenZ, planOf } from './plan'
 import { PERGOLA } from './pergola'
 import { cherryTree, clippedTree, medlarTree, prunusTree } from './trees'
 
-/** Les maillages d'une plante, par leur forme et leur couleur (une plante tient en quelques maillages : son bois, ses touffes par teinte, ses fleurs, ses fruits). */
+/** Les maillages d'une plante, par leur forme et leur couleur (une plante tient en quelques maillages : son bois, ses touffes par teinte, ses fleurs, ses fruits) ; sans le repère de sa légende. */
 const partsOf = (plant: THREE.Object3D): string =>
-  (plant.children as THREE.Mesh[]).map((child) => (child.isMesh ? `${child.geometry.type} ${(child.material as THREE.MeshStandardMaterial).color.getHex()}` : child.type)).join()
+  (plant.children as THREE.Mesh[])
+    .filter((child) => !child.userData.plant)
+    .map((child) => (child.isMesh ? `${child.geometry.type} ${(child.material as THREE.MeshStandardMaterial).color.getHex()}` : child.type)).join()
 
 /** Les enfants directs du jardin qui sont des groupes faits des mêmes pièces que ce modèle, à leur place près. */
 const groupsLike = (garden: THREE.Group, model: THREE.Group): THREE.Group[] =>
@@ -22,6 +24,14 @@ const groupsLike = (garden: THREE.Group, model: THREE.Group): THREE.Group[] =>
 describe('buildGarden', () => {
   beforeEach(() => {
     stubCanvasContext(null)
+  })
+
+  it('les plantes portent le nom de leur légende', () => {
+    const names = new Set<string>()
+    buildGarden().traverse((object) => {
+      if (object.userData.plant) names.add(object.userData.plant as string)
+    })
+    for (const name of ['Cerisier', 'Pommier', 'Néflier', 'Prunus', 'Laurier', 'Glycine', 'Buis', 'Conifère', 'Salades', 'Concombres']) expect(names).toContain(name)
   })
 
   it('un seul groupe, plus bas que le sol de la maison, toujours le même', () => {
@@ -66,13 +76,16 @@ describe('buildGarden', () => {
     const { house } = SITE
     const apple = (garden.children as THREE.Group[]).find((child) => child.scale.y === 0.85) as THREE.Group
     expect(apple.scale.toArray()).toEqual([1.1, 0.85, 1.1])
-    expect(apple.children).toHaveLength(cherryTree(31, true).children.length)
+    // Ses pièces, et le repère de sa légende.
+    expect(apple.children).toHaveLength(cherryTree(31, true).children.length + 1)
     expect(apple.position.z).toBeCloseTo(REST.west + 3.6)
     const cherryTwo = groupsLike(garden, cherryTree(19)).find((tree) => tree.position.y === 0) as THREE.Group
     expect(cherryTwo.position.x).toBeCloseTo(house[0] - TERRACE - 0.9)
     expect(cherryTwo.position.z).toBeCloseTo(REST.west - 0.32)
-    // Un massif : trois maillages de copies, posé au pied de son arbre.
-    const patches = (garden.children as THREE.Group[]).filter((child) => child.children.length === 3 && child.children.every((part) => (part as THREE.InstancedMesh).isInstancedMesh))
+    // Un massif : trois maillages de copies (et le repère de sa légende, nommé « Fleurs fuchsia »), posé au pied de son arbre.
+    const patches = (garden.children as THREE.Group[]).filter(
+      (child) => child.children.length === 4 && child.children.slice(0, 3).every((part) => (part as THREE.InstancedMesh).isInstancedMesh) && child.children[3].userData.plant === 'Fleurs fuchsia',
+    )
     const fuchsia = patches.filter((patch) => ((patch.children[2] as THREE.Mesh).material as THREE.MeshStandardMaterial).color.getHex() === 0xd6247f)
     const backCherry = groupsLike(garden, cherryTree(7)).find((tree) => tree.position.x === house[1] + 2.4) as THREE.Group
     expect(fuchsia.map((patch) => patch.position.toArray())).toEqual([backCherry.position.toArray(), cherryTwo.position.toArray(), apple.position.toArray()])
@@ -196,7 +209,10 @@ describe('buildGarden', () => {
     expect((vine.children as THREE.InstancedMesh[]).filter((child) => child.isInstancedMesh)).toHaveLength(2)
     // Les arbustes des deux jardinières : tous à la même distance de la façade, un peu enfoncés dans la terre.
     const shrubs = (garden.children as THREE.Group[]).filter((child) => child.type === 'Group' && Math.abs(child.position.y - (raised - 0.04)) < 1e-9)
-    expect(shrubs).toHaveLength(5)
+    // Les trois arbustes, les deux orangers du Mexique et le buis du coin (le plus près du chemin du portillon).
+    expect(shrubs).toHaveLength(6)
+    const corner = shrubs.reduce((best, shrub) => (shrub.position.z > best.position.z ? shrub : best))
+    expect(corner.children.find((child) => child.userData.plant)?.userData.plant).toBe('Buis')
     expect(new Set(shrubs.map((shrub) => shrub.position.x)).size).toBe(1)
     // Un seul buisson est en fleurs jaunes : le plus à l'ouest.
     const yellow = shrubs.filter((shrub) => (shrub.children as THREE.Mesh[]).some((part) => part.isMesh && (part.material as THREE.MeshStandardMaterial).color.getHex() === 0xf2cf2e))

@@ -9,6 +9,7 @@ import { OUTDOOR, renderLayers, splitLayers } from './layers'
 import { applyClock } from './live'
 import { createLighting } from './lighting'
 import { createAcLabels, createMatrix } from './matrix'
+import { createLegend } from './legend'
 import { createSpill } from './spill'
 import { shutterSlats, stepShutters } from './shutters'
 import { onPhotoLoad } from './textures'
@@ -126,6 +127,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
         if (tv.active()) tv.render(renderer, scene, !sun.visible)
         // Le jardin puis la maison, chacun avec ses lampes (elles ne traversent pas les murs).
         renderLayers(renderer, scene, camera, shadows)
+        legend.update()
       }
     }
     if (moving && frame === 0) frame = requestAnimationFrame(tick)
@@ -158,6 +160,8 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   }, 15_000)
   const blink = createSwitchBlink(parts.root, () => visible, invalidate)
   const canvas = renderer.domElement
+  // La légende des plantes : des étiquettes HTML posées sur la scène, replacées après chaque image.
+  const legend = createLegend(host, parts.root, camera)
   const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, actions: hooks.actions, invalidate })
 
   const lookFrom = (from: { x: number; y: number; z: number }) => {
@@ -227,7 +231,10 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
       }
       controls.update()
       invalidate()
-    }, matrix, matrixTheme, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
+    }, matrix, matrixTheme, legend: (on) => {
+      legend.show(on)
+      invalidate()
+    }, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
   if (quality.matrixOnly) matrix(true)
 
   const dispose = () => {
@@ -238,6 +245,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     controls.removeEventListener('change', onMove)
     observer.disconnect()
     picking.dispose()
+    legend.dispose()
     visibility.disconnect()
     tv.dispose()
     controls.dispose()

@@ -445,7 +445,7 @@ describe('Kitchen3D', () => {
   it('les boutons : la vue du dessus et le retour à la vue de départ ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
     render(<Kitchen3D apiKey="k" />)
     // (Plus de bouton « Vent ».)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', 'Copier la vue', 'Aller à cette vue'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', 'Légende', 'Copier la vue', 'Aller à cette vue'])
     expect(h.parts[0].hood.visible).toBe(true)
     frame()
     fireEvent.click(screen.getByRole('button', { name: 'Vue du dessus' }))
@@ -1165,7 +1165,7 @@ describe('Kitchen3D : la qualité selon l’appareil', () => {
     expect(QUALITY.desktop.matrixOnly).toBe(false)
     // La scène s'ouvre en vue Matrix : fond opaque, arêtes montrées, et pas de bouton « Vue Matrix ».
     expect(renderer.setClearColor).toHaveBeenLastCalledWith(MATRIX_LIGHT.background, 1)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Copier la vue', 'Aller à cette vue'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue'])
     let edges = 0
     root().traverse((child) => {
       if ((child as THREE.LineSegments).isLineSegments && child.visible) edges += 1
@@ -1741,19 +1741,38 @@ describe('Kitchen3D : les paramètres de la vue', () => {
   })
 })
 
-describe('Kitchen3D : les vues du téléphone', () => {
-  it('une vue image remplace la scène (cachée), avec son adresse sous la base du site ; « Matrix » rend la scène', () => {
+describe('Kitchen3D : la légende des plantes', () => {
+  it('le bouton montre puis cache les étiquettes sur la scène ; passer en vue Matrix les cache', () => {
+    render(<Kitchen3D apiKey="k" />)
+    frame()
+    const host = screen.getByRole('img', { name: /Cuisine en U/ })
+    const layer = () => host.querySelector<HTMLDivElement>('.pointer-events-none')
+    expect(layer()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Légende' }))
+    expect(screen.getByRole('button', { name: 'Légende' })).toHaveAttribute('aria-pressed', 'true')
+    expect(layer()?.style.display).toBe('')
+    expect(layer()?.textContent).toContain('Pommier')
+    // L'image suivante replace les étiquettes.
+    frame()
+    fireEvent.click(screen.getByRole('button', { name: 'Légende' }))
+    expect(layer()?.style.display).toBe('none')
+    fireEvent.click(screen.getByRole('button', { name: 'Légende' }))
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
+    expect(layer()?.style.display).toBe('none')
+    expect(screen.queryByRole('button', { name: 'Légende' })).toBeNull()
+    // De retour à la vue normale, la légende reste éteinte.
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.off }))
+    expect(screen.getByRole('button', { name: 'Légende' })).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
+describe('Kitchen3D : sur téléphone', () => {
+  it('la scène reste en vue Matrix, sans onglets d images ni paramètres de la vue', () => {
     h.mobile = true
     render(<Kitchen3D apiKey="k" />)
     expect(document.querySelector('img')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: 'Vue 2' }))
-    const image = document.querySelector('img') as HTMLImageElement
-    expect(image.getAttribute('src')).toBe(`${import.meta.env.BASE_URL}kitchen3d/views/vue-2.jpg`)
-    expect(image.alt).toBe('Vue 2 de la maison en 3D')
-    const scene = screen.getByRole('img', { name: /Cuisine en U/ })
-    expect(scene.classList.contains('hidden')).toBe(true)
-    fireEvent.click(screen.getByRole('tab', { name: 'Matrix' }))
-    expect(document.querySelector('img')).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Vue 2' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copier la vue' })).toBeNull()
     expect(screen.getByRole('img', { name: /Cuisine en U/ }).classList.contains('hidden')).toBe(false)
   })
 })
