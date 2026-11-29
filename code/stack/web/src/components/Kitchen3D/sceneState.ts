@@ -1,9 +1,38 @@
 import type { PlanLamp } from '@house/ui'
-import type { AcUnit, HueSensor, ShutterInfo } from '@/types'
-import { LAMP_FIXTURES } from './constants'
+import type { AcUnit, EventRow, HueSensor, ShutterInfo } from '@/types'
+import { LAMP_FIXTURES, WARNING_WIND_KMH } from './constants'
 import { lampPlace } from './lighting'
 import { closedOf, SHUTTER_KEYS } from './shutters'
 import type { SceneLamp } from './types'
+import type { MotionWarning } from './warnings'
+
+/**
+ * Le warning de chaque caméra qui a vu du mouvement (de jour comme de nuit) et dont un clip n'est **pas encore lu** (sur aucun appareil) : son dernier clip non lu
+ * (les événements arrivent du plus récent au plus ancien), celui qu'un clic ouvre. Sa couleur est celle de ce clip : violet pour des yeux (étiquette `eyes`), orange sinon.
+ * Ni pluie ni feuillage (bleu, vert).
+ */
+export const motionKindsOf = (events: EventRow[]): Record<string, MotionWarning> => {
+  const kinds: Record<string, MotionWarning> = {}
+  for (const event of events) {
+    if (event.read === true || kinds[event.camera]) continue
+    // Un clip effacé (ou jamais copié) ne pourra pas être lu : pas de warning, sauf pour un mouvement en cours.
+    if (event.clip === null && event.ended_at !== null) continue
+    if (event.label === 'rain' || event.label === 'foliage') continue
+    kinds[event.camera] = { kind: event.label === 'eyes' ? 'eyes' : 'motion', id: event.id }
+  }
+  return kinds
+}
+
+/** Codes météo WMO de la pluie (bruine, pluie, verglas, averses, orages) et du brouillard. */
+const isRain = (code: number): boolean => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || (code >= 95 && code <= 99)
+const isFog = (code: number): boolean => code === 45 || code === 48
+
+/**
+ * Le mauvais temps du moment (pluie, brouillard, ou vent d'au moins `WARNING_WIND_KMH`) : les caméras voient alors bouger gouttes et feuillages, aucun warning n'est montré.
+ * Sans météo lue : faux (les warnings sont montrés).
+ */
+export const badWeather = (weather: { code: number; wind: number } | null): boolean =>
+  weather !== null && (isRain(weather.code) || isFog(weather.code) || weather.wind >= WARNING_WIND_KMH)
 
 /** L'état de chaque clim : en marche, à l'arrêt, ou inconnu (pas encore lue, injoignable). */
 export const acPowersOf = (units: AcUnit[] | null): Record<string, boolean | null> =>

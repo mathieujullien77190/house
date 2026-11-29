@@ -23,20 +23,24 @@ beforeEach(() => {
 })
 
 describe('bins', () => {
-  it('quatre poubelles à deux roues, en rang contre la haie de l’est : trois grises, une verte', () => {
+  it('quatre poubelles à deux roues, en rang contre la haie de l’est : trois grises, une verte ; la jaune voisine de la verte 20 cm plus basse', () => {
     const { meshes, m } = built(bins)
     expect(meshes).toHaveLength(16)
     const wheels = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry')
     expect(wheels).toHaveLength(8)
     expect(wheels.every((wheel) => wheel.material === m.iron && wheel.position.y === 0.09)).toBe(true)
-    const bodies = meshes.filter((mesh) => sizeOf(mesh).height === 0.9)
+    const bodies = meshes.filter((mesh) => sizeOf(mesh).width === 0.56)
     expect(bodies).toHaveLength(4)
+    expect(bodies.map((body) => sizeOf(body).height)).toEqual([0.9, 0.9, 0.7, 0.9])
+    // Toutes partent de 10 cm du sol ; chaque couvercle est posé sur la sienne.
+    for (const body of bodies) expect(body.position.y - sizeOf(body).height / 2).toBeCloseTo(0.1)
     // Les trois grises partagent leur matériau ; la verte a le sien.
     expect(new Set(bodies.map((body) => body.material)).size).toBe(2)
     expect(bodies.map(colorOf)).toEqual([0x7f8388, 0x7f8388, 0x7f8388, 0x2c3a33])
     // Les couvercles : marron, jaune, jaune, vert.
     const lids = meshes.filter((mesh) => sizeOf(mesh).height === 0.06)
     expect(lids.map(colorOf)).toEqual([0x7a5540, 0xe6cf3a, 0xe6cf3a, 0x2c3a33])
+    lids.forEach((lid, index) => expect(lid.position.y).toBeCloseTo(0.13 + sizeOf(bodies[index]).height))
     // En rang d'est en ouest, tous les 62 cm, à 1,16 m de la façade.
     expect(bodies.every((body) => body.position.x === SITE.binX)).toBe(true)
     expect(bodies.map((body) => body.position.z)).toEqual([0, 1, 2, 3].map((index) => SITE.binEnd - index * 0.62))

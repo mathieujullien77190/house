@@ -16,6 +16,8 @@ export interface PickingDeps {
   root: THREE.Object3D
   lighting: Lighting
   tv: Tv
+  /** Les warnings de mouvement (des `Sprite`, `userData.warning` : la caméra et le clip) : un clic ouvre le clip. */
+  warnings: THREE.Sprite[]
   actions: { current: Actions }
   invalidate: () => void
 }
@@ -25,7 +27,7 @@ export interface PickingDeps {
  * s'éteint, une caméra s'ouvre, le radiateur commande la prise, un écran montre la vue d'une caméra, un volet monte ou descend), et la souris devient une main au-dessus d'une cible.
  * `dispose` retire tous les écouteurs.
  */
-export const createPicking = ({ host, canvas, camera, controls, root, lighting, tv, actions, invalidate }: PickingDeps): { dispose: () => void } => {
+export const createPicking = ({ host, canvas, camera, controls, root, lighting, tv, warnings, actions, invalidate }: PickingDeps): { dispose: () => void } => {
   const noAutoscroll = (e: MouseEvent) => {
     if (e.button === 1) e.preventDefault()
   }
@@ -33,6 +35,8 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
 
   // Les ampoules se cliquent : la souris devient une main au-dessus d'une ampoule, un clic sans glisser l'allume ou l'éteint.
   const raycaster = new THREE.Raycaster()
+  // Un `Sprite` ne se vise qu'avec la caméra (il lui fait face).
+  raycaster.camera = camera
   // Les clics visent la maison comme le jardin.
   raycaster.layers.enableAll()
   const aim = new THREE.Vector2()
@@ -96,19 +100,27 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     }
     return best
   }
+  // Un warning de mouvement montré (il passe devant tout : il se voit à travers les murs) : la caméra et le clip à ouvrir.
+  const warningUnder = (): { camera: string; id: string } | null => {
+    const hit = raycaster.intersectObjects(warnings.filter((sprite) => sprite.visible), false)[0]
+    return (hit?.object.userData.warning as { camera: string; id: string } | undefined) ?? null
+  }
   let pressed: { x: number; y: number } | null = null
   const onPointerDown = (e: PointerEvent) => {
     pressed = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
   }
   const onPointerMove = (e: PointerEvent) => {
-    if (e.buttons === 0) canvas.style.cursor = lampUnder(e) || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() || shutterUnder() ? 'pointer' : ''
+    if (e.buttons === 0) canvas.style.cursor = lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() || shutterUnder() ? 'pointer' : ''
   }
   const onPointerUp = (e: PointerEvent) => {
     const start = pressed
     pressed = null
     if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > CLICK_SLOP) return
     const lamp = lampUnder(e)
-    if (lamp) actions.current.lamp(lamp)
+    // Le warning d'abord : il est dessiné par-dessus tout.
+    const warning = warningUnder()
+    if (warning) actions.current.camera?.(warning.camera, warning.id)
+    else if (lamp) actions.current.lamp(lamp)
     else {
       const unit = acUnder()
       if (unit) {

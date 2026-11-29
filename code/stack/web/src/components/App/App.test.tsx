@@ -30,6 +30,7 @@ vi.mock('@/components/Home', () => ({
       {p.apiKey}
       <button onClick={() => p.onOpenCamera('voliere-interieur')}>home camera</button>
       <button onClick={() => p.onOpenCamera('fantome')}>home fantôme</button>
+      <button onClick={() => p.onOpenCamera('voliere-interieur', 'e1')}>home warning</button>
     </div>
   ),
 }))
@@ -251,6 +252,14 @@ describe('App : onglets', () => {
     fireEvent.click(screen.getByText('home fantôme'))
     expect(screen.getByRole('tab', { name: 'Caméras' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('mosaic')).toBeInTheDocument()
+  })
+
+  it('un warning de mouvement cliqué dans la Home ouvre la caméra sur son clip', () => {
+    render(<App />)
+    fireEvent.click(screen.getByText('home warning'))
+    expect(screen.getByRole('tab', { name: 'Caméras' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
+    expect(h.card.initialEventId).toBe('e1')
   })
 
   it('l’onglet Page invité', () => {

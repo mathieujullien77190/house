@@ -375,7 +375,7 @@ export const paving = (group: THREE.Group, m: GardenMaterials): void => {
   // Entre ce muret et le mur de droite : de la terre, 5 cm sous le dessus du muret (vue des deux côtés : elle ne dépend pas du sens de son contour).
   group.add(quad([at([curbFrom, curbNear], curbTop - 0.05), at([curbTo, curbNear], curbTop - 0.05), at([curbTo, gateSouth[1]], curbTop - 0.05), at([curbFrom, gateSouth[1]], curbTop - 0.05)], standard(0x4a2e22, 1, 0, THREE.DoubleSide)))
   // Dans cette terre, un arbre étroit, feuillu dès le pied, assez large (80 cm de rayon, 2,60 m), du côté du garage : feuillage sombre, peu dense.
-  const column = named(roundLaurel(163, 2, 6.5, [0x2f5a35, 0x37663a, 0x284d30], false, 150), 'Arbre')
+  const column = named(roundLaurel(163, 2, 6.5, [0x2f5a35, 0x37663a, 0x284d30], false, 150), 'Arbre 2')
   column.name = 'tree'
   column.scale.setScalar(0.4)
   column.position.copy(at([curbFrom + (curbTo - curbFrom) * 0.82, (curbNear + gateSouth[1]) / 2], curbTop - 0.05))

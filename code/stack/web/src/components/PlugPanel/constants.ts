@@ -23,6 +23,6 @@ export const EMBEDDED_BOX_CLASS = 'flex flex-col gap-3'
 export const HEAD_CLASS = 'flex items-center justify-between gap-2'
 export const NAME_CLASS = 'text-[1.1rem] font-semibold'
 
-export const MOTION_LABEL = 'Éteindre si le détecteur intérieur voit un mouvement'
+export const MOTION_LABEL = 'Protection : éteindre le chauffage si le détecteur intérieur voit un mouvement'
 export const MOTION_ARMED_LABEL = 'Éteinte au mouvement'
 export const MOTION_ARMED_TEXT = 'oui, au prochain mouvement'

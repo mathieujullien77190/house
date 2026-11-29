@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { disposeObject } from '@/lib/three'
-import { BASE, DAYLIGHT, REST, ROOM, START, TARGET, TOP, VIEW_HEIGHT } from './constants'
+import { BASE, DAYLIGHT, REST, ROOM, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT } from './constants'
 import type { Quality } from './constants'
 import { SITE } from './garden/layout'
 import { buildScene } from './helpers'
@@ -16,13 +16,15 @@ import { onPhotoLoad } from './textures'
 import { createSwitchBlink } from './blink'
 import { createTv } from './tv'
 import { createPicking } from './picking'
+import { createMotionWarnings } from './warnings'
 import type { SceneHandle } from './types'
 
 /** Ce qu'un clic dans la scène déclenche : l'allumage d'une lampe ou d'une clim, l'ouverture d'une caméra, la prise du radiateur, l'ordre d'un volet. */
 export interface Actions {
   lamp: (id: string) => void
   ac: (id: string) => void
-  camera?: (name: string) => void
+  /** Ouvre une caméra ; avec `eventId`, sur ce clip (un warning de mouvement cliqué). */
+  camera?: (name: string, eventId?: string) => void
   plug: () => void
   shutter: (key: string) => void
 }
@@ -154,15 +156,16 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   const canvas = renderer.domElement
   // La légende des plantes : des étiquettes HTML posées sur la scène, replacées après chaque image.
   const legend = createLegend(host, parts.root, camera)
-  const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, actions: hooks.actions, invalidate })
+  const warnings = createMotionWarnings(parts.root)
+  const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, warnings: warnings.sprites, actions: hooks.actions, invalidate })
 
-  const lookFrom = (from: { x: number; y: number; z: number }) => {
+  const lookFrom = (from: { x: number; y: number; z: number }, target: { x: number; y: number; z: number }) => {
     camera.position.set(from.x, from.y, from.z)
-    controls.target.set(TARGET.x, TARGET.y, TARGET.z)
+    controls.target.set(target.x, target.y, target.z)
     controls.update()
     invalidate()
   }
-  lookFrom(START)
+  lookFrom(START, START_TARGET)
 
   const resize = () => {
     const width = host.clientWidth
@@ -213,7 +216,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
     sun.intensity = DAYLIGHT.sun * daylight
     sun.visible = sun.intensity > 0
-  }, controls, lighting, spill: createSpill(parts.root), labels, invalidate, resetView: () => lookFrom(START), topView: () => lookFrom(TOP), matrix, matrixTheme, legend: (on) => {
+  }, controls, lighting, spill: createSpill(parts.root), labels, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, legend: (on) => {
       legend.show(on)
       invalidate()
     }, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }

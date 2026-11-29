@@ -113,7 +113,7 @@ export const createDemoState = (now = Date.now() / 1000): DemoState => ({
   plug: { ...PLUG },
   plugSince: null,
   plugEnd: null,
-  heating: { enabled: true, thresholdC: 8, minutes: 30, cooldownMinutes: 120, lastActivationAt: null, nextAllowedAt: null },
+  heating: { enabled: true, thresholdC: 8, minutes: 30, cooldownMinutes: 120, motionGuard: false, lastActivationAt: null, nextAllowedAt: null },
   zones: {},
   markers: {},
 })

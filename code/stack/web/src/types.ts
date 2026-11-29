@@ -49,6 +49,8 @@ export interface EventRow {
   note: string
   /** L'emoji du clip (🦊), montré sur la carte de la maison ; vide ou absent s'il n'y en a pas. */
   emoji?: string
+  /** Le clip a été lu, sur n'importe quel appareil (gardé par l'API). */
+  read?: boolean
   /** L'orientation qu'avait la caméra au début de l'événement : un clip pris avant que la caméra soit tournée reste en paysage. */
   orientation: Orientation
 }
@@ -244,6 +246,8 @@ export interface HeatingStatus {
   thresholdC: number
   minutes: number
   cooldownMinutes: number
+  /** La protection : un mouvement du détecteur intérieur éteint le chauffage. */
+  motionGuard: boolean
   lastActivationAt: number | null
   nextAllowedAt: number | null
   /** La température de la volière, null si inconnue. */
@@ -254,7 +258,7 @@ export interface HeatingStatus {
 
 /** Ce que PUT /plug/heating accepte (tout est facultatif). */
 export type HeatingSettingsBody = Partial<
-  Pick<HeatingStatus, 'enabled' | 'thresholdC' | 'minutes' | 'cooldownMinutes'>
+  Pick<HeatingStatus, 'enabled' | 'thresholdC' | 'minutes' | 'cooldownMinutes' | 'motionGuard'>
 >
 
 /** Les trois ordres d'un volet roulant (le Somfy RTS ne rend aucune position). */

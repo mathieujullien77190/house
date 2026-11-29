@@ -8,6 +8,7 @@ export const fakeContext2d = () => ({
   beginPath: vi.fn(),
   moveTo: vi.fn(),
   lineTo: vi.fn(),
+  closePath: vi.fn(),
   bezierCurveTo: vi.fn(),
   stroke: vi.fn(),
   fill: vi.fn(),

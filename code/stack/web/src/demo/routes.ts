@@ -114,6 +114,16 @@ export const ROUTES: Route[] = [
   },
   {
     method: 'PUT',
+    pattern: /^\/clips\/([^/]+)\/read$/,
+    handle: (call) => {
+      const event = call.state.events.find((item) => item.id === group(call))
+      if (!event) return notFound()
+      event.read = call.body.read === true
+      return reply({ read: event.read })
+    },
+  },
+  {
+    method: 'PUT',
     pattern: /^\/clips\/([^/]+)\/emoji$/,
     handle: (call) => {
       const event = call.state.events.find((item) => item.id === group(call))
@@ -319,10 +329,10 @@ export const ROUTES: Route[] = [
     method: 'PUT',
     pattern: /^\/plug\/heating$/,
     handle: ({ state, body, now }) => {
-      const { enabled, thresholdC, minutes, cooldownMinutes } = body
-      if (enabled !== undefined && typeof enabled !== 'boolean') return refused()
+      const { enabled, thresholdC, minutes, cooldownMinutes, motionGuard } = body
+      for (const flag of [enabled, motionGuard]) if (flag !== undefined && typeof flag !== 'boolean') return refused()
       for (const value of [thresholdC, minutes, cooldownMinutes]) if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || value < 0)) return refused()
-      Object.assign(state.heating, Object.fromEntries(Object.entries({ enabled, thresholdC, minutes, cooldownMinutes }).filter(([, value]) => value !== undefined)))
+      Object.assign(state.heating, Object.fromEntries(Object.entries({ enabled, thresholdC, minutes, cooldownMinutes, motionGuard }).filter(([, value]) => value !== undefined)))
       return reply(heatingStatus(state, now))
     },
   },

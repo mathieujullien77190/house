@@ -1,14 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { flip, isDisabled, isOn } from '@/test/toggle'
 import { flush } from '@/test/fetch'
-import type { PlugState } from '@/types'
+import type { HeatingStatus, PlugState } from '@/types'
 import PlugPanel from './PlugPanel'
-import { NOT_CONFIGURED_TEXT, UNAVAILABLE_TEXT, LOADING_TEXT } from './constants'
+import { MOTION_LABEL, NOT_CONFIGURED_TEXT, UNAVAILABLE_TEXT, LOADING_TEXT } from './constants'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   fetchPlug: vi.fn(),
   setPlug: vi.fn(),
+  fetchHeating: vi.fn(),
+  saveHeating: vi.fn(),
 }))
 vi.mock('@/components/HeatingSection', () => ({ default: ({ version }: { version: number }) => <div data-testid="heating">{version}</div> }))
 const api = await import('@/lib/api')
@@ -24,9 +26,13 @@ const plug = (over: Partial<PlugState> = {}): PlugState => ({
   ...over,
 })
 
+/** Les réglages du chauffage : seule la protection compte ici. */
+const heating = (motionGuard: boolean) => ({ motionGuard }) as HeatingStatus
+
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(1_000_000_000)
+  vi.mocked(api.fetchHeating).mockResolvedValue(heating(false))
 })
 afterEach(() => vi.useRealTimers())
 
@@ -168,12 +174,55 @@ describe('PlugPanel', () => {
     expect(screen.getByRole('button', { name: /Allumer pendant 5 min/ })).toBeInTheDocument()
     expect(screen.getByTestId('heating')).toHaveTextContent('0')
     fireEvent.change(screen.getByRole('slider'), { target: { value: '12' } })
-    flip(screen.getByRole('tablist', { name: 'Éteindre si le détecteur intérieur voit un mouvement' }))
+    vi.mocked(api.saveHeating).mockResolvedValue(heating(true))
+    flip(screen.getByRole('tablist', { name: MOTION_LABEL }))
     fireEvent.click(screen.getByRole('button', { name: /Allumer pendant 12 min/ }))
     fireEvent.click(screen.getByRole('button', { name: /Allumer pendant 12 min/ }))
     await settle()
     expect(api.setPlug).toHaveBeenCalledTimes(1)
     expect(api.setPlug).toHaveBeenCalledWith('k', true, 12, true)
+    // La protection est gardée par l'API ; la règle du chauffage est relue.
+    expect(api.saveHeating).toHaveBeenCalledWith('k', { motionGuard: true })
+    expect(screen.getByTestId('heating')).toHaveTextContent('2')
+  })
+
+  it('la protection est lue une fois dans les réglages du chauffage ; une lecture ratée la laisse coupée', async () => {
+    vi.mocked(api.fetchPlug).mockResolvedValue(plug({ on: false, timerSeconds: null }))
+    vi.mocked(api.fetchHeating).mockResolvedValue(heating(true))
+    const { unmount } = render(<PlugPanel apiKey="k" />)
+    await settle()
+    expect(isOn(screen.getByRole('tablist', { name: MOTION_LABEL }))).toBe(true)
+    expect(api.fetchHeating).toHaveBeenCalledTimes(1)
+    unmount()
+    vi.mocked(api.fetchHeating).mockRejectedValue(new Error('x'))
+    render(<PlugPanel apiKey="k" />)
+    await settle()
+    expect(isOn(screen.getByRole('tablist', { name: MOTION_LABEL }))).toBe(false)
+  })
+
+  it('démonté avant la réponse, la protection lue n’est pas posée', async () => {
+    vi.mocked(api.fetchPlug).mockResolvedValue(plug())
+    let answer: (value: HeatingStatus) => void = () => undefined
+    vi.mocked(api.fetchHeating).mockReturnValue(new Promise<HeatingStatus>((resolve) => (answer = resolve)))
+    const { unmount } = render(<PlugPanel apiKey="k" />)
+    unmount()
+    await act(async () => {
+      answer(heating(true))
+      await flush()
+    })
+    expect(api.fetchHeating).toHaveBeenCalledTimes(1)
+  })
+
+  it('un échec à l’enregistrement de la protection remet l’interrupteur', async () => {
+    vi.mocked(api.fetchPlug).mockResolvedValue(plug({ on: false, timerSeconds: null }))
+    vi.mocked(api.saveHeating).mockRejectedValue(new Error('x'))
+    render(<PlugPanel apiKey="k" />)
+    await settle()
+    flip(screen.getByRole('tablist', { name: MOTION_LABEL }))
+    expect(isOn(screen.getByRole('tablist', { name: MOTION_LABEL }))).toBe(true)
+    await settle()
+    expect(isOn(screen.getByRole('tablist', { name: MOTION_LABEL }))).toBe(false)
+    expect(screen.getByTestId('heating')).toHaveTextContent('1')
   })
 
   it('un échec à l’allumage signale que la prise ne répond pas', async () => {

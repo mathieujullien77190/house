@@ -180,7 +180,13 @@ export const COLORS = {
   bottle: 0x2b5a3a,
 }
 
-export const START: Vec3 = { x: -9.5, y: 7, z: 10.5 }
+/** Le vent (km/h) à partir duquel les warnings de mouvement ne sont plus montrés (les caméras voient bouger les feuillages). */
+export const WARNING_WIND_KMH = 30
+
+/** La vue d'arrivée (et de « Réinitialiser la vue ») : sa position et le point qu'elle regarde (champ de 35°). */
+export const START: Vec3 = { x: -18.4, y: 14.34, z: -13.61 }
+export const START_TARGET: Vec3 = { x: -7.21, y: 4.29, z: -5.3 }
+/** La vue du dessus : sa position et le point qu'elle regarde. */
 export const TOP: Vec3 = { x: -2.2, y: 13, z: 2.9 }
 export const TARGET: Vec3 = { x: -2.2, y: 0.6, z: 2.5 }
 

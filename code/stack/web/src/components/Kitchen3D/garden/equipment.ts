@@ -22,7 +22,9 @@ export const bins = (group: THREE.Group, m: GardenMaterials): void => {
   // En rang d'ouest en est, le dos au bord sud du pavage, poussées contre la haie de l'est.
   colors.forEach(([body, lid], index) => {
     const z = binEnd - index * 0.62
-    group.add(box(0.56, 0.9, 0.5, body === 0x7f8388 ? grey : standard(body, 0.7), binX, 0.55, z), box(0.62, 0.06, 0.54, standard(lid, 0.6), binX + 0.02, 1.03, z))
+    // La jaune voisine de la verte est 20 cm plus basse que les autres.
+    const tall = index === 2 ? 0.7 : 0.9
+    group.add(box(0.56, tall, 0.5, body === 0x7f8388 ? grey : standard(body, 0.7), binX, 0.1 + tall / 2, z), box(0.62, 0.06, 0.54, standard(lid, 0.6), binX + 0.02, 0.13 + tall, z))
     for (const side of [-1, 1]) {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 14), iron)
       wheel.rotation.x = Math.PI / 2

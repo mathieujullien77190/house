@@ -34,6 +34,10 @@ describe('routes : le chauffage', () => {
     expect((await call(demo, '/plug/heating', 'PUT', { minutes: 'beaucoup' })).status).toBe(400)
     expect((await call(demo, '/plug/heating', 'PUT', { cooldownMinutes: -1 })).status).toBe(400)
     expect((await call(demo, '/plug/heating', 'PUT', { enabled: 'oui' })).status).toBe(400)
+    // La protection : coupée au départ, gardée, refusée si ce n'est pas un booléen.
+    expect(status.motionGuard).toBe(false)
+    expect((await call(demo, '/plug/heating', 'PUT', { motionGuard: true })).json).toMatchObject({ motionGuard: true, enabled: false })
+    expect((await call(demo, '/plug/heating', 'PUT', { motionGuard: 'oui' })).status).toBe(400)
   })
   it('la nuit va de 21 h à 7 h', async () => {
     const late = createDemoFetch(() => new Date('2026-11-28T23:00:00').getTime() / 1000)
@@ -115,6 +119,14 @@ describe('routes : les événements', () => {
     expect((await call(demo, `/clips/${id}/emoji`, 'PUT', { emoji: null })).json).toEqual({ emoji: '' })
     expect((await call(demo, '/clips/nope/saved', 'PUT', { saved: true })).status).toBe(404)
     expect((await call(demo, '/clips/nope/emoji', 'PUT', { emoji: 'x' })).status).toBe(404)
+  })
+  it('marquer un clip lu, puis non lu, partout', async () => {
+    const demo = createDemoFetch()
+    const [{ id }] = (await call(demo, '/events')).json as EventRow[]
+    expect((await call(demo, `/clips/${id}/read`, 'PUT', { read: true })).json).toEqual({ read: true })
+    expect(((await call(demo, '/events')).json as EventRow[]).find((event) => event.id === id)?.read).toBe(true)
+    expect((await call(demo, `/clips/${id}/read`, 'PUT', { read: 'oui' })).json).toEqual({ read: false })
+    expect((await call(demo, '/clips/nope/read', 'PUT', { read: true })).status).toBe(404)
   })
 })
 

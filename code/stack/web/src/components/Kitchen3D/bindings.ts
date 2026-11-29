@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import type * as THREE from 'three'
-import { fetchPower } from '@/lib/api'
+import { fetchEvents, fetchPower } from '@/lib/api'
 import { applyAcLed } from './live'
+import { motionKindsOf } from './sceneState'
+import type { MotionWarning } from './warnings'
 import type { CameraState } from './matrix'
 import { applyShutters } from './shutters'
 import type { LightMode, SceneHandle, SceneLamp } from './types'
@@ -45,6 +47,30 @@ export const useCameraStates = (apiKey: string): string => {
   return states
 }
 
+/**
+ * Les warnings de mouvement des caméras (texte JSON : nom de la caméra, puis `eyes` ou `motion`), d'après les derniers événements relus toutes les 5 s, sans recharger la page.
+ * Une lecture ratée garde le dernier état.
+ */
+export const useMotionKinds = (apiKey: string): string => {
+  const [kinds, setKinds] = useState('{}')
+  useEffect(() => {
+    let alive = true
+    const load = () =>
+      fetchEvents(apiKey)
+        .then((events) => {
+          if (alive) setKinds(JSON.stringify(motionKindsOf(events)))
+        })
+        .catch(() => undefined)
+    load()
+    const timer = setInterval(load, 5000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [apiKey])
+  return kinds
+}
+
 /** Le thème de la WebApp (l'attribut `data-theme` de la page, posé par son bouton) : `light` par défaut, suivi quand il change. */
 export const usePageTheme = (): string => {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? 'light')
@@ -60,7 +86,7 @@ export const usePageTheme = (): string => {
  * Fait suivre la scène à la maison : chaque effet lit la scène du moment (`scene.current`, rien tant qu'elle n'est pas construite) et la règle d'après un état. Les lampes éclairent
  * (et un peu de leur lumière sort par les fenêtres aux volets ouverts), les volets et le ciel dosent le jour, les voyants et les cercles de la vue Matrix suivent la clim, la prise et les caméras.
  */
-export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: SceneState, cameraStates: string, pageTheme: string): void => {
+export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: SceneState, cameraStates: string, pageTheme: string, motionKinds = '{}'): void => {
   const { lampsKey, closedKey, acKey, acTempsKey, plugOn, matrixOn, light, sky, animateUntil, supported } = state
 
   // Les lampes du pont éclairent la scène : à chaque changement d'état (allumée, intensité, couleur) ou de place.
@@ -104,6 +130,14 @@ export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: Sc
     current.tintCameras(JSON.parse(cameraStates) as Record<string, CameraState>)
     current.invalidate()
   }, [scene, cameraStates, supported])
+
+  // Les warnings de mouvement, au-dessus des caméras qui ont des clips non lus.
+  useEffect(() => {
+    const current = scene.current
+    if (!current) return
+    current.warnings.apply(JSON.parse(motionKinds) as Record<string, MotionWarning>)
+    current.invalidate()
+  }, [scene, motionKinds, supported])
 
   // La vue Matrix suit le thème de la WebApp : clair, gris sur fond clair ; sombre, verts sur fond noir.
   useEffect(() => {

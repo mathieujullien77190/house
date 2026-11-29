@@ -138,9 +138,9 @@ const AppUI = ({
           <div hidden={tab !== 'home'}>
             <Home
               apiKey={apiKey}
-              onOpenCamera={(camera) => {
+              onOpenCamera={(camera, eventId) => {
                 onTab('cameras')
-                onOpenCamera(camera)
+                onOpenCamera(camera, eventId)
               }}
             />
           </div>

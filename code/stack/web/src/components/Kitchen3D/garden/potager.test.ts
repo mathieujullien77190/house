@@ -75,12 +75,15 @@ describe('potager', () => {
     const tanks = meshes.filter((mesh) => colorOf(mesh) === 0xe8edf0)
     expect(tanks).toHaveLength(2)
     // Une palette de 14 cm sous chaque cuve, sur la pelouse remontée.
-    for (const tank of tanks) expect(new THREE.Box3().setFromObject(tank).min.y).toBeCloseTo(SITE.raised + 0.14)
+    for (const tank of tanks) expect(new THREE.Box3().setFromObject(tank).min.y).toBeCloseTo(SITE.raised + 0.142, 4)
     // Dessous, des palettes empilées de la terre (`-LOW`) à la pelouse remontée : leurs semelles sont à trois étages.
     const soles = meshes.filter((mesh) => {
       const box = new THREE.Box3().setFromObject(mesh)
-      return Math.abs(box.max.y - box.min.y - 0.02) < 1e-6 && Math.abs(box.max.x - box.min.x - 1) < 1e-6 && Math.abs(box.max.z - box.min.z - 0.1) < 1e-6 && box.min.y < SITE.raised - 0.01
+      return Math.abs(box.max.y - box.min.y - 0.02) < 1e-6 && box.max.x - box.min.x > 0.5 && Math.abs(box.max.z - box.min.z - 0.1) < 1e-6 && box.min.y < SITE.raised - 0.01
     })
+    // Rétrécies, elles s'arrêtent avant le béton du muret de soutènement (pas de scintillement) : 1,5 cm au-delà de sa ligne.
+    expect(soles).toHaveLength(18)
+    for (const sole of soles) expect(new THREE.Box3().setFromObject(sole).min.x).toBeCloseTo(SITE.stepLine + 0.015, 6)
     const levels = new Set(soles.map((mesh) => new THREE.Box3().setFromObject(mesh).min.y.toFixed(3)))
     const step = (SITE.raised + LOW) / 3
     expect([...levels].sort()).toEqual([-LOW, -LOW + step, -LOW + 2 * step].map((level) => level.toFixed(3)).sort())

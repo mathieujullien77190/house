@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Notice, SectionTitle, SpecList, StatusFrame, Toggle, ToggleField } from '@house/ui'
-import { ApiError, fetchPlug, setPlug } from '@/lib/api'
+import { ApiError, fetchHeating, fetchPlug, saveHeating, setPlug } from '@/lib/api'
 import HeatingSection from '@/components/HeatingSection'
 import {
   CARD_CLASS,
@@ -49,7 +49,8 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
   // 'loading' avant la première réponse, 'off' : prise injoignable, 'none' : pas de prise configurée (503).
   const [problem, setProblem] = useState<'loading' | 'off' | 'none' | null>('loading')
   const [busy, setBusy] = useState(false)
-  // L'option choisie, décochée au départ : cochée, en allumant, le détecteur intérieur éteint la prise au premier mouvement.
+  // La protection (`motionGuard` des réglages du chauffage, gardée par l'API) : active, le détecteur intérieur éteint le chauffage au premier mouvement,
+  // qu'il soit allumé à la main ou par la règle. Fausse tant qu'elle n'est pas lue.
   const [offOnMotion, setOffOnMotion] = useState(false)
   // La durée choisie au curseur, en minutes.
   const [minutes, setMinutes] = useState<number>(TIMER_DEFAULT)
@@ -98,6 +99,29 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
       clearInterval(timer)
     }
   }, [apiKey])
+
+  // La protection est lue une fois (une erreur la laisse coupée : la règle et son bloc disent déjà si le chauffage est joignable).
+  useEffect(() => {
+    let cancelled = false
+    fetchHeating(apiKey).then(
+      (heating) => {
+        if (!cancelled) setOffOnMotion(heating.motionGuard)
+      },
+      () => undefined,
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [apiKey])
+
+  // Activer ou couper la protection : gardée tout de suite par l'API (couper désarme aussi un chauffage en marche) ; en cas d'échec, l'interrupteur revient.
+  const changeGuard = (on: boolean) => {
+    setOffOnMotion(on)
+    saveHeating(apiKey, { motionGuard: on })
+      .then((heating) => setOffOnMotion(heating.motionGuard))
+      .catch(() => setOffOnMotion(!on))
+      .finally(() => setCommands((count) => count + 1))
+  }
 
   // Le décompte et « allumée depuis » avancent chaque seconde entre deux lectures de la prise, tant qu'elle est allumée.
   const running = onSince !== null
@@ -151,7 +175,7 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
                 ...(plug.on && plug.offOnMotion ? [{ id: 'motion', label: MOTION_ARMED_LABEL, value: MOTION_ARMED_TEXT }] : []),
               ]}
             />
-            <ToggleField label={MOTION_LABEL} checked={offOnMotion} onChange={setOffOnMotion} />
+            <ToggleField label={MOTION_LABEL} checked={offOnMotion} onChange={changeGuard} />
             <div className={TIMER_BOX_CLASS}>
               <div className={SLIDER_HEAD_CLASS}>
                 <span>{TIMER_LABEL}</span>

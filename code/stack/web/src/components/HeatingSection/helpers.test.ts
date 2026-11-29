@@ -6,6 +6,7 @@ const status = (over: Partial<HeatingStatus> = {}): HeatingStatus => ({
   thresholdC: 3,
   minutes: 5,
   cooldownMinutes: 20,
+  motionGuard: false,
   lastActivationAt: null,
   nextAllowedAt: null,
   temperature: 1,

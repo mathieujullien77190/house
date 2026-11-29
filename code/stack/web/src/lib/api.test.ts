@@ -35,6 +35,7 @@ import {
   setAc,
   fetchAc,
   setClipEmoji,
+  setClipRead,
   setClipSaved,
   setHue,
   setPlug,
@@ -131,6 +132,7 @@ describe('écritures', () => {
   const writes: [string, (k: string) => Promise<unknown>, string, string, unknown][] = [
     ['setClipSaved', (k) => setClipSaved(k, 'a/b', true), '/clips/a%2Fb/saved', 'PUT', { saved: true }],
     ['setClipEmoji', (k) => setClipEmoji(k, 'a/b', '🦊'), '/clips/a%2Fb/emoji', 'PUT', { emoji: '🦊' }],
+    ['setClipRead', (k) => setClipRead(k, 'a/b', true), '/clips/a%2Fb/read', 'PUT', { read: true }],
     ['setAc', (k) => setAc(k, 'a 1', { on: true }), '/ac/a%201', 'POST', { on: true }],
     ['setCameraPower', (k) => setCameraPower(k, 'c 1', false), '/poe/c%201', 'POST', { on: false }],
     ['setCameraZoom', (k) => setCameraZoom(k, 'c 1', 12), '/cameras/c%201/zoom', 'PUT', { pos: 12 }],

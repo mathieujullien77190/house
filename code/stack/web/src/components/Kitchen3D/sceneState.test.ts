@@ -1,13 +1,63 @@
 import type { PlanLamp } from '@house/ui'
 import { LAMP_PLACES } from '@/components/Lights/constants'
-import type { AcUnit, HueSensor, ShutterInfo } from '@/types'
+import type { AcUnit, EventRow, HueSensor, ShutterInfo } from '@/types'
 import { lampPlace } from './lighting'
-import { acPowersOf, closedStatesOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
+import { acPowersOf, badWeather, closedStatesOf, motionKindsOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
 
 const unit = (over: Partial<AcUnit>): AcUnit => ({ id: 'salon', name: 'Salon', reachable: true, power: true, mode: 'heat', targetTemp: 21, roomTemp: 22, fan: 'auto', vane: 'auto', wideVane: null, ...over })
 const sensor = (over: Partial<HueSensor>): HueSensor => ({ id: '60', name: 'motion sdb', presence: false, presenceSince: null, temperature: 20, lux: 10, dark: false, battery: 90, reachable: true, ...over })
 const shutter = (name: string, lastCommand: ShutterInfo['lastCommand']): ShutterInfo => ({ id: name, name, lastCommand, lastAt: null, auto: null })
 const lamp = (over: Partial<PlanLamp>): PlanLamp => ({ id: '1', name: 'lampe', x: 0, y: 0, on: true, reachable: true, brightness: null, color: null, ...over }) as PlanLamp
+
+const event = (id: string, camera: string, over: Partial<EventRow> = {}): EventRow => ({
+  id,
+  camera,
+  label: 'motion',
+  started_at: 1,
+  ended_at: 2,
+  clip: `/clips/${id}`,
+  clip_h264: null,
+  clip_audio: null,
+  clip_shapes: null,
+  clip_started_at: null,
+  saved: false,
+  note: '',
+  orientation: 'landscape',
+  ...over,
+})
+
+describe('motionKindsOf', () => {
+  it('un warning par caméra : son dernier clip non lu, de la couleur de ce clip', () => {
+    expect(
+      motionKindsOf([
+        event('e5', 'a'),
+        event('e4', 'a', { label: 'eyes' }),
+        event('e3', 'a', { read: true }),
+        event('e2', 'b', { label: 'rain' }),
+        event('e1', 'b', { label: 'foliage' }),
+        event('d2', 'c', { clip: null }),
+        event('d1', 'd', { clip: null, ended_at: null }),
+        event('f2', 'e', { label: 'eyes' }),
+        event('f1', 'e'),
+      ]),
+    ).toEqual({
+      // Le violet d'un clip plus ancien ne l'emporte pas.
+      a: { kind: 'motion', id: 'e5' },
+      d: { kind: 'motion', id: 'd1' },
+      e: { kind: 'eyes', id: 'f2' },
+    })
+    expect(motionKindsOf([])).toEqual({})
+  })
+})
+
+describe('badWeather', () => {
+  it('pluie, brouillard ou vent d’au moins 30 km/h ; sans météo, non', () => {
+    for (const code of [51, 67, 80, 82, 95, 99, 45, 48]) expect(badWeather({ code, wind: 0 })).toBe(true)
+    for (const code of [0, 3, 50, 68, 79, 83, 94, 44, 46, 47, 71]) expect(badWeather({ code, wind: 29.9 })).toBe(false)
+    expect(badWeather({ code: 0, wind: 30 })).toBe(true)
+    expect(badWeather(null)).toBe(false)
+  })
+})
 
 describe('acPowersOf', () => {
   it('en marche, à l’arrêt, inconnu si injoignable ; rien tant qu’aucune lecture', () => {

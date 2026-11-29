@@ -22,6 +22,7 @@ export interface DemoHeating {
   enabled: boolean
   thresholdC: number
   minutes: number
+  motionGuard: boolean
   cooldownMinutes: number
   lastActivationAt: number | null
   nextAllowedAt: number | null

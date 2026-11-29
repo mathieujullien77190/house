@@ -21,7 +21,7 @@ const App = () => {
   const [openCamera, setOpenCamera] = useState<string | null>(null)
   // Le clip à ouvrir avec la caméra (celui de la ligne cliquée dans la mosaïque) et les clips déjà ouverts sur cet appareil.
   const [openEvent, setOpenEvent] = useState<string | undefined>(undefined)
-  const read = useReadClips()
+  const read = useReadClips(house.key, house.events)
   // Le clip demandé quand il est trop ancien pour les événements récents que la page relit (un clip sauvegardé, ouvert depuis son emoji sur la carte) : on le lit avec les clips sauvegardés.
   const [openRow, setOpenRow] = useState<EventRow | null>(null)
   const [openAt, setOpenAt] = useState<number | undefined>(undefined)

@@ -1,0 +1,73 @@
+import * as THREE from 'three'
+import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
+import { createMotionWarnings, WARNING_COLORS } from './warnings'
+
+/** Une scène avec deux caméras (l'une marquée deux fois : un seul warning) et un objet qui n'en est pas une. */
+const scene = () => {
+  const root = new THREE.Group()
+  root.position.set(1, 0, 0)
+  const a = new THREE.Group()
+  a.userData.camera = 'a'
+  a.position.set(2, 3, 4)
+  const again = new THREE.Group()
+  again.userData.camera = 'a'
+  const b = new THREE.Group()
+  b.userData.camera = 'b'
+  root.add(a, again, b, new THREE.Mesh())
+  root.updateMatrixWorld(true)
+  return root
+}
+
+describe('createMotionWarnings', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('un sprite caché au-dessus de chaque caméra, 50 cm plus haut, qui passe devant tout', () => {
+    stubCanvasContext(fakeContext2d())
+    const warnings = createMotionWarnings(scene())
+    expect(warnings.sprites).toHaveLength(2)
+    const [a] = warnings.sprites
+    expect(a.position.toArray()).toEqual([2, 3.5, 4])
+    expect(a.visible).toBe(false)
+    expect((a.material as THREE.SpriteMaterial).depthTest).toBe(false)
+  })
+
+  it('apply : montre la couleur, cache une caméra absente, ne redessine pas un warning de même couleur', () => {
+    const context = fakeContext2d()
+    stubCanvasContext(context)
+    const warnings = createMotionWarnings(scene())
+    const [a, b] = warnings.sprites
+    warnings.apply({ a: { kind: 'motion', id: 'e1' } })
+    expect([a.visible, b.visible]).toEqual([true, false])
+    expect(a.userData.warning).toEqual({ camera: 'a', id: 'e1' })
+    expect(b.userData.warning).toBeUndefined()
+    expect(context.fill).toHaveBeenCalledTimes(1)
+    expect(context.fillText.mock.calls.map(([text]) => text)).toEqual(['!'])
+    const map = (a.material as THREE.SpriteMaterial).map as THREE.CanvasTexture
+    const version = map.version
+    // Même couleur, autre clip : seul le clip change.
+    warnings.apply({ a: { kind: 'motion', id: 'e2' } })
+    expect(a.userData.warning).toEqual({ camera: 'a', id: 'e2' })
+    expect(context.fill).toHaveBeenCalledTimes(1)
+    expect(map.version).toBe(version)
+    // Des yeux : redessiné en violet ; aucun nombre n'est écrit.
+    warnings.apply({ a: { kind: 'eyes', id: 'e3' }, b: { kind: 'motion', id: 'f1' } })
+    expect(context.fillText.mock.calls.map(([text]) => text)).toEqual(['!', '!', '!'])
+    expect(context.arc).not.toHaveBeenCalled()
+    expect(map.version).toBeGreaterThan(version)
+    expect(b.visible).toBe(true)
+    warnings.apply({})
+    expect([a.visible, b.visible]).toEqual([false, false])
+    expect(a.userData.warning).toBeUndefined()
+  })
+
+  it('les couleurs : violet pour des yeux, orange pour un mouvement', () => {
+    expect(WARNING_COLORS).toEqual({ eyes: '#a855f7', motion: '#ff9a1f' })
+  })
+
+  it('sans contexte 2D, rien n’est dessiné mais le warning se montre', () => {
+    stubCanvasContext(null)
+    const warnings = createMotionWarnings(scene())
+    warnings.apply({ b: { kind: 'eyes', id: 'x' } })
+    expect(warnings.sprites[1].visible).toBe(true)
+  })
+})

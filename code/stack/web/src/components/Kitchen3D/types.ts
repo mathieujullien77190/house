@@ -2,6 +2,7 @@ import type * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { AcLabels, CameraState } from './matrix'
 import type { Spill } from './spill'
+import type { MotionWarnings } from './warnings'
 
 /** Ce qu'un caisson montre en façade : une porte, des tiroirs, le four et son tiroir, le lave-vaisselle, la porte sous l'évier ou le casier à bouteilles. */
 export type ModuleKind = 'door' | 'drawers' | 'oven' | 'dishwasher' | 'sink' | 'wine'
@@ -70,6 +71,8 @@ export interface SceneHandle {
   spill: Spill
   /** Les étiquettes de température des clims (vue Matrix). */
   labels: AcLabels
+  /** Les warnings de mouvement au-dessus des caméras (les deux vues). */
+  warnings: MotionWarnings
   /** Demande une image : la scène n'est dessinée que quand quelque chose a changé. `shadows` : l'ombre du soleil est aussi à refaire. */
   invalidate: (shadows?: boolean) => void
   resetView: () => void
@@ -100,5 +103,5 @@ export interface Vec3 {
 export interface Kitchen3DProps {
   apiKey: string
   /** Ouvre la vraie caméra d'un modèle de caméra cliqué dans la scène (son nom). */
-  onOpenCamera?: (name: string) => void
+  onOpenCamera?: (name: string, eventId?: string) => void
 }

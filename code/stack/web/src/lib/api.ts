@@ -55,6 +55,15 @@ export const setClipSaved = async (key: string, id: string, saved: boolean): Pro
   if (res.status === 401) throw new ApiError(401, 'clé refusée')
   if (!res.ok) throw new ApiError(res.status, `/clips : HTTP ${res.status}`)
 }
+/** Marque un clip lu (ou non lu) pour tous les appareils. */
+export const setClipRead = async (key: string, id: string, read: boolean): Promise<void> => {
+  const res = await fetch(`/clips/${encodeURIComponent(id)}/read`, {
+    method: 'PUT',
+    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ read }),
+  })
+  if (!res.ok) throw new ApiError(res.status, await res.text())
+}
 /** Pose l'emoji d'un clip (`null` : le retire) ; rend l'emoji tel que l'API l'a gardé (vide s'il est retiré). */
 export const setClipEmoji = async (key: string, id: string, emoji: string | null): Promise<string> => {
   const res = await fetch(`/clips/${encodeURIComponent(id)}/emoji`, {

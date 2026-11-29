@@ -101,14 +101,14 @@ const screen = (group: THREE.Group, from: [number, number], to: [number, number]
   for (let y = 0.06; y < tall; y += 0.065) group.add(alongX ? box(long, 0.045, 0.02, wood, x, floor + y, z + 0.045) : box(0.02, 0.045, long, wood, x + 0.045, floor + y, z))
 }
 
-/** Une palette de bois d'un mètre de côté, haute de `tall` : trois semelles en bas, trois rangs de dés, et un plancher de cinq planches ajourées. */
-const pallet = (group: THREE.Group, x: number, z: number, floor: number, tall: number): void => {
+/** Une palette de bois, longue d'un mètre le long de z et large de `wide` le long de x (1 m par défaut), haute de `tall` : trois semelles en bas, trois rangs de dés, et un plancher de cinq planches ajourées. */
+const pallet = (group: THREE.Group, x: number, z: number, floor: number, tall: number, wide = 1): void => {
   const wood = standard(woodTexture(0xc2a070, 227), 0.9)
   for (const row of [-1, 0, 1]) {
-    group.add(box(1, 0.02, 0.1, wood, x, floor + 0.01, z + row * 0.45))
-    for (const block of [-1, 0, 1]) group.add(box(0.12, tall - 0.04, 0.1, wood, x + block * 0.44, floor + tall / 2, z + row * 0.45))
+    group.add(box(wide, 0.02, 0.1, wood, x, floor + 0.01, z + row * 0.45))
+    for (const block of [-1, 0, 1]) group.add(box(0.12, tall - 0.04, 0.1, wood, x + block * (wide / 2 - 0.06), floor + tall / 2, z + row * 0.45))
   }
-  for (let plank = 0; plank < 5; plank += 1) group.add(box(0.14, 0.02, 1, wood, x - 0.43 + plank * 0.215, floor + tall - 0.01, z))
+  for (let plank = 0; plank < 5; plank += 1) group.add(box(0.14, 0.02, 1, wood, x - wide / 2 + 0.07 + plank * ((wide - 0.14) / 4), floor + tall - 0.01, z))
 }
 
 /** Une cuve à eau cubique de 1 m (un cubitainer) : une palette de bois qui la tient 14 cm au-dessus de l'herbe, une cuve de plastique blanc laiteux dans une cage de tubes d'acier, un bouchon noir au milieu du dessus (pas d'ouverture en bas). */
@@ -366,7 +366,7 @@ export const potager = (group: THREE.Group): void => {
   slopePeach.rotation.y = -0.95
   group.add(slopePeach)
   // Juste derrière les cuves, entre elles et ce pêcher : un arbuste touffu, feuillu dès le sol, qui monte à 2,60 m.
-  const shrub = named(roundLaurel(173, 0.75, 2.6, undefined, false, 210), 'Arbuste')
+  const shrub = named(roundLaurel(173, 0.75, 2.6, undefined, false, 210), 'Arbuste 6')
   shrub.name = 'tree'
   shrub.position.set(SITE.stepLine - 0.85, high, tankCorner()[1] - 1.5)
   group.add(shrub)
@@ -421,7 +421,7 @@ export const potager = (group: THREE.Group): void => {
   twigs.grow(group)
   smallLeaves.grow(group)
   // Au milieu de cette pelouse, entre l'arbuste qui retombe et le buisson de la terrasse : un petit arbuste rond de 1,50 m.
-  const smallShrub = named(roundLaurel(179, 0.5, 1.5, undefined, false, 110), 'Arbuste')
+  const smallShrub = named(roundLaurel(179, 0.5, 1.5, undefined, false, 110), 'Arbuste 7')
   smallShrub.name = 'tree'
   smallShrub.position.set((north + south) / 2, high, (weepAt.z + SITE.terraceWest) / 2)
   group.add(smallShrub)
@@ -585,10 +585,12 @@ export const potager = (group: THREE.Group): void => {
   group.add(reolink(potagerCameraPlace(), new THREE.Vector3(house[1] + ROW + 1.2, floor + 0.3, zOf(5.4)), POTAGER_CAMERA))
   // Le local est au nord du muret, où le sol est plus bas : sous chaque cuve, trois palettes empilées montent de la terre jusqu'à la hauteur de la pelouse remontée (la cuve a la sienne par-dessus).
   const step = tall / 3
+  // (Les palettes empilées s'arrêtent 5 mm avant le béton du muret de soutènement (1 cm au-delà de `SITE.stepLine`) : elles ne rentrent pas dans le béton, qui clignotait avec elles. La cuve, 2 mm au-dessus du dessus du muret, déborde sur lui.)
+  const [stackFrom, stackTo] = [SITE.stepLine + 0.015, cornerX - 0.05]
   for (const side of [0, 1]) {
     const tankZ = cornerZ - 0.6 - side * 1.05
-    for (let level = 0; level < 3; level += 1) pallet(group, cornerX - 0.55, tankZ, -LOW + step * level, step)
-    waterTank(group, cornerX - 0.55, tankZ, high)
+    for (let level = 0; level < 3; level += 1) pallet(group, (stackFrom + stackTo) / 2, tankZ, -LOW + step * level, step, stackTo - stackFrom)
+    waterTank(group, cornerX - 0.55, tankZ, high + 0.002)
   }
 }
 

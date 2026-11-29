@@ -56,7 +56,7 @@ const stage = (target: Target = 'none', picked: string | null = null) => {
   const tv = { screens: target === 'tv' ? [hit] : target === 'screenInFront' || target === 'screenBehind' ? [screen] : [], active: vi.fn(() => calls % 3 !== 0), next: vi.fn(() => (calls += 1)) } as unknown as Tv
   const actions: Actions = { lamp: vi.fn(), ac: vi.fn(), camera: vi.fn(), plug: vi.fn(), shutter: vi.fn() }
   const invalidate = vi.fn()
-  const deps: PickingDeps = { host, canvas, camera, controls, root, lighting, tv, actions: { current: actions }, invalidate }
+  const deps: PickingDeps = { host, canvas, camera, controls, root, lighting, tv, warnings: [], actions: { current: actions }, invalidate }
   const picking = createPicking(deps)
   const pointer = (type: string, init: { x?: number; y?: number; button?: number; buttons?: number } = {}) =>
     canvas.dispatchEvent(Object.assign(new Event(type), { clientX: init.x ?? 50, clientY: init.y ?? 50, button: init.button ?? 0, buttons: init.buttons ?? 0 }))
