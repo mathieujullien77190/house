@@ -1,8 +1,13 @@
 # House – système domotique de la maison
 
-Un site pour **suivre le système domotique d'une maison** : cinq onglets (Caméra, Lumière, Volet, Prise, Architecture). Chaque domaine dit ce qui est en place et ce qui est en préparation, avec le budget connu. L'onglet Caméra garde le plan interactif sur deux étages, le détail de chaque composant et de chaque liaison, la Reolink en 2D et en 3D, ce qui se branche au secteur, et un tableau des prix relié au schéma. Tout s'exécute dans le navigateur.
+La domotique d'une maison, faite maison, qui tourne sur un mini PC (Docker Compose) sans aucun cloud :
 
-**Démo en ligne** : https://mathieujullien77190.github.io/house/ (la vue 3D de la maison, données fictives, voir « Démo en ligne » plus bas). Le site de documentation décrit ci-dessus tourne sur le mini PC : `https://mini.local:8082` (service `site` de la pile, `code/stack/site/CLAUDE.md`).
+- **Caméras** Reolink alimentées en PoE : direct, enregistrement des mouvements, clips, frise, coupure à distance par le switch.
+- **Lumières** Hue, **volets** Somfy (ESP32), **clims** et **prise** pilotées en local.
+- Une **WebApp** qui réunit tout, avec la maison et le jardin en **3D** qui suivent l'état réel (lampes, volets, clims, caméras, heure du jour).
+- Un site de documentation qui décrit l'installation (`https://mini.local:8082`, sur le réseau de la maison).
+
+**L'app (démo, données fictives)** : https://mathieujullien77190.github.io/house/
 
 ## Ce que contient le dépôt
 
