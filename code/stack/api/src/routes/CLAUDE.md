@@ -28,12 +28,13 @@ La page « Chez Matou » (`https://chezmatou.local:8080/chezmatou?k=<LAN_KEY>`, 
 
 - `GET /direct` : par caméra, orientation (réglage de House Sync, paysage par défaut), `rain` (`off`, `rain`, `heavy`, `fog`).
 - `/events` : les 200 derniers ; `?last=1` ; `?saved=1` ; `?camera=&from=&to=` (secondes, 1000 au plus, `&limit=`).
-- Un événement porte `saved`, `clip` (original H.265 4K), `clip_h264` (720p, null si absente), `clip_audio`, `clip_shapes`, `note`, `emoji`, `orientation`.
+- Un événement porte `saved`, `clip` (original H.265 4K), `clip_h264` (720p, null si absente), `clip_audio`, `clip_shapes`, `note`, `emoji`, `read` (clip déjà lu, sur n'importe quel appareil), `orientation`.
 - Orientation `portrait` : la vidéo se lit tournée d'un quart de tour horaire ; null (base ancienne) = paysage.
 - `GET /clips/:id`, `/h264`, `/audio` (AAC à part, lu dans `events.clip_audio_path`), `/shapes` (contours du mouvement, 404 pour un clip ancien).
 - `PUT /clips/:id/saved` `{"saved": bool}` : House Sync n'efface jamais un clip sauvegardé ; le document `saved-clips` de `house_state` est lu par lui avant le ménage.
 - `PUT /clips/:id/note` `{"note"}` : 200 caractères au plus, vide = supprime ; document `clip-notes` de `house_state` (à part, House Sync ne le lit pas).
 - `PUT /clips/:id/emoji` `{"emoji"}` : un seul pictogramme, 16 caractères au plus, `null` = retire ; le document `clip-emojis` de `house_state`.
+- `PUT /clips/:id/read` `{"read": bool}` (400 sinon) : le clip est lu (ou non lu) pour tous les appareils ; document `clip-read` de `house_state` (`lib/clipReadStore.ts`, `{ids}`, les 5000 plus récents, un document illisible n'est jamais écrasé).
 - 404 pour ces `PUT` si le clip n'existe pas.
 - `/snapshots?camera=&from=&to=` ; `/snapshot?camera=&at=` : image la plus proche (tolérance 5 min), en-têtes `X-Snapshot-At` et `X-Snapshot-Code` (code posé par House Sync, l'API ne l'écrit pas).
 - `/stream?camera=` : MJPEG relayé de go2rtc tant que le client reste connecté. `&quality=hd` : flux `<nom>_main_mjpeg` ; `&screen=mobile` : flux `…_mjpeg_m`.
@@ -102,7 +103,8 @@ Détail des automatisations et du journal : `../../../docs/hue.md` (le journal e
 
 - Lit toutes les 3 s le détecteur `PLUG_MOTION_SENSOR` (défaut `motion interieur`) et éteint au premier front montant (un mouvement déjà en cours à l'armement ne compte pas).
 - Puis l'option s'efface ; état dans le document `plug-guard` de `house_state` (survit au redémarrage) ; 503 sans pont Hue. Dépend de l'API et du pont, contrairement au minuteur.
-- **Le chauffage automatique ne l'arme pas** (`startTimer(minutes, false)`) : un mouvement ne coupe pas la règle, qui chauffe sa durée entière. Seule une garde de la règle gardée d'avant (`origin: 'auto'` dans le document `plug-guard` de `house_state`) coupe encore, et désactive alors la règle (`enabled: false`, `onAutoCut`) ; un allumage manuel coupé ne touche pas à la règle.
+- **Le chauffage automatique l'arme selon la protection** `motionGuard` de ses réglages (fausse par défaut, `startTimer(minutes, rule.motionGuard)`). Un mouvement qui coupe un chauffage de la règle (`origin: 'auto'` dans le document `plug-guard`) désactive aussi la règle (`enabled: false`, `onAutoCut`) ; un allumage manuel coupé ne touche pas à la règle.
+- `plug.disarm()` efface l'option (garde en cours comprise) : appelé quand la protection est coupée (`PUT /plug/heating {"motionGuard": false}`), un chauffage déjà en marche n'est plus éteint au mouvement.
 
 **Retrouver la prise** : `PLUG_MAC` (défaut `D8:0D:17:1C:84:E3`). Si `PLUG_HOST` ne répond plus, scan du port 9999 du `/24`, reconnaissance par MAC dans `get_sysinfo`, nouvelle adresse gardée jusqu'au redémarrage (un scan par minute au plus).
 
@@ -110,7 +112,7 @@ Détail des automatisations et du journal : `../../../docs/hue.md` (le journal e
 
 Fichiers : `services/heatingService.ts`, `lib/heatingSettings.ts`, `heatingLog.ts`, `heatingCost.ts`, `sun.ts`.
 
-**Règle** : un tour toutes les 60 s ; elle fait `plug.startTimer(minutes)` (sans « éteindre au mouvement ») quand tout est vrai :
+**Règle** : un tour toutes les 60 s ; elle fait `plug.startTimer(minutes, motionGuard)` (« éteindre au mouvement » armé si la protection est active) quand tout est vrai :
 
 - règle activée ;
 - température de la volière sous le seuil ;
@@ -118,14 +120,14 @@ Fichiers : `services/heatingService.ts`, `lib/heatingSettings.ts`, `heatingLog.t
 - prise éteinte ;
 - au moins `cooldownMinutes` depuis le **début** de la dernière activation du journal (toute origine).
 
-Défauts : seuil 3 °C, 5 min allumée, délai 20 min, règle activée. C'est le minuteur de la prise qui éteint. Un geste direct sur la prise (bouton, appli Kasa) n'est ni vu ni noté.
+Défauts : seuil 3 °C, 5 min allumée, délai 20 min, règle activée, protection coupée (`motionGuard: false`). C'est le minuteur de la prise qui éteint. Un geste direct sur la prise (bouton, appli Kasa) n'est ni vu ni noté.
 
 **Température** : détecteur Hue `PLUG_TEMPERATURE_SENSOR` (défaut : le nom de `PLUG_MOTION_SENSOR`). Inconnue ou pont injoignable : pas de chauffage, une ligne de log par panne. Sans `HUE_*`, la règle ne tourne pas.
 
 **Routes** :
 
-- `GET /plug/heating` : `{enabled, thresholdC, minutes, cooldownMinutes, lastActivationAt, nextAllowedAt, temperature, night, cold}` ; 503 sans prise ou sans pont.
-- `PUT /plug/heating` : une valeur absente garde l'ancienne ; 400 sinon : `thresholdC` de -30 à 30, `minutes` entier 1 à 120, `cooldownMinutes` entier entre `minutes` et 1440.
+- `GET /plug/heating` : `{enabled, thresholdC, minutes, cooldownMinutes, motionGuard, lastActivationAt, nextAllowedAt, temperature, night, cold}` ; 503 sans prise ou sans pont.
+- `PUT /plug/heating` : une valeur absente garde l'ancienne ; 400 sinon : `thresholdC` de -30 à 30, `minutes` entier 1 à 120, `cooldownMinutes` entier entre `minutes` et 1440, `enabled` et `motionGuard` booléens. Couper `motionGuard` désarme la garde en cours (`plug.disarm()`).
 - Prix, heures creuses et puissance ne sont **pas** des réglages (ignorés). Document `heating` de `house_state` (absent ou abîmé = défauts).
 - `GET /plug/log?limit=50` : journal, récent d'abord (1 à 500, 400 sinon ; 503 sans prise).
 

@@ -10,7 +10,7 @@ Grille du direct de toutes les caméras : `CameraMosaic` + `LiveTile`, une `Came
 - **Sous la vignette, le dernier événement** (`footer`) : « Dernier : person · début du clip · durée du clip ».
   - L'heure est `clip_started_at`, la durée est lue dans la vidéo (`lib/useClipDuration.ts`, gardée par `lib/clipDurations.ts`).
   - Partout (carte, frise, partage, Home), `describeEvent` donne début et durée **du clip**, pas du mouvement ; sans durée connue, elle n'est pas écrite.
-- **Non lu / Lu ✓** : le clip a déjà été ouvert **sur cet appareil** (`lib/useReadClips.ts`, `localStorage` `house-read-clips`, 500 identifiants au plus). `CameraCard` appelle `onRead` à l'ouverture, par n'importe quel chemin.
+- **Non lu / Lu ✓** : le clip a déjà été ouvert **sur n'importe quel appareil** (`lib/useReadClips.ts` : `read` des événements de l'API, ou ouvert ici depuis le chargement ; l'ouverture est envoyée une fois par `PUT /clips/:id/read`, plus de `localStorage`). `CameraCard` appelle `onRead` à l'ouverture, par n'importe quel chemin.
 
 ## Clics
 
