@@ -5,11 +5,14 @@
 // page du firmware 1.0.1 : un autre firmware peut les changer.
 // node:http plutôt que fetch : le switch coupe la connexion d'un POST de fetch (undici), pas celle de node:http.
 import http from 'node:http'
+import tls from 'node:tls'
 
 export interface SwitchConfig {
   url: string
   user: string
   password: string
+  /** Pour une adresse https : l'empreinte SHA-256 du certificat du switch (il est auto-signé). Sans elle, la connexion est refusée. */
+  fingerprint?: string
 }
 
 export interface PortStatus {
@@ -64,11 +67,81 @@ interface Reply {
   text: string
 }
 
+/** Le corps d'une réponse `Transfer-Encoding: chunked` (taille en hexadécimal, données, retour à la ligne, jusqu'au morceau vide) ; null si elle est coupée. */
+export const unchunk = (data: Buffer): Buffer | null => {
+  const parts: Buffer[] = []
+  let at = 0
+  for (;;) {
+    const lineEnd = data.indexOf('\r\n', at)
+    if (lineEnd < 0) return null
+    const size = parseInt(data.subarray(at, lineEnd).toString('ascii').split(';')[0], 16)
+    if (Number.isNaN(size)) return null
+    if (size === 0) return Buffer.concat(parts)
+    const start = lineEnd + 2
+    if (start + size > data.length) return null
+    parts.push(data.subarray(start, start + size))
+    at = start + size + 2
+  }
+}
+
 export const createSwitchClient = (config: SwitchConfig) => {
   const target = new URL(config.url)
   let queue: Promise<unknown> = Promise.resolve()
 
-  const send = (path: string, cookie: string, body = ''): Promise<Reply> =>
+  const secure = target.protocol === 'https:'
+  const pinned = (config.fingerprint ?? '').replace(/[:\s]/g, '').toLowerCase()
+
+  /**
+   * Pour https : ouvre la connexion TLS et vérifie l'empreinte du certificat **avant** d'envoyer quoi que ce soit (identifiant, cookie).
+   * Le certificat du switch est auto-signé : la chaîne n'est pas validée, c'est l'empreinte épinglée qui fait foi (jamais de contournement général).
+   */
+  const pinnedSocket = (): Promise<tls.TLSSocket> =>
+    new Promise((resolve, reject) => {
+      if (!pinned) return reject(new Error('switch : adresse https sans empreinte de certificat (SWITCH2_FINGERPRINT)'))
+      const socket = tls.connect({ host: target.hostname, port: Number(target.port) || 443, rejectUnauthorized: false, timeout: TIMEOUT_MS })
+      socket.once('error', reject)
+      socket.once('timeout', () => socket.destroy(new Error('switch : pas de réponse')))
+      socket.once('secureConnect', () => {
+        if (socket.getPeerCertificate().fingerprint256?.replace(/:/g, '').toLowerCase() !== pinned) {
+          socket.destroy()
+          return reject(new Error('switch : certificat inattendu (empreinte différente)'))
+        }
+        resolve(socket)
+      })
+    })
+
+  /**
+   * La même requête en https : écrite à la main sur la connexion épinglée (le switch réinitialise une requête de `node:http` posée sur une
+   * connexion TLS déjà ouverte). Il ferme la connexion après sa réponse (`Connection: close`) : le corps va jusque-là.
+   */
+  const sendSecure = async (path: string, cookie: string, body = ''): Promise<Reply> => {
+    const socket = await pinnedSocket()
+    return new Promise((resolve, reject) => {
+      const lines = [`${body ? 'POST' : 'GET'} ${path} HTTP/1.1`, `Host: ${target.host}`, 'Connection: close']
+      if (cookie) lines.push(`Cookie: ${cookie}`)
+      if (body) lines.push('Content-Type: application/x-www-form-urlencoded', `Content-Length: ${Buffer.byteLength(body)}`)
+      const chunks: Buffer[] = []
+      socket.on('data', (chunk: Buffer) => chunks.push(chunk))
+      socket.on('error', reject)
+      socket.on('close', () => {
+        const raw = Buffer.concat(chunks)
+        const end = raw.indexOf('\r\n\r\n')
+        if (end < 0) return reject(new Error('switch : réponse coupée'))
+        const head = raw.subarray(0, end).toString('utf8').split('\r\n')
+        const rest = raw.subarray(end + 4)
+        const body = head.some((line) => /^transfer-encoding:.*chunked/i.test(line)) ? unchunk(rest) : rest
+        if (!body) return reject(new Error('switch : réponse coupée'))
+        const text = body.toString('utf8')
+        const length = head.map((line) => /^content-length:\s*(\d+)/i.exec(line)?.[1]).find(Boolean)
+        if (length !== undefined && body.length < Number(length)) return reject(new Error('switch : réponse coupée'))
+        const cookies = head.filter((line) => /^set-cookie:/i.test(line)).map((line) => line.slice(line.indexOf(':') + 1).trim().split(';')[0])
+        resolve({ status: Number(head[0].split(' ')[1]) || 0, cookies, text })
+      })
+      socket.write(`${lines.join('\r\n')}\r\n\r\n${body}`)
+    })
+  }
+
+  const sendPlain = (path: string, cookie: string, body = ''): Promise<Reply> =>
     new Promise((resolve, reject) => {
       const headers: Record<string, string | number> = { Connection: 'close' }
       if (cookie) headers.Cookie = cookie
@@ -94,6 +167,8 @@ export const createSwitchClient = (config: SwitchConfig) => {
       if (body) request.write(body)
       request.end()
     })
+
+  const send = secure ? sendSecure : sendPlain
 
   let refusedUntil = 0
   const login = async (): Promise<string> => {

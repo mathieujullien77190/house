@@ -43,9 +43,11 @@ La page « Chez Matou » (`https://chezmatou.local:8080/chezmatou?k=<LAN_KEY>`, 
 ## Switch (PoE)
 
 - `GET /poe` : par caméra, PoE activé, alimentée, watts, `streaming` (octets go2rtc qui augmentent = démarrée).
+- Une caméra connue (`CAMERA_ORDER`, `lib/cameraOrder.ts`) branchée sur aucun port listé (son switch n'est pas relié) est rendue **sans mesure** : `port` 0, 0 W, `on` et `powered` égaux à `streaming` (son flux seul dit si elle marche) ; elle ne se pilote pas (`POST /poe/:camera` la refuse comme une caméra inconnue).
 - `POST /poe/:camera` `{"on": bool}` ; 503 sans switch.
 - Variables : `SWITCH_URL`, `SWITCH_USER`, `SWITCH_PASSWORD` (absent = PoE désactivé), `SWITCH_PORTS` (`voliere-exterieur:3,voliere-interieur:4`).
 - **Deuxième switch** (facultatif, même modèle) : `SWITCH2_URL`, `SWITCH2_USER` (défaut `admin`), `SWITCH2_PASSWORD`, `SWITCH2_PORTS` (même format, p. ex. `potager:1,pommier-inverse:2`). Ignoré sans adresse ni mot de passe, et sans le premier switch (`SWITCH_PASSWORD`) : le comportement est alors celui d'un seul switch. Une caméra est pilotée par le switch où elle est listée ; `GET /poe` les rassemble toutes (le premier switch d'abord) et la panne d'un switch fait échouer toute la liste. Une caméra listée dans les deux est pilotée sur le premier.
+- **Switch en https** (`SWITCH2_URL=https://…`, certificat auto-signé) : `SWITCH2_FINGERPRINT`, l'empreinte SHA-256 de son certificat (deux-points, espaces et casse ignorés). La connexion TLS est ouverte sans valider la chaîne, puis l'empreinte du certificat reçu est comparée **avant d'envoyer quoi que ce soit** (identifiant, cookie) : différente ou absente, la demande échoue. La requête est alors écrite à la main sur la connexion épinglée (le switch réinitialise une requête de `node:http` posée sur une connexion TLS déjà ouverte), lue jusqu'à la fermeture, `Transfer-Encoding: chunked` décodé (`unchunk`) ; réponse coupée = erreur. En http, le client garde `node:http`.
 - Pas d'API officielle : le client imite la page web du firmware 1.0.1 (`logon.cgi`, `poe_port_config.cgi`, `logout.cgi`). Un autre firmware peut casser.
 - Après un refus de connexion, aucun nouvel essai pendant 1 min (le switch pourrait verrouiller le compte).
 - Couper le PoE éteint la caméra ; l'enregistreur réessaie jusqu'au retour du courant.

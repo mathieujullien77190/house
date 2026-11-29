@@ -152,7 +152,7 @@ test('tous les services configurés : pont Hue, prise, switch, enregistreur', as
         hue: { url: bridge.url, key: 'cle' },
         plug: { host: '127.0.0.1', port: 1, mac: '' },
         switchPoe: { url: 'http://127.0.0.1:1', user: 'a', password: 'b', ports: { cam: 1 } },
-        switchPoe2: { url: 'http://127.0.0.1:2', user: 'a', password: 'b', ports: { cam2: 1 } },
+        switchPoe2: { url: 'http://127.0.0.1:2', user: 'a', password: 'b', ports: { cam2: 1 }, fingerprint: '' },
         recorderUrl: 'http://127.0.0.1:1',
         caCert: join(dir, 'absent.crt'),
       }

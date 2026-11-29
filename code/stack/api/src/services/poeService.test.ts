@@ -129,3 +129,20 @@ test('avec un deuxième switch : la liste réunit les deux, et chaque caméra es
   assert.deepEqual(first.calls.setPoe, [[2, true]])
   await assert.rejects(() => poe.set('absente', true), UnknownCamera)
 })
+
+test('une caméra connue sur aucun port est listée sans mesure : son flux seul dit si elle marche', async () => {
+  const { server, reply } = await fakeGo2rtc()
+  try {
+    reply.body = streams(100)
+    const { client } = fakeSwitch()
+    const poe = createPoeService(client, { cam2: 1 }, () => server.url, [], ['cam1', 'cam2'])
+    assert.deepEqual(await poe.list(), [
+      { camera: 'cam2', port: 1, on: false, powered: false, watts: 0, streaming: false },
+      { camera: 'cam1', port: 0, on: true, powered: true, watts: 0, streaming: true },
+    ])
+    // elle n'est pas pilotable : pas de port
+    await assert.rejects(() => poe.set('cam1', true), UnknownCamera)
+  } finally {
+    await server.close()
+  }
+})

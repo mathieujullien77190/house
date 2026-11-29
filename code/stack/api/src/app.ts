@@ -46,6 +46,7 @@ import { createFreeboxClient } from './lib/freebox.ts'
 import { connectTls, createTvRemote } from './lib/tvRemote.ts'
 import { createTvStore } from './lib/tvStore.ts'
 import { createPoeService } from './services/poeService.ts'
+import { CAMERA_ORDER } from './lib/cameraOrder.ts'
 import { createLiveService } from './services/liveService.ts'
 import { createSnapshotsService } from './services/snapshotsService.ts'
 
@@ -154,6 +155,7 @@ export const createApp = (config: Config): Express => {
           config.switchPoe.ports,
           live.baseOf,
           config.switchPoe2 ? [{ client: createSwitchClient(config.switchPoe2), ports: config.switchPoe2.ports }] : [],
+          CAMERA_ORDER,
         )
       : null,
   }

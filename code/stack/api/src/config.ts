@@ -17,7 +17,7 @@ export interface Config {
   /** Le switch PoE (page web, réseau de la maison) et le port de chaque caméra ; null sans mot de passe : poe répond 503. */
   switchPoe: { url: string; user: string; password: string; ports: Record<string, number> } | null
   /** Le deuxième switch PoE (SWITCH2_*), facultatif : null sans adresse ni mot de passe. Même forme que `switchPoe`. */
-  switchPoe2: { url: string; user: string; password: string; ports: Record<string, number> } | null
+  switchPoe2: { url: string; user: string; password: string; ports: Record<string, number>; fingerprint: string } | null
   /** Le pont Philips Hue (réseau de la maison) et sa clé d'application ; null sans clé : hue répond 503. */
   hue: { url: string; key: string } | null
   /** La prise connectée TP-Link Kasa (réseau de la maison, port 9999) ; null sans PLUG_HOST : plug répond 503. */
@@ -121,7 +121,7 @@ const parseSwitch2 = (env: NodeJS.ProcessEnv): Config['switchPoe2'] => {
   const password = env.SWITCH2_PASSWORD ?? ''
   const url = env.SWITCH2_URL ?? ''
   if (!password || !url) return null
-  return { url, user: env.SWITCH2_USER || 'admin', password, ports: parsePorts(env.SWITCH2_PORTS ?? '') }
+  return { url, user: env.SWITCH2_USER || 'admin', password, ports: parsePorts(env.SWITCH2_PORTS ?? ''), fingerprint: env.SWITCH2_FINGERPRINT ?? '' }
 }
 
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {

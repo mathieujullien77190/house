@@ -59,10 +59,12 @@ export interface PoeSwitch {
 }
 
 /** Le premier switch, plus d'autres facultatifs : une caméra est pilotée par le switch où elle est branchée. */
-export const createPoeService = (client: SwitchClient, firstPorts: Record<string, number>, go2rtcFor: (camera: string) => string, others: PoeSwitch[] = []) => {
+export const createPoeService = (client: SwitchClient, firstPorts: Record<string, number>, go2rtcFor: (camera: string) => string, others: PoeSwitch[] = [], known: string[] = []) => {
   const switches: PoeSwitch[] = [{ client, ports: firstPorts }, ...others]
   let cache: { at: number; value: CameraPower[] } | null = null
   const isStreaming = createStreamWatch(go2rtcFor)
+  // Une caméra sans port lisible (son switch n'est pas relié) n'a pas de mesure : son flux seul dit si elle marche (port 0, 0 W).
+  const unmeasured = known.filter((camera) => !switches.some(({ ports }) => Object.hasOwn(ports, camera)))
 
   return {
     /** L'état de chaque caméra branchée à un port connu, mis en cache quelques secondes (le switch est lent). */
@@ -74,7 +76,13 @@ export const createPoeService = (client: SwitchClient, firstPorts: Record<string
           return Promise.all(Object.entries(ports).map(async ([camera, port]) => toPower(camera, statuses[port - 1], await isStreaming(camera))))
         }),
       )
-      const value = groups.flat()
+      const blind = await Promise.all(
+        unmeasured.map(async (camera): Promise<CameraPower> => {
+          const streaming = await isStreaming(camera)
+          return { camera, port: 0, on: streaming, powered: streaming, watts: 0, streaming }
+        }),
+      )
+      const value = [...groups.flat(), ...blind]
       cache = { at: Date.now(), value }
       return value
     },

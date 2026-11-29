@@ -61,6 +61,7 @@ test('toutes les variables renseignées', async () => {
       SWITCH2_USER: 'root2',
       SWITCH2_PASSWORD: 'pw2',
       SWITCH2_PORTS: 'cam3:1,bad:9',
+      SWITCH2_FINGERPRINT: 'AB:CD',
       HUE_BRIDGE_IP: '1.2.3.4',
       HUE_APP_KEY: 'abc',
       FREEBOX_APP_TOKEN: 'jeton',
@@ -81,7 +82,7 @@ test('toutes les variables renseignées', async () => {
     assert.equal(config.webDir, resolve('w'))
     assert.deepEqual(config.go2rtcUrls, ['http://a:1984', 'http://b:1984'])
     assert.deepEqual(config.switchPoe, { url: 'http://sw', user: 'root', password: 'pw', ports: { cam1: 3, cam2: 4 } })
-    assert.deepEqual(config.switchPoe2, { url: 'http://sw2', user: 'root2', password: 'pw2', ports: { cam3: 1 } })
+    assert.deepEqual(config.switchPoe2, { url: 'http://sw2', user: 'root2', password: 'pw2', ports: { cam3: 1 }, fingerprint: 'AB:CD' })
     assert.deepEqual(config.hue, { url: 'http://1.2.3.4', key: 'abc' })
     assert.deepEqual(config.freebox, { url: 'http://mafreebox.freebox.fr', appId: 'fr.house.home', appToken: 'jeton' })
     assert.deepEqual(config.tv, { host: '192.168.1.60' })
@@ -141,6 +142,7 @@ test('le deuxième switch : facultatif, il lui faut une adresse et un mot de pas
     user: 'admin',
     password: 'pw',
     ports: {},
+    fingerprint: '',
   })
 })
 

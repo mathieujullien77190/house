@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { X509Certificate } from 'node:crypto'
 import http from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { test, type TestContext } from 'node:test'
-import { createSwitchClient, parsePorts } from './switchClient.ts'
+import tls from 'node:tls'
+import { createSwitchClient, parsePorts, unchunk } from './switchClient.ts'
+import { generateIdentity } from './tvCert.ts'
 
 interface Call {
   method: string
@@ -199,4 +203,143 @@ test('une opération qui échoue ne bloque pas les suivantes', async (t) => {
   const second = client.ports()
   await assert.rejects(first, /connexion refusée/)
   await assert.rejects(second, /connexion refusée/)
+})
+
+test('le corps d’une réponse découpée (chunked) est recollé ; coupé ou illisible : null', () => {
+  assert.equal(unchunk(Buffer.from('4;ext=1\r\nabcd\r\n2\r\nef\r\n0\r\n\r\n'))?.toString(), 'abcdef')
+  assert.equal(unchunk(Buffer.from('4\r\nabcd\r\n')), null)
+  assert.equal(unchunk(Buffer.from('zz\r\nabcd\r\n0\r\n\r\n')), null)
+  assert.equal(unchunk(Buffer.from('10\r\nabcd')), null)
+})
+
+interface SecureCall {
+  method: string
+  path: string
+  cookie: string | undefined
+  body: string
+}
+
+/** Un vrai serveur TLS (certificat auto-signé créé pour le test) : `answer` écrit la réponse brute à chaque demande. */
+const secureSwitch = async (answer: (call: SecureCall) => string | Buffer) => {
+  const identity = generateIdentity()
+  const calls: SecureCall[] = []
+  let received = 0
+  const server = tls.createServer({ key: identity.key, cert: identity.cert }, (socket) => {
+    let raw = Buffer.alloc(0)
+    socket.on('data', (chunk: Buffer) => {
+      received += chunk.length
+      raw = Buffer.concat([raw, chunk])
+      const end = raw.indexOf('\r\n\r\n')
+      if (end < 0) return
+      const head = raw.subarray(0, end).toString('utf8').split('\r\n')
+      const length = Number(/content-length:\s*(\d+)/i.exec(head.join('\n'))?.[1] ?? 0)
+      const body = raw.subarray(end + 4).toString('utf8')
+      if (body.length < length) return
+      const [method, path] = head[0].split(' ')
+      const cookie = head.find((line) => line.startsWith('Cookie: '))?.slice('Cookie: '.length)
+      const call = { method, path, cookie, body }
+      calls.push(call)
+      socket.end(answer(call))
+    })
+    socket.on('error', () => undefined)
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+  return {
+    url: `https://127.0.0.1:${port}`,
+    fingerprint: new X509Certificate(identity.cert).fingerprint256,
+    calls,
+    received: () => received,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  }
+}
+
+/** Une réponse HTTP brute ; `chunked` découpe le corps en morceaux de 100 octets. */
+const raw = (text: string, headers: string[] = [], chunked = false): string => {
+  if (!chunked) return [`HTTP/1.1 200 OK`, `Content-Length: ${Buffer.byteLength(text)}`, ...headers, '', text].join('\r\n')
+  const parts = (text.match(/[\s\S]{1,100}/g) ?? []).map((part) => `${Buffer.byteLength(part).toString(16)}\r\n${part}\r\n`)
+  return [`HTTP/1.1 200 OK`, 'Transfer-Encoding: chunked', ...headers, '', `${parts.join('')}0\r\n\r\n`].join('\r\n')
+}
+
+test('en https, l’empreinte épinglée est vérifiée, puis la session passe sur la connexion chiffrée', async () => {
+  const fake = await secureSwitch((call) => {
+    if (call.path === '/logon.cgi') return raw('allow = 1', ['Set-Cookie: session=abc; path=/', 'Set-Cookie: autre=1'])
+    if (call.path === '/logout.cgi') return raw('')
+    return raw(page(), [], true)
+  })
+  try {
+    // l'empreinte est acceptée avec ou sans deux-points, en majuscules ou minuscules
+    for (const fingerprint of [fake.fingerprint, fake.fingerprint.replace(/:/g, ' ').toLowerCase()]) {
+      const client = createSwitchClient({ url: fake.url, user: 'admin', password: 'pw', fingerprint })
+      assert.equal((await client.ports()).length, 8)
+    }
+    assert.deepEqual(fake.calls.slice(0, 3), [
+      { method: 'POST', path: '/logon.cgi', cookie: undefined, body: 'username=admin&password=pw&logon=Login' },
+      { method: 'GET', path: '/poe_port_config.cgi', cookie: 'session=abc; autre=1', body: '' },
+      { method: 'GET', path: '/logout.cgi', cookie: 'session=abc; autre=1', body: '' },
+    ])
+  } finally {
+    await fake.close()
+  }
+})
+
+test('en https, une autre empreinte ou aucune : rien n’est envoyé', async () => {
+  const fake = await secureSwitch(() => raw('allow = 1'))
+  try {
+    const wrong = createSwitchClient({ url: fake.url, user: 'a', password: 'b', fingerprint: 'AB:CD' })
+    await assert.rejects(() => wrong.ports(), /certificat inattendu/)
+    const missing = createSwitchClient({ url: fake.url, user: 'a', password: 'b' })
+    await assert.rejects(() => missing.ports(), /sans empreinte/)
+    assert.equal(fake.received(), 0)
+    assert.deepEqual(fake.calls, [])
+  } finally {
+    await fake.close()
+  }
+})
+
+test('en https, une réponse coupée ou sans statut lisible', async () => {
+  let reply = ''
+  const fake = await secureSwitch(() => reply)
+  try {
+    const client = createSwitchClient({ url: fake.url, user: 'a', password: 'b', fingerprint: fake.fingerprint })
+    // pas de fin d'en-têtes
+    reply = 'HTTP/1.1 200 OK\r\nContent-Length: 9'
+    await assert.rejects(() => client.ports(), /réponse coupée/)
+    // morceaux incomplets
+    reply = 'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n9\r\nallow'
+    await assert.rejects(() => client.ports(), /réponse coupée/)
+    // corps plus court que Content-Length
+    reply = 'HTTP/1.1 200 OK\r\nContent-Length: 90\r\n\r\nallow = 1'
+    await assert.rejects(() => client.ports(), /réponse coupée/)
+    // ni statut ni longueur : accepté si la page dit allow = 1 (la lecture des ports échoue ensuite sur la page)
+    reply = 'X\r\n\r\nallow = 1'
+    await assert.rejects(() => client.ports(), /page PoE inattendue/)
+  } finally {
+    await fake.close()
+  }
+})
+
+test('en https : switch injoignable, pas de réponse, certificat sans empreinte, port 443 par défaut', async (t) => {
+  const options: Record<string, unknown>[] = []
+  let behaviour: 'timeout' | 'bare' = 'timeout'
+  t.mock.method(tls, 'connect', (opts: Record<string, unknown>) => {
+    options.push(opts)
+    const socket = Object.assign(new EventEmitter(), {
+      destroy: (error?: Error) => void (error && setImmediate(() => socket.emit('error', error))),
+      getPeerCertificate: () => ({}),
+    })
+    setImmediate(() => socket.emit(behaviour === 'timeout' ? 'timeout' : 'secureConnect'))
+    return socket
+  })
+  const client = createSwitchClient({ url: 'https://switch.local', user: 'a', password: 'b', fingerprint: 'ab' })
+  await assert.rejects(() => client.ports(), /pas de réponse/)
+  behaviour = 'bare'
+  await assert.rejects(() => client.ports(), /certificat inattendu/)
+  assert.equal(options[0].port, 443)
+  assert.equal(options[0].rejectUnauthorized, false)
+  t.mock.restoreAll()
+  const fake = await secureSwitch(() => '')
+  const url = fake.url
+  await fake.close()
+  await assert.rejects(() => createSwitchClient({ url, user: 'a', password: 'b', fingerprint: 'ab' }).ports(), /ECONNREFUSED/)
 })

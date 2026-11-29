@@ -215,6 +215,8 @@ services:
       SWITCH2_USER: ${SWITCH2_USER:-admin}
       SWITCH2_PASSWORD: ${SWITCH2_PASSWORD:-}
       SWITCH2_PORTS: ${SWITCH2_PORTS:-}
+      # Switch en https (certificat auto-signé) : l'empreinte SHA-256 de son certificat, sans quoi la connexion est refusée.
+      SWITCH2_FINGERPRINT: ${SWITCH2_FINGERPRINT:-}
       # Le zoom optique des caméras à objectif motorisé (RLC-811A) : « caméra:numéro de ses variables CAMERA<n>_* », séparés par des virgules. L'API parle à l'API HTTP de la caméra
       # (port 80, à activer dans ses réglages réseau) avec le même compte que go2rtc. Une caméra sans adresse ou sans mot de passe est ignorée (zoom : 404).
       CAMERA_ZOOMS: ${CAMERA_ZOOMS:-pommier:7,portail:8}
