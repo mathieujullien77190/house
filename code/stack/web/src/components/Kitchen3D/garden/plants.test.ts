@@ -247,6 +247,12 @@ describe('spireaHedge', () => {
     expect(low(wide)).toBeGreaterThan(low(normal))
   })
 
+  it('`block` : la hauteur du bloc vert du cœur (2,10 m par défaut)', () => {
+    const [body] = ofType(spireaHedge(line, 2.6 * (1.8 / 2.1), 0.3, 79, true, false, 1, false, line, {}, 1.8), 'BoxGeometry')
+    expect((body.geometry as THREE.BoxGeometry).parameters.height).toBeCloseTo(1.8 + 0.3)
+    expect(body.position.y).toBeCloseTo((1.8 - 0.3) / 2)
+  })
+
   it('`blockPoints` : les blocs verts suivent leur propre ligne, plus courte que celle des bouquets ; `flush` : un bout net, sans le prolongement de 15 cm', () => {
     const bent: PlanPoint[] = [[HEDGE.east, LOT.centerY + 40], [HEDGE.east, LOT.centerY + 400], [HEDGE.east, LOT.centerY + HEDGE.radius]]
     const depthOf = (mesh: THREE.Mesh) => (mesh.geometry as THREE.BoxGeometry).parameters.depth

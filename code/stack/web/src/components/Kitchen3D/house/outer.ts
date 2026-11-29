@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { BASE, BATH_WINDOW, ENTRY, GUEST_WINDOW, KITCHEN_BAYS, MAST, MAST_CAMERA, MATOU_WINDOW, NOOK_WINDOW, OUTER_WALL, PASSAGE, REST, ROOM, SALON_BAYS, SAS } from '@/components/Kitchen3D/constants'
+import { LOW } from '@/components/Kitchen3D/garden/constants'
 import { SITE } from '@/components/Kitchen3D/garden/layout'
 import { box, bulbBall, cylinder, facing, fixtureBulb, standard } from '@/components/Kitchen3D/primitives'
 import { reolink } from '@/components/Kitchen3D/reolink'
-import { terracottaTexture } from '@/components/Kitchen3D/textures'
+import { stoneWallTexture, terracottaTexture } from '@/components/Kitchen3D/textures'
 import type { Area, Bay, Gap, Shell } from './walls'
 
 /**
@@ -12,11 +13,13 @@ import type { Area, Bay, Gap, Shell } from './walls'
  */
 const outerKit = (group: THREE.Group) => {
   const { height } = ROOM
-  // Le crépi crème de la façade, le soubassement de pierre claire, et le blanc des appuis de fenêtre.
+  // Le crépi crème de la façade (l'isolation extérieure), le soubassement de pierres dessous (un opus incertum, `stoneWallTexture`), et le blanc des appuis de fenêtre.
   const outerMaterial = standard(0xeadfc6, 0.9)
-  const baseMaterial = standard(0xcbc7bd, 0.95)
+  // Chaque muret tire ses pierres de sa propre graine.
+  let walls = 0
   const sillMaterial = standard(0xf4f4f1, 0.6)
-  const outer = (axis: 'x' | 'z', from: number, to: number, inner: number, out: 1 | -1, bays: Bay[] = [], corners: [boolean, boolean] = [false, false]) => {
+  // `rendered` : le soubassement de ce mur est crépi comme la façade (sous la fenêtre du sas), pas en pierres.
+  const outer = (axis: 'x' | 'z', from: number, to: number, inner: number, out: 1 | -1, bays: Bay[] = [], corners: [boolean, boolean] = [false, false], rendered = false) => {
     const across = inner + out * (OUTER_WALL / 2 + 0.002)
     const piece = (start: number, end: number, bottom: number, top: number) => {
       if (end - start < 0.001 || top - bottom < 0.001) return
@@ -24,13 +27,18 @@ const outerKit = (group: THREE.Group) => {
       const middle = (bottom + top) / 2
       group.add(axis === 'z' ? box(OUTER_WALL, top - bottom, end - start, outerMaterial, across, middle, along) : box(end - start, top - bottom, OUTER_WALL, outerMaterial, along, middle, across))
     }
-    // Dessous, le muret de soubassement, du terrain au sol de la maison : gris, en retrait du nu du mur, d'un seul tenant sous les baies.
+    // Dessous, le muret de soubassement, du terrain au sol de la maison : en pierres, en retrait du nu du mur, d'un seul tenant sous les baies.
     const baseThick = OUTER_WALL - BASE.setback
     const baseAcross = inner + out * (baseThick / 2 + 0.002)
     // À un angle de la maison (`corners` : le bout de départ, le bout d'arrivée), le muret s'arrête lui aussi en retrait : il tourne le coin d'équerre avec son voisin.
     const baseFrom = from + (corners[0] ? BASE.setback : 0)
     const baseTo = to - (corners[1] ? BASE.setback : 0)
-    group.add(axis === 'z' ? box(baseThick, BASE.rise, baseTo - baseFrom, baseMaterial, baseAcross, -BASE.rise / 2, (baseFrom + baseTo) / 2) : box(baseTo - baseFrom, BASE.rise, baseThick, baseMaterial, (baseFrom + baseTo) / 2, -BASE.rise / 2, baseAcross))
+    // Il descend jusqu'au sol le plus bas autour de la maison (la bande de béton du nord, `LOW` sous le terrain) : les pierres vont jusqu'en bas partout ; ailleurs, le bas est sous terre.
+    const baseTall = BASE.rise + LOW
+    // Une image par muret, à sa taille : ses pierres ne se répètent pas.
+    walls += 1
+    const baseMaterial = rendered ? outerMaterial : standard(stoneWallTexture(baseTo - baseFrom, baseTall, 400 + walls), 0.95)
+    group.add(axis === 'z' ? box(baseThick, baseTall, baseTo - baseFrom, baseMaterial, baseAcross, -baseTall / 2, (baseFrom + baseTo) / 2) : box(baseTo - baseFrom, baseTall, baseThick, baseMaterial, (baseFrom + baseTo) / 2, -baseTall / 2, baseAcross))
     let cursor = from
     for (const bay of [...bays].sort((a, b) => a.z - b.z)) {
       const start = bay.z - bay.width / 2
@@ -74,7 +82,8 @@ const sasShell = (shell: Shell, outer: OuterWall, outerMaterial: THREE.Material)
   slab(materials.lambris, height, false, sasArea)
   slab(materials.floor, -0.0005, true, sasArea)
   floors.push(sasArea)
-  outer('x', SAS.south - OUTER_WALL, SAS.north + OUTER_WALL, SAS.east, 1, [SAS.window], [true, true])
+  // Sous la fenêtre du sas, le mur sous l'isolation est crépi, pas en pierres.
+  outer('x', SAS.south - OUTER_WALL, SAS.north + OUTER_WALL, SAS.east, 1, [SAS.window], [true, true], true)
   // Dehors, à la hauteur du haut de cette fenêtre, entre elle et le bout du mur (à droite pour qui la regarde du dehors), un poteau
   // d'acier carré de 4 cm monte d'1,50 m et dépasse le mur ; il en est écarté de 10 cm, tenu par deux pattes.
   const steel = standard(0x8f9499, 0.4, 0.8)
@@ -124,6 +133,24 @@ const entrySteps = (group: THREE.Group): void => {
   tiles.repeat.set(0.3, wide)
   const tiled = standard(tiles, 0.85)
   for (const [index, tall] of [BASE.rise, BASE.rise / 2].entries()) group.add(box(0.3, tall, wide, tiled, SAS.south - OUTER_WALL - 0.15 - index * 0.3, tall / 2 - BASE.rise, z))
+  // À côté des marches, côté est, contre le mur du sas : un bloc de crépi crème de 45 cm sur 45, coiffé de carreaux de terre cuite, qui monte 10 cm au-dessus du seuil.
+  const block = { wide: 0.45, deep: 0.45, top: 0.1, z: z + wide / 2 + 0.225 }
+  // (Il va jusqu'au soubassement, en retrait sous le crépi : pas de jour entre eux.)
+  const face = SAS.south - OUTER_WALL + BASE.setback - 0.002
+  const blockTiles = terracottaTexture()
+  blockTiles.repeat.set(block.deep, block.wide)
+  group.add(
+    box(block.deep, block.top + BASE.rise - 0.02, block.wide, standard(0xeadfc6, 0.9), face - block.deep / 2, (block.top - 0.02 - BASE.rise) / 2, block.z),
+    box(block.deep + 0.01, 0.02, block.wide + 0.01, standard(blockTiles, 0.85), face - block.deep / 2, block.top - 0.01, block.z),
+  )
+  // Dans le soubassement de la façade est, 90 cm au sud des marches : la petite grille d'aération de la cave (un cadre brun, un grillage fin sombre), et le tube blanc qui descend à côté.
+  const wallFace = ROOM.zMax + OUTER_WALL - BASE.setback + 0.002
+  const grid = { x: SAS.south - OUTER_WALL - 0.6 - 0.9, wide: 0.42, tall: 0.2, y: -0.14 }
+  group.add(
+    box(grid.wide + 0.04, grid.tall + 0.04, 0.015, standard(0x5a4630, 0.8), grid.x, grid.y, wallFace + 0.0075),
+    box(grid.wide, grid.tall, 0.01, standard(0x1f1a16, 0.9), grid.x, grid.y, wallFace + 0.017),
+    cylinder(0.012, 0.012, BASE.rise - 0.03, standard(0xf2f2ee, 0.5), grid.x - grid.wide / 2 - 0.06, -BASE.rise / 2 - 0.015, wallFace + 0.02, 10),
+  )
 }
 
 /**

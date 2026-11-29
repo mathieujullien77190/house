@@ -420,10 +420,11 @@ export const potager = (group: THREE.Group): void => {
   }
   twigs.grow(group)
   smallLeaves.grow(group)
-  // Au milieu de cette pelouse, entre l'arbuste qui retombe et le buisson de la terrasse : un petit arbuste rond de 1,50 m.
-  const smallShrub = named(roundLaurel(179, 0.5, 1.5, undefined, false, 110), 'Arbuste 7')
+  // Au milieu de cette pelouse, entre l'arbuste qui retombe et le buisson de la terrasse : un petit arbuste rond de 1,50 m, aux touffes de feuilles petites (35 %) et au bois fin (40 %).
+  const smallShrub = named(roundLaurel(179, 0.5, 1.5, undefined, false, 110, 0.35, 0.4), 'Arbuste 7')
   smallShrub.name = 'tree'
-  smallShrub.position.set((north + south) / 2, high, (weepAt.z + SITE.terraceWest) / 2)
+  // (20 cm plus près de la descente du garage, au sud, que le milieu de la pelouse.)
+  smallShrub.position.set((north + south) / 2 - 0.2, high, (weepAt.z + SITE.terraceWest) / 2)
   group.add(smallShrub)
   // Au bord de la terrasse carrelée, sur cette pelouse : un petit buisson en forme de rectangle, de 60 cm de haut et 30 cm de large, du mur de l'allée au muret.
   // (Des boules de feuilles serrées, qui remplissent ce volume rectangulaire.)

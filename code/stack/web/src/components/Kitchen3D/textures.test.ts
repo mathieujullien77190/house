@@ -10,6 +10,7 @@ import {
   photoTexture,
   showerTilesTexture,
   sisalTexture,
+  stoneWallTexture,
   terracottaTexture,
   tileTexture,
   wireTexture,
@@ -146,6 +147,33 @@ describe('les textures dessinées', () => {
     expect(context.arc.mock.calls).toHaveLength(8)
     expect(context.arc.mock.calls[0]).toEqual([64, 64, 4, 0, Math.PI * 2])
     expect(context.fill).toHaveBeenCalledTimes(8)
+  })
+
+  it('le soubassement de pierre : une image à la taille du muret, des pierres claires bosselées dans un béton gris, puis le grain', () => {
+    const { context, size, rects } = drawn(() => stoneWallTexture(2, 0.5, 401))
+    expect(size).toBe(512)
+    // Le fond (béton gris), puis 3 000 grains (3 000 au mètre carré).
+    expect(rects[0]).toEqual([0, 0, 512, 128])
+    expect(rects).toHaveLength(3001)
+    // Cinquante pierres (50 au mètre carré), chacune un contour fermé de 9 à 14 points.
+    expect(context.fill).toHaveBeenCalledTimes(50)
+    expect(context.closePath).toHaveBeenCalledTimes(50)
+    expect(context.moveTo).toHaveBeenCalledTimes(50)
+    expect(context.lineTo.mock.calls.length).toBeGreaterThanOrEqual(50 * 8)
+    expect(context.lineTo.mock.calls.length).toBeLessThanOrEqual(50 * 13)
+  })
+
+  it('le soubassement de pierre : la même image pour la même graine, une autre pour un autre muret ; jamais d’image vide ; sans contexte 2D, une image unie', () => {
+    const stones = (seed: number) => () => stoneWallTexture(1, 0.4, seed)
+    expect(drawn(stones(401)).rects).toEqual(drawn(stones(401)).rects)
+    expect(drawn(stones(402)).rects).not.toEqual(drawn(stones(401)).rects)
+    const tiny = drawn(() => stoneWallTexture(0, 0, 1))
+    expect(tiny.size).toBe(1)
+    expect(tiny.rects).toEqual([[0, 0, 1, 1]])
+    stubCanvasContext(null)
+    const plain = stoneWallTexture(1, 1, 1)
+    expect((plain.image as HTMLCanvasElement).height).toBe(256)
+    expect(plain.colorSpace).toBe(THREE.SRGBColorSpace)
   })
 
   it('le même dessin à chaque fois : les tirages partent d’une graine fixe', () => {

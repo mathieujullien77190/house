@@ -4,7 +4,7 @@ import { BASE, CAGE_CAMERA, GARDEN_CAMERA, INNER_CAGE_CAMERA, MAST, OUTER_WALL, 
 import type { GardenMaterials } from '@/components/Kitchen3D/materials'
 import { box, cylinder, standard, woodTexture } from '@/components/Kitchen3D/primitives'
 import { reolink } from '@/components/Kitchen3D/reolink'
-import { DECK, GRASS, HEDGE, LOT, PANEL, PATH_STRIP, TERRACE } from './constants'
+import { DECK, GRASS, HEDGE, LOT, LOW, PANEL, PATH_STRIP, TERRACE } from './constants'
 import { SITE } from './layout'
 import { gardenX, gardenZ, planOf } from './plan'
 
@@ -97,7 +97,7 @@ export const heatPump = (group: THREE.Group, m: GardenMaterials): void => {
 }
 
 /**
- * Devant le long bac, une terrasse en ipé (un bois brun sombre), surélevée : des lattes de 3 m, en travers du sens des bacs, à 1 cm
+ * Devant le long bac, une terrasse en ipé (un brun moyen, uni), surélevée : des rangées de 4 m (`DECK.long`) de lattes de 3 m aux joints décalés d'un tiers, en travers du sens des bacs, à 1 cm
  * l'une de l'autre, et une planche de rive qui en fait le tour. Elle contourne le pied du laurier : un
  * carré y est laissé ouvert, bordé de bois plus haut que les lattes, comme un bac où l'arbre serait planté.
  */
@@ -105,9 +105,10 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
   const { post, soil } = m
   const { stepLine, cageZ1, treeX, treeZ } = SITE
   const slat = { long: DECK.long, wide: 0.14, gap: 0.01, thick: DECK.thick }
-  const ipeWood = standard(woodTexture(0x9a6f4e, 151), 0.7)
-  // Elle recouvre toute l'herbe à droite et à gauche du bac : de la bande de béton derrière la maison jusqu'à la haie du fond.
-  const deckFrom = stepLine + TERRACE + BASE.setback + 0.03
+  // L'ipé est assez uni : un brun moyen, sans veinage.
+  const ipeWood = standard(0x9a714f, 0.7)
+  // Elle va du mur de la maison (le nu du soubassement, par-dessus la bande de béton) jusqu'à la haie du fond.
+  const deckFrom = SITE.house[1] - BASE.setback + 0.005
   const deckEnd = gardenX(HEDGE.north) - HEDGE.thickness / 2 - 0.005
   const deckNear = cageZ1 - 0.4
   const deckFar = deckNear - slat.long
@@ -123,12 +124,37 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
   // Les lattes sont ajustées pour que la dernière touche la haie.
   slat.wide = (deckEnd - deckFrom + slat.gap) / count - slat.gap
   const deckTo = deckFrom + count * (slat.wide + slat.gap) - slat.gap
-  // Chaque latte : d'un bout à l'autre, ou en deux morceaux de part et d'autre du carré de l'arbre.
+  // Le petit coin entre la terrasse, le devant de la cage et le carrelage de la pompe à chaleur est couvert lui aussi : les rangées qui passent devant la cage (jusqu'au grand bac)
+  // continuent tout droit, au-delà du bord de la terrasse, jusqu'au bout de la dalle de béton de la pompe à chaleur (par-dessus le début du carrelage).
+  // (La planche de rive, 2,5 cm d'épaisseur, s'arrête pile au bout de la dalle : les lattes s'arrêtent avant elle.)
+  const nookNear = SAS.east + OUTER_WALL - BASE.setback - 0.025
+  // Le coin touche le grand bac de la cage, et la terrasse touche le devant des bacs sans les chevaucher : les planches de rive (2,5 cm) s'arrêtent contre eux, les lattes avant elles.
+  const nookTo = SITE.cageX1 - 0.025
+  const edgeNear = deckNear - 0.025
+  const nookRows = Math.floor((nookTo - deckFrom + slat.gap) / (slat.wide + slat.gap))
+  // Chaque rangée : d'un bout à l'autre, ou en deux morceaux de part et d'autre du carré de l'arbre. Elle est faite de lattes de 3 m bout à bout, dont les joints
+  // se décalent d'un tiers de latte d'une rangée à la suivante (0, 1 m, 2 m, puis de nouveau 0) ; 4 mm de jour à chaque joint.
+  const board = 3
   const pieces: [number, number, number][] = []
+  const lay = (x: number, row: number, from: number, to: number): void => {
+    const shift = (row % 3) * (board / 3)
+    const joints: number[] = []
+    // (Un joint à moins de 4 mm du début de la rangée est sauté : pas de bout de latte plus court que le jour.)
+    for (let joint = deckNear - shift + board; joint > to; joint -= board) if (joint < from - 0.004) joints.push(joint)
+    let start = from
+    for (const joint of joints) {
+      pieces.push([x, start, joint + 0.002])
+      start = joint - 0.002
+    }
+    pieces.push([x, start, to])
+  }
   for (let index = 0; index < count; index += 1) {
     const x = deckFrom + slat.wide / 2 + index * (slat.wide + slat.gap)
-    if (Math.abs(x - treeX) < pot + slat.wide / 2) pieces.push([x, deckNear, treeZ + pot], [x, treeZ - pot, deckFar])
-    else pieces.push([x, deckNear, deckFar])
+    const near = index < nookRows ? nookNear : edgeNear
+    if (Math.abs(x - treeX) < pot + slat.wide / 2) {
+      lay(x, index, near, treeZ + pot)
+      lay(x, index, treeZ - pot, deckFar)
+    } else lay(x, index, near, deckFar)
   }
   const ipe = new THREE.InstancedMesh(new THREE.BoxGeometry(slat.wide, slat.thick, 1), ipeWood, pieces.length)
   const placed = new THREE.Object3D()
@@ -139,18 +165,58 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
     ipe.setMatrixAt(index, placed.matrix)
   })
   group.add(ipe)
-  // La planche de rive, du sol au dessus des lattes, sur les quatre côtés.
-  const rimTall = deckTop - GRASS
+  // La planche de rive, du sol au dessus des lattes, tout autour (elle descend jusqu'au béton bas de derrière la maison) : elle suit aussi le coin de devant la cage.
+  const rimTall = deckTop + LOW
   const rimY = deckTop - rimTall / 2
-  const deckMiddleX = (deckFrom + deckTo) / 2
-  const deckMiddleZ = (deckNear + deckFar) / 2
-  for (const z of [deckNear + 0.0125, deckFar - 0.0125]) group.add(box(deckTo - deckFrom + 0.05, rimTall, 0.025, ipeWood, deckMiddleX, rimY, z))
-  for (const x of [deckFrom - 0.0125, deckTo + 0.0125]) group.add(box(0.025, rimTall, slat.long, ipeWood, x, rimY, deckMiddleZ))
-  // Le bac de l'arbre : quatre planches de douglas (le bois clair de la cage) autour du carré, 15 cm plus hautes que la terrasse, et de la terre dedans.
-  const potTall = rimTall + 0.15
-  const potY = deckTop + 0.15 - potTall / 2
+  const rim = (fromX: number, toX: number, fromZ: number, toZ: number): void => {
+    group.add(fromX === toX ? box(0.025, rimTall, Math.abs(toZ - fromZ), ipeWood, fromX, rimY, (fromZ + toZ) / 2) : box(Math.abs(toX - fromX), rimTall, 0.025, ipeWood, (fromX + toX) / 2, rimY, fromZ))
+  }
+  rim(deckFrom - 0.025, deckTo + 0.025, deckFar - 0.0125, deckFar - 0.0125)
+  rim(nookTo, deckTo + 0.025, edgeNear + 0.0125, edgeNear + 0.0125)
+  rim(deckFrom - 0.025, nookTo + 0.025, nookNear + 0.0125, nookNear + 0.0125)
+  rim(deckFrom - 0.0125, deckFrom - 0.0125, deckFar, nookNear)
+  rim(deckTo + 0.0125, deckTo + 0.0125, deckFar, edgeNear)
+  rim(nookTo + 0.0125, nookTo + 0.0125, edgeNear, nookNear)
+  // Sur le dessus, une planche de 14 cm fait tout le tour de la terrasse (coin compris), coupée en onglet aux angles (en diagonale) ; 3 mm plus haute que les lattes, dont elle cache les bouts.
+  const outline: [number, number][] = [[deckFrom, deckFar], [deckTo, deckFar], [deckTo, edgeNear], [nookTo, edgeNear], [nookTo, nookNear], [deckFrom, nookNear]]
+  const frameWide = 0.14
+  // Le bord intérieur : chaque côté décalé de la largeur de la planche vers l'intérieur, et chaque angle là où deux côtés décalés se croisent (la coupe d'onglet).
+  const inward = (index: number): [number, number, number, number] => {
+    const [[x1, z1], [x2, z2]] = [outline[index], outline[(index + 1) % outline.length]]
+    const long = Math.hypot(x2 - x1, z2 - z1)
+    const [dx, dz] = [(x2 - x1) / long, (z2 - z1) / long]
+    // Le contour tourne dans le sens direct (x puis z croissants) : l'intérieur est à gauche de chaque côté.
+    const [nx, nz] = [-dz, dx]
+    return [x1 + nx * frameWide, z1 + nz * frameWide, dx, dz]
+  }
+  const inner = outline.map((_, index) => {
+    const [ax, az, adx, adz] = inward((index + outline.length - 1) % outline.length)
+    const [bx, bz, bdx, bdz] = inward(index)
+    const t = ((bx - ax) * bdz - (bz - az) * bdx) / (adx * bdz - adz * bdx)
+    return [ax + adx * t, az + adz * t] as [number, number]
+  })
+  outline.forEach((corner, index) => {
+    const next = (index + 1) % outline.length
+    const shape = new THREE.Shape([corner, outline[next], inner[next], inner[index]].map(([x, z]) => new THREE.Vector2(x, z)))
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: slat.thick + 0.003, bevelEnabled: false })
+    // Le plan de la forme (x, z) est couché à plat : son épaisseur descend du dessus.
+    geometry.rotateX(Math.PI / 2)
+    geometry.translate(0, deckTop + 0.003, 0)
+    group.add(new THREE.Mesh(geometry, ipeWood))
+  })
+  // Une marche de bois descend de la terrasse vers la bande de béton de derrière la maison (vers la fenêtre de la cave), sur toute la largeur de la bande :
+  // 30 cm de giron, son dessus à mi-hauteur entre le béton et la terrasse, trois lattes posées dans le même sens que le bord.
+  const step = { from: deckFrom, to: SITE.stepLine + TERRACE + BASE.setback, tread: 0.3, top: (deckTop - LOW) / 2 }
+  const stepZ = deckFar - 0.025 - step.tread / 2
+  group.add(box(step.to - step.from, step.top + LOW - slat.thick, step.tread, ipeWood, (step.from + step.to) / 2, (step.top - slat.thick - LOW) / 2, stepZ))
+  const stepBoard = (step.tread - 2 * slat.gap) / 3
+  for (let board = 0; board < 3; board += 1) group.add(box(step.to - step.from, slat.thick, stepBoard, ipeWood, (step.from + step.to) / 2, step.top - slat.thick / 2, deckFar - 0.025 - stepBoard / 2 - board * (stepBoard + slat.gap)))
+  // Le bac de l'arbre : quatre planches de douglas (le bois clair de la cage) autour du carré, aussi hautes que le long bac des fougères de la cage (`GRASS + 0.225`), et de la terre dedans, au même niveau que la sienne.
+  const potTop = GRASS + 0.225
+  const potTall = potTop + LOW
+  const potY = potTop - potTall / 2
   for (const side of [-1, 1]) group.add(box(pot * 2 + 0.06, potTall, 0.03, post, treeX, potY, treeZ + side * (pot + 0.015)), box(0.03, potTall, pot * 2, post, treeX + side * (pot + 0.015), potY, treeZ))
-  group.add(box(pot * 2, 0.02, pot * 2, soil, treeX, deckTop + 0.08, treeZ))
+  group.add(box(pot * 2, 0.02, pot * 2, soil, treeX, GRASS + 0.205 - 0.01, treeZ))
 }
 
 /**

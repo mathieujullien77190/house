@@ -140,11 +140,11 @@ export const laurelBush = (seed: number, colors = [0x2f5d2c, 0x386b33, 0x274f26]
 }
 
 /**
- * Un grand laurier palme, de forme ronde : une cépée de troncs courts, puis une couronne en ovale (rayon `radius`, hauteur `tall`, du sol ; `colors` : ses verts ; `hollowBase` : peu de touffes serrées contre le tronc, en bas ; `tufts` : le nombre de touffes de feuilles) qui commence
+ * Un grand laurier palme, de forme ronde : une cépée de troncs courts, puis une couronne en ovale (rayon `radius`, hauteur `tall`, du sol ; `colors` : ses verts ; `hollowBase` : peu de touffes serrées contre le tronc, en bas ; `tufts` : le nombre de touffes de feuilles ; `tuftSize` : leur taille, 1 par défaut ; `thick` : l'épaisseur des troncs et des branches, 1 par défaut) qui commence
  * tout en bas, sans tronc nu. Des branches rayonnent vers sa surface, et sa masse de touffes sombres reste dans l'ovale (un peu irrégulière : le contour
  * varie de 15 %, sans boule isolée qui s'en détache).
  */
-export const roundLaurel = (seed: number, radius: number, tall: number, colors = [0x4a8a3c, 0x569a45, 0x3f7d34], hollowBase = false, tufts = 230): THREE.Group => {
+export const roundLaurel = (seed: number, radius: number, tall: number, colors = [0x4a8a3c, 0x569a45, 0x3f7d34], hollowBase = false, tufts = 230, tuftSize = 1, thick = 1): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x77716a, 0.95))
@@ -162,13 +162,13 @@ export const roundLaurel = (seed: number, radius: number, tall: number, colors =
     const turn = (trunk / 5) * Math.PI * 2 + rand() * 0.6
     const foot = new THREE.Vector3(Math.cos(turn) * 0.15, 0, Math.sin(turn) * 0.15)
     const fork = new THREE.Vector3(Math.cos(turn) * 0.3, 0.7 + rand() * 0.5, Math.sin(turn) * 0.3)
-    wood.limb(foot, fork, 0.1, 0.075)
+    wood.limb(foot, fork, 0.1 * thick, 0.075 * thick)
     // Trois branches par tronc, vers la surface de la couronne.
     for (let arm = 0; arm < 3; arm += 1) {
       const tip = inside(0.75 + rand() * 0.2)
       const elbow = fork.clone().lerp(tip, 0.5).add(new THREE.Vector3((rand() - 0.5) * 0.2, 0, (rand() - 0.5) * 0.2))
-      wood.limb(fork, elbow, 0.06, 0.04)
-      wood.limb(elbow, tip, 0.04, 0.012)
+      wood.limb(fork, elbow, 0.06 * thick, 0.04 * thick)
+      wood.limb(elbow, tip, 0.04 * thick, 0.012 * thick)
     }
   }
   // La masse de feuilles : des touffes dans tout l'ovale, plus serrées vers sa surface.
@@ -176,7 +176,7 @@ export const roundLaurel = (seed: number, radius: number, tall: number, colors =
     let at = inside(0.35 + Math.sqrt(rand()) * 0.65)
     // Avec `hollowBase`, une touffe basse et proche du tronc est tirée de nouveau (au plus trois fois) : le pied est plus dégagé.
     for (let again = 0; hollowBase && again < 3 && at.y < tall * 0.45 && Math.hypot(at.x, at.z) < radius * 0.5; again += 1) at = inside(0.35 + Math.sqrt(rand()) * 0.65)
-    const size = 0.24 + rand() * 0.14
+    const size = (0.24 + rand() * 0.14) * tuftSize
     crown.add(Math.floor(rand() * crown.tints), at, [rand() * 3, rand() * 3, rand() * 3], [size, size * 0.8, size])
   }
   wood.grow(group)

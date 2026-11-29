@@ -205,3 +205,51 @@ export const formedConcreteTexture = (): THREE.CanvasTexture =>
       ctx.fill()
     }
   })
+
+/** La finesse de la texture du soubassement : pixels par mètre. */
+const STONE_PX = 256
+
+/**
+ * Le soubassement de pierre sous l'isolation extérieure (d'après photo) : des pierres sans forme particulière, blanches ou gris clair, de toutes tailles,
+ * noyées dans un béton gris. **Une image par muret**, à sa taille (`length` sur `tall`, en m) et tirée de sa graine : rien ne se répète d'un mètre à l'autre ni d'un muret à l'autre.
+ */
+export const stoneWallTexture = (length: number, tall: number, seed: number): THREE.CanvasTexture => {
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.ceil(length * STONE_PX))
+  canvas.height = Math.max(1, Math.ceil(tall * STONE_PX))
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const rand = seeded(seed)
+    const [width, height] = [canvas.width, canvas.height]
+    ctx.fillStyle = '#8c8a85'
+    ctx.fillRect(0, 0, width, height)
+    // Les pierres : des formes molles et bosselées (un contour de nombreux points, chacun à sa distance du centre), étirées au hasard ; une cinquantaine au mètre carré.
+    const count = Math.round(length * tall * 50)
+    for (let stone = 0; stone < count; stone += 1) {
+      const [cx, cy] = [rand() * width, rand() * height]
+      const size = (0.04 + rand() * 0.08) * STONE_PX
+      const [stretchX, stretchY] = [0.7 + rand() * 0.8, 0.6 + rand() * 0.6]
+      const points = 9 + Math.floor(rand() * 6)
+      ctx.fillStyle = `hsl(${35 + rand() * 20}, ${rand() * 8}%, ${76 + rand() * 16}%)`
+      ctx.beginPath()
+      for (let index = 0; index < points; index += 1) {
+        const angle = (index / points) * Math.PI * 2
+        const reach = 0.65 + rand() * 0.5
+        const [x, y] = [cx + Math.cos(angle) * size * reach * stretchX, cy + Math.sin(angle) * size * reach * stretchY]
+        if (index === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+      ctx.closePath()
+      ctx.fill()
+    }
+    // Le grain : du béton moucheté, des pierres un peu tachées.
+    for (let speck = 0; speck < length * tall * 3000; speck += 1) {
+      ctx.fillStyle = rand() < 0.5 ? 'rgba(255, 255, 255, 0.1)' : 'rgba(40, 40, 38, 0.14)'
+      ctx.fillRect(rand() * width, rand() * height, 1 + rand(), 1 + rand())
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 4
+  return texture
+}

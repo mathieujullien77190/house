@@ -338,8 +338,40 @@ export const paving = (group: THREE.Group, m: GardenMaterials): void => {
   // Il est ouvert sur la largeur de la fosse qui longe la haie (`SITE.pit`) : on passe de l'allée à la fosse, au même niveau.
   const northLevel = (planX: number): number => shallow + ((deep - shallow) * (planX - gateNorth[0])) / (rampEnd - gateNorth[0])
   const [doorWest, doorEast]: PlanPoint[] = [[SITE.pit.west, gateNorth[1]], [SITE.pit.east, gateNorth[1]]]
-  concreteWall(gateNorth, doorWest, shallow, northLevel(doorWest[0]), -1, gateNorth[0], SITE.raised + 0.01)
-  concreteWall(doorEast, rampNorth, northLevel(doorEast[0]), deep, -1, doorEast[0], SITE.raised + 0.01)
+  // (Le bout entre le portail et la fosse est sous la haie : son dessus est au niveau du mur plein qui la porte, il ne dépasse pas.)
+  concreteWall(gateNorth, doorWest, shallow, northLevel(doorWest[0]), -1, gateNorth[0], -0.02)
+  // Au milieu du tronçon suivant, un renfoncement de 1 m de haut, 60 cm de large et 20 cm de profondeur, depuis le sol de la rampe, avec un robinet d'eau au fond :
+  // le mur est coupé en deux de part et d'autre, et au-dessus du renfoncement il ne reprend qu'à 1 m du sol.
+  const niche = { wide: 0.6 * UNITS_PER_METER, tall: 1, deep: 0.2 }
+  const nicheMiddle = (doorEast[0] + rampNorth[0]) / 2
+  const [nicheFrom, nicheTo]: PlanPoint[] = [[nicheMiddle - niche.wide / 2, gateNorth[1]], [nicheMiddle + niche.wide / 2, gateNorth[1]]]
+  const northTop = SITE.raised + 0.01
+  concreteWall(doorEast, nicheFrom, northLevel(doorEast[0]), northLevel(nicheFrom[0]), -1, doorEast[0], northTop)
+  concreteWall(nicheTo, rampNorth, northLevel(nicheTo[0]), deep, -1, nicheTo[0], northTop)
+  const [lintelFrom, lintelTo] = [northLevel(nicheFrom[0]) + niche.tall, northLevel(nicheTo[0]) + niche.tall]
+  concreteWall(nicheFrom, nicheTo, lintelFrom, lintelTo, -1, nicheFrom[0], northTop)
+  // Le dedans du renfoncement est crépi (crème, comme la façade) : son fond (la terre de la pelouse est derrière), son sol, le dessous du linteau et ses deux côtés (1 mm devant les bouts de béton des murs voisins).
+  const render = standard(0xeadfc6, 0.9, 0, THREE.DoubleSide)
+  const back = gateNorth[1] - niche.deep * UNITS_PER_METER
+  const [sideFrom, sideTo] = [nicheFrom[0] + 0.001 * UNITS_PER_METER, nicheTo[0] - 0.001 * UNITS_PER_METER]
+  group.add(quad([at([nicheFrom[0], back], northLevel(nicheFrom[0])), at([nicheTo[0], back], northLevel(nicheTo[0])), at([nicheTo[0], back], lintelTo), at([nicheFrom[0], back], lintelFrom)], render, true))
+  group.add(quad([at(nicheFrom, lintelFrom - 0.001), at(nicheTo, lintelTo - 0.001), at([nicheTo[0], back], lintelTo - 0.001), at([nicheFrom[0], back], lintelFrom - 0.001)], render, true))
+  // Le sol du renfoncement, crépi lui aussi (2 mm au-dessus de la rampe, qu'il suit).
+  group.add(quad([at([sideFrom, gateNorth[1]], northLevel(sideFrom) + 0.002), at([sideTo, gateNorth[1]], northLevel(sideTo) + 0.002), at([sideTo, back], northLevel(sideTo) + 0.002), at([sideFrom, back], northLevel(sideFrom) + 0.002)], render, true))
+  for (const side of [sideFrom, sideTo]) group.add(quad([at([side, gateNorth[1]], northLevel(side)), at([side, back], northLevel(side)), at([side, back], northLevel(side) + niche.tall), at([side, gateNorth[1]], northLevel(side) + niche.tall)], render, true))
+  // Le robinet : un tuyau qui sort du fond, un col de cygne en laiton et sa poignée rouge, à 60 cm du sol.
+  const brass = standard(0xb08d3c, 0.4, 0.7)
+  const tapAt = at([nicheMiddle, back], northLevel(nicheMiddle) + 0.6)
+  const outward = at([nicheMiddle, gateNorth[1]], 0).sub(at([nicheMiddle, back], 0)).normalize()
+  const spout = box(0.03, 0.03, 0.1, brass, 0, 0, 0)
+  spout.position.copy(tapAt).addScaledVector(outward, 0.05)
+  spout.lookAt(tapAt.clone().addScaledVector(outward, 1))
+  const nose = box(0.025, 0.06, 0.025, brass, 0, 0, 0)
+  nose.position.copy(tapAt).addScaledVector(outward, 0.095).add(new THREE.Vector3(0, -0.035, 0))
+  const handle = box(0.06, 0.012, 0.012, standard(0xc0392b, 0.5), 0, 0, 0)
+  handle.position.copy(tapAt).addScaledVector(outward, 0.06).add(new THREE.Vector3(0, 0.03, 0))
+  handle.lookAt(handle.position.clone().add(new THREE.Vector3(0, 1, 0)))
+  group.add(spout, nose, handle)
   // (Sous la terrasse, les murs s'arrêtent sous son bloc, au niveau du terrain : ils ne dépassent pas dans sa face, où ils scintilleraient.)
   concreteWall(rampNorth, backNorth, deep, deep, -1, rampNorth[0], -0.005)
   // Le côté sud s'interrompt là où le chemin le long de la haie arrive sur la rampe (toute la largeur du chemin, et un peu plus, de part et d'autre de son arrivée).

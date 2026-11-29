@@ -3,7 +3,8 @@ import { UNITS_PER_METER } from '@/components/Lights/constants'
 import { ROOM } from '@/components/Kitchen3D/constants'
 import type { GardenMaterials } from '@/components/Kitchen3D/materials'
 import { faceted } from '@/components/Kitchen3D/materials'
-import { box, standard } from '@/components/Kitchen3D/primitives'
+import { box, noShadow, seeded, standard } from '@/components/Kitchen3D/primitives'
+import { tuftsOf } from './branches'
 import { GATE_DROP, GATE_HEIGHT, HEDGE, LOT, LOW, PATH_DROP, PATH_STEPS, PAVING, PLAN, TERRACE } from './constants'
 import type { PlanPoint } from './constants'
 import { SITE } from './layout'
@@ -17,6 +18,11 @@ const along_ = ([x, y]: PlanPoint, meters: number): PlanPoint => {
   const [dx, dy] = [x - LOT.centerX, y - LOT.centerY]
   return [LOT.centerX + dx * Math.cos(turn) - dy * Math.sin(turn), LOT.centerY + dx * Math.sin(turn) + dy * Math.cos(turn)]
 }
+
+/** La hauteur du bloc vert des spirées côté rue (m) : 30 cm sous celle d'ailleurs (2,10 m). */
+const STREET_BLOCK = 1.8
+/** La hauteur des rameaux de ces spirées (m) : réduite dans le même rapport que le bloc (2,60 m ailleurs), pour que leurs bouquets de feuilles ne le dépassent pas plus qu'ailleurs. */
+const STREET_CANES = (2.6 * STREET_BLOCK) / 2.1
 
 /** La haie : l’arc en cinq morceaux (spirées, lierre ; il s’ouvre au portail et au portillon), le bord ouest et nord de la bande du haut, le bord est sous la cage. */
 export const hedges = (group: THREE.Group, m: GardenMaterials, leafy = true): void => {
@@ -45,14 +51,15 @@ export const hedges = (group: THREE.Group, m: GardenMaterials, leafy = true): vo
   ]
   // L'arc est une haie de spirées, haute et libre, qui retombe sur le jardin (sauf le lierre) ; le bord ouest du terrain descend jusqu'au sol de la partie basse.
   // Dans le coin du prunus et du romarin (après le portillon), les rameaux retombent bien plus loin sur le terrain (près de deux fois).
-  for (const { points, seed, ivy, low, spread, blocks, flush } of lines) group.add(spireaHedge(points, 2.6, low ? LOW : 0, seed, leafy, ivy, spread, spread !== undefined, blocks, flush))
+  // Côté rue (l'arc et le bord ouest), le bloc vert, ses bouquets et les rameaux sont plus bas que d'habitude (`STREET_BLOCK`, `STREET_CANES`).
+  for (const { points, seed, ivy, low, spread, blocks, flush } of lines) group.add(spireaHedge(points, STREET_CANES, low ? LOW : 0, seed, leafy, ivy, spread, spread !== undefined, blocks, flush, STREET_BLOCK))
   // La bande du nord reste une haie taillée, unie.
   for (const piece of along([[HEDGE.west, HEDGE.north], [HEDGE.east, HEDGE.north]], hedge, HEDGE.height + LOW, HEDGE.thickness)) {
     piece.position.y -= LOW
     group.add(piece)
   }
   // Les spirées continuent, au bout de l'arc, le long du bord ouest de la bande du haut, jusqu'au coin de la propriété.
-  group.add(spireaHedge([cornerNorthWest, [HEDGE.west, HEDGE.north]], 2.6, LOW, 77, leafy))
+  group.add(spireaHedge([cornerNorthWest, [HEDGE.west, HEDGE.north]], STREET_CANES, LOW, 77, leafy, false, 1, false, undefined, {}, STREET_BLOCK))
   // La haie de l'est, sous la cage (face au sas) : épaisse de 85 cm, et plus haute que les autres (2,50 m).
   // Elle commence au ras de la cage, sans y entrer.
   // Elle s'arrête au muret des poubelles ; de là jusqu'à l'arc, la haie de l'est est en spirées, comme lui.
@@ -104,9 +111,12 @@ export const pathAndGates = (group: THREE.Group, m: GardenMaterials): void => {
   }
   // Le portail du garage et le portillon ont de chaque côté un piquet de béton, dans l'axe du portail, large (30 cm) et à peine plus haut que la haie (2,30 m).
   // de chaque haie (sinon la haie, haute et épaisse, les cache).
-  // Les poteaux du portail du garage sont les plus hauts (2,50 m), ceux du portillon plus bas (2 m), tous deux un peu sous le niveau de la haie.
+  // Les poteaux du portail du garage sont les plus hauts (2,20 m), ceux du portillon plus bas (2 m), tous deux un peu sous le niveau de la haie.
   const post = { wide: 0.3, inset: 0 }
-  for (const [door, tall] of [[gate, 2.5], [wicket, 2.0]] as const) {
+  // Les poteaux du portail du garage sont mangés par le lierre : des boules de feuilles vert sombre sur leurs quatre faces et leur dessus (les trois quarts du béton cachés).
+  const ivy = tuftsOf([0x1f4524, 0x2a5a2e, 0x183a1d].map((color) => faceted(color, 1)))
+  const ivyRand = seeded(91)
+  for (const [door, tall] of [[gate, 2.2], [wicket, 2.0]] as const) {
     const [x1, z1] = [gardenX(door.y1), gardenZ(door.x1)]
     const [x2, z2] = [gardenX(door.y2), gardenZ(door.x2)]
     const long = Math.hypot(x2 - x1, z2 - z1)
@@ -120,8 +130,23 @@ export const pathAndGates = (group: THREE.Group, m: GardenMaterials): void => {
       pole.scale.y = (tall + drop) / tall
       pole.position.y -= drop / 2
       group.add(pole)
+      if (door === gate) {
+        const [px, pz] = [pole.position.x, pole.position.z]
+        const [bottom, top] = [-drop, tall]
+        for (let ball = 0; ball < 150; ball += 1) {
+          const face = Math.floor(ivyRand() * 5)
+          const size = 0.09 + ivyRand() * 0.08
+          // Le long d'une face (ou sur le dessus), un peu en avant du béton ; plus serré vers le haut, où le lierre retombe.
+          const [u, h] = [(ivyRand() - 0.5) * (post.wide + 0.06), bottom + Math.sqrt(ivyRand()) * (top - bottom)]
+          const out = post.wide / 2 + size * 0.3
+          const local = face === 4 ? new THREE.Vector3((ivyRand() - 0.5) * post.wide, top + size * 0.2, (ivyRand() - 0.5) * post.wide) : new THREE.Vector3(face < 2 ? (face === 0 ? out : -out) : u, h, face < 2 ? u : face === 2 ? out : -out)
+          local.applyAxisAngle(new THREE.Vector3(0, 1, 0), pole.rotation.y)
+          ivy.add(ball % ivy.tints, local.add(new THREE.Vector3(px, 0, pz)), [ivyRand() * 3, ivyRand() * 3, ivyRand() * 3], [size, size * 0.8, size])
+        }
+      }
     }
   }
+  for (const leaves of ivy.grow(group)) noShadow(leaves)
 }
 
 /** Sous les poubelles, le carrelage continue ; juste devant elles (au sud), un muret de béton bas va du chemin du portillon jusqu’à la haie. */

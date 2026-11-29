@@ -99,6 +99,10 @@ describe('hedges', () => {
     hedges(group, gardenMaterials(), false)
     const spireas = group.children.filter((child) => child.type === 'Group')
     expect(spireas).toHaveLength(7)
+    // Côté rue (l'arc et le bord ouest), le bloc vert monte à 1,80 m au-dessus du terrain, pas à 2,10 m.
+    const topOf = (hedge: THREE.Object3D) => new THREE.Box3().setFromObject(hedge.children[0]).max.y
+    expect(topOf(spireas[0])).toBeCloseTo(1.8)
+    expect(topOf(spireas[5])).toBeCloseTo(1.8)
     for (const hedge of spireas) expect(hedge.children.every((part) => part.type === 'Mesh')).toBe(true)
   })
 })
@@ -106,9 +110,10 @@ describe('hedges', () => {
 describe('pathAndGates', () => {
   it('les murets du chemin du portillon et sa jardinière, le portail, le portillon et leurs poteaux de béton', () => {
     const { children, m } = built(pathAndGates)
-    expect(children).toHaveLength(12)
+    expect(children).toHaveLength(15)
     const meshes = children as THREE.Mesh[]
-    const [west, east, westLow, eastLow, outer, earth, gate, wicket, ...posts] = meshes
+    const [west, east, westLow, eastLow, outer, earth, gate, wicket, ...rest] = meshes
+    const posts = rest.slice(0, 4)
     // Trois murets de la hauteur des carreaux surélevés, épais de 15 cm ; après les marches, les deux du chemin descendent avec lui.
     for (const muret of [west, east, outer]) {
       expect(muret.material).toBe(m.wall)
@@ -145,15 +150,15 @@ describe('pathAndGates', () => {
     expect(sizeOf(gate).height).toBe(2.1)
     expect(sizeOf(wicket).height).toBe(GATE_HEIGHT)
     expect(sizeOf(gate).depth).toBeGreaterThan(sizeOf(wicket).depth)
-    // Un poteau de béton de 30 cm à chaque bout : 2,50 m au portail du garage, 2 m au portillon, dans l'axe de la porte.
+    // Un poteau de béton de 30 cm à chaque bout : 2,20 m au portail du garage, 2 m au portillon, dans l'axe de la porte.
     expect(posts).toHaveLength(4)
     expect(posts.every((post) => post.material === m.concrete)).toBe(true)
-    expect(posts.map((post) => sizeOf(post))).toEqual([2.5, 2.5, 2, 2].map((height) => ({ width: 0.3, height, depth: 0.3, widthSegments: 1, heightSegments: 1, depthSegments: 1 })))
+    expect(posts.map((post) => sizeOf(post))).toEqual([2.2, 2.2, 2, 2].map((height) => ({ width: 0.3, height, depth: 0.3, widthSegments: 1, heightSegments: 1, depthSegments: 1 })))
     // En contrebas, le poteau descend avec le chemin : même sommet, plus long (le pied est au niveau du chemin).
     const planned = [SITE.gate, SITE.gate, SITE.wicket, SITE.wicket]
     posts.forEach((post, index) => {
       const door = planned[index]
-      const [tall, drop] = index < 2 ? [2.5, GATE_DROP] : [2, PATH_DROP]
+      const [tall, drop] = index < 2 ? [2.2, GATE_DROP] : [2, PATH_DROP]
       const [x, z] = index % 2 === 0 ? [gardenX(door.y1), gardenZ(door.x1)] : [gardenX(door.y2), gardenZ(door.x2)]
       // Ceux du portail du garage sont à ses bouts ; ceux du portillon sont écartés de 15 cm de chaque côté.
       expect(Math.hypot(post.position.x - x, post.position.z - z)).toBeCloseTo(index < 2 ? 0 : 0.15)
@@ -167,6 +172,31 @@ describe('pathAndGates', () => {
     expect(wicket.position.z).toBeCloseTo((posts[2].position.z + posts[3].position.z) / 2)
     // Les poteaux du portillon sont plus écartés que le portillon n'est large.
     expect(posts[2].position.distanceTo(posts[3].position)).toBeGreaterThan(Math.hypot(gardenX(SITE.wicket.y2) - gardenX(SITE.wicket.y1), gardenZ(SITE.wicket.x2) - gardenZ(SITE.wicket.x1)) + 0.29)
+  })
+  it('les poteaux du portail du garage sont mangés de lierre : des boules de feuilles vert sombre sur leurs faces et leur dessus, sans ombre ; rien sur ceux du portillon', () => {
+    const { children } = built(pathAndGates)
+    const ivy = children.slice(12) as THREE.InstancedMesh[]
+    expect(ivy).toHaveLength(3)
+    expect(ivy.map((leaves) => (leaves.material as THREE.MeshStandardMaterial).color.getHex())).toEqual([0x1f4524, 0x2a5a2e, 0x183a1d])
+    expect(ivy.every((leaves) => leaves.isInstancedMesh && leaves.userData.noShadow === true)).toBe(true)
+    // 150 boules par poteau, deux poteaux.
+    expect(ivy.reduce((sum, leaves) => sum + leaves.count, 0)).toBe(300)
+    const posts = (children.slice(8, 12) as THREE.Mesh[]).map((post) => post.position)
+    const matrix = new THREE.Matrix4()
+    const at = new THREE.Vector3()
+    for (const leaves of ivy)
+      for (let index = 0; index < leaves.count; index += 1) {
+        leaves.getMatrixAt(index, matrix)
+        at.setFromMatrixPosition(matrix)
+        // Toujours contre un poteau du portail du garage (à moins de 30 cm de son axe), jamais près du portillon ; pas plus haut que son dessus.
+        const near = Math.min(...posts.slice(0, 2).map((post) => Math.hypot(at.x - post.x, at.z - post.z)))
+        expect(near).toBeLessThan(0.3)
+        expect(at.y).toBeLessThan(2.2 + 0.1)
+        expect(at.y).toBeGreaterThan(-GATE_DROP - 0.01)
+      }
+    // Le même lierre à chaque fois (tirage à graine fixe).
+    const again = built(pathAndGates).children.slice(12) as THREE.InstancedMesh[]
+    expect(Array.from(again[0].instanceMatrix.array)).toEqual(Array.from(ivy[0].instanceMatrix.array))
   })
 })
 

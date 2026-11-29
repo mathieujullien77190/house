@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
 import { BASE, ENTRY, MAST, MAST_CAMERA, NOOK_WINDOW, OUTER_WALL, REST, ROOM, SAS } from '@/components/Kitchen3D/constants'
+import { LOW } from '@/components/Kitchen3D/garden/constants'
 import { kitchenMaps, kitchenMaterials } from '@/components/Kitchen3D/materials'
 import { kindOf } from '@/components/Kitchen3D/merge'
 import { outerWalls } from './outer'
@@ -31,8 +32,8 @@ describe('outerWalls', () => {
     const facade = boxes(built()).filter((mesh) => colorOf(mesh) === 0xeadfc6)
     expect(facade.length).toBeGreaterThan(30)
     expect(new Set(facade.map((piece) => piece.material)).size).toBe(1)
-    // Tous de l'épaisseur du mur, sauf la peau du mur creusé par la niche des manteaux, plus mince.
-    const thin = facade.filter((piece) => ![boxOf(piece).width, boxOf(piece).depth].some((side) => Math.abs(side - OUTER_WALL) < 1e-9))
+    // Tous de l'épaisseur du mur, sauf la peau du mur creusé par la niche des manteaux, plus mince (et le soubassement crépi du sas, en retrait).
+    const thin = facade.filter((piece) => boxOf(piece).height !== BASE.rise + LOW && ![boxOf(piece).width, boxOf(piece).depth].some((side) => Math.abs(side - OUTER_WALL) < 1e-9))
     expect(thin).toHaveLength(1)
     expect(boxOf(thin[0]).width).toBeCloseTo(OUTER_WALL - SAS.nookDepth)
     expect(boxOf(thin[0]).height).toBe(SAS.nookTop)
@@ -42,14 +43,23 @@ describe('outerWalls', () => {
     for (const piece of facade) expect(Math.min(boxOf(piece).width, boxOf(piece).height, boxOf(piece).depth)).toBeGreaterThan(0.001)
   })
 
-  it('un muret de soubassement par pan de façade, en retrait, qui tourne les coins d’équerre', () => {
-    const base = boxes(built()).filter((mesh) => colorOf(mesh) === 0xcbc7bd)
+  it('un muret de soubassement par pan de façade, en retrait, qui tourne les coins d’équerre, en pierres jusqu’à la bande de béton du nord (crépi sous la fenêtre du sas)', () => {
+    const base = boxes(built()).filter((mesh) => boxOf(mesh).height === BASE.rise + LOW)
     expect(base).toHaveLength(8)
     for (const piece of base) {
-      expect(boxOf(piece).height).toBe(BASE.rise)
-      expect(piece.position.y).toBeCloseTo(-BASE.rise / 2)
+      expect(piece.position.y).toBeCloseTo(-(BASE.rise + LOW) / 2)
       expect(Math.min(boxOf(piece).width, boxOf(piece).depth)).toBeCloseTo(OUTER_WALL - BASE.setback)
     }
+    // Chaque muret de pierres a sa propre image, à sa taille ; celui du sas est du crépi de la façade, sans image.
+    const stones = base.filter((piece) => (piece.material as THREE.MeshStandardMaterial).map)
+    expect(stones).toHaveLength(7)
+    const maps = stones.map((piece) => (piece.material as THREE.MeshStandardMaterial).map as THREE.CanvasTexture)
+    expect(new Set(maps).size).toBe(7)
+    const [first] = stones
+    expect((maps[0].image as HTMLCanvasElement).width).toBe(Math.ceil(Math.max(boxOf(first).width, boxOf(first).depth) * 256))
+    const sas = base.find((piece) => !(piece.material as THREE.MeshStandardMaterial).map) as THREE.Mesh
+    expect(colorOf(sas)).toBe(0xeadfc6)
+    expect(sas.position.x).toBeCloseTo((SAS.south + SAS.north) / 2)
     // Le mur ouest fait deux angles : son muret est plus court de deux retraits. Le mur sud n'en fait qu'un, à l'est.
     const [west, south] = base
     expect(boxOf(west).width).toBeCloseTo(ROOM.xMax - ROOM.xMin + OUTER_WALL * 2 - BASE.setback * 2)
@@ -85,6 +95,27 @@ describe('outerWalls', () => {
     expect(steps[1].position.x).toBeCloseTo(steps[0].position.x - 0.3)
     expect(steps[0].position.z).toBeCloseTo((SAS.door[0] + SAS.door[1]) / 2)
     expect(((steps[0].material as THREE.MeshStandardMaterial).map as THREE.Texture).repeat.toArray()).toEqual([0.3, expect.closeTo(1.2)])
+  })
+
+  it('à côté des marches, côté est : un bloc crépi de 45 cm coiffé de terre cuite ; plus au sud, la grille d’aération de la cave et son tube blanc', () => {
+    const outside = (outsideOf(built()).children as THREE.Mesh[]).filter((mesh) => mesh.geometry !== undefined)
+    const steps = outside.filter((mesh) => mesh.geometry.type === 'BoxGeometry' && boxOf(mesh).width === 0.3)
+    const block = outside.find((mesh) => mesh.geometry.type === 'BoxGeometry' && boxOf(mesh).width === 0.45 && boxOf(mesh).depth === 0.45) as THREE.Mesh
+    expect(colorOf(block)).toBe(0xeadfc6)
+    // Il monte 10 cm au-dessus du seuil, sous ses carreaux.
+    expect(block.position.y + boxOf(block).height / 2).toBeCloseTo(0.08)
+    expect(block.position.z - steps[0].position.z).toBeCloseTo(0.6 + 0.225)
+    const cap = outside.find((mesh) => mesh.geometry.type === 'BoxGeometry' && Math.abs(boxOf(mesh).width - 0.46) < 1e-9) as THREE.Mesh
+    expect(cap.position.y).toBeCloseTo(0.09)
+    expect(((cap.material as THREE.MeshStandardMaterial).map as THREE.Texture).repeat.toArray()).toEqual([0.45, 0.45])
+    // La grille : un cadre brun et un grillage sombre, contre le soubassement de la façade est, 90 cm au sud des marches ; le tube à côté.
+    const frame = outside.find((mesh) => colorOf(mesh) === 0x5a4630) as THREE.Mesh
+    const mesh = outside.find((part) => colorOf(part) === 0x1f1a16) as THREE.Mesh
+    expect(boxOf(mesh)).toMatchObject({ width: 0.42, height: 0.2 })
+    expect(frame.position.x).toBeCloseTo(SAS.south - OUTER_WALL - 1.5)
+    expect(mesh.position.z).toBeGreaterThan(ROOM.zMax + OUTER_WALL - BASE.setback)
+    const tube = outside.find((part) => part.geometry.type === 'CylinderGeometry' && colorOf(part) === 0xf2f2ee) as THREE.Mesh
+    expect(tube.position.x).toBeCloseTo(frame.position.x - 0.27)
   })
 
   it('la lanterne de l’entrée, à droite de la porte du sas vers 1,80 m, tournée vers le dehors : un luminaire non nommé, sur sa platine', () => {

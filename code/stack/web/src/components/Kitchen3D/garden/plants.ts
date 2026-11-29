@@ -248,15 +248,13 @@ export const passionflower = (group: THREE.Group): void => {
  * Une haie de spirées le long d'une ligne du plan : un bloc vert au cœur, et autour une masse très dense de rameaux. Chaque rameau part du pied, monte haut,
  * s'arque et retombe ; la plupart retombent du côté du jardin (vers le centre du terrain), quelques-uns de l'autre. Tout du long, de
  * petits amas de feuilles et des bouquets de fleurs blanches, plus serrés sur la retombée. `sink` : de combien le pied est sous le niveau
- * du terrain (là où le jardin est plus bas). Deux maillages par ligne (feuilles, fleurs), plus le bloc de chaque tronçon. Seul le bloc porte une ombre, pas les bouquets. `leafy` faux : le bloc seul. `ivy` : c'est en fait du lierre (le tronçon du portail du garage au cerisier) : pas de fleurs blanches, et un vert bien plus foncé. `spread` : de combien les rameaux avancent sur le terrain (1 : comme d'habitude). `toGround` : ils retombent jusqu'à terre. `blockPoints` : la ligne où sont posés les blocs verts (par défaut `points`) : là où deux haies se mêlent, leurs bouquets se chevauchent mais pas leurs blocs : `flush` dit quel bout de la ligne des blocs (`start`, `end`) s'arrête net, sans le prolongement de 15 cm qui sert à raccorder deux tronçons d'une même haie.
+ * du terrain (là où le jardin est plus bas). Deux maillages par ligne (feuilles, fleurs), plus le bloc de chaque tronçon. Seul le bloc porte une ombre, pas les bouquets. `leafy` faux : le bloc seul. `ivy` : c'est en fait du lierre (le tronçon du portail du garage au cerisier) : pas de fleurs blanches, et un vert bien plus foncé. `spread` : de combien les rameaux avancent sur le terrain (1 : comme d'habitude). `toGround` : ils retombent jusqu'à terre. `blockPoints` : la ligne où sont posés les blocs verts (par défaut `points`) : là où deux haies se mêlent, leurs bouquets se chevauchent mais pas leurs blocs : `flush` dit quel bout de la ligne des blocs (`start`, `end`) s'arrête net, sans le prolongement de 15 cm qui sert à raccorder deux tronçons d'une même haie. `block` : la hauteur du bloc vert du cœur (m), que suivent les bouquets de feuilles posés sur lui.
  */
-export const spireaHedge = (points: PlanPoint[], height: number, sink: number, seed: number, leafy = true, ivy = false, spread = 1, toGround = false, blockPoints = points, flush: { start?: boolean; end?: boolean } = {}): THREE.Group => {
+export const spireaHedge = (points: PlanPoint[], height: number, sink: number, seed: number, leafy = true, ivy = false, spread = 1, toGround = false, blockPoints = points, flush: { start?: boolean; end?: boolean } = {}, block = 2.1): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const heart = new THREE.Vector3(gardenX(LOT.centerY), 0, gardenZ(LOT.centerX))
   const core = faceted(ivy ? 0x1f4524 : 0x3f7a3a, 1)
-  // La hauteur du bloc vert du cœur (m).
-  const block = 2.1
   const spots: [number, number, number, number][] = []
   const blooms: [number, number, number, number][] = []
   // Les blocs verts du cœur : un par tronçon de `blockPoints`.

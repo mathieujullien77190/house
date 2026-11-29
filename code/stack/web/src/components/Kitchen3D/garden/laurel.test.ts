@@ -135,6 +135,23 @@ describe('roundLaurel', () => {
     expect(tuftsIn(roundLaurel(151, 1.2, 4, dark, true))).toHaveLength(230)
   })
 
+  it('`tuftSize` réduit ses touffes, `thick` affine son bois ; le reste de la forme ne bouge pas', () => {
+    const plain = roundLaurel(179, 0.5, 1.5, undefined, false, 110)
+    const small = roundLaurel(179, 0.5, 1.5, undefined, false, 110, 0.35, 0.4)
+    const [tufts, smallTufts] = [tuftsIn(plain), tuftsIn(small)]
+    expect(smallTufts).toHaveLength(110)
+    smallTufts.forEach((leaf, index) => {
+      expect(leaf.at.distanceTo(tufts[index].at)).toBeCloseTo(0)
+      expect(leaf.size.x).toBeCloseTo(tufts[index].size.x * 0.35)
+    })
+    const [limbs, thin] = [limbsIn(plain), limbsIn(small)]
+    expect(thin).toHaveLength(limbs.length)
+    thin.forEach((limb, index) => {
+      expect(limb.from.distanceTo(limbs[index].from)).toBeCloseTo(0)
+      expect(limb.thick).toBeCloseTo(limbs[index].thick * 0.4)
+    })
+  })
+
   it('la même graine donne le même laurier, une autre un laurier différent', () => {
     expect(shapeOf(roundLaurel(14, 1.25, 4.8))).toEqual(shapeOf(roundLaurel(14, 1.25, 4.8)))
     expect(shapeOf(roundLaurel(14, 1.25, 4.8))).not.toEqual(shapeOf(roundLaurel(15, 1.25, 4.8)))

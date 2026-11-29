@@ -24,8 +24,10 @@ const colorOf = (mesh: THREE.Mesh) => (mesh.material as THREE.MeshStandardMateri
 const boxesOf = (meshes: THREE.Mesh[]) => meshes.filter((mesh) => mesh.isMesh && mesh.geometry.type === 'BoxGeometry')
 /** Les quadrilatères (deux triangles : six sommets) d'une liste de maillages. */
 const quadsOf = (meshes: THREE.Mesh[]) => meshes.filter((mesh) => mesh.isMesh && mesh.geometry.type === 'BufferGeometry' && mesh.geometry.attributes.position.count === 6)
-/** Ceux de béton banché : les seuls à porter des coordonnées de texture. */
-const formedOf = (meshes: THREE.Mesh[]) => quadsOf(meshes).filter((mesh) => mesh.geometry.attributes.uv !== undefined)
+/** Le crépi crème du renfoncement du mur de l'allée. */
+const RENDER = 0xeadfc6
+/** Ceux de béton banché : les seuls, avec le crépi du renfoncement, à porter des coordonnées de texture. */
+const formedOf = (meshes: THREE.Mesh[]) => quadsOf(meshes).filter((mesh) => mesh.geometry.attributes.uv !== undefined && colorOf(mesh) !== RENDER)
 /** Les hauteurs des sommets d'un maillage, au millimètre. */
 const heightsOf = (mesh: THREE.Mesh) => Array.from(mesh.geometry.attributes.position.array).filter((_, index) => index % 3 === 1).map((y) => Math.round(y * 1000) / 1000)
 const topOf = (mesh: THREE.Mesh) => Math.max(...heightsOf(mesh))
@@ -391,13 +393,47 @@ describe('paving', () => {
     const tops = formedOf(meshes).map(topOf)
     expect(tops.filter((y) => y === 0.2).length).toBeGreaterThanOrEqual(5)
     expect(tops.filter((y) => y === -0.005)).toHaveLength(10)
-    // Le côté nord borde la pelouse remontée à la hauteur des carreaux : son dessus monte jusqu'à elle (1 cm au-dessus), en deux pans de part et d'autre de l'ouverture de la fosse (cinq faces chacun).
+    // Le côté nord borde la pelouse remontée à la hauteur des carreaux : après l'ouverture de la fosse, son dessus monte jusqu'à elle (1 cm au-dessus), en trois pans (cinq faces chacun) :
+    // avant le renfoncement, après lui, et le linteau au-dessus. Le bout entre le portail et la fosse, sous la haie, s'arrête 2 cm sous le terrain.
     const northTop = SITE.raised + 0.01
-    expect(tops.filter((y) => Math.abs(y - northTop) < 1e-6)).toHaveLength(10)
+    expect(tops.filter((y) => Math.abs(y - northTop) < 1e-6)).toHaveLength(15)
+    // (Les murets du chemin le long de la haie en ont neuf autres à ce niveau.)
+    expect(tops.filter((y) => y === -0.02)).toHaveLength(9 + 5)
     expect(Math.max(...tops)).toBeCloseTo(northTop)
     expect(Math.min(...formedOf(meshes).map(footOf))).toBe(-GARAGE_DEPTH)
     // Le mur plein, du muret de la descente au portail en bois : il monte jusqu'au niveau du terrain, sous le bloc de la terrasse.
     expect(tops.filter((y) => y === 0)).toHaveLength(4)
+  })
+
+  it('le renfoncement du mur nord de l’allée : 1 m de haut, 60 cm de large, 20 cm de profondeur, crépi dedans, et un robinet de laiton à poignée rouge à 60 cm du sol', () => {
+    const { meshes } = built(paving)
+    // Le fond, le dessous du linteau, le sol et les deux côtés : cinq pans de crépi, vus des deux côtés.
+    const render = quadsOf(meshes).filter((mesh) => colorOf(mesh) === RENDER)
+    expect(render).toHaveLength(5)
+    expect(new Set(render.map((mesh) => mesh.material)).size).toBe(1)
+    expect((render[0].material as THREE.MeshStandardMaterial).side).toBe(THREE.DoubleSide)
+    const [back, , floor, side] = render
+    // Le fond : 60 cm de large (le mur est un peu en biais dans la scène : longueurs mesurées en diagonale), 1 m de haut au-dessus de la rampe.
+    const backBounds = boundsOf(back)
+    expect(Math.hypot(backBounds.max.x - backBounds.min.x, backBounds.max.z - backBounds.min.z)).toBeCloseTo(0.6)
+    // (Le linteau suit la pente de la rampe : 1 m au-dessus d'elle à chaque bout.)
+    expect(topOf(back) - footOf(back)).toBeGreaterThan(1)
+    expect(topOf(back) - footOf(back)).toBeLessThan(1.2)
+    // Un côté : 20 cm de profondeur sur le plan (le plan est ramené aux murs de la maison : un peu moins dans la scène).
+    const north = PLAN_GARAGE_CORNERS[0][1]
+    const sideBounds = boundsOf(side)
+    expect(Math.hypot(sideBounds.max.x - sideBounds.min.x, sideBounds.max.z - sideBounds.min.z)).toBeCloseTo(Math.abs(gardenX(north) - gardenX(north - 0.2 * UNITS_PER_METER)))
+    // Le robinet : un tuyau et son col en laiton, une poignée rouge au-dessus, à 60 cm du sol du renfoncement.
+    const brass = boxesOf(meshes).filter((mesh) => colorOf(mesh) === 0xb08d3c)
+    expect(brass).toHaveLength(2)
+    const handle = boxesOf(meshes).find((mesh) => colorOf(mesh) === 0xc0392b) as THREE.Mesh
+    const [spout] = brass
+    const floorLevel = (topOf(floor) + footOf(floor)) / 2 - 0.002
+    expect(spout.position.y - floorLevel).toBeCloseTo(0.6, 1)
+    expect(handle.position.y).toBeCloseTo(spout.position.y + 0.03)
+    expect(brass[1].position.y).toBeCloseTo(spout.position.y - 0.035)
+    // Le tuyau sort du fond, vers l'allée (au sud).
+    expect(spout.position.x).toBeLessThan(backBounds.min.x)
   })
 
   it('dans la descente : le muret et sa bande de terre, un arbre étroit, le palier de l’escalier, du lierre sur le mur et la barrière', () => {
