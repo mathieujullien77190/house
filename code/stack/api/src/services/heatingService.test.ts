@@ -44,11 +44,11 @@ const setup = async (t: TestContext, now = NIGHT, withTemperature = true) => {
   return { state, warnings, log, settings, heating }
 }
 
-test('froid, nuit, prise éteinte : la prise est allumée pour la durée réglée, notée « auto » avec la température', async (t) => {
+test('froid, nuit, prise éteinte : la prise est allumée pour la durée réglée, sans coupure au mouvement, notée « auto » avec la température', async (t) => {
   const { state, heating, log, settings } = await setup(t)
   settings.set({ ...DEFAULT_SETTINGS, minutes: 7, cooldownMinutes: 30 })
   await heating.tick()
-  assert.deepEqual(state.started, [[7, true, { origin: 'auto', temperature: 1, note: null }]])
+  assert.deepEqual(state.started, [[7, false, { origin: 'auto', temperature: 1, note: null }]])
   // la ligne du journal vient de plugService (simulé ici) : on y met la même
   log.append({ at: NIGHT / 1000, origin: 'auto', minutes: 7, temperature: 1, note: null, cost: null })
   // la prise est allumée : rien de plus

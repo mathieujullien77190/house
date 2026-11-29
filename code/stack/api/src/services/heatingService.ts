@@ -86,7 +86,8 @@ export const createHeatingService = ({ plug, settings, log, temperature, positio
     say(null)
     if (celsius >= rule.thresholdC) return
     try {
-      await plug.startTimer(rule.minutes, true, { origin: 'auto', temperature: celsius, note: null })
+      // Pas de coupure au mouvement : la règle chauffe sa durée entière.
+      await plug.startTimer(rule.minutes, false, { origin: 'auto', temperature: celsius, note: null })
       plugSaid = false
     } catch {
       if (!plugSaid) warn('Chauffage : la prise ne répond pas : pas de chauffage')

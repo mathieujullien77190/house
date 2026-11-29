@@ -1,7 +1,7 @@
 // La prise connectée : son état (allumée ou non, signal WiFi) et son changement. Un état lu est gardé 2 s.
 // Option « éteindre au mouvement » : tant qu'elle est armée, un détecteur de mouvement Hue (par défaut « motion interieur ») qui voit quelqu'un
 // éteint la prise ; l'option s'efface alors, et dès que la prise est éteinte autrement. Quand la prise avait été allumée par la règle automatique du
-// chauffage (elle arme toujours l'option), le mouvement désactive aussi la règle (`onAutoCut`).
+// chauffage (elle n'arme plus l'option : ce cas ne se présente que pour une garde gardée d'avant), le mouvement désactive aussi la règle (`onAutoCut`).
 import type { DocStore } from '../lib/docStore.ts'
 import type { Activation } from '../lib/heatingLog.ts'
 import type { KasaClient, PlugInfo } from '../lib/kasaClient.ts'

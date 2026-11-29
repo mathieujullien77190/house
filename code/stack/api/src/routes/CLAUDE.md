@@ -102,7 +102,7 @@ Détail des automatisations et du journal : `../../../docs/hue.md` (le journal e
 
 - Lit toutes les 3 s le détecteur `PLUG_MOTION_SENSOR` (défaut `motion interieur`) et éteint au premier front montant (un mouvement déjà en cours à l'armement ne compte pas).
 - Puis l'option s'efface ; état dans le document `plug-guard` de `house_state` (survit au redémarrage) ; 503 sans pont Hue. Dépend de l'API et du pont, contrairement au minuteur.
-- **Le chauffage automatique l'arme toujours** : un mouvement qui coupe un chauffage de la règle **désactive la règle** (`enabled: false`, `onAutoCut`) ; réactivation à la main. Un allumage manuel coupé ne touche pas à la règle (`origin` dans le document `plug-guard` de `house_state`).
+- **Le chauffage automatique ne l'arme pas** (`startTimer(minutes, false)`) : un mouvement ne coupe pas la règle, qui chauffe sa durée entière. Seule une garde de la règle gardée d'avant (`origin: 'auto'` dans le document `plug-guard` de `house_state`) coupe encore, et désactive alors la règle (`enabled: false`, `onAutoCut`) ; un allumage manuel coupé ne touche pas à la règle.
 
 **Retrouver la prise** : `PLUG_MAC` (défaut `D8:0D:17:1C:84:E3`). Si `PLUG_HOST` ne répond plus, scan du port 9999 du `/24`, reconnaissance par MAC dans `get_sysinfo`, nouvelle adresse gardée jusqu'au redémarrage (un scan par minute au plus).
 
@@ -110,7 +110,7 @@ Détail des automatisations et du journal : `../../../docs/hue.md` (le journal e
 
 Fichiers : `services/heatingService.ts`, `lib/heatingSettings.ts`, `heatingLog.ts`, `heatingCost.ts`, `sun.ts`.
 
-**Règle** : un tour toutes les 60 s ; elle fait `plug.startTimer(minutes)` quand tout est vrai :
+**Règle** : un tour toutes les 60 s ; elle fait `plug.startTimer(minutes)` (sans « éteindre au mouvement ») quand tout est vrai :
 
 - règle activée ;
 - température de la volière sous le seuil ;
