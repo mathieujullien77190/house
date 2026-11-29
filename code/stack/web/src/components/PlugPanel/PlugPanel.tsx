@@ -49,8 +49,8 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
   // 'loading' avant la première réponse, 'off' : prise injoignable, 'none' : pas de prise configurée (503).
   const [problem, setProblem] = useState<'loading' | 'off' | 'none' | null>('loading')
   const [busy, setBusy] = useState(false)
-  // L'option choisie, cochée au départ : en allumant, le détecteur intérieur éteint la prise au premier mouvement.
-  const [offOnMotion, setOffOnMotion] = useState(true)
+  // L'option choisie, décochée au départ : cochée, en allumant, le détecteur intérieur éteint la prise au premier mouvement.
+  const [offOnMotion, setOffOnMotion] = useState(false)
   // La durée choisie au curseur, en minutes.
   const [minutes, setMinutes] = useState<number>(TIMER_DEFAULT)
   // L'instant où le minuteur de la prise l'éteindra (déduit de ce que la prise a dit), et l'heure qui défile chaque seconde pour le décompte.

@@ -143,11 +143,11 @@ describe('PlugPanel', () => {
     // le chauffage automatique est sous la commande, et relu après la commande
     expect(screen.getByTestId('heating')).toHaveTextContent('1')
     expect(isOn(screen.getByRole('tablist', { name: 'Marche / arrêt' }))).toBe(false)
-    // Off → On : la prise s'allume pour la durée du curseur (5 min au départ), avec la case du mouvement
+    // Off → On : la prise s'allume pour la durée du curseur (5 min au départ), case du mouvement décochée au départ
     vi.mocked(api.setPlug).mockResolvedValue(plug())
     flip(screen.getByRole('tablist', { name: 'Marche / arrêt' }))
     await settle()
-    expect(api.setPlug).toHaveBeenLastCalledWith('k', true, 5, true)
+    expect(api.setPlug).toHaveBeenLastCalledWith('k', true, 5, false)
   })
 
   it('un échec à l’extinction signale que la prise ne répond pas', async () => {
@@ -173,7 +173,7 @@ describe('PlugPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Allumer pendant 12 min/ }))
     await settle()
     expect(api.setPlug).toHaveBeenCalledTimes(1)
-    expect(api.setPlug).toHaveBeenCalledWith('k', true, 12, false)
+    expect(api.setPlug).toHaveBeenCalledWith('k', true, 12, true)
   })
 
   it('un échec à l’allumage signale que la prise ne répond pas', async () => {
