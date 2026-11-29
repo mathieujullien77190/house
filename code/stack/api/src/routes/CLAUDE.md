@@ -106,7 +106,7 @@ Détail des automatisations et du journal : `../../../docs/hue.md` (le journal e
 - **Le chauffage automatique l'arme selon la protection** `motionGuard` de ses réglages (fausse par défaut, `startTimer(minutes, rule.motionGuard)`). Un mouvement qui coupe un chauffage de la règle (`origin: 'auto'` dans le document `plug-guard`) désactive aussi la règle (`enabled: false`, `onAutoCut`) ; un allumage manuel coupé ne touche pas à la règle.
 - `plug.disarm()` efface l'option (garde en cours comprise) : appelé quand la protection est coupée (`PUT /plug/heating {"motionGuard": false}`), un chauffage déjà en marche n'est plus éteint au mouvement.
 
-**Retrouver la prise** : `PLUG_MAC` (défaut `D8:0D:17:1C:84:E3`). Si `PLUG_HOST` ne répond plus, scan du port 9999 du `/24`, reconnaissance par MAC dans `get_sysinfo`, nouvelle adresse gardée jusqu'au redémarrage (un scan par minute au plus).
+**Adresse de la prise** : `PLUG_HOST`, fixe (réservée sur la box) ; pas de recherche sur le réseau si elle ne répond pas.
 
 ## Chauffage automatique
 
