@@ -106,23 +106,26 @@ export const createControl = (ctx: Context) => {
     liveFpsCheckedAt.set(group, now)
     for (const camera of cameras) {
       const camSettings = settings.cameraSettings(camera)
-      for (const { name, source, fps: wanted, label } of [
-        { name: `${camera}_main_mjpeg`, source: `${camera}_main`, fps: camSettings.live_fps, label: 'Direct 4K' },
+      // Le tuyau interne de go2rtc (RTP/JPEG) ne porte pas plus de 2040 points : le 4K d'une caméra déjà en portrait (2160 x 3840) en sort rogné (112 x 1792), on le réduit à 2040 de haut.
+      const cap = camSettings.orientation === 'upright' ? '#height=2040' : ''
+      for (const { name, source, fit = '', fps: wanted, label } of [
+        { name: `${camera}_main_mjpeg`, source: `${camera}_main`, fit: cap, fps: camSettings.live_fps, label: 'Direct 4K' },
         { name: `${camera}_sub_mjpeg`, source: `${camera}_sub`, fps: camSettings.light_fps, label: 'Direct léger' },
         // Les flux des écrans de moins de 1024 px : « _m » (voir go2rtc.yaml).
-        { name: `${camera}_main_mjpeg_m`, source: `${camera}_main`, fps: camSettings.live_fps_mobile, label: 'Direct 4K (téléphone)' },
+        { name: `${camera}_main_mjpeg_m`, source: `${camera}_main`, fit: cap, fps: camSettings.live_fps_mobile, label: 'Direct 4K (téléphone)' },
         { name: `${camera}_sub_mjpeg_m`, source: `${camera}_sub`, fps: camSettings.light_fps_mobile, label: 'Direct léger (téléphone)' },
         // Les flux de la page invité : une seule cadence pour tous (PC et téléphone), voir plus bas.
-        { name: `${camera}_guest_main_mjpeg`, source: `${camera}_main`, fps: camSettings.guest_fps, label: 'Page invité 4K' },
+        { name: `${camera}_guest_main_mjpeg`, source: `${camera}_main`, fit: cap, fps: camSettings.guest_fps, label: 'Page invité 4K' },
         { name: `${camera}_guest_sub_mjpeg`, source: `${camera}_sub`, fps: camSettings.guest_fps, label: 'Page invité léger' },
       ]) {
         try {
           const info = await ctx.fetch(`${config.go2rtcUrl}/api/streams?src=${name}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
           if (!info.ok) continue
-          const current = /video(?:=|%3D)mjpeg(\d+)/.exec(await info.text())
-          if (Number(current?.[1] ?? MAX_LIVE_FPS) === wanted) continue
+          const text = await info.text()
+          const current = /video(?:=|%3D)mjpeg(\d+)/.exec(text)
+          if (Number(current?.[1] ?? MAX_LIVE_FPS) === wanted && /height(?:=|%3D)2040/.test(text) === (fit !== '')) continue
           const video = wanted >= MAX_LIVE_FPS ? 'mjpeg' : `mjpeg${wanted}`
-          const res = await ctx.fetch(`${config.go2rtcUrl}/api/streams?name=${name}&src=${encodeURIComponent(`ffmpeg:${source}#video=${video}`)}`, { method: 'PATCH', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+          const res = await ctx.fetch(`${config.go2rtcUrl}/api/streams?name=${name}&src=${encodeURIComponent(`ffmpeg:${source}#video=${video}${fit}`)}`, { method: 'PATCH', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
           ctx.log(`${label} de ${camera} : ${wanted} images/s (go2rtc : HTTP ${res.status})`)
           if (!res.ok) liveFpsCheckedAt.delete(group)
         } catch {

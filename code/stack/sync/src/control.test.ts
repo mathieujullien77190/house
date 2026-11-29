@@ -157,6 +157,40 @@ test('syncLiveFps : règle à chaud les six flux de chaque caméra, au plus une 
   assert.ok(ctx.calls.length > count)
 })
 
+test('syncLiveFps : une caméra déjà en portrait a ses flux 4K réduits à 2040 points de haut', async () => {
+  // les flux de la page invité sont à 2 images/s (défaut), les autres à 25
+  let capped = false
+  const ctx = testContext((url, init) => {
+    if (init?.method === 'PATCH') return new Response('', { status: 200 })
+    return new Response(`["ffmpeg:x#video=mjpeg${url.includes('guest') ? 2 : 25}${capped && url.includes('_main_') ? '#height=2040' : ''}"]`)
+  })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'upright' })
+  const control = createControl(ctx)
+  const patches = () => ctx.calls.filter((c) => c.method === 'PATCH').map((c) => decodeURIComponent(c.url.replace('http://go2rtc:1984/api/streams?', '')))
+  // la bonne cadence mais pas la hauteur : les trois flux 4K sont repris, pas les légers
+  await control.syncLiveFps(['cam'])
+  assert.deepEqual(patches(), [
+    'name=cam_main_mjpeg&src=ffmpeg:cam_main#video=mjpeg#height=2040',
+    'name=cam_main_mjpeg_m&src=ffmpeg:cam_main#video=mjpeg#height=2040',
+    'name=cam_guest_main_mjpeg&src=ffmpeg:cam_main#video=mjpeg2#height=2040',
+  ])
+  // déjà réduits : rien à faire
+  capped = true
+  ctx.calls.length = 0
+  control.resetLiveFpsCheck()
+  await control.syncLiveFps(['cam'])
+  assert.deepEqual(patches(), [])
+  // redevenue paysage : la réduction est retirée
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape' })
+  control.resetLiveFpsCheck()
+  await control.syncLiveFps(['cam'])
+  assert.deepEqual(patches(), [
+    'name=cam_main_mjpeg&src=ffmpeg:cam_main#video=mjpeg',
+    'name=cam_main_mjpeg_m&src=ffmpeg:cam_main#video=mjpeg',
+    'name=cam_guest_main_mjpeg&src=ffmpeg:cam_main#video=mjpeg2',
+  ])
+})
+
 test('syncLiveFps : go2rtc qui refuse ou ne répond pas est réessayé sans attendre une minute', async () => {
   let mode: 'refuse' | 'muet' | 'bon' = 'refuse'
   const ctx = testContext((_url, init) => {

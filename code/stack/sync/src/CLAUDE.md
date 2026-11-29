@@ -41,6 +41,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 - **Images** `snapshot_seconds` : 5, 10, 15, 30, 60, 120 ou 300 (`SNAPSHOT_CHOICES` ; l'API cherche à 5 min près) ; défaut `SNAPSHOT_INTERVAL_SECONDS`.
 - **Directs** `live_fps` (4K) et `light_fps` (léger), de 1 à 25 (défaut 25), plus `*_mobile` pour les écrans de moins de 1024 px (flux `_m`).
   - Changés à chaud par `PATCH /api/streams` de go2rtc (`GO2RTC_URL`, défaut `http://go2rtc:1984`) : source `ffmpeg:<caméra>_main#video=mjpegN` (ou `_sub`), modèle déclaré dans `go2rtc/go2rtc.yaml`.
+  - Caméra `upright` (flux déjà en portrait, 2160 x 3840) : les sources 4K (`_main_mjpeg`, `_main_mjpeg_m`, `_guest_main_mjpeg`) reçoivent en plus `#height=2040` (le tuyau RTP/JPEG interne de go2rtc ne porte pas plus de 2040 points : l'image sortait rognée, 112 x 1792). La source est reprise si la cadence diffère ou si la présence de `height=2040` ne correspond pas à l'orientation.
   - Vérifié chaque minute (go2rtc qui redémarre revient à 25).
 - **Orientation** (`landscape` par défaut, ou `portrait`) : chaque événement garde celle de sa caméra à son début (`events.orientation`, posée par le déclencheur SQLite `events_orientation`).
   - **Migration unique** (`app_settings.orientation_migrated`, après copie `events.db.pre-orientation-<date>` par `VACUUM INTO`) : `voliere-exterieur` en paysage avant le 8 nov. 2026 11 h (Paris), portrait après ; tout le reste en paysage ; la caméra passe en portrait.
