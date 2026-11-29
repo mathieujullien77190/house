@@ -1,12 +1,13 @@
 import { named, plantAt } from '@/components/Kitchen3D/legend'
 import * as THREE from 'three'
 import { PLAN_GARAGE_CORNERS } from '@/components/Lights/constants'
-import { BASE, POTAGER_CAMERA, REST } from '@/components/Kitchen3D/constants'
+import { BASE, POTAGER_CAMERA } from '@/components/Kitchen3D/constants'
 import { faceted } from '@/components/Kitchen3D/materials'
 import { box, cylinder, noShadow, seeded, standard, woodTexture } from '@/components/Kitchen3D/primitives'
 import { reolink } from '@/components/Kitchen3D/reolink'
 import { GRASS, HEDGE, LOT, LOW, POTAGER_SHIFT, TERRACE } from './constants'
 import { SITE } from './layout'
+import { LIGHT_WELL } from './lightWellPlace'
 import { gardenX, gardenZ, planOf } from './plan'
 import { peachTree } from './trees'
 import { roundLaurel } from './laurel'
@@ -51,7 +52,7 @@ const BOARD = { thick: 0.045, tall: 0.095, cap: 0.14 }
 /**
  * Un bac : des planches empilées sur ses quatre côtés, un large plat de bois grisé par le temps qui le coiffe (il déborde un peu), une bâche (grise ou blanche) qui dépasse en haut, et la terre dedans.
  * Un grand bac (`big`, d'après photos) : ses planches se croisent aux angles (un rang sur deux s'arrête avant l'angle et laisse voir le montant sombre), deux teintes de bois alternent, son plat est du même
- * bois que lui, et sa bâche grise descend le long des parois jusqu'à la terre, restée 28 cm sous le bord.
+ * bois que lui, et sa bâche grise descend le long des parois jusqu'à la terre, 12 cm sous le bord.
  */
 const bed = (group: THREE.Group, { north, west, alongX, alongZ, tall, dark, big }: Bed, wood: THREE.Material, top_: THREE.Material, soil: THREE.Material, floor: number): void => {
   const [x, z] = [SITE.house[1] + north, SITE.house[2] - west + POTAGER_SHIFT]
@@ -75,7 +76,7 @@ const bed = (group: THREE.Group, { north, west, alongX, alongZ, tall, dark, big 
   }
   // Où la bâche tombe (au nu du plat pour un grand bac, sinon contre les planches), de combien, et la terre.
   const inset = big ? cap - 0.025 + 0.003 : thick + 0.002
-  const sunk = big ? 0.28 : 0.08
+  const sunk = big ? 0.12 : 0.08
   const [linerTall, linerMid] = big ? [sunk + 0.036, top + 0.036 - (sunk + 0.036) / 2] : [0.09, top - 0.04]
   for (const side of [-1, 1]) {
     group.add(box(cap, 0.03, alongZ + 0.05, top_, x + side * (alongX / 2 + 0.025 - cap / 2), top + 0.015, z), box(alongX + 0.05 - cap * 2, 0.03, cap, top_, x, top + 0.015, z + side * (alongZ / 2 + 0.025 - cap / 2)))
@@ -173,7 +174,7 @@ export const potager = (group: THREE.Group): void => {
   const levels = [floor + 1.4, floor + 1.93]
   const outs = [0.3, 0.62]
   for (const { west, alongZ, tall } of BEDS.filter((item) => item.big)) {
-    const soilTop = floor + tall - 0.28
+    const soilTop = floor + tall - 0.12
     const [zA, zB] = [zOf(west) - (alongZ / 2 - postInset), zOf(west) + (alongZ / 2 - postInset)]
     for (const z of [zA, zB]) {
       group.add(box(0.09, floor + 2.04 - soilTop, 0.09, frame, postX, (floor + 2.04 + soilTop) / 2, z))
@@ -592,32 +593,29 @@ export const potager = (group: THREE.Group): void => {
 }
 
 /**
- * La fenêtre enterrée de la cave, sous la chambre d'invité, dans la façade nord (celle de la fenêtre de la salle de bain), d'après photo : dans le soubassement, une fenêtre
- * au volet roulant blanc baissé, entre des tableaux peints en blanc ; devant elle, une cour anglaise en béton (une bordure épaisse sur trois côtés, des parois tachées de vert,
- * un fond clair mouillé par endroits), un grillage vert à grandes mailles appuyé du fond de la cour au mur.
+ * La fenêtre enterrée de la cave, sous la chambre d'invité, dans la façade nord (celle de la fenêtre de la salle de bain), d'après photo : une cour anglaise creusée d'1 m sous la bande de béton
+ * (`LIGHT_WELL`, le sol y est percé), aux parois de béton tachées de vert, au fond clair mouillé par endroits, bordée en haut sur trois côtés d'une bordure épaisse ; au fond, contre le mur,
+ * la fenêtre au volet roulant blanc baissé, entre des tableaux peints en blanc.
  */
 export const lightWell = (group: THREE.Group): void => {
-  const face = SITE.house[1] - BASE.setback
-  const z = (REST.west + REST.guestEast) / 2
-  const well = { wide: 1.5, deep: 0.5, wall: 0.12, tall: 0.12 }
+  const { face, z, wide, deep, wall, ground, floor } = LIGHT_WELL
+  const rimTop = ground + 0.12
   const concrete = standard(0xb5b2a7, 0.95)
   const mossy = standard(0x8e9182, 0.95)
   const white = standard(0xf1efe8, 0.6)
-  // La bordure (trois côtés, le quatrième est le mur), leurs parois intérieures tachées, et le fond clair de la cour avec une flaque sombre.
-  group.add(box(well.wall, well.tall, well.wide + well.wall * 2, concrete, face + well.deep + well.wall / 2, GRASS + well.tall / 2, z))
-  for (const side of [-1, 1]) group.add(box(well.deep, well.tall, well.wall, concrete, face + well.deep / 2, GRASS + well.tall / 2, z + side * (well.wide / 2 + well.wall / 2)))
-  group.add(box(0.004, well.tall - 0.02, well.wide, mossy, face + well.deep - 0.002, GRASS + well.tall / 2, z))
-  for (const side of [-1, 1]) group.add(box(well.deep, well.tall - 0.02, 0.004, mossy, face + well.deep / 2, GRASS + well.tall / 2, z + side * (well.wide / 2 - 0.002)))
-  group.add(box(well.deep, 0.006, well.wide, standard(0xd6d2c8, 0.9), face + well.deep / 2, GRASS + 0.004, z), box(0.22, 0.007, 0.5, standard(0x77786c, 0.5), face + well.deep - 0.15, GRASS + 0.005, z + 0.3))
-  // La fenêtre : ses tableaux blancs, son linteau, son appui, et le volet roulant baissé (des lames blanches serrées).
-  const win = { wide: 1.05, tall: 0.46, bottom: GRASS + 0.03 }
+  // Les parois : devant et sur les côtés, du fond jusqu'au-dessus du sol (la bordure) ; au fond, contre la maison, du fond jusqu'au sol (le soubassement continue sous terre).
+  const tall = rimTop - floor
+  group.add(box(wall, tall, wide + wall * 2, concrete, face + deep + wall / 2, floor + tall / 2, z))
+  for (const side of [-1, 1]) group.add(box(deep + 0.12, tall, wall, concrete, face + deep / 2 - 0.06, floor + tall / 2, z + side * (wide / 2 + wall / 2)))
+  group.add(box(0.12, ground - floor, wide, concrete, face - 0.06, floor + (ground - floor) / 2, z))
+  // Leurs faces intérieures, tachées de vert, et le fond clair avec une flaque sombre.
+  group.add(box(0.004, tall - 0.02, wide, mossy, face + deep - 0.002, floor + tall / 2, z))
+  for (const side of [-1, 1]) group.add(box(deep, tall - 0.02, 0.004, mossy, face + deep / 2, floor + tall / 2, z + side * (wide / 2 - 0.002)))
+  group.add(box(deep, 0.02, wide, standard(0xd6d2c8, 0.9), face + deep / 2, floor + 0.01, z), box(0.22, 0.007, 0.5, standard(0x77786c, 0.5), face + deep - 0.15, floor + 0.022, z + 0.3))
+  // La fenêtre, au fond de la cour, qui monte au-dessus du puits jusque sous l'isolation extérieure (le crépi, au haut du soubassement) : ses tableaux blancs, son linteau, son appui, et le volet roulant baissé (des lames blanches serrées).
+  const win = { wide: 1.05, tall: BASE.rise - 0.05 - (floor + 0.3), bottom: floor + 0.3 }
   for (const side of [-1, 1]) group.add(box(0.07, win.tall + 0.04, 0.05, white, face + 0.035, win.bottom + win.tall / 2, z + side * (win.wide / 2 + 0.025)))
   group.add(box(0.07, 0.04, win.wide + 0.1, white, face + 0.035, win.bottom + win.tall + 0.02, z), box(0.09, 0.025, win.wide + 0.1, white, face + 0.045, win.bottom - 0.0125, z))
   const slat = standard(0xe4e2dc, 0.55)
   for (let at = 0; at < win.tall - 0.01; at += 0.024) group.add(box(0.012, 0.02, win.wide, slat, face + 0.02, win.bottom + 0.012 + at, z))
-  // Le grillage vert à grandes mailles, du fond de la cour au mur, un peu de travers.
-  const mesh = wirePanel(1.3, 0.62, 0.05, 0.1, 0.004, standard(0x2f6b4f, 0.6, 0.3))
-  mesh.position.set(face + 0.3, GRASS + 0.01, z - 0.05)
-  mesh.rotation.set(0.04, 0, 0.45)
-  group.add(mesh)
 }

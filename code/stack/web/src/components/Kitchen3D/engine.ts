@@ -17,7 +17,6 @@ import { createSwitchBlink } from './blink'
 import { createTv } from './tv'
 import { createPicking } from './picking'
 import type { SceneHandle } from './types'
-import { viewReadout } from './view'
 
 /** Ce qu'un clic dans la scène déclenche : l'allumage d'une lampe ou d'une clim, l'ouverture d'une caméra, la prise du radiateur, l'ordre d'un volet. */
 export interface Actions {
@@ -28,11 +27,10 @@ export interface Actions {
   shutter: (key: string) => void
 }
 
-/** Ce que le moteur demande au composant : les actions du moment (relues à chaque clic, pas figées à la création), l'heure de la pendule, et le texte des paramètres de la vue. */
+/** Ce que le moteur demande au composant : les actions du moment (relues à chaque clic, pas figées à la création), et l'heure de la pendule. */
 export interface EngineHooks {
   actions: { current: Actions }
   onHour: (hour: number) => void
-  onView: (text: string) => void
 }
 
 export interface Engine {
@@ -141,13 +139,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     frame = requestAnimationFrame(tick)
   }
   // La caméra a bougé (à la souris, au doigt, ou en finissant sa course) : une image.
-  const showView = () => {
-    hooks.onView(viewReadout(camera, controls.target, { width: host.clientWidth, height: VIEW_HEIGHT }))
-  }
-  const onMove = () => {
-    showView()
-    invalidate()
-  }
+  const onMove = () => invalidate()
   controls.addEventListener('change', onMove)
   // Une photo accrochée au mur finit de se charger : une image pour la montrer.
   const unwatch = onPhotoLoad(invalidate)
@@ -183,7 +175,6 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   const observer = new ResizeObserver(resize)
   observer.observe(host)
   resize()
-  showView()
 
   // Pas de rendu quand la vue est hors de l'écran ; à son retour, une image.
   const visibility = new IntersectionObserver(([entry]) => {
@@ -222,16 +213,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
     sun.intensity = DAYLIGHT.sun * daylight
     sun.visible = sun.intensity > 0
-  }, controls, lighting, spill: createSpill(parts.root), labels, invalidate, resetView: () => lookFrom(START), topView: () => lookFrom(TOP), setView: (position, target, fov) => {
-      camera.position.set(...position)
-      controls.target.set(...target)
-      if (fov) {
-        camera.fov = fov
-        camera.updateProjectionMatrix()
-      }
-      controls.update()
-      invalidate()
-    }, matrix, matrixTheme, legend: (on) => {
+  }, controls, lighting, spill: createSpill(parts.root), labels, invalidate, resetView: () => lookFrom(START), topView: () => lookFrom(TOP), matrix, matrixTheme, legend: (on) => {
       legend.show(on)
       invalidate()
     }, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }

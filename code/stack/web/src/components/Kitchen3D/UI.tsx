@@ -1,4 +1,4 @@
-import type { ChangeEvent, RefObject } from 'react'
+import type { RefObject } from 'react'
 import { Button, Tabs } from '@house/ui'
 import {
   ARIA_LABEL,
@@ -13,12 +13,6 @@ import {
   LIGHT_OPTIONS,
   MATRIX_LABEL,
   NO_WEBGL_TEXT,
-  READOUT_CLASS,
-  READOUT_COPIED_LABEL,
-  READOUT_COPY_LABEL,
-  READOUT_GO_LABEL,
-  READOUT_GO_PLACEHOLDER,
-  READOUT_INPUT_CLASS,
   RESET_LABEL,
   TITLE,
   TITLE_CLASS,
@@ -30,7 +24,7 @@ import type { LightMode } from './types'
 export interface Kitchen3DUIProps {
   /** Le navigateur sait dessiner en WebGL ; sinon, seul un message est montré. */
   supported: boolean
-  /** Téléphone : la scène ne se montre qu'en vue Matrix, sans les paramètres de la vue. */
+  /** Téléphone : la scène ne se montre qu'en vue Matrix. */
   phone: boolean
   light: LightMode
   onLight: (mode: LightMode) => void
@@ -44,18 +38,11 @@ export interface Kitchen3DUIProps {
   /** Le nombre de lampes allumées et joignables, et celui des lampes de la scène. */
   lit: number
   lamps: number
-  /** Où la scène est dessinée, et où le moteur écrit les paramètres de la vue. */
+  /** Où la scène est dessinée. */
   hostRef: RefObject<HTMLDivElement | null>
-  readoutRef: RefObject<HTMLPreElement | null>
-  copied: boolean
-  onCopy: () => void
-  goText: string
-  goBad: boolean
-  onGoText: (text: string) => void
-  onGo: () => void
 }
 
-/** La vue 3D de Home, sans logique : le titre, les boutons de la vue et de la lumière, la scène, et (hors téléphone) le texte des paramètres de la vue avec ses deux outils. */
+/** La vue 3D de Home, sans logique : le titre, les boutons de la vue et de la lumière et la scène. */
 const Kitchen3DUI = ({
   supported,
   phone,
@@ -70,13 +57,6 @@ const Kitchen3DUI = ({
   lit,
   lamps,
   hostRef,
-  readoutRef,
-  copied,
-  onCopy,
-  goText,
-  goBad,
-  onGoText,
-  onGo,
 }: Kitchen3DUIProps) => (
   <section>
     <h2 className={TITLE_CLASS}>{TITLE}</h2>
@@ -100,22 +80,6 @@ const Kitchen3DUI = ({
         </div>
         <div ref={hostRef} className={HOST_CLASS} style={{ height: VIEW_HEIGHT }} role="img" aria-label={ARIA_LABEL} />
         <p className={HINT_CLASS}>{HINT}</p>
-        <pre ref={readoutRef} className={phone ? `${READOUT_CLASS} hidden` : READOUT_CLASS} />
-        {phone ? null : (
-          <div className={BUTTONS_CLASS}>
-            <Button onClick={onCopy}>{copied ? READOUT_COPIED_LABEL : READOUT_COPY_LABEL}</Button>
-            <textarea
-              id="kitchen-view-go"
-              className={READOUT_INPUT_CLASS}
-              rows={2}
-              value={goText}
-              placeholder={READOUT_GO_PLACEHOLDER}
-              aria-invalid={goBad}
-              onChange={(event: ChangeEvent<HTMLTextAreaElement>) => onGoText(event.target.value)}
-            />
-            <Button onClick={onGo}>{READOUT_GO_LABEL}</Button>
-          </div>
-        )}
       </div>
     )}
   </section>

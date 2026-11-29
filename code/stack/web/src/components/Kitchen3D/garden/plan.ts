@@ -51,9 +51,11 @@ export const arc = (radius: number, from: PlanPoint, to: PlanPoint): PlanPoint[]
 }
 
 /** Une surface à plat sur le sol, donnée par son contour sur le plan. */
-export const flat = (points: PlanPoint[], material: THREE.Material, y: number): THREE.Mesh => {
+export const flat = (points: PlanPoint[], material: THREE.Material, y: number, holes: { x0: number; x1: number; z0: number; z1: number }[] = []): THREE.Mesh => {
   // Dans le repère de la forme : (x de la scène, −z de la scène) ; couchée d'un quart de tour, elle retombe à sa place.
   const shape = new THREE.Shape(points.map(([planX, planY]) => new THREE.Vector2(gardenX(planY), -gardenZ(planX))))
+  // Des trous rectangulaires (repère de la scène) : la cour anglaise de la cave.
+  for (const { x0, x1, z0, z1 } of holes) shape.holes.push(new THREE.Path([new THREE.Vector2(x0, -z0), new THREE.Vector2(x1, -z0), new THREE.Vector2(x1, -z1), new THREE.Vector2(x0, -z1)]))
   const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material)
   mesh.rotation.x = -Math.PI / 2
   mesh.position.y = y

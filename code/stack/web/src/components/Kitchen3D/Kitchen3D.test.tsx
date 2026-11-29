@@ -445,7 +445,7 @@ describe('Kitchen3D', () => {
   it('les boutons : la vue du dessus et le retour à la vue de départ ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
     render(<Kitchen3D apiKey="k" />)
     // (Plus de bouton « Vent ».)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', 'Légende', 'Copier la vue', 'Aller à cette vue'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', 'Légende'])
     expect(h.parts[0].hood.visible).toBe(true)
     frame()
     fireEvent.click(screen.getByRole('button', { name: 'Vue du dessus' }))
@@ -1670,77 +1670,6 @@ describe('Kitchen3D : la vue Matrix suit la maison', () => {
   })
 })
 
-describe('Kitchen3D : les paramètres de la vue', () => {
-  const field = () => screen.getByPlaceholderText('Colle ici une vue (position et cible) à rejoindre') as HTMLTextAreaElement
-  const write = (text: string) => fireEvent.change(field(), { target: { value: text } })
-  const go = () => fireEvent.click(screen.getByRole('button', { name: 'Aller à cette vue' }))
-
-  it('le texte de la vue suit la caméra à chaque mouvement', () => {
-    render(<Kitchen3D apiKey="k" />)
-    act(() => h.controls[0].move())
-    const text = document.querySelector('pre')?.textContent ?? ''
-    expect(text).toContain('position  x')
-    expect(text).toContain('cap ')
-  })
-  it('« Aller à cette vue » : la caméra et sa cible rejoignent celles du texte, avec leur champ s’il y est, et la vue est redessinée', () => {
-    render(<Kitchen3D apiKey="k" />)
-    frame()
-    const [controls] = h.controls
-    const updates = controls.update.mock.calls.length
-    write('position  x 1.5  y 2  z 3\ncible  x 4  y 5  z 6\nchamp 50°')
-    go()
-    expect(field()).toHaveAttribute('aria-invalid', 'false')
-    expect(camera().position.toArray()).toEqual([1.5, 2, 3])
-    expect(controls.target.toArray()).toEqual([4, 5, 6])
-    expect(camera().fov).toBe(50)
-    expect(controls.update.mock.calls.length).toBe(updates + 1)
-  })
-  it('sans champ dans le texte, celui de la vue ne change pas', () => {
-    render(<Kitchen3D apiKey="k" />)
-    const fov = camera().fov
-    write('position x 1 y 2 z 3 cible x 4 y 5 z 6')
-    go()
-    expect(camera().position.toArray()).toEqual([1, 2, 3])
-    expect(camera().fov).toBe(fov)
-  })
-  it('un texte illisible : la vue ne bouge pas et le champ est marqué faux, jusqu’à la prochaine frappe', () => {
-    render(<Kitchen3D apiKey="k" />)
-    const before = camera().position.clone()
-    write('n’importe quoi')
-    go()
-    expect(field()).toHaveAttribute('aria-invalid', 'true')
-    expect(camera().position.distanceTo(before)).toBe(0)
-    write('position x 1 y 2 z 3')
-    expect(field()).toHaveAttribute('aria-invalid', 'false')
-  })
-  it('« Copier la vue » : le texte part au presse-papiers, le bouton dit « Copié » puis redevient lui-même', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const writeText = vi.fn(() => Promise.resolve())
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
-    render(<Kitchen3D apiKey="k" />)
-    act(() => h.controls[0].move())
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Copier la vue' }))
-    })
-    expect(writeText).toHaveBeenCalledWith(document.querySelector('pre')?.textContent)
-    expect(screen.getByRole('button', { name: 'Copié' })).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(1500))
-    expect(screen.getByRole('button', { name: 'Copier la vue' })).toBeInTheDocument()
-    vi.useRealTimers()
-  })
-  it('un presse-papiers qui refuse : rien ne casse, le bouton reste « Copier la vue »', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: () => Promise.reject(new Error('non')) } })
-    render(<Kitchen3D apiKey="k" />)
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Copier la vue' }))
-    })
-    expect(screen.getByRole('button', { name: 'Copier la vue' })).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(1500))
-    vi.useRealTimers()
-  })
-})
-
 describe('Kitchen3D : la légende des plantes', () => {
   it('le bouton montre puis cache les étiquettes sur la scène ; passer en vue Matrix les cache', () => {
     render(<Kitchen3D apiKey="k" />)
@@ -1767,12 +1696,11 @@ describe('Kitchen3D : la légende des plantes', () => {
 })
 
 describe('Kitchen3D : sur téléphone', () => {
-  it('la scène reste en vue Matrix, sans onglets d images ni paramètres de la vue', () => {
+  it('la scène reste en vue Matrix, sans onglets d images', () => {
     h.mobile = true
     render(<Kitchen3D apiKey="k" />)
     expect(document.querySelector('img')).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Vue 2' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Copier la vue' })).toBeNull()
     expect(screen.getByRole('img', { name: /Cuisine en U/ }).classList.contains('hidden')).toBe(false)
   })
 })

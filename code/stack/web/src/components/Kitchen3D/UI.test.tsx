@@ -18,13 +18,6 @@ const props = (over: Partial<Kitchen3DUIProps> = {}): Kitchen3DUIProps => ({
   lit: 2,
   lamps: 5,
   hostRef: createRef<HTMLDivElement>(),
-  readoutRef: createRef<HTMLPreElement>(),
-  copied: false,
-  onCopy: vi.fn(),
-  goText: '',
-  goBad: false,
-  onGoText: vi.fn(),
-  onGo: vi.fn(),
   ...over,
 })
 
@@ -46,7 +39,6 @@ describe('Kitchen3DUI', () => {
     expect(document.body.textContent).toContain('2')
     expect(screen.queryByRole('tab', { name: 'Vue 1' })).toBeNull()
     expect(p.hostRef.current).toBe(screen.getByRole('img'))
-    expect(p.readoutRef.current?.tagName).toBe('PRE')
     view.rerender(<Kitchen3DUI {...props({ matrixOn: true })} />)
     expect(screen.getByRole('button', { name: 'Vue normale' })).toBeInTheDocument()
   })
@@ -68,29 +60,11 @@ describe('Kitchen3DUI', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Heure actuelle' }))
     expect(p.onLight).toHaveBeenCalledWith('now')
   })
-  it('sur téléphone : ni bouton Matrix, ni onglets d’images, ni paramètres de la vue', () => {
+  it('sur téléphone : ni bouton Matrix, ni onglets d’images', () => {
     render(<Kitchen3DUI {...props({ phone: true })} />)
     expect(screen.queryByRole('button', { name: 'Vue Matrix' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Légende' })).toBeNull()
     expect(screen.queryByRole('tab', { name: /^Vue \d$/ })).toBeNull()
     expect(document.querySelector('img')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Copier la vue' })).toBeNull()
-    expect(screen.queryByPlaceholderText('Colle ici une vue (position et cible) à rejoindre')).toBeNull()
-    expect(document.querySelector('pre')?.classList.contains('hidden')).toBe(true)
-  })
-  it('les paramètres de la vue : copier (« Copié » une fois fait), saisir une vue, y aller, champ marqué faux', () => {
-    const p = props({ goText: 'position x 1', goBad: true })
-    const view = render(<Kitchen3DUI {...p} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Copier la vue' }))
-    expect(p.onCopy).toHaveBeenCalledTimes(1)
-    const field = screen.getByPlaceholderText('Colle ici une vue (position et cible) à rejoindre')
-    expect(field).toHaveValue('position x 1')
-    expect(field).toHaveAttribute('aria-invalid', 'true')
-    fireEvent.change(field, { target: { value: 'autre' } })
-    expect(p.onGoText).toHaveBeenCalledWith('autre')
-    fireEvent.click(screen.getByRole('button', { name: 'Aller à cette vue' }))
-    expect(p.onGo).toHaveBeenCalledTimes(1)
-    view.rerender(<Kitchen3DUI {...props({ copied: true })} />)
-    expect(screen.getByRole('button', { name: 'Copié' })).toBeInTheDocument()
   })
 })

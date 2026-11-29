@@ -7,6 +7,7 @@ import { GARAGE_DEPTH, GATE_DROP, GRASS, HEDGE, LOT, LOW, PATH_DROP, PATH_STEPS,
 import type { PlanPoint } from './constants'
 import { groundTerrace, lawns, paving, raisedTerrace, retainingWalls, walkOutline } from './ground'
 import { SITE } from './layout'
+import { LIGHT_WELL } from './lightWellPlace'
 import { PERGOLA_FRONT } from './pergola'
 import { gardenX, gardenZ, planOf } from './plan'
 
@@ -232,10 +233,10 @@ describe('retainingWalls', () => {
 })
 
 describe('groundTerrace', () => {
-  it('trois bandes carrelées d’1,50 m (sud, ouest, est), la bande de béton de derrière et le perron', () => {
+  it('trois bandes carrelées d’1,50 m (sud, ouest, est), la bande de béton de derrière (percée par la cour anglaise) et le perron', () => {
     const { meshes, m } = built(groundTerrace)
-    expect(meshes).toHaveLength(5)
-    const [south, west, east, band, porch] = meshes
+    expect(meshes).toHaveLength(7)
+    const [south, west, east, band, beforeWell, afterWell, porch] = meshes
     for (const tiled of [south, west, east]) {
       expect(tiled.material).toBe(m.terrace)
       expect(tiled.position.y).toBe(-0.004)
@@ -250,9 +251,23 @@ describe('groundTerrace', () => {
     // Derrière la maison, du béton, dans la partie basse.
     expect(band.material).toBe(m.concrete)
     expect(band.position.y).toBeCloseTo(-LOW - 0.001)
+    // Elle est en trois morceaux autour de l'ouverture de la cour anglaise : au nord de la cour, puis de part et d'autre (côtés ouest et est).
+    const { hole } = LIGHT_WELL
+    for (const slab of [band, beforeWell, afterWell]) {
+      expect(slab.material).toBe(m.concrete)
+      expect(slab.position.y).toBeCloseTo(-LOW - 0.001)
+    }
+    const [north, west2, east2] = [band, beforeWell, afterWell].map(boundsOf)
+    expect(north.min.x).toBeCloseTo(hole.x1)
     // Elle passe 5 cm sous le muret de la maison.
-    expect(sizeOf(band).width).toBeCloseTo(TERRACE + BASE.setback + 0.05)
-    expect(boundsOf(band).min.x).toBeCloseTo(SITE.stepLine - 0.05)
+    expect(north.max.x).toBeCloseTo(SITE.stepLine + TERRACE + BASE.setback)
+    expect(west2.min.x).toBeCloseTo(SITE.stepLine - 0.05)
+    expect(west2.max.x).toBeCloseTo(hole.x1)
+    expect(west2.min.z).toBeCloseTo(house[2] - TERRACE)
+    expect(west2.max.z).toBeCloseTo(hole.z0)
+    expect(east2.min.z).toBeCloseTo(hole.z1)
+    expect(east2.max.z).toBeCloseTo(north.max.z)
+    expect(sizeOf(band).width + sizeOf(beforeWell).width).toBeCloseTo(TERRACE + BASE.setback + 0.05)
     // Le perron, devant la porte d'entrée, de la largeur du sas.
     expect(porch.material).toBe(m.terrace)
     expect(sizeOf(porch).width).toBeCloseTo(SAS.north - SAS.south)

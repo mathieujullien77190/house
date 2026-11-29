@@ -2,7 +2,6 @@ import { useCameraStates, usePageTheme, useSceneBindings } from './bindings'
 import { createEngine } from './engine'
 import Kitchen3DUI from './UI'
 import type { Actions } from './engine'
-import { parseView } from './view'
 import { useEffect, useRef, useState } from 'react'
 import { LAMP_PLACES } from '@/components/Lights/constants'
 import { supportsWebGL } from '@/lib/three'
@@ -27,12 +26,6 @@ import type { Kitchen3DProps, LightMode, SceneHandle } from './types'
  */
 const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
   const hostRef = useRef<HTMLDivElement>(null)
-  // Les paramètres de la vue (position, cible, cap…), écrits directement dans ce bloc à chaque mouvement de la caméra, sans repasser par React.
-  const readoutRef = useRef<HTMLPreElement>(null)
-  const [copied, setCopied] = useState(false)
-  // Le texte d'une vue à rejoindre (collé depuis « Copier la vue ») et si on a pu le lire.
-  const [goText, setGoText] = useState('')
-  const [goBad, setGoBad] = useState(false)
   const sceneRef = useRef<SceneHandle | null>(null)
   const [supported] = useState(supportsWebGL)
   // La qualité du rendu est choisie une fois, à l'ouverture, selon l'appareil : un téléphone qu'on tourne (ou une fenêtre qu'on
@@ -113,10 +106,6 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
     const engine = createEngine(host, quality, {
       actions,
       onHour: setHour,
-      // Le bloc du texte est toujours là quand la scène existe (il est dessiné avec la vue).
-      onView: (text) => {
-        ;(readoutRef.current as HTMLPreElement).textContent = text
-      },
     })
     sceneRef.current = engine.handle
     return () => {
@@ -130,21 +119,6 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
   useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme)
 
   const lit = sceneLamps.filter((lamp) => lamp.on && lamp.reachable).length
-  // Copie le texte des paramètres de la vue (celui que le moteur écrit sous la scène).
-  const copyView = () => {
-    const text = `${(readoutRef.current as HTMLPreElement).textContent}`
-    navigator.clipboard
-      .writeText(text)
-      .then(() => setCopied(true))
-      .catch(() => undefined)
-    setTimeout(() => setCopied(false), 1500)
-  }
-  // Rejoint la vue décrite par le texte collé (position et cible, champ facultatif), ou le dit s'il n'est pas lisible.
-  const goToView = () => {
-    const view = parseView(goText)
-    setGoBad(view === null)
-    if (view) sceneRef.current?.setView(view.position, view.target, view.fov)
-  }
   return (
     <Kitchen3DUI
       supported={supported}
@@ -160,16 +134,6 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
       lit={lit}
       lamps={sceneLamps.length}
       hostRef={hostRef}
-      readoutRef={readoutRef}
-      copied={copied}
-      onCopy={copyView}
-      goText={goText}
-      goBad={goBad}
-      onGoText={(text) => {
-        setGoText(text)
-        setGoBad(false)
-      }}
-      onGo={goToView}
     />
   )
 }

@@ -12,6 +12,7 @@ import type { PlanPoint } from './constants'
 import { tuftsOf } from './branches'
 import { roundLaurel } from './laurel'
 import { SITE } from './layout'
+import { LIGHT_WELL } from './lightWellPlace'
 import { PERGOLA_FRONT } from './pergola'
 import { arc, flat, gardenX, gardenZ, quad, tiledOn } from './plan'
 
@@ -92,7 +93,8 @@ export const lawns = (group: THREE.Group, m: GardenMaterials): void => {
   const { pit } = SITE
   const pitDoor = (planY: number): PlanPoint => [LOT.centerX - Math.sqrt(LAWN_RADIUS ** 2 - (planY - LOT.centerY) ** 2), planY]
   const lawn: PlanPoint[] = [
-    [LOT.east, CAGE_NORTH], [stepX, CAGE_NORTH], [stepX, recessPlan], [midPlan, recessPlan], [midPlan, stepY],
+    // (Le long de la façade nord, le bord suit le nu du soubassement jusqu'au bout : l'arc commence un rien plus au nord, il ne doit pas dépasser du mur.)
+    [LOT.east, CAGE_NORTH], [stepX, CAGE_NORTH], [stepX, recessPlan], [midPlan, recessPlan], [midPlan, stepY], [stepWest[0], stepY],
     // (La fosse au pied de la haie, `SITE.pit` : la pelouse est échancrée de son bord jusqu'au fond de la fosse ; sous la haie, il n'y a pas d'herbe mais un mur, voir `potager.ts` ; l'échancrure va jusqu'au bord de l'allée, pour qu'aucune herbe ne traverse l'ouverture de son mur.)
     ...arc(LAWN_RADIUS, stepWest, pitDoor(pit.north)), [pit.east, pit.north], [pit.east, garageNorth[1]],
     garageBackNorth, garageBackSouth,
@@ -104,7 +106,9 @@ export const lawns = (group: THREE.Group, m: GardenMaterials): void => {
     [LOT.east, LOT.centerY + LOT.radius],
   ]
   // Le chemin le long de la haie descend sous la pelouse : elle est creusée, d'un seul tenant avec l'allée du garage.
-  group.add(flat(lawn, grass, -0.02))
+  // Pas d'herbe sous la maison : la pelouse y est percée (en retrait de 15 cm des murs, qui la cachent ; au nord, son bord est le nu du soubassement).
+  const [hx0, hx1, hz0, hz1] = SITE.house
+  group.add(flat(lawn, grass, -0.02, [{ x0: hx0 + 0.15, x1: hx1 - 0.15, z0: hz0 + 0.15, z1: hz1 - 0.15 }]))
   // Le petit bout de pelouse enclavé (entre l'allée du garage, l'escalier, son muret et le carrelage) n'est pas de l'herbe mais de la terre : elle remplace l'herbe sur toute sa surface,
   // à 5 mm au-dessus d'elle, jusqu'aux murets (le long de l'escalier, son bord est l'arc de la face côté pelouse de son muret).
   const lopinFace = WALK.radius - WALK.half - 6
@@ -163,8 +167,8 @@ export const lawns = (group: THREE.Group, m: GardenMaterials): void => {
   const [westInner, westOuter, westLevel] = [LOT.centerX - inner, LOT.centerX - outer, pavement(Math.PI)]
   group.add(quad([streetAt([westInner, LOT.centerY], westLevel), streetAt([westInner, LOT.north], westLevel), streetAt([westOuter, LOT.north], westLevel), streetAt([westOuter, LOT.centerY], westLevel)], walk))
   group.add(quad([streetAt([westOuter, LOT.centerY], westLevel), streetAt([westOuter, LOT.north], westLevel), streetAt([westOuter, LOT.north], westLevel - 0.2), streetAt([westOuter, LOT.centerY], westLevel - 0.2)], walk))
-  const lowLawn: PlanPoint[] = [[LOT.east, LOT.north], [LOT.centerX - LAWN_RADIUS, LOT.north], ...arc(LAWN_RADIUS, [LOT.centerX - LAWN_RADIUS, LOT.centerY], stepWest), [midPlan, stepY], [midPlan, recessPlan], [stepX, recessPlan], [stepX, CAGE_NORTH], [LOT.east, CAGE_NORTH]]
-  group.add(flat(lowLawn, grass, -LOW - 0.02))
+  const lowLawn: PlanPoint[] = [[LOT.east, LOT.north], [LOT.centerX - LAWN_RADIUS, LOT.north], ...arc(LAWN_RADIUS, [LOT.centerX - LAWN_RADIUS, LOT.centerY], stepWest), [stepWest[0], stepY], [midPlan, stepY], [midPlan, recessPlan], [stepX, recessPlan], [stepX, CAGE_NORTH], [LOT.east, CAGE_NORTH]]
+  group.add(flat(lowLawn, grass, -LOW - 0.02, [LIGHT_WELL.hole]))
   // L'herbe de la partie basse est surélevée de 10 cm par rapport au béton qui longe la maison : la même surface, moins la bande de béton.
   const bandY = stepY - (TERRACE + BASE.setback) * UNITS_PER_METER
   // À l'ouest de la maison, cette bande basse continue jusqu'à la haie (de la terre, voir `potager.ts`) : l'herbe surélevée s'arrête à la même ligne, jusqu'à l'arc.
@@ -213,8 +217,15 @@ export const groundTerrace = (group: THREE.Group, m: GardenMaterials): void => {
   tiled(house[0] + foot, stepLine, house[3] - foot, house[3] + TERRACE, -0.004)
   // Derrière la maison (au nord), pas de carreaux : une bande de béton, dans la partie basse du jardin.
   const lowWest = house[2] - TERRACE
-  // Elle passe 5 cm sous le muret : sans quoi un fil de l'herbe d'en dessous se voit au pied du mur.
-  group.add(box(TERRACE + BASE.setback + 0.05, 0.004, midZ - lowWest, concrete, stepLine - 0.05 + (TERRACE + BASE.setback + 0.05) / 2, -LOW - 0.001, (midZ + lowWest) / 2))
+  // Elle passe 5 cm sous le muret : sans quoi un fil de l'herbe d'en dessous se voit au pied du mur. Elle est percée par la cour anglaise de la cave (trois morceaux autour).
+  const strip = { x0: stepLine - 0.05, x1: stepLine + TERRACE + BASE.setback, z0: lowWest, z1: midZ }
+  const { hole } = LIGHT_WELL
+  const slab = (x0: number, x1: number, z0: number, z1: number): void => {
+    group.add(box(x1 - x0, 0.004, z1 - z0, concrete, (x0 + x1) / 2, -LOW - 0.001, (z0 + z1) / 2))
+  }
+  slab(hole.x1, strip.x1, strip.z0, strip.z1)
+  slab(strip.x0, hole.x1, strip.z0, hole.z0)
+  slab(strip.x0, hole.x1, hole.z1, strip.z1)
   const porchFrom = ENTRY.doorZ + OUTER_WALL
   group.add(box(SAS.north - SAS.south, 0.004, house[3] - porchFrom, terrace, (SAS.north + SAS.south) / 2, -0.006, (house[3] + porchFrom) / 2))
 }

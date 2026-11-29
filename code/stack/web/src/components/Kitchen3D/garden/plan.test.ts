@@ -60,6 +60,28 @@ describe('flat', () => {
     expect(box.min.z).toBeCloseTo(REST.west)
     expect(box.max.z).toBeCloseTo(ROOM.zMax)
   })
+  it('percée de trous rectangulaires (repère de la scène) : sa surface perd celle de chaque trou, son contour ne change pas', () => {
+    const material = new THREE.MeshStandardMaterial()
+    const outline: PlanPoint[] = [[HOUSE_SHIFT, 0], [HOUSE_SHIFT + 540, 0], [HOUSE_SHIFT + 540, 300], [HOUSE_SHIFT, 300]]
+    // L'aire des triangles, dans le plan de la forme.
+    const areaOf = (mesh: THREE.Mesh) => {
+      const position = mesh.geometry.attributes.position
+      const index = mesh.geometry.index as THREE.BufferAttribute
+      let area = 0
+      for (let i = 0; i < index.count; i += 3) {
+        const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+        area += Math.abs((position.getX(b) - position.getX(a)) * (position.getY(c) - position.getY(a)) - (position.getX(c) - position.getX(a)) * (position.getY(b) - position.getY(a))) / 2
+      }
+      return area
+    }
+    const whole = flat(outline, material, 0)
+    const hole = { x0: ROOM.xMin + 0.5, x1: ROOM.xMin + 1.5, z0: REST.west + 0.5, z1: REST.west + 2.5 }
+    const pierced = flat(outline, material, 0, [hole])
+    expect(areaOf(pierced)).toBeCloseTo(areaOf(whole) - 2)
+    const box = new THREE.Box3().setFromObject(pierced)
+    expect(box.min.x).toBeCloseTo(ROOM.xMin)
+    expect(box.max.z).toBeCloseTo(ROOM.zMax)
+  })
 })
 
 describe('quad', () => {
