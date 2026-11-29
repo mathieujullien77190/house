@@ -242,3 +242,20 @@ test('l’origine de l’allumage sous garde est relue au démarrage', async (t)
   assert.equal(state.info.on, false)
   assert.equal(cuts, 1)
 })
+
+test('disarm : l’option s’efface, un mouvement n’éteint plus la prise', async (t) => {
+  clock(t)
+  const doc = memoryDoc()
+  const { client, state } = fakePlug()
+  const { motion, control } = fakeMotion()
+  const plug = createPlugService(client, { motion, doc })
+  control.next = false
+  await plug.startTimer(15, true, { origin: 'auto', temperature: 1, note: null })
+  plug.disarm()
+  assert.deepEqual(JSON.parse(doc.text() ?? ''), { offOnMotion: false, origin: 'manuel' })
+  control.next = true
+  t.mock.timers.tick(3000)
+  await flush()
+  assert.equal(state.info.on, true)
+  assert.equal((await plug.get()).offOnMotion, false)
+})

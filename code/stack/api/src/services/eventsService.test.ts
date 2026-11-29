@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createClipEmojisStore } from '../lib/clipEmojisStore.ts'
 import { createClipNotesStore } from '../lib/clipNotesStore.ts'
+import { createClipReadStore } from '../lib/clipReadStore.ts'
 import { createSavedClipsStore } from '../lib/savedClipsStore.ts'
 import { createEventsRepository } from '../repositories/eventsRepository.ts'
 import { memoryDoc, openFixture, withTempDir } from '../testing/helpers.ts'
@@ -13,6 +14,7 @@ const setup = async (
     saved: ReturnType<typeof createSavedClipsStore>,
     notes: ReturnType<typeof createClipNotesStore>,
     emojis: ReturnType<typeof createClipEmojisStore>,
+    read: ReturnType<typeof createClipReadStore>,
   ) => void,
 ): Promise<void> => {
   await withTempDir((dir) => {
@@ -21,7 +23,8 @@ const setup = async (
       const saved = createSavedClipsStore(memoryDoc())
       const notes = createClipNotesStore(memoryDoc())
       const emojis = createClipEmojisStore(memoryDoc())
-      work(createEventsService(createEventsRepository(db), saved, notes, emojis), saved, notes, emojis)
+      const read = createClipReadStore(memoryDoc())
+      work(createEventsService(createEventsRepository(db), saved, notes, emojis, read), saved, notes, emojis, read)
     } finally {
       db.close()
     }
@@ -31,7 +34,8 @@ const setup = async (
 const ids = (events: { id: string }[]) => events.map((event) => event.id)
 
 test('un événement devient une réponse avec les adresses de ses clips', async () => {
-  await setup((service, saved, notes, emojis) => {
+  await setup((service, saved, notes, emojis, read) => {
+    read.set('e1', true)
     saved.set('e1', true)
     notes.set('e1', 'renard')
     emojis.set('e1', '🦊')
@@ -50,10 +54,11 @@ test('un événement devient une réponse avec les adresses de ses clips', async
       saved: true,
       note: 'renard',
       emoji: '🦊',
+      read: true,
       orientation: 'portrait',
     })
     // pas de clip, orientation inconnue : paysage
-    assert.deepEqual([e2.clip, e2.clip_h264, e2.clip_audio, e2.clip_shapes, e2.saved, e2.note, e2.orientation], [null, null, null, null, false, '', 'landscape'])
+    assert.deepEqual([e2.clip, e2.clip_h264, e2.clip_audio, e2.clip_shapes, e2.saved, e2.note, e2.read, e2.orientation], [null, null, null, null, false, '', false, 'landscape'])
     assert.deepEqual([e3.clip, e3.clip_h264, e3.clip_audio, e3.orientation], ['/clips/e3', null, null, 'landscape'])
   })
 })
@@ -119,5 +124,18 @@ test('l’emoji d’un clip : posé, retiré, refusé sans clip', async () => {
     assert.equal(service.setEmoji('e2', '🦊'), false)
     assert.equal(service.setEmoji('absent', '🦊'), false)
     assert.deepEqual(emojis.all(), {})
+  })
+})
+
+test('un clip lu : marqué, démarqué, refusé sans clip', async () => {
+  await setup((service, _saved, _notes, _emojis, read) => {
+    assert.equal(service.setRead('e1', true), true)
+    assert.equal(read.ids().has('e1'), true)
+    assert.equal(service.list({ lastOnly: false }).find((event) => event.id === 'e1')?.read, true)
+    assert.equal(service.setRead('e1', false), true)
+    assert.equal(read.ids().size, 0)
+    assert.equal(service.setRead('e2', true), false)
+    assert.equal(service.setRead('absent', true), false)
+    assert.equal(read.ids().size, 0)
   })
 })

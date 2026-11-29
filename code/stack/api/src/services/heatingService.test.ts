@@ -16,7 +16,7 @@ const flush = () => new Promise<void>((done) => setImmediate(done))
 const setup = async (t: TestContext, now = NIGHT, withTemperature = true) => {
   t.mock.timers.reset()
   t.mock.timers.enable({ apis: ['Date', 'setInterval'], now })
-  const state = { on: false, getFails: false, startFails: false, celsius: 1 as number | null | Error, started: [] as [number, boolean, ActivationMeta][], gets: 0, gate: null as Promise<void> | null }
+  const state = { on: false, getFails: false, startFails: false, celsius: 1 as number | null | Error, started: [] as [number, boolean, ActivationMeta][], gets: 0, gate: null as Promise<void> | null, disarms: 0 }
   const plug = {
     get: async () => {
       state.gets += 1
@@ -28,6 +28,9 @@ const setup = async (t: TestContext, now = NIGHT, withTemperature = true) => {
       if (state.startFails) throw new Error('prise injoignable')
       state.started.push([minutes, watch, meta])
       state.on = true
+    },
+    disarm: () => {
+      state.disarms += 1
     },
   } as unknown as PlugService
   const temperature: TemperatureSource = {
@@ -54,6 +57,25 @@ test('froid, nuit, prise éteinte : la prise est allumée pour la durée réglé
   // la prise est allumée : rien de plus
   await heating.tick()
   assert.equal(state.started.length, 1)
+})
+
+test('protection active : la règle arme la coupure au mouvement', async (t) => {
+  const { state, heating, settings } = await setup(t)
+  settings.set({ ...DEFAULT_SETTINGS, motionGuard: true })
+  await heating.tick()
+  assert.deepEqual(state.started, [[5, true, { origin: 'auto', temperature: 1, note: null }]])
+})
+
+test('update : couper la protection désarme la garde en cours, l’allumer ne la touche pas', async (t) => {
+  const { state, heating } = await setup(t)
+  assert.equal(typeof heating.update({ motionGuard: true }), 'object')
+  assert.equal(state.disarms, 0)
+  assert.equal(heating.settings().motionGuard, true)
+  assert.equal(typeof heating.update({ motionGuard: false }), 'object')
+  assert.equal(state.disarms, 1)
+  // une erreur ne désarme rien
+  assert.equal(typeof heating.update({ motionGuard: 'non' }), 'string')
+  assert.equal(state.disarms, 1)
 })
 
 test('le délai de réactivation se compte depuis le début de la dernière activation, de toute origine', async (t) => {

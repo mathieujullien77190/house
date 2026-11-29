@@ -10,6 +10,7 @@ const setup = () => {
   const saves: [string, boolean][] = []
   const notes: [string, string][] = []
   const emojis: [string, string | null][] = []
+  const reads: [string, boolean][] = []
   const state = { clip: 'clips/a.mp4' as string | null, audio: 'clips/a.aac' as string | null, shapes: 'clips/a.shapes.json' as string | null, saved: true, fail: false }
   const events = {
     list: (query: EventsQuery) => {
@@ -29,6 +30,11 @@ const setup = () => {
       emojis.push([id, emoji])
       return state.saved
     },
+    setRead: (id: string, read: boolean) => {
+      if (state.fail) throw new Error('disque plein')
+      reads.push([id, read])
+      return state.saved
+    },
     setNote: (id: string, note: string) => {
       if (state.fail) throw new Error('disque plein')
       notes.push([id, note])
@@ -36,7 +42,7 @@ const setup = () => {
     },
   } as unknown as EventsService
   const files = { send: (res, path, type) => void res.send(`${path}|${type}`) } as BackupFiles
-  return { app: routerApp(eventsRouter(events, files)), queries, saves, notes, emojis, state }
+  return { app: routerApp(eventsRouter(events, files)), queries, saves, notes, emojis, reads, state }
 }
 
 test('GET /events : les paramètres sont lus et la limite arrondie vers le bas', async () => {
@@ -144,6 +150,27 @@ test('PUT /clips/:id/emoji : poser ou retirer l’emoji', async () => {
     const log = mock.method(console, 'error', () => undefined)
     try {
       assert.equal((await call(`${url}/clips/e1/emoji`, 'PUT', { emoji: '🦊' })).status, 500)
+    } finally {
+      log.mock.restore()
+    }
+  })
+})
+
+test('PUT /clips/:id/read : marquer lu ou non lu', async () => {
+  const { app, reads, state } = setup()
+  await withServer(app, async (url) => {
+    assert.deepEqual((await call(`${url}/clips/e1/read`, 'PUT', { read: true })).body, { id: 'e1', read: true })
+    assert.deepEqual((await call(`${url}/clips/e1/read`, 'PUT', { read: false })).body, { id: 'e1', read: false })
+    assert.deepEqual(reads, [['e1', true], ['e1', false]])
+    for (const body of [{ read: 'oui' }, { read: 1 }, {}]) assert.equal((await call(`${url}/clips/e1/read`, 'PUT', body)).status, 400)
+    assert.equal((await call(`${url}/clips/e1/read`, 'PUT')).status, 400)
+    assert.equal((await call(`${url}/clips/a%20b/read`, 'PUT', { read: true })).status, 400)
+    state.saved = false
+    assert.deepEqual((await call(`${url}/clips/e1/read`, 'PUT', { read: true })).body, { error: 'clip not found' })
+    state.fail = true
+    const log = mock.method(console, 'error', () => undefined)
+    try {
+      assert.equal((await call(`${url}/clips/e1/read`, 'PUT', { read: true })).status, 500)
     } finally {
       log.mock.restore()
     }

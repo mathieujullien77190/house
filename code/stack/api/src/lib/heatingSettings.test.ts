@@ -14,16 +14,17 @@ test('les valeurs par défaut : 3 °C, 5 min, 20 min ; prix, heures creuses et p
     thresholdC: 3,
     minutes: 5,
     cooldownMinutes: 20,
+    motionGuard: false,
   })
 })
 
 test('mergeSettings : une valeur absente garde l’ancienne, tout est accepté dans les bornes', () => {
   assert.deepEqual(mergeSettings({}, DEFAULT_SETTINGS), DEFAULT_SETTINGS)
   const next = mergeSettings(
-    { enabled: false, thresholdC: -30, minutes: 10, cooldownMinutes: 10 },
+    { enabled: false, thresholdC: -30, minutes: 10, cooldownMinutes: 10, motionGuard: true },
     DEFAULT_SETTINGS,
   )
-  assert.deepEqual(next, { enabled: false, thresholdC: -30, minutes: 10, cooldownMinutes: 10 })
+  assert.deepEqual(next, { enabled: false, thresholdC: -30, minutes: 10, cooldownMinutes: 10, motionGuard: true })
   assert.deepEqual(mergeSettings({ minutes: 120, cooldownMinutes: 1440, thresholdC: 30 }, DEFAULT_SETTINGS), {
     ...DEFAULT_SETTINGS,
     minutes: 120,
@@ -38,6 +39,8 @@ test('mergeSettings : refuse les valeurs hors bornes ou mal typées', () => {
     [],
     'x',
     { enabled: 'oui' },
+    { motionGuard: 'oui' },
+    { motionGuard: 1 },
     { thresholdC: 31 },
     { thresholdC: -31 },
     { thresholdC: '3' },

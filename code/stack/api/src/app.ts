@@ -17,6 +17,7 @@ import { createPositionsStore } from './lib/positionsStore.ts'
 import { createMarkersStore } from './lib/markersStore.ts'
 import { createZonesStore } from './lib/zonesStore.ts'
 import { createClipEmojisStore } from './lib/clipEmojisStore.ts'
+import { createClipReadStore } from './lib/clipReadStore.ts'
 import { createClipNotesStore } from './lib/clipNotesStore.ts'
 import { createSavedClipsStore } from './lib/savedClipsStore.ts'
 import { createKasaClient } from './lib/kasaClient.ts'
@@ -122,7 +123,7 @@ export const createApp = (config: Config): Express => {
   zoomPause?.start()
   const services = {
     cameras: createCamerasService(cameras),
-    events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipEmojis),
+    events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipEmojis, createClipReadStore(createDocStore(db, 'clip-read'))),
     snapshots: createSnapshotsService(createSnapshotsRepository(db)),
     live,
     files: createBackupFiles(config.dataDir),

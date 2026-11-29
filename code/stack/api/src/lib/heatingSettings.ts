@@ -10,6 +10,8 @@ export interface HeatingSettings {
   minutes: number
   /** Le temps entre le DÉBUT d'une activation et la suivante possible (minutes) : la durée allumée, plus le repos. */
   cooldownMinutes: number
+  /** La protection : un mouvement vu par le détecteur intérieur éteint le chauffage (allumé par la règle ou à la main). */
+  motionGuard: boolean
 }
 
 /** Le prix du kWh en heures creuses (€ TTC) : 0,1589 € chez TotalEnergies au 8 novembre 2026 (donné par l'utilisateur). Une constante, pas un réglage. */
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: HeatingSettings = {
   thresholdC: 3,
   minutes: 5,
   cooldownMinutes: 20,
+  motionGuard: false,
 }
 
 export const MIN_THRESHOLD = -30
@@ -43,11 +46,15 @@ export const MAX_COOLDOWN = 1440
  */
 export const mergeSettings = (body: unknown, current: HeatingSettings): HeatingSettings | string => {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return 'body must be an object'
-  const { enabled, thresholdC, minutes, cooldownMinutes } = body as Record<string, unknown>
+  const { enabled, thresholdC, minutes, cooldownMinutes, motionGuard } = body as Record<string, unknown>
   const next = { ...current }
   if (enabled !== undefined) {
     if (typeof enabled !== 'boolean') return 'enabled must be a boolean'
     next.enabled = enabled
+  }
+  if (motionGuard !== undefined) {
+    if (typeof motionGuard !== 'boolean') return 'motionGuard must be a boolean'
+    next.motionGuard = motionGuard
   }
   if (thresholdC !== undefined) {
     if (typeof thresholdC !== 'number' || !Number.isFinite(thresholdC) || thresholdC < MIN_THRESHOLD || thresholdC > MAX_THRESHOLD) {

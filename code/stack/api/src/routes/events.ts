@@ -76,6 +76,18 @@ export const eventsRouter = (events: EventsService, files: BackupFiles): Router 
       next(error)
     }
   })
+  // Un clip lu : { read: true|false }. Gardé dans la base : lu sur un appareil, il l'est sur tous.
+  router.put('/clips/:id/read', express.json({ limit: '1kb' }), (req, res, next) => {
+    const id = String(req.params.id)
+    const read = (req.body as { read?: unknown } | undefined)?.read
+    if (!EVENT_ID.test(id) || typeof read !== 'boolean') return void res.status(400).json({ error: 'body must be {"read": true|false}' })
+    try {
+      if (!events.setRead(id, read)) return void res.status(404).json({ error: 'clip not found' })
+      res.json({ id, read })
+    } catch (error) {
+      next(error)
+    }
+  })
   router.get('/clips/:id', sendClip(false))
   router.get('/clips/:id/h264', sendClip(true))
   // Le son du clip (AAC), à part de la vidéo : la WebApp le joue avec elle. 404 sans son (caméra sans micro, clip d'avant).

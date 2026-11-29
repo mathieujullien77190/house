@@ -86,8 +86,8 @@ export const createHeatingService = ({ plug, settings, log, temperature, positio
     say(null)
     if (celsius >= rule.thresholdC) return
     try {
-      // Pas de coupure au mouvement : la règle chauffe sa durée entière.
-      await plug.startTimer(rule.minutes, false, { origin: 'auto', temperature: celsius, note: null })
+      // La coupure au mouvement suit la protection choisie (`motionGuard`).
+      await plug.startTimer(rule.minutes, rule.motionGuard, { origin: 'auto', temperature: celsius, note: null })
       plugSaid = false
     } catch {
       if (!plugSaid) warn('Chauffage : la prise ne répond pas : pas de chauffage')
@@ -109,7 +109,10 @@ export const createHeatingService = ({ plug, settings, log, temperature, positio
     /** Change les réglages (une valeur absente garde l'ancienne) ; rend les nouveaux, ou le texte de l'erreur. */
     update: (body: unknown): HeatingSettings | string => {
       const merged = mergeSettings(body, settings.get())
-      if (typeof merged !== 'string') settings.set(merged)
+      if (typeof merged === 'string') return merged
+      settings.set(merged)
+      // Protection coupée : un chauffage déjà en marche n'est plus éteint au mouvement.
+      if (!merged.motionGuard) plug.disarm()
       return merged
     },
     /** Les réglages et ce qu'il en est maintenant : dernière activation, température, nuit ou jour, froid ou non. */

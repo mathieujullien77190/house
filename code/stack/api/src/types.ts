@@ -55,6 +55,8 @@ export interface EventDto {
   note: string
   /** L'emoji du clip (🦊), montré sur la carte de la maison ; vide s'il n'y en a pas. */
   emoji: string
+  /** Le clip a été lu (ouvert dans la WebApp, sur n'importe quel appareil). */
+  read: boolean
   /** Paysage ou portrait (caméra posée de côté) au début de l'événement : en portrait, la vidéo se lit tournée d'un quart de tour horaire. */
   orientation: Orientation
 }
