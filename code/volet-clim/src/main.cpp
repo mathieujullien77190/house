@@ -276,13 +276,15 @@ void handleUpdateUpload() {
   }
 }
 
-// Essai de la LED infrarouge : pendant la durée demandée, elle reste allumée 3 s puis éteinte 2 s, en boucle (à regarder à travers
+// Essai de la LED infrarouge : pendant la durée demandée, elle clignote (0,5 s allumée, 0,5 s éteinte, soit une fois par seconde) (à regarder à travers
 // l'appareil photo d'un téléphone, qui voit l'infrarouge). Sert à vérifier le montage, sans rapport avec un code de télécommande.
 unsigned long irTestStart = 0;
 unsigned long irTestEnd = 0;
+bool irTestSteady = false;  // steady=1 : la LED reste allumée sans interruption
 
 void handleIrTest() {
   const long seconds = server.hasArg("seconds") ? server.arg("seconds").toInt() : 60;
+  irTestSteady = server.arg("steady") == "1";
   irTestStart = millis();
   irTestEnd = irTestStart + static_cast<unsigned long>(constrain(seconds, 0L, 600L)) * 1000UL;
   pinMode(IR_PIN, OUTPUT);
@@ -298,7 +300,7 @@ void runIrTest() {
     irTestEnd = 0;
     return;
   }
-  digitalWrite(IR_PIN, (now - irTestStart) % 5000UL < 3000UL ? HIGH : LOW);
+  digitalWrite(IR_PIN, irTestSteady || (now - irTestStart) % 1000UL < 500UL ? HIGH : LOW);
 }
 
 void setup() {

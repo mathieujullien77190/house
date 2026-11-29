@@ -9,7 +9,7 @@ Câblage et schémas : onglet « Volet + clim » du site (`code/stack/site`, `Re
 
 ## État
 
-Compile (PlatformIO, ESP32 `esp32dev`). **Testé sur le matériel** : appairage et ordres d'un volet Somfy RTS (radio CC1101). **Testé aussi** (27 nov. 2026) : la LED infrarouge, sur une Mitsubishi Electric MSZ-AY de la maison, avec la famille `mitsubishi_ac` : l'ordre est reçu en ligne de mire (vérifié en relisant la clim par son module Wi-Fi, qui met une quinzaine de secondes à annoncer le changement). **Pas encore testés** : la clim du proche (MSZ-SF35VE, même famille attendue), les horaires du volet et les programmes de la clim. Chaque moitié se teste seule (le boîtier marche sans LED IR, et sans CC1101).
+Compile (PlatformIO, ESP32 `esp32dev`). **Testé sur le matériel** : appairage et ordres d'un volet Somfy RTS (radio CC1101). **Testé aussi** (27 nov. 2026) : la LED infrarouge, sur une Mitsubishi Electric MSZ-AY de la maison, avec la famille `mitsubishi_ac` : l'ordre est reçu en ligne de mire (vérifié en relisant la clim par son module Wi-Fi, qui met une quinzaine de secondes à annoncer le changement). **Testée aussi** : la clim du proche (MSZ-SF35VE, 2013), famille `mitsubishi_ac` : les ailettes bougent, mais seulement à courte distance (il a fallu rapprocher le boîtier). **Pas encore testés** : les horaires du volet et les programmes de la clim. Chaque moitié se teste seule (le boîtier marche sans LED IR, et sans CC1101).
 
 ## Fichiers
 
@@ -36,7 +36,7 @@ CC1101 : SCK 18, MISO 19, MOSI 23, CSN 5, GDO0 13 (émission), GDO2 12 (récepti
 - `POST /api/name?id=&name=`, `POST /api/frequency?mhz=433.42`.
 - `POST /api/update` (en-tête `X-Update-Key` = `OTA_PASSWORD`, fichier `.bin` en multipart) : met à jour le programme depuis la page ; la mémoire NVS (Wi-Fi, codes tournants) est conservée.
 - `POST /api/ac?power=1&mode=heat&temp=21&fan=auto&vane=auto&protocol=heavy152`.
-- `POST /api/ir/test?seconds=60` : essai du montage de la LED infrarouge, sans code de télécommande. Pendant la durée demandée (60 s par défaut, 600 au plus, `0` arrête), la broche de la LED reste allumée 3 s puis éteinte 2 s, en boucle : à regarder à travers l'appareil photo d'un téléphone, qui voit l'infrarouge.
+- `POST /api/ir/test?seconds=60` : essai du montage de la LED infrarouge, sans code de télécommande. Pendant la durée demandée (60 s par défaut, 600 au plus, `0` arrête), la broche de la LED clignote une fois par seconde (0,5 s allumée, 0,5 s éteinte) (ou allumée sans interruption avec `&steady=1`) : à regarder à travers l'appareil photo d'un téléphone, qui voit l'infrarouge.
 
 ## Mise en route
 
@@ -58,4 +58,6 @@ Au premier démarrage le boîtier crée le Wi-Fi `volet-clim-reglage` : s'y conn
 - **Clim** : la famille de télécommande (`mitsubishi_ac` par défaut : Mitsubishi Electric, comme la MSZ-SF35VE ; puis `mitsubishi112`, `heavy152`, `heavy88`) dépend du modèle ; la page les laisse essayer une à une. L'IR est à sens unique : le boîtier ne sait pas l'état réel de la clim.
 - **Résistances** : bien lire l'étiquette du sachet : une 47 kΩ à la place de la 47 Ω (ou 330 kΩ pour 330 Ω) et la LED ne s'allume pas. `POST /api/ir/test` sert à vérifier le montage à travers l'appareil photo d'un téléphone.
 - **Ligne de mire** : l'infrarouge ne passe pas les obstacles ; la LED doit viser l'unité intérieure.
+- **Portée** : mesurée à environ 1 m seulement sur la MSZ-SF35VE (27 nov. 2026, boîtier sur l'USB d'un PC, 47 Ω, ordre reçu seulement de près). Pistes à tester, dans l'ordre : viser précisément le récepteur de l'unité ; 47 Ω → 22 Ω (environ 160 mA dans la LED, vérifier son courant de crête) ; LED 940 nm à faisceau étroit (TSAL6100/6200) ou deux LED en série ; alimentation murale 5 V / 1 A au lieu de l'USB d'un PC (pointes d'environ 500 mA avec l'ESP32 en Wi-Fi). Pas encore essayées.
+- **Famille mémorisée** : le boîtier garde la dernière famille envoyée (`protocol` dans `/api/state`) ; elle était restée sur `heavy152` après des essais, ce qui ne marche pas sur une Mitsubishi Electric. Vérifier qu'elle est sur `mitsubishi_ac`.
 - Les mots de passe de `config.h` (mise à jour sans fil) sont à changer avant de donner le boîtier.
