@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import * as THREE from 'three'
-import type { CameraPower, EventRow } from '@/types'
+import type { CameraPower, CameraRow, EventRow } from '@/types'
 import { useCameraStates, useMotionKinds, usePageTheme, useSceneBindings } from './bindings'
 import type { SceneState } from './bindings'
 import type { SceneHandle } from './types'
@@ -8,8 +8,9 @@ import type { SceneHandle } from './types'
 const h = vi.hoisted(() => ({
   power: (() => Promise.resolve([])) as (key: string) => Promise<CameraPower[]>,
   events: (() => Promise.resolve([])) as (key: string) => Promise<EventRow[]>,
+  live: (() => Promise.resolve([])) as (key: string) => Promise<CameraRow[]>,
 }))
-vi.mock('@/lib/api', () => ({ fetchPower: (key: string) => h.power(key), fetchEvents: (key: string) => h.events(key) }))
+vi.mock('@/lib/api', () => ({ fetchPower: (key: string) => h.power(key), fetchEvents: (key: string) => h.events(key), fetchLive: (key: string) => h.live(key) }))
 
 const event = (id: string, camera: string, label = 'motion'): EventRow => ({
   id,
@@ -91,13 +92,37 @@ describe('useMotionKinds', () => {
     expect(h.events).toHaveBeenCalledTimes(2)
     expect(JSON.parse(result.current)).toEqual({ a: { kind: 'eyes', id: 'e2' } })
   })
+  it('une caméra dont le mode pluie ou vent s’applique n’a pas de warning ; une lecture ratée de /direct garde le dernier état connu', async () => {
+    h.events = vi.fn(() => Promise.resolve([event('e2', 'b'), event('e1', 'a')]))
+    const rain = (mode: CameraRow['rain']): CameraRow[] => [{ camera: 'a', url: '/a', orientation: 'landscape', rain: mode }]
+    h.live = vi.fn().mockResolvedValueOnce(rain('wind')).mockRejectedValueOnce(new Error('non')).mockResolvedValue(rain('off'))
+    const { result } = renderHook(() => useMotionKinds('k'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(Object.keys(JSON.parse(result.current))).toEqual(['b'])
+    // Lecture ratée : le vent s'applique toujours.
+    await act(async () => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(Object.keys(JSON.parse(result.current))).toEqual(['b'])
+    // Le mode ne s'applique plus : le warning revient.
+    await act(async () => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(Object.keys(JSON.parse(result.current)).sort()).toEqual(['a', 'b'])
+  })
+
   it('démonté, il n’écrit plus et arrête sa minuterie', async () => {
     let answer: (list: EventRow[]) => void = () => undefined
+    let answerLive: (list: CameraRow[]) => void = () => undefined
     h.events = vi.fn(() => new Promise<EventRow[]>((resolve) => (answer = resolve)))
+    h.live = vi.fn(() => new Promise<CameraRow[]>((resolve) => (answerLive = resolve)))
     const { result, unmount } = renderHook(() => useMotionKinds('k'))
     unmount()
     await act(async () => {
       answer([event('e1', 'a')])
+      answerLive([])
     })
     expect(result.current).toBe('{}')
     expect(vi.getTimerCount()).toBe(0)

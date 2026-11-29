@@ -1,8 +1,8 @@
 import type { PlanLamp } from '@house/ui'
 import { LAMP_PLACES } from '@/components/Lights/constants'
-import type { AcUnit, EventRow, HueSensor, ShutterInfo } from '@/types'
+import type { AcUnit, CameraRow, EventRow, HueSensor, ShutterInfo } from '@/types'
 import { lampPlace } from './lighting'
-import { acPowersOf, badWeather, closedStatesOf, motionKindsOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
+import { acPowersOf, closedStatesOf, motionKindsOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
 
 const unit = (over: Partial<AcUnit>): AcUnit => ({ id: 'salon', name: 'Salon', reachable: true, power: true, mode: 'heat', targetTemp: 21, roomTemp: 22, fan: 'auto', vane: 'auto', wideVane: null, ...over })
 const sensor = (over: Partial<HueSensor>): HueSensor => ({ id: '60', name: 'motion sdb', presence: false, presenceSince: null, temperature: 20, lux: 10, dark: false, battery: 90, reachable: true, ...over })
@@ -48,14 +48,12 @@ describe('motionKindsOf', () => {
     })
     expect(motionKindsOf([])).toEqual({})
   })
-})
 
-describe('badWeather', () => {
-  it('pluie, brouillard ou vent d’au moins 30 km/h ; sans météo, non', () => {
-    for (const code of [51, 67, 80, 82, 95, 99, 45, 48]) expect(badWeather({ code, wind: 0 })).toBe(true)
-    for (const code of [0, 3, 50, 68, 79, 83, 94, 44, 46, 47, 71]) expect(badWeather({ code, wind: 29.9 })).toBe(false)
-    expect(badWeather({ code: 0, wind: 30 })).toBe(true)
-    expect(badWeather(null)).toBe(false)
+  it('pas de warning pour une caméra dont le mode pluie ou vent s’applique en ce moment ; à `off` ou sans mode, ses warnings restent', () => {
+    const camera = (name: string, rain?: CameraRow['rain']): CameraRow => ({ camera: name, url: `/stream/${name}`, orientation: 'landscape', ...(rain === undefined ? {} : { rain }) })
+    const events = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name, index) => event(`e${index}`, name))
+    const kinds = motionKindsOf(events, [camera('a', 'rain'), camera('b', 'heavy'), camera('c', 'fog'), camera('d', 'wind'), camera('e', 'off'), camera('f')])
+    expect(Object.keys(kinds)).toEqual(['e', 'f', 'g'])
   })
 })
 

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { PlanLamp } from '@house/ui'
 import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights/constants'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
-import type { AcUnit, CameraPower, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
+import type { AcUnit, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
 import { DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, WHEEL_STEP } from './constants'
 import type { Quality } from './constants'
 import Kitchen3D from './Kitchen3D'
@@ -74,6 +74,7 @@ const h = vi.hoisted(() => ({
   sensors: [] as HueSensor[],
   power: ((): Promise<CameraPower[]> => Promise.resolve([])) as (key: string) => Promise<CameraPower[]>,
   events: ((): Promise<EventRow[]> => Promise.resolve([])) as (key: string) => Promise<EventRow[]>,
+  live: ((): Promise<CameraRow[]> => Promise.resolve([])) as (key: string) => Promise<CameraRow[]>,
   /** Retire les voyants du switch de la scène construite (une scène sans rien qui clignote). */
   noBlink: false,
   shots: [] as Shot[],
@@ -170,6 +171,7 @@ vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   fetchPower: (key: string) => h.power(key),
   fetchEvents: (key: string) => h.events(key),
+  fetchLive: (key: string) => h.live(key),
   setPlug: (key: string, on: boolean) => h.setPlug(key, on),
 }))
 // La scène est la vraie ; elle est seulement retenue pour y regarder la hotte et les lumières.
@@ -224,6 +226,7 @@ beforeEach(() => {
   h.power = vi.fn(() => new Promise<CameraPower[]>(() => undefined))
   // Les événements (warnings de mouvement) non plus.
   h.events = vi.fn(() => new Promise<EventRow[]>(() => undefined))
+  h.live = vi.fn(() => new Promise<CameraRow[]>(() => undefined))
   h.noBlink = false
   h.shots.length = 0
   delete document.documentElement.dataset.theme
@@ -720,21 +723,18 @@ describe('Kitchen3D : les caméras', () => {
     expect(onOpenCamera).toHaveBeenCalledExactlyOnceWith('voliere-toit', 'e2')
   })
 
-  it('par mauvais temps (pluie, brouillard, vent), aucun warning ; ils reviennent avec le beau temps', async () => {
-    h.events = vi.fn(() => Promise.resolve([{ id: 'e1', camera: 'voliere-toit', label: 'motion', started_at: 1, ended_at: 2, clip: '/clips/e1', clip_h264: null, clip_audio: null, clip_shapes: null, clip_started_at: null, saved: false, note: '', orientation: 'landscape' } as EventRow]))
-    h.weather = { isDay: true, code: 61, wind: 5 }
-    const view = render(<Kitchen3D apiKey="k" />)
+  it('le mauvais temps seul ne cache rien : le warning d’une caméra n’est caché que si son mode pluie ou vent s’applique', async () => {
+    const clip = (camera: string): EventRow => ({ id: `e-${camera}`, camera, label: 'motion', started_at: 1, ended_at: 2, clip: `/clips/${camera}`, clip_h264: null, clip_audio: null, clip_shapes: null, clip_started_at: null, saved: false, note: '', orientation: 'landscape' })
+    h.events = vi.fn(() => Promise.resolve([clip('voliere-toit'), clip('voliere-interieur')]))
+    h.live = vi.fn(() => Promise.resolve([{ camera: 'voliere-toit', url: '/a', orientation: 'landscape', rain: 'wind' } as CameraRow, { camera: 'voliere-interieur', url: '/b', orientation: 'landscape', rain: 'off' } as CameraRow]))
+    // Pluie et grand vent : seul le mode de la caméra compte.
+    h.weather = { isDay: true, code: 61, wind: 40 }
+    render(<Kitchen3D apiKey="k" />)
     await act(async () => {
       await Promise.resolve()
     })
-    const shown = () => root().children.filter((child) => (child as THREE.Sprite).isSprite && child.renderOrder === 11 && child.visible)
-    expect(shown()).toHaveLength(0)
-    h.weather = { isDay: true, code: 0, wind: 40 }
-    view.rerender(<Kitchen3D apiKey="k" />)
-    expect(shown()).toHaveLength(0)
-    h.weather = { isDay: true, code: 0, wind: 10 }
-    view.rerender(<Kitchen3D apiKey="k" />)
-    expect(shown()).toHaveLength(1)
+    const shown = root().children.filter((child) => (child as THREE.Sprite).isSprite && child.renderOrder === 11 && child.visible)
+    expect(shown.map((sprite) => (sprite.userData.warning as { camera: string }).camera)).toEqual(['voliere-interieur'])
   })
 
   it('sans `onOpenCamera`, le clic sur une caméra ne fait rien', () => {

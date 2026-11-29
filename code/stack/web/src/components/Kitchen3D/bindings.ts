@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import type * as THREE from 'three'
-import { fetchEvents, fetchPower } from '@/lib/api'
+import { fetchEvents, fetchLive, fetchPower } from '@/lib/api'
+import type { CameraRow, EventRow } from '@/types'
 import { applyAcLed } from './live'
 import { motionKindsOf } from './sceneState'
 import type { MotionWarning } from './warnings'
@@ -48,19 +49,32 @@ export const useCameraStates = (apiKey: string): string => {
 }
 
 /**
- * Les warnings de mouvement des caméras (texte JSON : nom de la caméra, puis `eyes` ou `motion`), d'après les derniers événements relus toutes les 5 s, sans recharger la page.
- * Une lecture ratée garde le dernier état.
+ * Les warnings de mouvement des caméras (texte JSON : nom de la caméra, puis `eyes` ou `motion`), d'après les derniers événements et les caméras (`GET /direct` : leur mode pluie ou vent
+ * qui s'applique), relus toutes les 5 s, sans recharger la page. Une lecture ratée garde le dernier état connu de sa source (au départ : aucun événement, aucune caméra cachée).
  */
 export const useMotionKinds = (apiKey: string): string => {
   const [kinds, setKinds] = useState('{}')
   useEffect(() => {
     let alive = true
-    const load = () =>
+    let events: EventRow[] = []
+    let cameras: CameraRow[] = []
+    const show = () => {
+      if (alive) setKinds(JSON.stringify(motionKindsOf(events, cameras)))
+    }
+    const load = () => {
       fetchEvents(apiKey)
-        .then((events) => {
-          if (alive) setKinds(JSON.stringify(motionKindsOf(events)))
+        .then((next) => {
+          events = next
+          show()
         })
         .catch(() => undefined)
+      fetchLive(apiKey)
+        .then((next) => {
+          cameras = next
+          show()
+        })
+        .catch(() => undefined)
+    }
     load()
     const timer = setInterval(load, 5000)
     return () => {

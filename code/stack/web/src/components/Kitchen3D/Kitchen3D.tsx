@@ -16,7 +16,7 @@ import { useWeather } from '@/lib/useWeather'
 import { HOUSE_LATITUDE, HOUSE_LONGITUDE } from '@/components/Weather/constants'
 import { SHUTTER_ANIMATE_MS, QUALITY } from './constants'
 import { loadLight, saveLight } from './light'
-import { acPowersOf, badWeather, closedStatesOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
+import { acPowersOf, closedStatesOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
 import { skyOf } from './shutters'
 import type { Kitchen3DProps, LightMode, SceneHandle } from './types'
 
@@ -116,10 +116,10 @@ const Kitchen3D = ({ apiKey, onOpenCamera }: Kitchen3DProps) => {
 
   const cameraStates = useCameraStates(apiKey)
   const pageTheme = usePageTheme()
-  // Un warning au-dessus de chaque caméra qui a vu du mouvement (orange, ou violet pour des yeux), tant que son dernier clip n'est pas lu ; aucun par mauvais temps
-  // (pluie, brouillard, vent), et ils reviennent avec le beau temps.
+  // Un warning au-dessus de chaque caméra qui a vu du mouvement (orange, ou violet pour des yeux), tant que son dernier clip n'est pas lu ; aucun pour une caméra
+  // dont le mode pluie ou vent s'applique en ce moment (`useMotionKinds`).
   const motionKinds = useMotionKinds(apiKey)
-  useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, badWeather(weather) ? '{}' : motionKinds)
+  useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, motionKinds)
 
   const lit = sceneLamps.filter((lamp) => lamp.on && lamp.reachable).length
   return (
