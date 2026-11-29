@@ -72,7 +72,6 @@ test('toutes les variables renseignées', async () => {
       SHUTTERS_ESP_URL: 'http://esp//',
       PLUG_HOST: '192.168.1.200',
       PLUG_PORT: '1234',
-      PLUG_MAC: 'AA:BB',
       RECORDER_URL: 'http://motion:8080//',
       TLS_CERT: cert,
       TLS_KEY: key,
@@ -111,7 +110,7 @@ test('toutes les variables renseignées', async () => {
     assert.equal(config.plugTemperatureSensor, 'autre')
     assert.equal(loadConfig({ API_KEY: '12345678', PLUG_MOTION_SENSOR: 'a', PLUG_TEMPERATURE_SENSOR: 'b', HOUSE_LATITUDE: '10', HOUSE_LONGITUDE: '20' }).plugTemperatureSensor, 'b')
     assert.deepEqual(loadConfig({ API_KEY: '12345678', HOUSE_LATITUDE: '10', HOUSE_LONGITUDE: '20' }).housePosition, { latitude: 10, longitude: 20 })
-    assert.deepEqual(config.plug, { host: '192.168.1.200', port: 1234, mac: 'AA:BB' })
+    assert.deepEqual(config.plug, { host: '192.168.1.200', port: 1234 })
     assert.equal(config.recorderUrl, 'http://motion:8080')
     assert.deepEqual(config.tls, { cert, key })
     assert.equal(config.caCert, 'ca.pem')
@@ -129,7 +128,7 @@ test('GO2RTC_URL, le switch par défaut, la prise par défaut, un certificat abs
   })
   assert.deepEqual(config.go2rtcUrls, ['http://solo:1984'])
   assert.deepEqual(config.switchPoe, { url: 'http://192.168.1.33', user: 'admin', password: 'pw', ports: {} })
-  assert.deepEqual(config.plug, { host: 'h', port: 9999, mac: '' })
+  assert.deepEqual(config.plug, { host: 'h', port: 9999 })
   assert.equal(config.tls, null)
 })
 

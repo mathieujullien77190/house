@@ -230,10 +230,9 @@ services:
       # Sans clé, le service hue répond 503.
       HUE_BRIDGE_IP: ${HUE_BRIDGE_IP:-}
       HUE_APP_KEY: ${HUE_APP_KEY:-}
-      # La prise connectée TP-Link Kasa (HS100) : son adresse sur le réseau de la maison et sa MAC. Si la box change son adresse,
-      # l'API la retrouve toute seule par un scan du réseau (une fois par minute au plus). Sans adresse, le service plug répond 503.
+      # La prise connectée TP-Link Kasa (HS100) : son adresse sur le réseau de la maison, fixe (réservée sur la box).
+      # Sans adresse, le service plug répond 503.
       PLUG_HOST: ${PLUG_HOST:-}
-      PLUG_MAC: ${PLUG_MAC:-D8:0D:17:1C:84:E3}
       # La Freebox (onglet Box) : API locale de la box, application autorisée et son jeton (secret, dans .env). Sans jeton, GET /box répond « non configurée ».
       FREEBOX_URL: ${FREEBOX_URL:-http://mafreebox.freebox.fr}
       FREEBOX_APP_ID: ${FREEBOX_APP_ID:-fr.house.home}

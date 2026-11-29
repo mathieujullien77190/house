@@ -51,8 +51,8 @@ const fakeNet = (t: TestContext, plug: Plug): void => {
 
 const newPlug = (reply: Plug['reply']): Plug => ({ refuse: new Set(), reply, received: [] })
 
-const SYSINFO = { alias: 'chauffage', model: 'HS100(EU)', relay_state: 1, rssi: -61, on_time: 120, mac: 'D8:0D:17:1C:84:E3' }
-const config = { host: '192.168.1.200', port: 9999, mac: 'D8:0D:17:1C:84:E3' }
+const SYSINFO = { alias: 'chauffage', model: 'HS100(EU)', relay_state: 1, rssi: -61, on_time: 120 }
+const config = { host: '192.168.1.200', port: 9999 }
 
 test('le chiffrement XOR en chaîne se défait', () => {
   const text = '{"system":{"get_sysinfo":{}}}'
@@ -104,7 +104,7 @@ test('les pannes de la prise : pas de réponse, connexion fermée, réponse inat
     t,
     newPlug(() => reply),
   )
-  const client = createKasaClient({ ...config, mac: '' })
+  const client = createKasaClient(config)
   await assert.rejects(() => client.info(), /ne répond pas/)
   reply = 'close'
   await assert.rejects(() => client.info(), /a fermé la connexion/)
@@ -145,7 +145,7 @@ test('le minuteur de la prise : programmé, ou refusé et la prise est réétein
     return {}
   })
   fakeNet(t, plug)
-  const client = createKasaClient({ ...config, mac: '' })
+  const client = createKasaClient(config)
 
   await client.startTimer(300)
   assert.deepEqual(states, [{ state: 1 }])
@@ -163,45 +163,10 @@ test('le minuteur de la prise : programmé, ou refusé et la prise est réétein
   assert.deepEqual(states, [{ state: 1 }, { state: 0 }])
 })
 
-test('la prise a changé d’adresse : retrouvée par sa MAC, puis gardée ; une recherche par minute', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000_000 })
-  const plug = newPlug((host) => {
-    if (host === '192.168.1.57') return { system: { get_sysinfo: SYSINFO } }
-    if (host === '192.168.1.58') return { system: { get_sysinfo: { ...SYSINFO, mac: 'AA:AA:AA:AA:AA:AA' } } }
-    // une autre prise sans MAC dans sa réponse
-    if (host === '192.168.1.59') return { system: { get_sysinfo: { alias: 'x' } } }
-    return { count_down: { get_rules: { rule_list: [] } } }
-  })
-  plug.refuse = new Set(
-    Array.from({ length: 254 }, (_, index) => `192.168.1.${index + 1}`).filter(
-      (host) => !['192.168.1.57', '192.168.1.58', '192.168.1.59'].includes(host),
-    ),
-  )
-  fakeNet(t, plug)
-  const client = createKasaClient(config)
-  const info = await client.info()
-  assert.equal(info.alias, 'chauffage')
-  // la nouvelle adresse est utilisée tout de suite : la commande n'essaie plus l'ancienne
-  plug.received.length = 0
-  await client.info()
-  assert.ok(plug.received.every((line) => line.startsWith('192.168.1.57 ')))
-
-  // elle disparaît : une nouvelle recherche dans la minute est refusée
-  plug.refuse.add('192.168.1.57')
-  await assert.rejects(() => client.info(), /ECONNREFUSED/)
-  // une minute plus tard, la recherche a lieu mais ne trouve rien
-  t.mock.timers.tick(60_001)
-  plug.refuse.add('192.168.1.58')
-  plug.refuse.add('192.168.1.59')
-  await assert.rejects(() => client.info(), /ECONNREFUSED/)
-})
-
-test('sans MAC, ou avec un nom plutôt qu’une adresse, pas de recherche', async (t) => {
+test('la prise refuse la connexion : l’erreur remonte, sans autre essai', async (t) => {
   const plug = newPlug(() => ({}))
-  plug.refuse.add('prise.local')
   plug.refuse.add('192.168.1.200')
   fakeNet(t, plug)
-  await assert.rejects(() => createKasaClient({ host: 'prise.local', port: 9999, mac: 'AA' }).info(), /ECONNREFUSED/)
-  await assert.rejects(() => createKasaClient({ host: '192.168.1.200', port: 9999, mac: '' }).info(), /ECONNREFUSED/)
+  await assert.rejects(() => createKasaClient(config).info(), /ECONNREFUSED/)
   assert.deepEqual(plug.received, [])
 })

@@ -6,8 +6,6 @@ import net from 'node:net'
 export interface KasaConfig {
   host: string
   port: number
-  /** L'adresse MAC de la prise : si son adresse IP change (la box la redistribue), on la retrouve par un scan du réseau. Vide : pas de recherche. */
-  mac: string
 }
 
 /** Ce que la prise dit d'elle (get_sysinfo), réduit à ce qu'on affiche. */
@@ -34,10 +32,6 @@ interface CountdownRule {
 
 const INITIAL_KEY = 171
 const TIMEOUT_MS = 5000
-/** Par adresse, pendant la recherche de la prise : la plupart ne répondent pas. */
-const SCAN_TIMEOUT_MS = 1500
-/** Au plus une recherche par minute : un scan du réseau n'est pas gratuit. */
-const SEARCH_EVERY_MS = 60_000
 
 /** Chiffre une commande : la longueur sur 4 octets, puis chaque octet XOR l'octet chiffré précédent. */
 export const encrypt = (text: string): Buffer => {
@@ -66,18 +60,17 @@ export const decrypt = (data: Buffer): string => {
 export type KasaClient = ReturnType<typeof createKasaClient>
 
 export const createKasaClient = (config: KasaConfig) => {
-  // L'adresse courante : celle de la configuration, puis celle qu'on a retrouvée par la MAC si elle a changé.
-  let host = config.host
-  const send = (command: unknown, to = host, timeoutMs = TIMEOUT_MS): Promise<Record<string, unknown>> =>
+  // L'adresse de la prise est fixe (réservée sur la box) : pas de recherche sur le réseau.
+  const send = (command: unknown): Promise<Record<string, unknown>> =>
     new Promise((resolve, reject) => {
-      const socket = net.createConnection({ host: to, port: config.port })
+      const socket = net.createConnection({ host: config.host, port: config.port })
       const chunks: Buffer[] = []
       let received = 0
       const fail = (error: Error) => {
         socket.destroy()
         reject(error)
       }
-      socket.setTimeout(timeoutMs, () => fail(new Error('la prise ne répond pas')))
+      socket.setTimeout(TIMEOUT_MS, () => fail(new Error('la prise ne répond pas')))
       socket.on('error', fail)
       // Fermée avant la réponse complète : la demande échoue (sans effet une fois la réponse reçue).
       socket.on('close', () => fail(new Error('la prise a fermé la connexion')))
@@ -96,44 +89,11 @@ export const createKasaClient = (config: KasaConfig) => {
       })
     })
 
-  const sysinfo = async (to = host, timeoutMs = TIMEOUT_MS): Promise<Record<string, unknown>> => {
-    const reply = (await send({ system: { get_sysinfo: {} } }, to, timeoutMs)) as { system?: { get_sysinfo?: Record<string, unknown> } }
+  const sysinfo = async (): Promise<Record<string, unknown>> => {
+    const reply = (await send({ system: { get_sysinfo: {} } })) as { system?: { get_sysinfo?: Record<string, unknown> } }
     const info = reply.system?.get_sysinfo
     if (!info) throw new Error('réponse inattendue de la prise')
     return info
-  }
-
-  // Retrouve la prise par sa MAC : on essaie le port 9999 de chaque adresse du réseau de l'adresse configurée.
-  let searchedAt = 0
-  const search = async (): Promise<boolean> => {
-    const prefix = config.host.split('.').slice(0, 3).join('.')
-    if (!config.mac || !/^\d+\.\d+\.\d+$/.test(prefix) || Date.now() - searchedAt < SEARCH_EVERY_MS) return false
-    searchedAt = Date.now()
-    const wanted = config.mac.replace(/[^0-9a-f]/gi, '').toLowerCase()
-    const found = await Promise.all(
-      Array.from({ length: 254 }, (_, index) => `${prefix}.${index + 1}`).map(async (candidate) => {
-        try {
-          const info = await sysinfo(candidate, SCAN_TIMEOUT_MS)
-          return String(info.mac ?? '').replace(/[^0-9a-f]/gi, '').toLowerCase() === wanted ? candidate : null
-        } catch {
-          return null
-        }
-      }),
-    )
-    const match = found.find((candidate) => candidate !== null)
-    if (!match) return false
-    host = match
-    return true
-  }
-
-  // Une commande ; si la prise ne répond pas, on la cherche sur le réseau puis on réessaie une fois.
-  const withSearch = async <T>(action: () => Promise<T>): Promise<T> => {
-    try {
-      return await action()
-    } catch (error) {
-      if (!(await search())) throw error
-      return action()
-    }
   }
 
   // Le minuteur de la prise : c'est la prise elle-même qui éteint (même si le mini PC ou l'API tombent pendant le chauffage).
@@ -147,7 +107,7 @@ export const createKasaClient = (config: KasaConfig) => {
 
   return {
     info: async (): Promise<PlugInfo> => {
-      const info = await withSearch(() => sysinfo())
+      const info = await sysinfo()
       // Un minuteur illisible ne doit pas empêcher de voir la prise : on dit alors « pas de minuteur ».
       const rules = await countdownRules().catch(() => [])
       const running = rules.find((rule) => rule.enable === 1 && rule.act === 0 && typeof rule.remain === 'number' && rule.remain > 0)
@@ -162,24 +122,20 @@ export const createKasaClient = (config: KasaConfig) => {
     },
     /** Allume ou éteint pour de bon : un minuteur en cours est annulé (sinon il éteindrait plus tard une prise qu'on vient d'allumer). */
     set: async (on: boolean): Promise<void> => {
-      await withSearch(async () => {
-        await clearCountdown()
-        await send({ system: { set_relay_state: { state: on ? 1 : 0 } } })
-      })
+      await clearCountdown()
+      await send({ system: { set_relay_state: { state: on ? 1 : 0 } } })
     },
     /** Allume la prise et programme son extinction dans `seconds` secondes. Si le minuteur ne se programme pas, la prise est rééteinte : jamais allumée sans fin par accident. */
     startTimer: async (seconds: number): Promise<void> => {
-      await withSearch(async () => {
-        await clearCountdown()
-        await send({ system: { set_relay_state: { state: 1 } } })
-        try {
-          const reply = (await send({ count_down: { add_rule: { enable: 1, delay: seconds, act: 0, name: 'house' } } })) as { count_down?: { add_rule?: { err_code?: number } } }
-          if (reply.count_down?.add_rule?.err_code !== 0) throw new Error('la prise a refusé le minuteur')
-        } catch (error) {
-          await send({ system: { set_relay_state: { state: 0 } } }).catch(() => undefined)
-          throw error
-        }
-      })
+      await clearCountdown()
+      await send({ system: { set_relay_state: { state: 1 } } })
+      try {
+        const reply = (await send({ count_down: { add_rule: { enable: 1, delay: seconds, act: 0, name: 'house' } } })) as { count_down?: { add_rule?: { err_code?: number } } }
+        if (reply.count_down?.add_rule?.err_code !== 0) throw new Error('la prise a refusé le minuteur')
+      } catch (error) {
+        await send({ system: { set_relay_state: { state: 0 } } }).catch(() => undefined)
+        throw error
+      }
     },
   }
 }

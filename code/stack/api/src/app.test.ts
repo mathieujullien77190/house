@@ -130,7 +130,7 @@ test('la température de la volière : celle du détecteur nommé, ou null', asy
 
 test('une prise sans pont Hue : le journal se lit, la règle répond 503', async () => {
   await withTempDir(async (dir) => {
-    const config: Config = { ...prepare(dir), plug: { host: '127.0.0.1', port: 1, mac: '' } }
+    const config: Config = { ...prepare(dir), plug: { host: '127.0.0.1', port: 1 } }
     await serveApp(config, async (url) => {
       const key = { 'X-House-Key': KEY }
       assert.equal((await call(`${url}/plug/heating`, 'GET', undefined, key)).status, 503)
@@ -150,7 +150,7 @@ test('tous les services configurés : pont Hue, prise, switch, enregistreur', as
       const config: Config = {
         ...prepare(dir),
         hue: { url: bridge.url, key: 'cle' },
-        plug: { host: '127.0.0.1', port: 1, mac: '' },
+        plug: { host: '127.0.0.1', port: 1 },
         switchPoe: { url: 'http://127.0.0.1:1', user: 'a', password: 'b', ports: { cam: 1 } },
         switchPoe2: { url: 'http://127.0.0.1:2', user: 'a', password: 'b', ports: { cam2: 1 }, fingerprint: '' },
         recorderUrl: 'http://127.0.0.1:1',
