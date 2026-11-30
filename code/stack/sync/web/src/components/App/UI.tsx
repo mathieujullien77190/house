@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { Button, CodeBlock, Collapsible, Notice, Page, LineChart, PieChart, SimpleTable, SpecList, TopBar } from '@house/ui'
+import Automations from '@/components/Automations'
 import ClipsSection from '@/components/ClipsSection'
 import SettingsSection from '@/components/SettingsSection'
 import KeyForm from '@/components/KeyForm'
@@ -257,6 +258,8 @@ const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEne
               ) : null}
               <Notice text={DOCKER_NOTE} />
             </>
+          ) : tab === 'automations' ? (
+            <Automations refreshTick={refreshTick} />
           ) : tab === 'settings' ? (
             <SettingsSection />
           ) : (

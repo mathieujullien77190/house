@@ -71,7 +71,7 @@ const App = () => {
       const next = await soft(fetchDocker())
       if (generation.current === started) setDocker(next)
     } else {
-      // Les réglages se lisent eux-mêmes ; on vérifie seulement que la session tient (une lecture légère).
+      // Les réglages et les automatisations se lisent eux-mêmes ; on vérifie seulement que la session tient (une lecture légère).
       await fetchOverview(false)
     }
   }, [])

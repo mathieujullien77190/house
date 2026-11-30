@@ -1,12 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { overview } from '@/lib/fixtures'
 import { EMPTY_HISTORY } from '@/lib/live'
 import { EMPTY_TEXT } from '@/components/TemperatureChart/constants'
+import { INTRO_TEXT as AUTOMATIONS_INTRO } from '@/components/Automations/constants'
+import { fetchSettings, fetchSunsetLights } from '@/lib/api'
 import AppUI from './UI'
 import type { AppUIProps } from './types'
 
-vi.mock('@/lib/api', () => ({ fetchTable: vi.fn(async () => ({ items: [], total: 0, page: 0, size: 20, options: [] })), fetchClips: vi.fn(), fetchGuest: vi.fn(), fetchSettings: vi.fn(), fetchTemperatures: vi.fn(async () => []) }))
+vi.mock('@/lib/api', () => ({ fetchTable: vi.fn(async () => ({ items: [], total: 0, page: 0, size: 20, options: [] })), fetchClips: vi.fn(), fetchSettings: vi.fn(), fetchSunsetLights: vi.fn(async () => null), fetchTemperatures: vi.fn(async () => []) }))
 
 const props = (patch: Partial<AppUIProps> = {}): AppUIProps => ({
   status: 'ready',
@@ -53,6 +55,13 @@ describe('AppUI', () => {
     expect(screen.getByRole('button', { name: 'Passer en thème sombre' }).textContent).toBe('🌙')
     rerender(<AppUI {...props({ theme: 'dark', onTheme })} />)
     expect(screen.getByRole('button', { name: 'Passer en thème clair' }).textContent).toBe('☀️')
+  })
+
+  it('onglet Automatisations : le catalogue, relu à chaque rafraîchissement', async () => {
+    vi.mocked(fetchSettings).mockResolvedValue([])
+    render(<AppUI {...props({ tab: 'automations' })} />)
+    expect(screen.getByText(AUTOMATIONS_INTRO)).toBeTruthy()
+    await waitFor(() => expect(fetchSunsetLights).toHaveBeenCalled())
   })
 
   it('en vérification : le texte d’attente', () => {
