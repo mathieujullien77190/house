@@ -83,14 +83,8 @@ export const MIN_SECONDS_MIN = 0
 export const MIN_SECONDS_MAX = 30
 export const minSecondsText = (seconds: number): string => (seconds === 0 ? 'aucune' : `${seconds} s`)
 export const SENSITIVITY_TEXTS: Record<number, string> = { 1: 'faible', 2: 'moyenne −', 3: 'normale', 4: 'élevée', 5: 'très élevée' }
-/** L'interrupteur de la page invité : coupée, elle ferme son port (injoignable de partout) ; les deux boutons la coupent et la remettent. */
-export const GUEST_POWER_LABEL = 'Page invité'
-export const GUEST_POWER_OPTIONS = [
-  { id: 'on', label: 'En ligne' },
-  { id: 'off', label: 'Coupée' },
-] as const
-/** Le curseur de la page invité : un seul réglage pour les vignettes et la caméra agrandie (4K), PC et téléphone confondus. */
-export const GUEST_FPS_LABEL = 'Images par seconde (page publique et Chez Matou)'
+/** Le curseur de la page invité du réseau « Chez Matou » : un seul réglage pour les vignettes et la caméra agrandie (4K), PC et téléphone confondus. */
+export const GUEST_FPS_LABEL = 'Images par seconde (Chez Matou)'
 export const SAVE_ERROR_TEXT = 'Ce réglage n’a pas pu être enregistré : House Sync ne répond pas. Réessaie.'
 export const LOAD_ERROR_TEXT = 'Les réglages n’ont pas pu être lus.'
 export const FPS_MIN = 1

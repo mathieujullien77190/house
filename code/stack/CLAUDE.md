@@ -10,14 +10,13 @@ Conteneurs Docker (`docker-compose.yml`) sur le mini PC (ACEMAGIC K1, Ubuntu Ser
 | `sync` | House Sync : copie clips et images, SQLite, sa page | 8081 |
 | `api` | House API (Express) + WebApp compilée | 8080 |
 | `site` | le site de la maison (schémas, Architecture, explications, vue Code, Storybook), dont les sources sont dans `site/`, compilé sur le PC, servi par nginx | 8082 |
-| `guest` | page invité (direct léger) ; **éteinte par défaut** (profil `guest`) | 8090 |
 
 Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des conteneurs) lus par House Sync.
 
 ## Huit caméras prévues, quatre en service, une unité
 
 - Un seul `go2rtc` et un seul `motion` pour `voliere-exterieur`, `voliere-interieur`, `salon-de-jardin`, `voliere-toit` (en service) et `potager`, `pommier-inverse`, `pommier`, `portail` (prévues, pas encore branchées ; ordre d'affichage : `sync/src/cameraOrder.ts`).
-- Réglage : `CAMERAS` dans le compose (défaut : les quatre en service ; le `.env` y ajoute les nouvelles une fois branchées) ; flux dans `go2rtc/go2rtc.yaml` (huit par caméra, voir `go2rtc/CLAUDE.md`) ; adresse et compte dans `.env` (`CAMERA2_*` à `CAMERA8_*`) ; port PoE dans `SWITCH_PORTS` (switch 1) ou `SWITCH2_PORTS` (switch 2, voir `api/src/routes/CLAUDE.md`) ; zoom optique des RLC-811A dans `CAMERA_ZOOMS` (coupé en production : `none` dans le `.env` ; pour le rallumer, `pommier:7,portail:8` ; l'API lit alors `CAMERA7_*` et `CAMERA8_*`, même fichier ; tant qu'une caméra est zoomée, l'API met en pause ses analyses dans `motion`).
+- Réglage : `CAMERAS` dans le compose (défaut : les quatre en service ; le `.env` y ajoute les nouvelles une fois branchées) ; flux dans `go2rtc/go2rtc.yaml` (huit par caméra, voir `go2rtc/CLAUDE.md`) ; adresse et compte dans `.env` (`CAMERA2_*` à `CAMERA8_*`) ; port PoE dans `SWITCH_PORTS` (switch 1) ou `SWITCH2_PORTS` (switch 2, voir `api/src/routes/CLAUDE.md`) ; zoom optique des RLC-811A dans `CAMERA_ZOOMS` (`pommier:7` en production, boutons ×1 à ×5 de la WebApp ; l'API lit `CAMERA7_*`, même fichier ; tant qu'une caméra est zoomée, et 20 s après le retour au grand angle, l'API met en pause ses analyses dans `motion`).
 - Segments et clips partagent les mêmes dossiers (`data/recordings/<caméra>`, `data/clips`).
 - Plusieurs machines : `RECORDER_URLS` (House Sync) et `GO2RTC_URLS` (API), une unité go2rtc + motion par machine.
 
@@ -40,15 +39,15 @@ Règle « le code fait foi » et mise à jour de la doc : `../../CLAUDE.md`.
 
 ## Règles
 
-- **Santé** : `api`, `sync`, `motion`, `go2rtc`, `site` ont un `healthcheck` ; `guest` non (son port est fermé exprès quand elle est coupée). Les images n'embarquent pas les tests (`.dockerignore`). `docker builder prune -f` vide le cache de build sans toucher aux données.
+- **Santé** : `api`, `sync`, `motion`, `go2rtc`, `site` ont un `healthcheck`. Journaux Docker limités à 3 × 20 Mo par conteneur (`x-logging` du compose). Les images n'embarquent pas les tests (`.dockerignore`). `deploy.sh` fait le ménage après chaque déploiement réussi (images remplacées, cache de build de plus de 24 h) ; `docker builder prune -af` vide tout le cache sans toucher aux données.
 - **Qui écrit la base** (`data/backup/events.db`) : House Sync écrit toutes les **observations** (événements, connexions des appareils de la box, journaux, mesures) et les clips et images sauvegardés ; l'enregistreur écrit ses segments et clips. **L'API n'écrit dans la base que pour une action de l'utilisateur** (la WebApp lui demande de changer quelque chose) ; toute autre modification de la base est faite ailleurs (Sync). Migration en cours : les fichiers JSON de `data/house` ci-dessous deviennent des tables (une étape à la fois).
 - **L'API** n'écrit jamais le disque backup, et n'expose jamais la base brute. Dans la base, elle écrit **les actions de l'utilisateur** : la table `house_state` (un document JSON par clé : positions des ampoules, clips sauvegardés, notes et emojis des clips, clips lus, zones, repères, réglages du chauffage, volets automatiques, garde de la prise ; `lan-access` est écrit par **House Sync** et seulement lu par l'API), et l'ajout d'un appareil à la maison (tables de la box). House Sync écrit **seul** les observations et les journaux (l'API lui envoie chaque activation du chauffage et chaque ordre de volet) et lit les documents dont il a besoin (zones pour l'enregistreur, clips sauvegardés pour le ménage).
   - Elle relaie go2rtc et commande switch PoE, pont Hue, prise.
   - `data/house` ne garde que `tv/` (certificat et clé du Player, secrets). Ses anciens `*.json` ont été repris une fois dans la base et ne sont plus lus ; copies dans `data/backup/manual/`.
 - **Direct** : l'API relaie go2rtc (`go2rtc:1984`, jamais publié) : `/stream` (MJPEG, un ffmpeg tant qu'un onglet regarde) et `/frame`, via le réseau `sync_net`.
-- **Page invité** : seulement si lancée ; `docker compose stop guest` la coupe, le bouton « Coupée » de House Sync ferme son port sans Docker. Réseau à part. Détail : `guest/CLAUDE.md`.
+- **Page invité** : seulement celle du réseau local, « Chez Matou » (`/chezmatou`, servie par l'API : `api/src/routes/CLAUDE.md`). La page invité publique (conteneur `guest`, port 8090, Tailscale Funnel) a été **supprimée le 30 nov 2026** : rien de la pile n'est ouvert à internet.
 - **Mobile et bureau** : mobile de 360 à 1024 px (une colonne, cibles tactiles), bureau dès 1024 px (`lg:` seulement, jamais `sm:` ni `md:`). Pas de défilement horizontal de la page à 360 px : un contenu large défile dans son bloc.
-- **Données** dans `data/` (ignoré) : `recordings`, `clips`, `backup`, `certs`, `power`, `house`, `guest` (interrupteur de la page invité), `guest-visits` (journal des visites), `servos` (ancien fichier des réglages des servos, repris dans la base : plus lu). Les trois derniers sont à créer à la main avant le premier lancement.
+- **Données** dans `data/` (ignoré) : `recordings`, `clips`, `backup`, `certs`, `power`, `house`, `servos` (ancien fichier des réglages des servos, repris dans la base : plus lu ; à créer à la main avant le premier lancement). `guest` et `guest-visits` (page invité publique supprimée) ne sont plus montés ni lus ; la table `guest_visits` reste dans la base, plus lue ni écrite.
 - **`data/` est irremplaçable** : ne jamais supprimer, déplacer ni écraser un fichier (ni `events.db`) sans copie préalable et accord de l'utilisateur.
 - Les fichiers de ce dossier sont expliqués dans `site/src/components/CodeBrowser/constants.ts`.
 
@@ -70,7 +69,7 @@ docker compose logs -f sync
 Vérifications (typecheck et lint partout) :
 
 - `npm run test:coverage` (seuil 100 %) dans `api/`, `sync/`, `sync/web/`, `web/`, `ui/`.
-- `npm test` dans `motion/` et `guest/`.
+- `npm test` dans `motion/`.
 - `npm run build` dans `web/` et `sync/web/`, `npm run build-storybook` dans `ui/`.
 
 ## Réglages

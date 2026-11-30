@@ -15,7 +15,6 @@ import { initDatabase } from './database.ts'
 import { createCameraEnergyTable } from './cameraEnergy.ts'
 import { createLampEnergyTable } from './lampEnergy.ts'
 import { createMachineEnergyTable } from './machineEnergy.ts'
-import { createGuestVisitsTable } from './guestVisits.ts'
 import { createHeatingLogTable } from './heatingLog.ts'
 import { createHouseStateTable, HOUSE_STATE_TABLE } from './houseState.ts'
 import { createShutterLogTable } from './shutterLog.ts'
@@ -55,15 +54,14 @@ type Handler = (url: string, init?: RequestInit) => Response | Promise<Response>
 export const testContext = (handler: Handler = () => new Response('', { status: 404 }), env: Record<string, string> = {}): TestContext => {
   const dir = tempDir()
   const time = clock()
-  const config: Config = loadConfig({ DATA_DIR: dir, RECORDER_URLS: 'http://rec1:8080', HOUSE_KEY: 'secret-key-123', WEB_DIR: join(dir, 'web'), HOUSE_DIR: join(dir, 'house'), GUEST_STATE_FILE: join(dir, 'guest', 'state.json'), SERVOS_FILE: join(dir, 'servos.json'), GUEST_VISITS_FILE: join(dir, 'visits.jsonl'), BOX_KNOWN_FILE: join(dir, 'box-known.json'), BOX_GUESTS_FILE: join(dir, 'box-guests.json'), ...env })
+  const config: Config = loadConfig({ DATA_DIR: dir, RECORDER_URLS: 'http://rec1:8080', HOUSE_KEY: 'secret-key-123', WEB_DIR: join(dir, 'web'), HOUSE_DIR: join(dir, 'house'), SERVOS_FILE: join(dir, 'servos.json'), BOX_KNOWN_FILE: join(dir, 'box-known.json'), BOX_GUESTS_FILE: join(dir, 'box-guests.json'), ...env })
   const db = new DatabaseSync(':memory:')
   const log = console.log
   console.log = () => undefined
   try {
     initDatabase(db, dir, time.now)
-    // Les autres tables de la base, créées au démarrage par le journal Hue, et les visites.
+    // Les autres tables de la base, créées au démarrage par le journal Hue.
     createHueLog(db, { address: '', key: '', log: () => undefined })
-    createGuestVisitsTable(db)
     createHeatingLogTable(db)
     createShutterLogTable(db)
     createBoxTables(db)

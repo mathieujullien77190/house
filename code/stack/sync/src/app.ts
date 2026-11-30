@@ -1,4 +1,4 @@
-// L'assemblage de House Sync : ouvre la base, branche les modules, démarre la page, les imports périodiques, le journal Hue et le polling.
+// L'assemblage de House Sync : ouvre la base, branche les modules, démarre la page, le journal Hue et le polling.
 // Tout ce qui touche au système (environnement, réseau, horloge, arrêt du processus) est passé en paramètre : index.ts donne les vrais,
 // les essais donnent des faux.
 import { mkdirSync } from 'node:fs'
@@ -9,7 +9,6 @@ import { messageOf, type Context, type Fetch } from './context.ts'
 import { createControl } from './control.ts'
 import { initDatabase } from './database.ts'
 import { createEvents } from './events.ts'
-import { createImports } from './imports.ts'
 import { createHueLog } from './hueLog.ts'
 import { apiTargetOf, createPage, createPageServer } from './page.ts'
 import { createPoller } from './poll.ts'
@@ -17,7 +16,6 @@ import { createRecorder } from './recorder.ts'
 import { createSettings } from './settings.ts'
 import { createSnapshots } from './snapshots.ts'
 import { createWeather, WEATHER_POLL_MS } from './weather.ts'
-import { createGuestVisitsTable } from './guestVisits.ts'
 import { createCameraEnergy, createCameraEnergyTable } from './cameraEnergy.ts'
 import { createTemperatureLog, createTemperatureTable } from './temperatureLog.ts'
 import { createLampEnergy, createLampEnergyTable } from './lampEnergy.ts'
@@ -55,9 +53,8 @@ export const startApp = async (deps: AppDeps) => {
   // Le journal des lampes Hue : l'écoute du flux d'événements du pont, gardée dans la table hue_events (hueLog.ts).
   // Il lui faut l'adresse du pont et sa clé d'application (HUE_BRIDGE_IP et HUE_APP_KEY) ; sans l'une, il reste inactif.
   const hueLog = createHueLog(db, { address: config.hueAddress, key: config.hueKey, log: deps.log, now: deps.now })
-  // Les visites de la page invité : un fichier que les autres services écrivent (lecture seule ici), importés dans la base.
+  // Les réglages de l'application (clé, valeur). La table guest_visits de l'ancienne page invité publique (supprimée le 30 nov 2026) reste dans la base, plus lue ni écrite.
   db.exec('CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
-  createGuestVisitsTable(db)
   createHeatingLogTable(db)
   createShutterLogTable(db)
   createBoxTables(db)
@@ -78,7 +75,6 @@ export const startApp = async (deps: AppDeps) => {
   const apiTarget = (): ApiTarget | null => apiTargetOf(config)
   const control = createControl(ctx)
   const snapshots = createSnapshots(ctx, rec)
-  const imports = createImports(ctx)
   const cameraEnergy = createCameraEnergy(ctx, apiTarget)
   const lampEnergy = createLampEnergy(ctx, apiTarget)
   const machineEnergy = createMachineEnergy(ctx)
@@ -93,8 +89,6 @@ export const startApp = async (deps: AppDeps) => {
   const sunset = createSunsetLights(ctx, apiTarget)
   const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current }, sunsetNext: sunset.next })
 
-  void imports.syncGuestVisits()
-  const visitsTimer = setInterval(() => void imports.syncGuestVisits(), 15_000)
   // La surveillance de la box : les appareils connus et invités, leurs connexions (via GET /box de House API).
   const boxWatcher = createBoxWatcher(ctx, apiTarget)
   void boxWatcher.poll()
@@ -131,7 +125,6 @@ export const startApp = async (deps: AppDeps) => {
     clearInterval(timer)
     clearInterval(snapshotTimer)
     clearInterval(weatherTimer)
-    clearInterval(visitsTimer)
     clearInterval(boxTimer)
     clearInterval(energyTimer)
     clearInterval(sunsetTimer)

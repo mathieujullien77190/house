@@ -37,7 +37,7 @@ const boot = (extraEnv: Record<string, string> = {}, answer: (url: string) => Re
   const exits: number[] = []
   const urls: string[] = []
   const deps = {
-    env: { DATA_DIR: dir, RECORDER_URLS: 'http://rec:1', HOUSE_KEY: 'secret-key-123', POLL_INTERVAL_SECONDS: '5', HOUSE_DIR: dir, GUEST_VISITS_FILE: `${dir}/visits.jsonl`, GUEST_STATE_FILE: `${dir}/guest/state.json`, ...extraEnv },
+    env: { DATA_DIR: dir, RECORDER_URLS: 'http://rec:1', HOUSE_KEY: 'secret-key-123', POLL_INTERVAL_SECONDS: '5', HOUSE_DIR: dir, ...extraEnv },
     fetch: async (url: string) => {
       urls.push(url)
       return answer(url)

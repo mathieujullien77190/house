@@ -13,7 +13,7 @@ Script TypeScript Node 24 (`src/index.ts`, simple point d'entrée), sans dépend
 `web/dist` est public. Le reste exige la session (clé et cookie : `../docs/securite.md`).
 
 - `POST /login` avec `HOUSE_KEY` = `API_KEY` : clé de moins de 8 caractères = aucune session ; 10 essais ratés par adresse en 15 min puis 429 (`attempts.ts`, `session.ts`).
-- `GET`/`PUT /api/settings` (dont, par caméra, durée de garde, images/s de la page invité et recherche des yeux), `/api/guest`, `/api/servos`, `/api/lan-access`, `/api/sunset-lights` : réglages (`src/CLAUDE.md`).
+- `GET`/`PUT /api/settings` (dont, par caméra, durée de garde, images/s de la page invité « Chez Matou » et recherche des yeux), `/api/servos`, `/api/lan-access`, `/api/sunset-lights` : réglages (`src/CLAUDE.md`).
 - `/api/overview` (`?part=database` : sans parcourir le disque ; sinon `clips/` et `snapshots/` sont listés à part, gardés 30 s et 5 min : le parcours des ~140 000 fichiers prenait 2 à 4 s à chaque affichage ; `/api/clips` ne liste que `clips/`), `/api/system`, `/api/specs`, `/api/docker`, `/api/network`, `/api/hue` (fiche publique du pont), `/api/hue-log`.
 - `/api/camera-energy`, `/api/lamp-energy`, `/api/machine-energy`, `/api/heating-energy` : alimentent l'arbre de consommation de la page Machine.
 - `/api/table?name=&page=&size=`, `/api/clips?page=&size=`, `/files/…` (`Range` : 206, `range.ts`).
@@ -25,7 +25,7 @@ Script TypeScript Node 24 (`src/index.ts`, simple point d'entrée), sans dépend
 - Modules à dépendances injectées via un `Context` (`context.ts` : base, config, réglages, `fetch`, `now`, `log`).
 - `config.ts` : toutes les variables, lues une fois (exceptions : `specs.ts`, `network.ts`, `hue.ts` pour leurs chemins). Défauts = ceux du compose.
 - `database.ts` : schéma, colonnes ajoutées après coup (`addColumn`), déclencheur et migration d'orientation.
-- `poll.ts` (le tour), `recorder.ts`, `clips.ts`, `events.ts`, `snapshots.ts`, `snapshotCodes.ts`, `control.ts`, `weather.ts`, `settings.ts`, `imports.ts` : détail dans `src/CLAUDE.md`.
+- `poll.ts` (le tour), `recorder.ts`, `clips.ts`, `events.ts`, `snapshots.ts`, `snapshotCodes.ts`, `control.ts`, `weather.ts`, `settings.ts` : détail dans `src/CLAUDE.md`.
 - `page.ts` : session, services, fichiers du disque, `createPageServer`. `http.ts` : petits outils HTTP.
 - **Copies assumées** : `sun.ts` (avec `api/src/lib/sun.ts`) et `cameraOrder.ts` (avec `api/src/lib/cameraOrder.ts`) : changer les deux.
 - `specs.ts` et `system.ts` prennent un préfixe `root` pour `/proc` et `/sys` (essais).

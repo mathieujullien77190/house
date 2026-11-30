@@ -1,7 +1,6 @@
 export const PAGE_SIZE = 20
 /** Les tables dont la ligne ne montre que les colonnes principales : le reste est dans le détail qui s'ouvre au clic. */
 export const MAIN_COLUMNS: Record<string, string[]> = {
-  guest_visits: ['id', 'started_at', 'ip', 'origin', 'cle', 'camera', 'status', 'path'],
   camera_energy: ['camera', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   lamp_energy: ['lamp', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   machine_energy: ['device', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],

@@ -34,7 +34,6 @@ const database = () => {
     CREATE TABLE hue_events (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, happened_ms INTEGER NOT NULL, name TEXT, resource TEXT);
     CREATE TABLE merges (absorbed_id TEXT, kept_id TEXT, camera TEXT, absorbed_started_at INTEGER, merged_at INTEGER);
     CREATE TABLE settings (camera TEXT PRIMARY KEY);
-    CREATE TABLE guest_visits (id INTEGER PRIMARY KEY, started_at INTEGER NOT NULL, camera TEXT, cle TEXT);
     CREATE TABLE heating_log (id INTEGER PRIMARY KEY, started_at INTEGER NOT NULL, origin TEXT, minutes INTEGER, cost REAL);
     CREATE TABLE shutter_log (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, shutter TEXT, command TEXT);
     CREATE TABLE temperature_log (taken_at INTEGER PRIMARY KEY, meteo REAL);
@@ -79,14 +78,11 @@ test('readTable filtre par caméra et par période, et rend les valeurs du filtr
   )
 })
 
-test('hue_events se filtre par nom du matériel et par date ; guest_visits par clé et par date', () => {
+test('hue_events se filtre par nom du matériel et par date', () => {
   const db = database()
   assert.equal(readTable(db, 'hue_events', 0, 20, { match: 'Perruche' })?.total, 2)
   assert.deepEqual(readTable(db, 'hue_events', 0, 20)?.options, ['Perruche', 'motion interieur'])
   assert.equal(readTable(db, 'hue_events', 0, 20, { from: 1500, to: 2500 })?.total, 1)
-  db.exec("INSERT INTO guest_visits (started_at, cle) VALUES (10, 'avec clé'), (20, 'sans clé'), (30, 'avec clé')")
-  assert.equal(readTable(db, 'guest_visits', 0, 20, { match: 'avec clé' })?.total, 2)
-  assert.deepEqual(readTable(db, 'guest_visits', 0, 20)?.options, ['avec clé', 'sans clé'])
 })
 
 test("une table sans filtre ignore ceux qu'on lui donne ; summarizeTables dit ce que chaque table filtre", () => {
@@ -95,7 +91,7 @@ test("une table sans filtre ignore ceux qu'on lui donne ; summarizeTables dit ce
   const tables = Object.fromEntries(summarizeTables(db).map((table) => [table.name, table.filters]))
   assert.deepEqual(tables.events, { match: 'camera', date: true })
   assert.deepEqual(tables.hue_events, { match: 'name', date: true })
-  assert.deepEqual(tables.guest_visits, { match: 'cle', date: true })
+  assert.equal(tables.guest_visits, undefined)
   assert.deepEqual(tables.settings, { match: null, date: false })
 })
 

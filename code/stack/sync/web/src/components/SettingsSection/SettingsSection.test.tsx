@@ -6,10 +6,8 @@ import type { CameraSetting } from '@/components/SettingsSection'
 
 vi.mock('@/lib/api', () => ({
   fetchSunsetLights: vi.fn(),
-  fetchGuest: vi.fn(),
   fetchSettings: vi.fn(),
   saveSunsetLights: vi.fn(),
-  saveGuest: vi.fn(),
   saveSetting: vi.fn(),
   fetchLanAccess: vi.fn(),
   saveLanAccess: vi.fn(),
@@ -46,7 +44,6 @@ const SAVE_ERROR = /n’a pas pu être enregistré/
 beforeEach(() => {
   vi.resetAllMocks()
   m.fetchSunsetLights.mockReturnValue(new Promise(() => undefined))
-  m.fetchGuest.mockResolvedValue({ guest_fps: 2, guest_enabled: true, guest_link: null })
   m.fetchSettings.mockResolvedValue([camera()])
   m.fetchLanAccess.mockReturnValue(new Promise(() => undefined))
   m.fetchServos.mockReturnValue(new Promise(() => undefined))
@@ -64,27 +61,21 @@ const release = (input: HTMLInputElement, value: string) => {
 }
 
 describe('chargement', () => {
-  it('montre les réglages lus : durée de garde, caméras, page invité', async () => {
+  it('montre les réglages lus : durée de garde, caméras, cadence de la page invité', async () => {
     await loaded()
     expect(screen.getAllByText('voliere-exterieur')[0]).toBeTruthy()
     expect(tab('Durée de garde (clips, images, événements de la caméra)', '15 jours').getAttribute('aria-selected')).toBe('true')
     expect(tab('Clips vidéo', 'Toujours').getAttribute('aria-selected')).toBe('true')
     expect(tab('Orientation', 'Paysage').getAttribute('aria-selected')).toBe('true')
     expect(tab('Une image toutes les', '1 min').getAttribute('aria-selected')).toBe('true')
-    expect(tab('Page invité', 'En ligne').getAttribute('aria-selected')).toBe('true')
+    // La page invité publique est supprimée : plus d’interrupteur, seulement la cadence de « Chez Matou ».
+    expect(screen.queryByRole('tablist', { name: 'Page invité' })).toBeNull()
     expect(screen.getAllByText('toutes')).toHaveLength(2)
     expect(screen.getByText('10 images/s')).toBeTruthy()
     expect(screen.getByText('2 images/s')).toBeTruthy()
   })
 
-  it('la page invité coupée', async () => {
-    m.fetchGuest.mockResolvedValue({ guest_fps: 2, guest_enabled: false, guest_link: null })
-    await loaded()
-    expect(tab('Page invité', 'Coupée').getAttribute('aria-selected')).toBe('true')
-  })
-
   it('des réglages illisibles : un message', async () => {
-    m.fetchGuest.mockRejectedValue(new Error('x'))
     m.fetchSettings.mockRejectedValue(new Error('x'))
     render(<SettingsSection />)
     expect(await screen.findByText('Les réglages n’ont pas pu être lus.')).toBeTruthy()
@@ -97,14 +88,11 @@ describe('chargement', () => {
       const promise = new Promise<T>((done, fail) => ((resolve = done), (reject = fail)))
       return { promise, resolve, reject }
     }
-    const guest = later<api.GuestSettings>()
     const settings = later<CameraSetting[]>()
-    m.fetchGuest.mockReturnValue(guest.promise)
     m.fetchSettings.mockReturnValue(settings.promise)
     const { unmount } = render(<SettingsSection />)
     unmount()
     await act(async () => {
-      guest.resolve({ guest_fps: 3, guest_enabled: true, guest_link: null })
       settings.resolve([])
     })
     const failing = later<CameraSetting[]>()
@@ -327,37 +315,7 @@ describe('curseurs', () => {
 })
 
 describe('page invité', () => {
-  const GUEST_FPS = 'Images par seconde (page publique et Chez Matou) · voliere-exterieur'
-
-  it('l’interrupteur coupe puis remet la page', async () => {
-    m.saveGuest.mockResolvedValueOnce({ guest_fps: 2, guest_enabled: false, guest_link: null }).mockResolvedValueOnce({ guest_fps: 2, guest_enabled: true, guest_link: null })
-    await loaded()
-    fireEvent.click(tab('Page invité', 'Coupée'))
-    await waitFor(() => expect(tab('Page invité', 'Coupée').getAttribute('aria-selected')).toBe('true'))
-    expect(m.saveGuest).toHaveBeenCalledWith({ guest_enabled: false })
-    fireEvent.click(tab('Page invité', 'En ligne'))
-    await waitFor(() => expect(tab('Page invité', 'En ligne').getAttribute('aria-selected')).toBe('true'))
-  })
-
-  it('montre le lien de la page invité quand l’API le donne, et rien sinon', async () => {
-    m.fetchGuest.mockResolvedValue({ guest_fps: 2, guest_enabled: true, guest_link: { key: 'abc', port: 8090, url: 'https://pub.example/' } })
-    await loaded()
-    expect(screen.getByRole('link', { name: 'Page invité ↗' }).getAttribute('href')).toBe('https://pub.example/?k=abc')
-    expect(screen.getByRole('button', { name: 'Copier le lien' })).toBeTruthy()
-  })
-
-  it('sans lien, ni lien ni bouton de copie', async () => {
-    await loaded()
-    expect(screen.queryByRole('link', { name: 'Page invité ↗' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Copier le lien' })).toBeNull()
-  })
-
-  it('un échec de l’interrupteur le dit', async () => {
-    m.saveGuest.mockRejectedValue(new Error('x'))
-    await loaded()
-    fireEvent.click(tab('Page invité', 'Coupée'))
-    expect(await screen.findByText(SAVE_ERROR)).toBeTruthy()
-  })
+  const GUEST_FPS = 'Images par seconde (Chez Matou) · voliere-exterieur'
 
   it('le curseur est envoyé au relâchement s’il a changé', async () => {
     m.saveSetting.mockImplementation(async (name, patch) => camera({ camera: name, ...patch }))

@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Collapsible, Notice, Tabs } from '@house/ui'
-import GuestLink from '@/components/GuestLink'
 import LanAccess from '@/components/LanAccess'
 import SunsetLights from '@/components/SunsetLights'
 import ServosSettings from '@/components/ServosSettings'
-import { fetchGuest, fetchSettings, saveGuest, saveSetting } from '@/lib/api'
+import { fetchSettings, saveSetting } from '@/lib/api'
 import {
   CHOICES_CLASS,
   CLIPS_LABEL,
@@ -30,8 +29,6 @@ import {
   streakHeightText,
   streakZonesText,
   GUEST_FPS_LABEL,
-  GUEST_POWER_LABEL,
-  GUEST_POWER_OPTIONS,
   LABEL_CLASS,
   LOAD_ERROR_TEXT,
   NAME_CLASS,
@@ -71,7 +68,6 @@ import {
   SNAPSHOT_OPTIONS,
   VALUE_CLASS,
 } from './constants'
-import type { GuestSettings } from '@/lib/api'
 import type { CameraSetting } from './types'
 
 /**
@@ -84,19 +80,12 @@ const SettingsSection = () => {
   const [draft, setDraft] = useState<Record<string, number>>({})
   // Un réglage qui ne s'enregistre pas (ou des réglages illisibles) : un message, au lieu d'un curseur qui garde une valeur jamais prise en compte.
   const [error, setError] = useState('')
-  // La page invité : son interrupteur et son lien ; null tant qu’ils ne sont pas lus.
-  const [guest, setGuest] = useState<GuestSettings | null>(null)
 
   useEffect(() => {
     let cancelled = false
     const failed = () => {
       if (!cancelled) setError(LOAD_ERROR_TEXT)
     }
-    fetchGuest()
-      .then((result) => {
-        if (!cancelled) setGuest(result)
-      })
-      .catch(failed)
     fetchSettings()
       .then((result) => {
         if (!cancelled) setSettings(result)
@@ -128,16 +117,6 @@ const SettingsSection = () => {
       return
     }
     change(setting.camera, { [key]: value }, draftKey)
-  }
-
-  // L’interrupteur : un clic coupe ou remet la page invité tout de suite.
-  const switchGuest = (enabled: boolean) => {
-    saveGuest({ guest_enabled: enabled })
-      .then((result) => {
-        setError('')
-        setGuest(result)
-      })
-      .catch(() => setError(SAVE_ERROR_TEXT))
   }
 
   return (
@@ -400,24 +379,6 @@ const SettingsSection = () => {
       })}
 
       <Collapsible title={SECTION_GUEST} defaultOpen={false}>
-        {guest !== null ? (
-          <div className={ROW_CLASS}>
-            <div className={GROUP_CLASS}>
-              <span className={LABEL_CLASS}>{GUEST_POWER_LABEL}</span>
-              <Tabs
-                label={GUEST_POWER_LABEL}
-                options={[...GUEST_POWER_OPTIONS]}
-                value={guest.guest_enabled ? 'on' : 'off'}
-                onChange={(id) => switchGuest(id === 'on')}
-              />
-            </div>
-          </div>
-        ) : null}
-        {guest?.guest_link ? (
-          <div className={ROW_CLASS}>
-            <GuestLink info={guest.guest_link} />
-          </div>
-        ) : null}
         <LanAccess />
       </Collapsible>
 

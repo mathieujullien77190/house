@@ -27,13 +27,8 @@ export interface Config {
   go2rtcUrl: string
   /** CLIP_RETENTION_DAYS tel quel (texte) : sert tant que la page n'a rien réglé. */
   retentionDaysEnv: string | undefined
-  guestStateFile: string
   /** La configuration des servos des volets salon, PC et porte (SERVOS_FILE), que House API relit à chaque ordre. */
   servosFile: string
-  guestVisitsFile: string
-  guestVisitsDays: number
-  /** La page invité (guest/) : sa clé, son port et, si elle est ouverte à internet, son adresse publique ; null sans GUEST_KEY. House Sync en donne le lien dans ses réglages. */
-  guest: { key: string; port: number; url: string } | null
   /** L'adresse (sans la clé) de la page invité du réseau, servie par House API (`/chezmatou`) : House Sync l'affiche à côté de ses interrupteurs (LAN_PAGE_URL). */
   lanPageUrl: string
   /** Les anciens fichiers de House API (appareils de la maison et invités de la box), repris une seule fois dans la base (BOX_KNOWN_FILE, BOX_GUESTS_FILE). */
@@ -77,12 +72,8 @@ export const loadConfig = (env: NodeJS.ProcessEnv): Config => ({
   windThresholdKmh: Number(env.WIND_THRESHOLD_KMH ?? 20) || 20,
   go2rtcUrl: (env.GO2RTC_URL ?? 'http://go2rtc:1984').replace(/\/$/, ''),
   retentionDaysEnv: env.CLIP_RETENTION_DAYS,
-  guestStateFile: env.GUEST_STATE_FILE ?? '/guest/state.json',
   servosFile: env.SERVOS_FILE ?? '/servos/servos.json',
-  guestVisitsFile: env.GUEST_VISITS_FILE ?? '/guest-visits/visits.jsonl',
-  guestVisitsDays: Number(env.GUEST_VISITS_DAYS ?? 365),
   lanPageUrl: env.LAN_PAGE_URL ?? 'https://chezmatou.local:8080/chezmatou',
-  guest: env.GUEST_KEY ? { key: env.GUEST_KEY, port: Number(env.GUEST_PORT ?? 8090), url: env.GUEST_PUBLIC_URL ?? '' } : null,
   boxKnownFile: env.BOX_KNOWN_FILE ?? '/house/box-known.json',
   boxGuestsFile: env.BOX_GUESTS_FILE ?? '/house/box-guests.json',
   houseDir: env.HOUSE_DIR ?? '/house',

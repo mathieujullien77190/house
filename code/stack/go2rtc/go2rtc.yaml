@@ -11,7 +11,7 @@ streams:
   voliere-exterieur_main_mjpeg: ffmpeg:voliere-exterieur_main#video=mjpeg
   voliere-exterieur_sub_mjpeg_m: ffmpeg:voliere-exterieur_sub#video=mjpeg
   voliere-exterieur_main_mjpeg_m: ffmpeg:voliere-exterieur_main#video=mjpeg
-  # Les deux flux de la page invité (guest/) : le léger pour les vignettes, le 4K pour la caméra agrandie. Leur cadence est réglée à part (House Sync :
+  # Les deux flux de la page invité du réseau « Chez Matou » (/lan/stream de l'API) : le léger pour les vignettes, le 4K pour la caméra agrandie. Leur cadence est réglée à part (House Sync :
   # « Page invité », un seul réglage pour tous), pour que les invités ne changent rien au direct de la maison. 2 images/s au démarrage (mjpeg2).
   voliere-exterieur_guest_sub_mjpeg: ffmpeg:voliere-exterieur_sub#video=mjpeg2
   voliere-exterieur_guest_main_mjpeg: ffmpeg:voliere-exterieur_main#video=mjpeg2

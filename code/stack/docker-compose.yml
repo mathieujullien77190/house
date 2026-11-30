@@ -1,12 +1,20 @@
 # La pile du mini PC : go2rtc (les flux des caméras), motion (l'enregistreur), House Sync, House API + WebApp, et un
 # conteneur éphémère pour les certificats. Démarrage : voir README.md.
 
+# Les journaux Docker de chaque conteneur, limités (ils n'avaient pas de limite et grossissaient sans fin) : 3 fichiers de 20 Mo au plus par conteneur.
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "20m"
+    max-file: "3"
+
 services:
   # Conteneur éphémère : crée la CA de la maison et le certificat du PC dans data/certs, puis s'arrête.
   # House Sync et l'API attendent qu'il ait fini pour démarrer avec ce certificat.
   certs:
     build: ./certs
     restart: "no"
+    logging: *logging
     environment:
       CERT_HOSTS: ${CERT_HOSTS}
     volumes:
@@ -17,6 +25,7 @@ services:
   go2rtc:
     image: alexxit/go2rtc:latest
     restart: unless-stopped
+    logging: *logging
     environment:
       REOLINK_PASSWORD: ${REOLINK_PASSWORD}
       # La deuxième caméra (voliere-interieur) : adresse et compte, lus par go2rtc.yaml.
@@ -57,14 +66,13 @@ services:
       start_period: 20s
     networks:
       - sync_net
-      # Le réseau de la page invité : elle ne voit que go2rtc.
-      - guest_net
 
   # L'enregistreur (voir motion/CLAUDE.md), pour les caméras de CAMERAS (les quatre en service par défaut : voliere-exterieur, voliere-interieur, salon-de-jardin et voliere-toit ; potager, pommier-inverse, pommier et portail s'y ajoutent depuis le .env quand elles sont branchées) : enregistre le flux principal
   # par segments, détecte le mouvement sur le flux léger, fabrique les clips, et offre à House Sync une petite API (non publiée, sans mot de passe).
   motion:
     build: ./motion
     restart: unless-stopped
+    logging: *logging
     depends_on:
       - go2rtc
     environment:
@@ -103,6 +111,7 @@ services:
       context: .
       dockerfile: sync/Dockerfile
     restart: unless-stopped
+    logging: *logging
     depends_on:
       motion:
         condition: service_started
@@ -131,15 +140,8 @@ services:
       CLIP_RETENTION_DAYS: ${CLIP_RETENTION_DAYS:-15}
       # Les anciens fichiers de House API (data/house, monté en lecture seule), repris une seule fois dans la table house_state au démarrage.
       HOUSE_DIR: /house
-      GUEST_STATE_FILE: /guest/state.json
       # La configuration des servos des volets (réglages) : le document servos de la table house_state, écrit par House Sync, relu par House API à chaque ordre. Ce fichier n'est plus que l'ancien : repris une seule fois.
       SERVOS_FILE: /servos/servos.json
-      # Les visites de la page invité (une ligne JSON par visite, importée toutes les 15 s dans la table guest_visits), lues dans le dossier que la page remplit.
-      GUEST_VISITS_FILE: /guest-visits/visits.jsonl
-      # Le lien de la page invité (guest/) : la page Réglages l'affiche (clé comprise) avec un bouton « Copier le lien » (GET /api/guest, derrière la session). GUEST_PUBLIC_URL :
-      # son adresse publique si elle est ouverte à internet (sinon la page prend son propre hôte et le port 8090).
-      GUEST_KEY: ${GUEST_KEY:-}
-      GUEST_PUBLIC_URL: ${GUEST_PUBLIC_URL:-}
       # Les anciens fichiers de House API (appareils de la maison, invités de la box), repris une seule fois dans les tables box_known et box_guests ; House Sync surveille la box lui-même.
       # L'adresse (sans la clé) de la page invité du réseau, que House Sync affiche à côté de ses interrupteurs.
       LAN_PAGE_URL: ${LAN_PAGE_URL:-https://chezmatou.local:8080/chezmatou}
@@ -166,13 +168,8 @@ services:
       - ./data/power:/power:ro
       # La liste des clips sauvegardés, écrite par l'API : lue seulement, avant d'effacer les vieux clips.
       - ./data/house:/house:ro
-      # L'interrupteur de la page invité (bouton « En ligne / Coupée » des réglages) : le seul fichier que House Sync écrit pour elle, hors du disque backup.
-      # Le dossier data/guest doit exister, créé par l'utilisateur de la machine (sinon Docker le crée pour root et House Sync ne peut pas y écrire).
-      - ./data/guest:/guest
       # Le dossier des servos (data/servos) : l'ancien servos.json, repris une seule fois dans la base.
       - ./data/servos:/servos:ro
-      # Le journal des visites que la page invité écrit : lu seulement (le dossier data/guest-visits doit exister, créé par l'utilisateur de la machine).
-      - ./data/guest-visits:/guest-visits:ro
       # Le nom et le système de la machine (le conteneur a les siens) : deux fichiers de l'hôte, en lecture seule.
       # Le docker-compose.yml tel qu'il est lancé (références ${VARIABLE} seulement, pas de secret) : l'onglet Docker le montre.
       - ./docker-compose.yml:/host/docker-compose.yml:ro
@@ -194,6 +191,7 @@ services:
       context: .
       dockerfile: api/Dockerfile
     restart: unless-stopped
+    logging: *logging
     depends_on:
       certs:
         condition: service_completed_successfully
@@ -295,6 +293,7 @@ services:
   site:
     build: ./site
     restart: unless-stopped
+    logging: *logging
     depends_on:
       certs:
         condition: service_completed_successfully
@@ -321,52 +320,6 @@ services:
     networks:
       - web_net
 
-  # La page invité (voir guest/CLAUDE.md) : le direct léger des caméras, pour quelqu'un à qui on donne un lien. Éteinte par défaut (profil
-  # « guest » : un « docker compose up -d » ne la lance pas). Allumer : docker compose up -d --build guest. Éteindre complètement :
-  # docker compose stop guest (elle reste éteinte après un redémarrage de la machine). Un conteneur à part : pas de disque, pas de base,
-  # un réseau à elle avec go2rtc seulement, et rien d'autre ne dépend d'elle.
-  guest:
-    profiles: [guest]
-    build: ./guest
-    restart: unless-stopped
-    depends_on:
-      go2rtc:
-        condition: service_started
-      certs:
-        condition: service_completed_successfully
-    environment:
-      # La clé du lien (https://<adresse>:8090/?k=<clé>), 16 caractères au moins, dans .env : sans elle la page ne démarre pas.
-      GUEST_KEY: ${GUEST_KEY:-}
-      GUEST_CAMERAS: ${GUEST_CAMERAS:-voliere-exterieur,voliere-interieur}
-      # Le nombre de personnes qui regardent en même temps au plus, et la durée d'un flux (minutes).
-      GUEST_MAX_VIEWERS: ${GUEST_MAX_VIEWERS:-5}
-      GUEST_MAX_MINUTES: ${GUEST_MAX_MINUTES:-30}
-      GO2RTC_URL: http://go2rtc:1984
-      PORT: "8090"
-      # L'interrupteur écrit par House Sync (lecture seule) : « Coupée », la page ferme son port.
-      GUEST_STATE_FILE: /guest/state.json
-      # Le journal des visites (qui vient, quand, ce qu'il regarde) : le seul dossier où la page écrit, House Sync l'importe.
-      GUEST_VISITS_FILE: /visits/visits.jsonl
-      TLS_CERT: /certs/cert.pem
-      TLS_KEY: /certs/key.pem
-    ports:
-      - "8090:8090"
-    volumes:
-      - ./data/certs/cert.pem:/certs/cert.pem:ro
-      - ./data/certs/key.pem:/certs/key.pem:ro
-      - ./data/guest:/guest:ro
-      - ./data/guest-visits:/visits
-    # Pas de healthcheck : son port est fermé exprès quand l'interrupteur de la page invité est coupé (House Sync).
-    read_only: true
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 128m
-    networks:
-      - guest_net
-
 networks:
   sync_net:
   web_net:
-  guest_net:

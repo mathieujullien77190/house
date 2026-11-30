@@ -14,7 +14,6 @@ import type { Config } from './config.ts'
 import { clipCameras, clipFilterParams, filterClips, filterParams, groupClips, listBackup, pageParams, paginate, readDiskSpace, readTable, summarizeTables, sumSize } from './data.ts'
 import { ORIENTATIONS } from './database.ts'
 import { readDocker } from './docker.ts'
-import { readGuestEnabled, writeGuestEnabled } from './guestState.ts'
 import { mergeLanAccess, readLanAccess, writeLanAccess } from './lanAccess.ts'
 import { CATCH_UP_SECONDS } from './sunsetLights.ts'
 import { mergeServos, readServos, SERVO_COMMANDS, writeServos } from './servos.ts'
@@ -159,9 +158,6 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
     }
   }
 
-  // Les réglages de la page invité : cadence, interrupteur et de quoi bâtir son lien (clé, port, adresse publique ; null sans GUEST_KEY).
-  const guestBody = async (fps: number) => ({ guest_fps: fps, guest_enabled: await readGuestEnabled(config.guestStateFile), guest_link: config.guest })
-
   // L'allumage au coucher du soleil : l'interrupteur, les lampes, le décalage et la prochaine heure prévue (null : coupé ; ISO UTC).
   const sunsetBody = () => {
     const next = sunsetNext()
@@ -170,7 +166,6 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
 
   // Les services derrière la session : vue d'ensemble, une page d'une table, une page des clips, un fichier.
   const service = async (res: ServerResponse, pathname: string, params: URLSearchParams, rangeHeader: string | undefined) => {
-    if (pathname === '/api/guest') return sendJson(res, 200, await guestBody(settings.guestFps()))
     if (pathname === '/api/servos') return sendJson(res, 200, readServos(db))
     if (pathname === '/api/lan-access') return sendJson(res, 200, { ...readLanAccess(db), address: config.lanPageUrl })
     if (pathname === '/api/sunset-lights') return sendJson(res, 200, sunsetBody())
@@ -290,27 +285,6 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       ctx.log(`Réglages de ${camera} : clips ${mode}, direct 4K à ${fps} images/s (téléphone ${fpsMobile}), léger à ${light} (téléphone ${lightMobile}), sensibilité du mouvement ${sensitivity}, un mouvement compte après ${minSeconds} s, une image toutes les ${secs} s`)
       resetLiveFpsCheck()
       return sendJson(res, 200, settings.cameraSettings(camera))
-    }
-    // PUT /api/guest : { guest_fps?, guest_enabled? } : les images par seconde de la page invité (de 1 à 25 ; vignettes et 4K, PC et téléphone, toutes les caméras) et son interrupteur (false : elle ferme son port).
-    if (req.method === 'PUT' && pathname === '/api/guest') {
-      if (!hasSession(sessionOf(req))) return sendJson(res, 401, { error: 'login required' })
-      const body = await readJsonObject(req)
-      if (!body) return sendJson(res, 400, { error: 'invalid JSON' })
-      const fps = intSetting(body.guest_fps, settings.guestFps(), 1, MAX_LIVE_FPS)
-      if (fps === null) return sendJson(res, 400, { error: `guest_fps must be an integer from 1 to ${MAX_LIVE_FPS}` })
-      if (body.guest_enabled !== undefined && typeof body.guest_enabled !== 'boolean') return sendJson(res, 400, { error: 'guest_enabled must be a boolean' })
-      if (typeof body.guest_enabled === 'boolean') {
-        try {
-          await writeGuestEnabled(config.guestStateFile, body.guest_enabled)
-        } catch {
-          return sendJson(res, 500, { error: 'guest state not written' })
-        }
-        ctx.log(`Page invité : ${body.guest_enabled ? 'en ligne' : 'coupée'}`)
-      }
-      settings.saveGuestFps(fps)
-      resetLiveFpsCheck()
-      if (body.guest_fps !== undefined) ctx.log(`Page invité : ${fps} images/s`)
-      return sendJson(res, 200, await guestBody(fps))
     }
     // PUT /api/lan-access : { enabled?, cameras?, shutters?, lights?, ac? } (des booléens) : ce que la page invité du réseau permet (le document `lan-access`, que House API relit à chaque demande) ; une clé absente garde sa valeur. L'adresse de la page ne porte jamais la clé (LAN_KEY reste dans le .env).
     if (req.method === 'PUT' && pathname === '/api/lan-access') {

@@ -29,7 +29,7 @@ Au premier blocage qu'il ne sait pas résoudre, il s'arrête et rend l'échec et
 **Tout** est vérifié, pas seulement ce qui a changé :
 
 - Site (`code/stack/site`) : `npx tsc --noEmit`, `npx eslint .`, `npm run build` (après `npm run build:storybook` si le Storybook n'est pas déjà compilé).
-- Pile, dans chaque paquet de `code/stack` (`api`, `sync`, `sync/web`, `web`, `ui`, `motion`, `guest`) : typecheck, lint, `npm run test:coverage` (seuil de 100 %) ou `npm test` (`motion`, `guest`), et `npm run build` (`web`, `sync/web`) / `npm run build-storybook` (`ui`).
+- Pile, dans chaque paquet de `code/stack` (`api`, `sync`, `sync/web`, `web`, `ui`, `motion`) : typecheck, lint, `npm run test:coverage` (seuil de 100 %) ou `npm test` (`motion`), et `npm run build` (`web`, `sync/web`) / `npm run build-storybook` (`ui`).
 
 Les paquets sont indépendants : lancés en parallèle (plusieurs appels Bash dans le même message).
 

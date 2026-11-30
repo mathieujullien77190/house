@@ -20,7 +20,7 @@ Depuis `code/stack` (Git Bash) :
 ./deploy.sh --skip-checks api sync     # ou ceux-là seulement
 ```
 
-`--skip-checks` saute typecheck, lint, tests et build locaux (le build Docker sur le mini PC échoue de toute façon si le code ne compile pas). Le script envoie par SSH **sans `data/` ni `.env`**, reconstruit dans l'ordre sync → motion → go2rtc → api → guest et note le commit déployé. `--compose` seulement si `docker-compose.yml` a changé.
+`--skip-checks` saute typecheck, lint, tests et build locaux (le build Docker sur le mini PC échoue de toute façon si le code ne compile pas). Le script envoie par SSH **sans `data/` ni `.env`**, reconstruit dans l'ordre sync → motion → go2rtc → api → site et note le commit déployé. `--compose` seulement si `docker-compose.yml` a changé.
 
 Règles :
 - **Jamais de suppression ni d'écrasement dans `code/stack/data/`** sans copie préalable et accord de l'utilisateur.

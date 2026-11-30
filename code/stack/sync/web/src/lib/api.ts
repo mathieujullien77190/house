@@ -39,25 +39,6 @@ export const fetchSettings = async (): Promise<CameraSetting[]> => (await reques
 export const saveSetting = async (camera: string, patch: Partial<Omit<CameraSetting, 'camera'>>): Promise<CameraSetting> =>
   (await request('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ camera, ...patch }) })).json()
 
-/** De quoi bâtir le lien de la page invité : sa clé, son port et son adresse publique (vide tant qu'elle n'est pas ouverte à internet). */
-export interface GuestLinkInfo {
-  key: string
-  port: number
-  url: string
-}
-
-/** La page invité : ses images par seconde (vignettes et 4K, PC et téléphone, toutes les caméras), si elle est en ligne ou coupée (port fermé), et son lien (null sans GUEST_KEY). */
-export interface GuestSettings {
-  guest_fps: number
-  guest_enabled: boolean
-  guest_link: GuestLinkInfo | null
-}
-
-export const fetchGuest = async (): Promise<GuestSettings> => (await request('/api/guest')).json()
-
-export const saveGuest = async (patch: Partial<Pick<GuestSettings, 'guest_fps' | 'guest_enabled'>>): Promise<GuestSettings> =>
-  (await request('/api/guest', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) })).json()
-
 /** Ce que la page invité du réseau permet (cinq interrupteurs, tout coupé par défaut) et son adresse sans la clé ; House API relit le document à chaque demande. */
 export const fetchLanAccess = async (): Promise<LanAccessSettings> => (await request('/api/lan-access')).json()
 

@@ -181,23 +181,24 @@ describe('TableSection', () => {
     await act(async () => resolve(page([])))
   })
 
-  it('guest_visits : colonnes principales dans l’ordre, le reste au clic sur la ligne', async () => {
-    fetchTable.mockResolvedValue(page([{ id: 1, started_at: 5, ip: '1.2.3.4', origin: 'maison', cle: 'avec clé', camera: 'cam', status: 200, path: '/', kind: 'page', user_agent: 'Firefox', ended_at: null }]))
+  it('heating_log : colonnes principales dans l’ordre, le reste au clic sur la ligne', async () => {
+    // La seconde ligne n'a pas de note : son détail l'écrit null.
+    fetchTable.mockResolvedValue(page([{ id: 1, started_at: 5, origin: 'règle', minutes: 30, temperature: 4.5, note: 'gel annoncé', cost: 0.12 }, { id: 2, started_at: 6, origin: 'main', minutes: 10, temperature: null, cost: 0.04 }]))
     const table: TableSummary = {
-      name: 'guest_visits',
-      columns: ['id', 'started_at', 'ended_at', 'kind', 'ip', 'origin', 'cle', 'camera', 'status', 'path', 'user_agent'],
+      name: 'heating_log',
+      columns: ['id', 'started_at', 'origin', 'minutes', 'temperature', 'note', 'cost'],
       count: 1,
-      filters: { match: 'cle', date: true },
+      filters: { match: null, date: true },
     }
     render(<TableSection table={table} refreshTick={0} onOpen={() => undefined} />)
     open()
-    await screen.findByText('1.2.3.4')
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['id', 'started_at', 'ip', 'origin', 'cle', 'camera', 'status', 'path'])
-    const row = screen.getByText('1.2.3.4').closest('tr') as HTMLElement
+    await screen.findByText('règle')
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['id', 'started_at', 'origin', 'minutes', 'temperature', 'cost'])
+    const row = screen.getByText('règle').closest('tr') as HTMLElement
     fireEvent.click(row)
-    expect(await screen.findByText('user_agent')).toBeTruthy()
-    expect(screen.getByText('Firefox')).toBeTruthy()
+    expect(await screen.findByText('note')).toBeTruthy()
+    expect(screen.getByText('gel annoncé')).toBeTruthy()
     fireEvent.click(row)
-    await waitFor(() => expect(screen.queryByText('user_agent')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('note')).toBeNull())
   })
 })

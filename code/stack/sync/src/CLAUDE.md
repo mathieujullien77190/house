@@ -14,7 +14,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
    - `syncMerges` relit les 6 dernières heures : l'événement absorbé va dans la table `merges`, puis disparaît de `events` avec ses fichiers.
    - Le survivant est recopié (clip, début réel), copie légère redemandée. La fusion efface aussi le son (recopié avec lui).
    - `syncLabels` : l'enregistreur calcule l'étiquette (pluie bleue, feuillage vert) 30 min après la fin du mouvement, après la fusion ; House Sync relit les 6 dernières heures (`labelled_after`) et met à jour `events.label`.
-7. **Réglages** (`control.ts`), imports (visites invité : `imports.ts`) et surveillance de la box (`boxWatcher.ts`), puis ménage quotidien.
+7. **Réglages** (`control.ts`), surveillance de la box (`boxWatcher.ts`), puis ménage quotidien.
 8. **Images** toutes les `SNAPSHOT_INTERVAL_SECONDS` (60 s, réglable par caméra, minuteur d'1 s) : dernière image de chaque caméra (720 px) dans `snapshots`.
 
 **Code permanent des images** (`snapshots.code`, `snapshotCodes.ts`) :
@@ -59,7 +59,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 
 ### Yeux qui brillent : retirés
 
-La recherche des yeux qui brillent a été retirée en novembre 2026 (code, réglage, icône de la WebApp), puis **ses données ont été supprimées** à la demande de l'utilisateur : table `eye_detections`, colonnes `settings.eyes_mode` et `eyes_now`, événements de `label` `eyes` avec leurs clips et images. Copies sur le mini PC : `data/backup/events.db.before-eyes-removal-20261117` et `data/clips/events.json.before-eyes-removal-20261117`.
+**Historique** : la recherche des yeux qui brillent avait été retirée le 17 novembre 2026, puis **remise en service** ; elle tourne aujourd'hui (`eyes_mode` des réglages, `control.ts`, `motion/src/eyes.ts`). Au retrait, **ses anciennes données avaient été supprimées** à la demande de l'utilisateur : table `eye_detections`, colonnes `settings.eyes_mode` et `eyes_now`, événements de `label` `eyes` avec leurs clips et images. Copies sur le mini PC : `data/backup/events.db.before-eyes-removal-20261117` et `data/clips/events.json.before-eyes-removal-20261117`.
 
 ## Réglages globaux (table `app_settings`)
 
@@ -75,14 +75,12 @@ La recherche des yeux qui brillent a été retirée en novembre 2026 (code, rég
   - lignes de `merges` (`merged_at`).
 - Un clip **sauvegardé** n'est jamais effacé : document `saved-clips` de `house_state` (écrit par l'API, `savedClips.ts`).
 - **Garde-fou** : dossier non monté ou fichier abîmé (`readSavedIds` rend null) : **rien n'est effacé**, jour non marqué, nouvel essai dans 10 min. Fichier absent dans un dossier existant = aucun clip sauvegardé.
-- Les visites de la page invité ont leur durée : `GUEST_VISITS_DAYS` (365).
 - Anciennes variables supprimées : `SNAPSHOT_RETENTION_DAYS`, `HUE_LOG_DAYS`.
 
 ### Page invité
 
-- `guest_fps` (1 à 25, défaut 2) : images par seconde des flux des **deux pages invité** : la page publique (`guest`) et la page du réseau « Chez Matou » (`/lan/stream`, mêmes flux go2rtc ; vignettes légères et caméra agrandie 4K) ; propre à chaque caméra (`guest_fps` de ses réglages ; sans valeur, celle de `app_settings`) ; `syncLiveFps` règle `<caméra>_guest_sub_mjpeg` et `_guest_main_mjpeg` de go2rtc.
-- **Interrupteur** `guest_enabled` : House Sync écrit `{"enabled": bool}` dans `GUEST_STATE_FILE` (`/guest/state.json`, volume `./data/guest`, `guestState.ts`) ; la page invité ferme son port quand c'est faux. Sans fichier : en ligne ; illisible : coupée (`../../guest/CLAUDE.md`).
-- **Lien** `guest_link` `{key, port, url}` dans `GET`/`PUT /api/guest` : vient de `GUEST_KEY`, `GUEST_PORT` (8090), `GUEST_PUBLIC_URL` (`.env`) ; `null` sans `GUEST_KEY`.
+- `guest_fps` (1 à 25, défaut 2) : images par seconde des flux de la page invité du réseau « Chez Matou » (`/lan/stream` de l'API ; vignettes légères et caméra agrandie 4K) ; propre à chaque caméra (`guest_fps` de ses réglages ; sans valeur, celle de `app_settings`) ; `syncLiveFps` règle `<caméra>_guest_sub_mjpeg` et `_guest_main_mjpeg` de go2rtc.
+- La page invité publique (conteneur `guest`) a été supprimée le 30 nov 2026, avec `/api/guest` (interrupteur et lien), `guestState.ts` et l'import de ses visites (`guestVisits.ts`). La table `guest_visits` reste dans la base (rien d'effacé), plus lue ni écrite, absente de l'onglet Base.
 
 ### Volets à servos
 
@@ -113,10 +111,6 @@ La recherche des yeux qui brillent a été retirée en novembre 2026 (code, rég
 
 Tous idempotents, fichiers lus en lecture seule. Un fichier absent ou abîmé ne touche pas la table.
 
-- **Visites invité** : toutes les 15 s, `visits.jsonl` (`GUEST_VISITS_FILE`, volume `./data/guest-visits`, `guestVisits.ts`) vers `guest_visits`.
-  - `kind` : `page`, `stream`, `refused` ; `origin` : maison, VPN, mini PC, internet ; `cle` : `avec clé`, `sans clé`, `clé fausse`.
-  - Position lue dans `app_settings.guest_visits_offset` ; fichier qui a tourné relu depuis le début ; seules les lignes complètes comptent.
-  - Au-delà de `GUEST_VISITS_DAYS`, supprimées chaque jour. Ce que la page écrit : `../../guest/CLAUDE.md`.
 - **Journaux du chauffage et des volets** (plus d'import de fichier) : House API envoie chaque activation et chaque ordre à `POST /api/journal/heating` et `/api/journal/shutters` (clé `X-House-Key` ou session ; `heatingLog.ts`, `shutterLog.ts`), que Sync range dans `heating_log` (unicité `started_at`, `origin` ; `cost` **calculé par l'API** à l'activation, recopié tel quel) et `shutter_log` (`happened_at`, `shutter`, `name`, `command`, `ok`, `note` ; unicité `happened_at`, `shutter`, `command` ; `ok` à 0 : ESP32 muette ; `note` `simulation` sans radio). L'en-tête de la table du chauffage affiche les sommes (`sumsOf` de `data.ts`). Règles : `../../api/src/routes/CLAUDE.md`.
 - **Box** (`boxWatcher.ts`, **pas un import** : Sync surveille lui-même) : toutes les 15 s, `GET /box` de l'API (`apiTargetOf`, `fetchApi` ; le jeton de la box reste chez l'API) vers `box_known` (la maison, photo des appareils actifs au premier tour), `box_guests` (les invités vus connectés) et `box_connections` (`happened_at`, `event` `connect`/`disconnect`, `mac`, `name`, `ip`, `type`, `vendor` ; unicité `happened_at`, `mac`, `event`). Au démarrage, reprise unique des anciens `box-known.json` et `box-guests.json` (`BOX_KNOWN_FILE`, `BOX_GUESTS_FILE`) si les tables sont vides. L'API écrit seulement l'ajout d'un appareil à la maison (action de l'utilisateur). Règles : `../../api/src/routes/CLAUDE.md` (« Invités de la box »).
 

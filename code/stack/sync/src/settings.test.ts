@@ -106,17 +106,17 @@ test('durée de garde : 15 jours, la variable, puis le réglage de la page ; une
   for (const bad of ['0', '3651', '2.5', 'abc']) assert.equal(testContext(undefined, { CLIP_RETENTION_DAYS: bad }).settings.clipRetentionDays(), 15)
 })
 
-test('cadence de la page invité : 2 par défaut, enregistrée, ou 2 si elle est absurde', () => {
+test('cadence de départ de la page invité : 2, sinon le réglage commun d’avant (app_settings), ou 2 s’il est absurde', () => {
   const { settings, db } = testContext()
-  assert.equal(settings.guestFps(), 2)
-  settings.saveGuestFps(10)
-  assert.equal(settings.guestFps(), 10)
-  settings.saveGuestFps(12)
-  assert.equal(settings.guestFps(), 12)
+  db.exec("INSERT INTO settings (camera, clips_enabled, snapshot_seconds) VALUES ('neuve', 1, 60)")
+  const fps = () => settings.cameraSettings('neuve').guest_fps
+  assert.equal(fps(), 2)
+  db.exec("INSERT INTO app_settings (key, value) VALUES ('guest_fps', '10')")
+  assert.equal(fps(), 10)
   db.exec("UPDATE app_settings SET value = '99' WHERE key = 'guest_fps'")
-  assert.equal(settings.guestFps(), 2)
+  assert.equal(fps(), 2)
   db.exec("UPDATE app_settings SET value = '0' WHERE key = 'guest_fps'")
-  assert.equal(settings.guestFps(), 2)
+  assert.equal(fps(), 2)
 })
 
 test('mode pluie : allumé, il suit la météo (pas de clips, une image toutes les 5 s) ; les anciens modes valent « on »', () => {
@@ -212,7 +212,7 @@ test('réglages propres à la caméra : durée de garde, images par seconde invi
   assert.deepEqual([settings.cameraSettings('cam').clip_retention_days, settings.cameraSettings('cam').guest_fps, settings.cameraSettings('cam').foliage_zones], [30, 6, 12])
   // la valeur de départ sert aux caméras sans la leur, et aux valeurs absurdes
   db.prepare("INSERT INTO app_settings (key, value) VALUES ('clip_retention_days', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run('9')
-  settings.saveGuestFps(4)
+  db.exec("INSERT INTO app_settings (key, value) VALUES ('guest_fps', '4')")
   db.exec("INSERT INTO settings (camera, clips_enabled, snapshot_seconds) VALUES ('neuve', 1, 60)")
   assert.deepEqual([settings.cameraSettings('neuve').clip_retention_days, settings.cameraSettings('neuve').guest_fps, settings.cameraSettings('neuve').foliage_zones], [9, 4, 0])
   for (const [retention, guestFps, foliage] of [[0, 0, 0], [3651, 26, 61], [-1, -1, -1]]) {

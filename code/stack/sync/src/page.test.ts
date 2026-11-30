@@ -126,11 +126,12 @@ test('les services de données', async () => {
   const cookie = await login()
   const get = async (url: string) => call({ url, cookie })
   withCamera(ctx)
-  assert.deepEqual(json(await get('/api/guest')), { guest_fps: 2, guest_enabled: true, guest_link: null })
+  // La page invité publique est supprimée : plus de /api/guest.
+  assert.equal((await get('/api/guest')).status, 404)
   const settings = json(await get('/api/settings')) as { camera: string }[]
   assert.deepEqual(settings.map((s) => s.camera), ['cam'])
   const full = json(await get('/api/overview')) as { database: { tables: unknown[]; size: number }; backup: { disk: { total: number } } }
-  assert.equal(full.database.tables.length, 15)
+  assert.equal(full.database.tables.length, 14)
   assert.ok(full.backup.disk.total > 0)
   const light = json(await get('/api/overview?part=database')) as typeof full
   assert.equal(light.backup.disk.total, 0)
@@ -309,35 +310,6 @@ test('/api/sunset-lights : lecture, interrupteur, refus', async () => {
   assert.match(ctx.logs.at(-1) ?? '', /coupé/)
   await put({ enabled: true }, cookie)
   assert.match(ctx.logs.at(-1) ?? '', /activé/)
-})
-
-test('GET et PUT /api/guest donnent le lien de la page invité quand GUEST_KEY est réglée', async () => {
-  const { call, login } = setup({ GUEST_KEY: 'cle-invite', GUEST_PUBLIC_URL: 'https://pub.example/' })
-  const cookie = await login()
-  const link = { key: 'cle-invite', port: 8090, url: 'https://pub.example/' }
-  assert.deepEqual(json(await call({ url: '/api/guest', cookie })), { guest_fps: 2, guest_enabled: true, guest_link: link })
-  assert.deepEqual(json(await call({ method: 'PUT', url: '/api/guest', body: { guest_fps: 3 }, cookie })), { guest_fps: 3, guest_enabled: true, guest_link: link })
-})
-
-test('PUT /api/guest : cadence et interrupteur de la page invité', async () => {
-  const { ctx, call, login, resets } = setup()
-  const put = (body: unknown, cookie?: string) => call({ method: 'PUT', url: '/api/guest', body, cookie })
-  assert.equal((await put({ guest_fps: 5 })).status, 401)
-  const cookie = await login()
-  assert.equal((await call({ method: 'PUT', url: '/api/guest', rawBody: '[', cookie })).status, 400)
-  assert.equal((await put({ guest_fps: 0 }, cookie)).status, 400)
-  assert.equal((await put({ guest_enabled: 'non' }, cookie)).status, 400)
-  assert.deepEqual(json(await put({ guest_fps: 6 }, cookie)), { guest_fps: 6, guest_enabled: true, guest_link: null })
-  assert.equal(ctx.logs.at(-1), 'Page invité : 6 images/s')
-  assert.deepEqual(json(await put({ guest_enabled: false }, cookie)), { guest_fps: 6, guest_enabled: false, guest_link: null })
-  assert.ok(ctx.logs.includes('Page invité : coupée'))
-  assert.deepEqual(json(await put({ guest_enabled: true, guest_fps: 7 }, cookie)), { guest_fps: 7, guest_enabled: true, guest_link: null })
-  assert.ok(ctx.logs.includes('Page invité : en ligne'))
-  assert.equal(resets.length, 3)
-  // L'interrupteur ne s'écrit pas : 500.
-  writeFileSync(`${ctx.dir}/fichier`, 'x')
-  ctx.config.guestStateFile = `${ctx.dir}/fichier/state.json`
-  assert.equal((await put({ guest_enabled: false }, cookie)).status, 500)
 })
 
 test('/api/servos : lecture, fusion, écriture, refus', async () => {

@@ -6,17 +6,17 @@ Pour tout ce qui touche à l'accès, au pare-feu, à la clé, aux certificats. L
 
 Les applications ne sont **jamais ouvertes sur internet**, aucune redirection de ports. Hors de la maison, un téléphone ouvre un tunnel **WireGuard** vers la Freebox (serveur VPN intégré, un utilisateur WireGuard par appareil, un seul port UDP ouvert sur la box) : il reçoit une adresse du réseau `192.168.27.0/24` et voit le mini PC à **`192.168.27.139`** (`https://192.168.27.139:8080` pour la WebApp, `:8081` pour House Sync, `:8082` pour le site ; cette adresse est dans `CERT_HOSTS`). Alternative : Tailscale. Jamais de redirection de ports.
 
-La seule exception pensée pour l'extérieur est la page invité (`guest/CLAUDE.md`, port 8090), derrière un lien secret et, pour internet, Tailscale Funnel.
+Aucune exception : la page invité publique (conteneur `guest`, port 8090, ouverte à internet par Tailscale Funnel) a été supprimée le 30 nov 2026 (si elle était compromise, elle joignait toute l'API de go2rtc, sans mot de passe). Seule reste la page invité du réseau local, « Chez Matou » (plus bas).
 
 ## Ce qui est publié
 
-Seulement l'API (8080), la page de House Sync (8081), le site de la maison (8082, fichiers statiques sans données) et, si on la lance, la page invité (8090). go2rtc et l'API de l'enregistreur n'ont pas de mot de passe et ne sont joignables que par les autres conteneurs.
+Seulement l'API (8080), la page de House Sync (8081), le site de la maison (8082, fichiers statiques sans données). go2rtc et l'API de l'enregistreur n'ont pas de mot de passe et ne sont joignables que par les autres conteneurs.
 
 ## Pare-feu du mini PC
 
 `ufw`, entrant refusé par défaut. SSH (22), 8080, 8081 et 8082 ne sont ouverts qu'au réseau de la maison (`192.168.1.0/24`, et en IPv6 son préfixe local et les adresses `fe80::/10`) et au VPN WireGuard de la Freebox (`192.168.27.0/24`).
 
-Docker contourne `ufw` pour les ports qu'il publie en IPv4 : un bloc `DOCKER-USER` en fin de `/etc/ufw/after.rules` refuse 8080, 8081 et 8082 à tout ce qui n'est ni du réseau de la maison ni de son VPN. Il ne vise que ces trois ports : il laisse passer 8090 (page invité, voulue).
+Docker contourne `ufw` pour les ports qu'il publie en IPv4 : un bloc `DOCKER-USER` en fin de `/etc/ufw/after.rules` refuse 8080, 8081 et 8082 à tout ce qui n'est ni du réseau de la maison ni de son VPN. Il ne vise que ces trois ports (aucun autre n'est publié).
 
 ## SSH par clé seulement
 
@@ -28,7 +28,7 @@ Depuis le 7 novembre 2026 : `/etc/ssh/sshd_config.d/00-house-hardening.conf` (`P
 
 **Swagger** : `/docs` (Swagger UI) et `/openapi.json` sont derrière la même clé ou session que le reste (401 sinon) ; aucun fichier ne vient d'internet.
 
-**Page « Chez Matou »** (`https://chezmatou.local:8080/chezmatou?k=<LAN_KEY>`, QR code de l'onglet « Page invité » de la WebApp) : une **troisième clé**, `LAN_KEY` (`.env` du mini PC, 16 caractères au moins, distincte d'`API_KEY` et de `GUEST_KEY`), plus un filtre **réseau local** sur l'adresse de la connexion TCP (jamais `X-Forwarded-For`) : la page n'est pas joignable depuis internet (le Funnel Tailscale ne proxifie que la page invité des caméras). Tout est coupé par défaut : House Sync (Réglages, « Page invité du réseau ») active la page puis chaque fonction. Le nom `chezmatou.local` est un **alias mDNS** du mini PC (service systemd `chezmatou-mdns`, `docs/deploiement.md`) : le certificat de la maison doit le contenir (`CERT_HOSTS`). Détail : `api/src/routes/CLAUDE.md`.
+**Page « Chez Matou »** (`https://chezmatou.local:8080/chezmatou?k=<LAN_KEY>`, QR code de l'onglet « Page invité » de la WebApp) : une **troisième clé**, `LAN_KEY` (`.env` du mini PC, 16 caractères au moins, distincte d'`API_KEY`), plus un filtre **réseau local** sur l'adresse de la connexion TCP du client (`req.ip`, donnée par le relais HTTP/2 de l'API ; un `X-Forwarded-For` envoyé par le client est écrasé) : la page n'est pas joignable depuis internet. Tout est coupé par défaut : House Sync (Réglages, « Page invité du réseau ») active la page puis chaque fonction. Le nom `chezmatou.local` est un **alias mDNS** du mini PC (service systemd `chezmatou-mdns`, `docs/deploiement.md`) : le certificat de la maison doit le contenir (`CERT_HOSTS`). Détail : `api/src/routes/CLAUDE.md`.
 
 ## HTTPS
 

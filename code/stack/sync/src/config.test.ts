@@ -17,8 +17,6 @@ test('sans variable : les valeurs par défaut du compose', () => {
   assert.equal(config.go2rtcUrl, 'http://go2rtc:1984')
   assert.equal(config.windThresholdKmh, 20)
   assert.equal(config.retentionDaysEnv, undefined)
-  assert.equal(config.guestVisitsDays, 365)
-  assert.equal(config.guest, null)
   assert.equal(config.boxKnownFile, '/house/box-known.json')
   assert.equal(config.boxGuestsFile, '/house/box-guests.json')
   assert.equal(config.servosFile, '/servos/servos.json')
@@ -46,14 +44,10 @@ test('les réglages de l\'environnement sont repris', () => {
     CLIP_RETENTION_DAYS: '30',
     HUE_BRIDGE_IP: '1.2.3.4',
     HUE_APP_KEY: 'app',
-    GUEST_VISITS_DAYS: '5',
     HOUSE_DIR: '/h',
     BOX_KNOWN_FILE: '/h/known.json',
     BOX_GUESTS_FILE: '/h/guests.json',
     DATA_DIR: '/d',
-    GUEST_KEY: 'g',
-    GUEST_PORT: '8091',
-    GUEST_PUBLIC_URL: 'https://x',
   })
   assert.deepEqual([config.houseKey, config.pagePort, config.intervalMs], ['k', 9000, 5000])
   assert.deepEqual(config.housePosition, { latitude: 10, longitude: 20 })
@@ -65,10 +59,5 @@ test('les réglages de l\'environnement sont repris', () => {
   assert.equal(config.go2rtcUrl, 'http://g:1')
   assert.equal(loadConfig({ WIND_THRESHOLD_KMH: '35' }).windThresholdKmh, 35)
   assert.equal(loadConfig({ WIND_THRESHOLD_KMH: 'beaucoup' }).windThresholdKmh, 20)
-  assert.deepEqual([config.retentionDaysEnv, config.hueAddress, config.hueKey, config.guestVisitsDays, config.dataDir], ['30', '1.2.3.4', 'app', 5, '/d'])
-  assert.deepEqual(config.guest, { key: 'g', port: 8091, url: 'https://x' })
-})
-
-test('GUEST_KEY seule : le port 8090 et pas d’adresse publique', () => {
-  assert.deepEqual(loadConfig({ GUEST_KEY: 'g' }).guest, { key: 'g', port: 8090, url: '' })
+  assert.deepEqual([config.retentionDaysEnv, config.hueAddress, config.hueKey, config.dataDir], ['30', '1.2.3.4', 'app', '/d'])
 })

@@ -39,7 +39,7 @@ export interface CameraSetting {
   wind_mode?: RainMode
   /** La durée de garde (jours) des clips non sauvegardés, des images et des événements de la caméra. */
   clip_retention_days: number
-  /** Les images par seconde de la page invité (public et Chez Matou) pour cette caméra, de 1 à 25. */
+  /** Les images par seconde de la page invité du réseau « Chez Matou » pour cette caméra, de 1 à 25. */
   guest_fps: number
   /** À partir de ce nombre de zones (sur 30 % des images du mouvement), le mouvement est étiqueté feuillage : 0 = coupé. */
   foliage_zones: number

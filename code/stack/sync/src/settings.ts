@@ -41,7 +41,7 @@ const DEFAULT_MOTION_SECONDS = 1
 const DEFAULT_RETENTION_DAYS = 15
 export const MIN_RETENTION_DAYS = 1
 export const MAX_RETENTION_DAYS = 3650
-// La cadence de la page invité (guest/) : un seul réglage, le même pour les vignettes (flux léger) et la caméra agrandie (4K), PC et téléphone confondus.
+// La cadence de la page invité du réseau « Chez Matou » (flux go2rtc `_guest_`), par défaut : un seul réglage, le même pour les vignettes (flux léger) et la caméra agrandie (4K), PC et téléphone confondus.
 const DEFAULT_GUEST_FPS = 2
 
 export interface CameraSettings {
@@ -137,7 +137,6 @@ export const createSettings = (db: DatabaseSync, config: Config) => {
   const knownCameras = db.prepare(`SELECT camera FROM last_images ORDER BY ${cameraOrderSql()}`)
   const retentionRow = db.prepare("SELECT value FROM app_settings WHERE key = 'clip_retention_days'")
   const guestFpsRow = db.prepare("SELECT value FROM app_settings WHERE key = 'guest_fps'")
-  const saveGuestFps = db.prepare("INSERT INTO app_settings (key, value) VALUES ('guest_fps', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
   const sunsetEnabledRow = db.prepare("SELECT value FROM app_settings WHERE key = 'sunset_lights_enabled'")
   const saveSunsetEnabled = db.prepare("INSERT INTO app_settings (key, value) VALUES ('sunset_lights_enabled', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
   const sunsetDayRow = db.prepare("SELECT value FROM app_settings WHERE key = 'sunset_lights_last_day'")
@@ -226,8 +225,6 @@ export const createSettings = (db: DatabaseSync, config: Config) => {
     },
     /** La durée de garde de départ (celle des caméras sans la leur). */
     clipRetentionDays: defaultRetentionDays,
-    guestFps: defaultGuestFps,
-    saveGuestFps: (fps: number): void => void saveGuestFps.run(String(fps)),
     /** La recherche des yeux est-elle demandée pour cette caméra (réglage de la caméra, éteint par défaut) ? */
     eyesDetectionEnabled: (camera: string): boolean => cameraSettings(camera).eyes_mode === 'on',
     /** Elle ne tourne que la nuit : de 30 min après le coucher du soleil jusqu'à 30 min avant son lever (marge côté jour : `NIGHT_MARGIN_SECONDS`, l'enregistreur n'a pas de soleil). */

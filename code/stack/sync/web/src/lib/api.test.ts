@@ -3,7 +3,6 @@ import {
   ApiError,
   fetchClips,
   fetchDocker,
-  fetchGuest,
   fetchLanAccess,
   fetchHeatingEnergy,
   fetchHue,
@@ -23,7 +22,6 @@ import {
   isLoginRequired,
   login,
   logout,
-  saveGuest,
   saveLanAccess,
   saveSunsetLights,
   saveServos,
@@ -82,7 +80,6 @@ describe('session', () => {
 describe('lectures', () => {
   it.each([
     ['fetchSettings', fetchSettings, '/api/settings'],
-    ['fetchGuest', fetchGuest, '/api/guest'],
     ['fetchServos', fetchServos, '/api/servos'],
     ['fetchLanAccess', fetchLanAccess, '/api/lan-access'],
     ['fetchDocker', fetchDocker, '/api/docker'],
@@ -178,12 +175,6 @@ describe('écritures', () => {
     expect(lastCall()[0]).toBe('/api/lan-access')
     expect(lastCall()[1]?.method).toBe('PUT')
     expect(lastCall()[1]?.body).toBe('{"enabled":true}')
-  })
-
-  it('saveGuest envoie le changement', async () => {
-    answer({ guest_fps: 5, guest_enabled: false, guest_link: null })
-    expect(await saveGuest({ guest_enabled: false })).toEqual({ guest_fps: 5, guest_enabled: false, guest_link: null })
-    expect(lastCall()[1]?.body).toBe('{"guest_enabled":false}')
   })
 })
 

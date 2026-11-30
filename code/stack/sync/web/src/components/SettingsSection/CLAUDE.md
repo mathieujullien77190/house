@@ -1,10 +1,10 @@
 # SettingsSection – l'onglet Réglages
 
-**Tous** les réglages de House Sync, en blocs repliables, **tous fermés à l'ouverture de la page** (un clic ouvre) : **un bloc par caméra** (titre = son nom), **Page invité** (interrupteur, lien, et accès du réseau « Chez Matou » dans le même bloc), **Allumage au coucher du soleil**, **Volets**. Chaque clic ou curseur relâché est enregistré tout de suite ; un échec s'affiche. Effet côté service : `../../../../src/CLAUDE.md`.
+**Tous** les réglages de House Sync, en blocs repliables, **tous fermés à l'ouverture de la page** (un clic ouvre) : **un bloc par caméra** (titre = son nom), **Page invité** (accès de la page du réseau « Chez Matou »), **Allumage au coucher du soleil**, **Volets**. Chaque clic ou curseur relâché est enregistré tout de suite ; un échec s'affiche. Effet côté service : `../../../../src/CLAUDE.md`.
 
 ## Un bloc par caméra
 
-- **Durée de garde** (7, 15, 30, 60, 90 ou 180 jours, `clip_retention_days`) et **images par seconde de la page invité** (curseur de 1 à 25, `guest_fps`, pour la page publique **et** « Chez Matou ») sont **propres à chaque caméra** (`PUT /api/settings`) ; plus de bloc « Général ».
+- **Durée de garde** (7, 15, 30, 60, 90 ou 180 jours, `clip_retention_days`) et **images par seconde de la page invité** (curseur de 1 à 25, `guest_fps`, pour « Chez Matou ») sont **propres à chaque caméra** (`PUT /api/settings`) ; plus de bloc « Général ».
 - **Mode vent** (`wind_mode`, OFF par défaut) sous le mode pluie : au-dessus de 20 km/h (`WIND_THRESHOLD_KMH`), pas de clips et une image toutes les 5 s, comme la pluie ; symbole 💨 à côté du nom de la caméra quand il s'applique.
 - **Feuillage** : curseur de 0 (coupé) à 60 zones (`foliage_zones`), dans le bloc « Détection du mouvement » : un mouvement qui fait au moins ce nombre de zones sur 30 % de ses images est étiqueté feuillage, vert dans la frise.
 - **Pluie (zones allongées)** : deux curseurs dans le bloc « Détection du mouvement », sous le feuillage : nombre de zones (`streak_zones`, 0 = coupé à 60) et hauteur minimale d'une zone en % de la hauteur de l'image (`streak_height`, 1 à 100). Un mouvement dont la moyenne de zones hautes par minute (total divisé par la durée de son clip : 6 par minute sur 2 min = 12 zones) atteint ce nombre est étiqueté pluie, bleu dans la frise.
@@ -37,5 +37,4 @@
 
 ## Page invité
 
-- Bouton « En ligne / Coupée » (interrupteur de la page).
-- Dessous, `GuestLink` (`../GuestLink/CLAUDE.md`), seulement si `guest_link` n'est pas null.
+- Seulement `LanAccess` (`../LanAccess/CLAUDE.md`). L'interrupteur et le lien de la page invité publique (`GuestLink`) ont été supprimés avec elle le 30 nov 2026.
