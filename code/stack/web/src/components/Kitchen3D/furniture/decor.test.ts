@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import { KITCHEN, LAYOUT, PARTITION, ROOM, SHELL } from '@/components/Kitchen3D/constants'
+import { COUNTER_TOP, KITCHEN, LAYOUT, PARTITION, ROOM, SHELL } from '@/components/Kitchen3D/constants'
 import { furnitureMaterials } from '@/components/Kitchen3D/materials'
 import { frames, potteryShelf, teaShelf } from './decor'
 
@@ -102,7 +102,7 @@ describe('frames', () => {
 
   it('dix-sept pots à épices en inox en rang sur le rebord du mur plein, du même matériau', () => {
     const { meshes } = build()
-    const jars = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry')
+    const jars = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.height === 0.09)
     expect(jars).toHaveLength(17)
     expect(new Set(jars.map((jar) => jar.material)).size).toBe(1)
     for (const jar of jars) expect(jar.position.x).toBeCloseTo(KITCHEN.xMin + PARTITION.ledge / 2)
@@ -110,5 +110,17 @@ describe('frames', () => {
     expect(jars[16].position.z).toBeCloseTo(KITCHEN.zMin + 0.12 + 16 * 0.055)
     // Posés sur le rebord (leur pied à 4 cm au-dessus du muret, sur la tablette).
     expect(jars[0].position.y - 0.045).toBeCloseTo(PARTITION.height + 0.04)
+  })
+
+  it('deux prises sur le rebord côté cuisine, entre le plan de travail et la tablette : sous les pots à épices et près du bout du bar', () => {
+    const { group } = build()
+    const sockets = group.children.filter((child) => child.type === 'Group' && child.children.length === 4)
+    expect(sockets.map((socket) => socket.position.z)).toEqual([KITCHEN.zMin + 0.55, SHELL.barStart + PARTITION.bar - 0.18])
+    for (const socket of sockets) {
+      expect(socket.position.x).toBeCloseTo(KITCHEN.xMin + PARTITION.ledge + 0.001)
+      expect(socket.position.y).toBeCloseTo((COUNTER_TOP + PARTITION.height) / 2)
+      // Tournées vers la cuisine (+x).
+      expect(new THREE.Vector3(0, 0, 1).applyQuaternion(socket.quaternion).x).toBeCloseTo(1)
+    }
   })
 })

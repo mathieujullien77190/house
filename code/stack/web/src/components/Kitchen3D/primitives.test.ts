@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
-import { BULB_OFF, box, bulbBall, canvasTexture, cylinder, fixtureBulb, noShadow, seeded, standard, woodTexture } from './primitives'
+import { BULB_OFF, box, bulbBall, canvasTexture, cylinder, fixtureBulb, noShadow, seeded, standard, wallSocket, wallSwitch, woodTexture } from './primitives'
 
 describe('seeded', () => {
   it('rend la même suite pour la même graine, entre 0 et 1', () => {
@@ -136,5 +136,37 @@ describe('fixtureBulb', () => {
 
   it('retient le nom de la lampe Hue qui l’allume', () => {
     expect(fixtureBulb(bulbBall(0.05, 0, 0, 0), 'salon').userData).toEqual({ fixture: true, fixtureName: 'salon' })
+  })
+})
+
+describe('wallSocket, wallSwitch', () => {
+  /** La direction vers laquelle regarde le devant d'une plaque (l'axe z de son groupe). */
+  const frontOf = (plate: THREE.Group) => new THREE.Vector3(0, 0, 1).applyQuaternion(plate.quaternion)
+
+  it('une prise : sa plaque blanche de 8 cm, le puits rond et deux trous sombres, à sa place et tournée vers la pièce', () => {
+    const socket = wallSocket(1, 0.3, 2, new THREE.Vector3(-1, 0, 0))
+    expect(socket.position.toArray()).toEqual([1, 0.3, 2])
+    const [plate, well, ...holes] = socket.children as THREE.Mesh[]
+    expect((plate.geometry as THREE.BoxGeometry).parameters).toMatchObject({ width: 0.08, height: 0.08, depth: 0.01 })
+    expect(well.material).toBe(plate.material)
+    expect((well.geometry as THREE.CylinderGeometry).parameters.radiusTop).toBe(0.022)
+    expect(holes.map((hole) => hole.position.x)).toEqual([-0.01, 0.01])
+    expect((holes[0].material as THREE.MeshStandardMaterial).color.getHex()).toBe(0x2a2c2f)
+    expect(frontOf(socket).x).toBeCloseTo(-1)
+    expect(frontOf(socket).z).toBeCloseTo(0)
+  })
+
+  it('un interrupteur : une touche large, ou deux étroites côte à côte ; toutes les plaques partagent le même matériau', () => {
+    const single = wallSwitch(0, 1.15, 0, new THREE.Vector3(0, 0, 1))
+    const double = wallSwitch(0, 1.25, 0, new THREE.Vector3(0, 0, 1), 2)
+    const keys = (plate: THREE.Group) => (plate.children as THREE.Mesh[]).slice(1)
+    expect(keys(single).map((key) => (key.geometry as THREE.BoxGeometry).parameters.width)).toEqual([0.052])
+    expect(keys(single)[0].position.x).toBe(0)
+    expect(keys(double).map((key) => (key.geometry as THREE.BoxGeometry).parameters.width)).toEqual([0.025, 0.025])
+    expect(keys(double)[0].position.x).toBeCloseTo(-0.0135)
+    expect(keys(double)[1].position.x).toBeCloseTo(0.0135)
+    expect((double.children[0] as THREE.Mesh).material).toBe((single.children[0] as THREE.Mesh).material)
+    expect((wallSocket(0, 0, 0, new THREE.Vector3(1, 0, 0)).children[0] as THREE.Mesh).material).toBe((single.children[0] as THREE.Mesh).material)
+    expect(frontOf(double).z).toBeCloseTo(1)
   })
 })

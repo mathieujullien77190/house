@@ -64,9 +64,18 @@ describe('kitchenDecor', () => {
     }
   })
 
+  it('une prise dans la crédence du fond, à droite de la plaque, sur les deux rangées du haut, tournée vers la cuisine', () => {
+    const { group } = built()
+    const socket = group.children.at(-1) as THREE.Group
+    expect(socket.children).toHaveLength(4)
+    expect(socket.position.y).toBeCloseTo(COUNTER_TOP + TILES.height - 0.085)
+    expect(socket.position.z).toBeCloseTo(KITCHEN.zMin + 0.004)
+    expect(new THREE.Vector3(0, 0, 1).applyQuaternion(socket.quaternion).z).toBeCloseTo(1)
+  })
+
   it('deux petites fenêtres dans le mur nord : un cadre dans l’embrasure, une vitre, un store crème baissé', () => {
     const { materials, group } = built()
-    const windows = group.children.slice(4)
+    const windows = group.children.slice(4, 4 + WINDOWS.z.length)
     expect(windows.map((frame) => frame.position.z)).toEqual(WINDOWS.z)
     for (const frame of windows) {
       expect(frame.position.y).toBeCloseTo(WINDOWS.bottom + WINDOWS.height / 2)
@@ -82,7 +91,8 @@ describe('kitchenDecor', () => {
       for (const part of blind) expect(part.position.x).toBeLessThan(0)
       expect(boxOf(blind[0]).height).toBeCloseTo(WINDOWS.height - 0.1)
     }
-    expect(group.children).toHaveLength(6)
+    // (Et la prise de la crédence, en dernier.)
+    expect(group.children).toHaveLength(7)
   })
 })
 

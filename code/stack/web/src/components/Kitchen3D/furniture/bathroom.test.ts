@@ -87,9 +87,43 @@ describe('bathroom', () => {
     const hollow = meshes.find((mesh) => (mesh.material as THREE.Material).side === THREE.BackSide) as THREE.Mesh
     expect(sizeOf(hollow)).toMatchObject({ width: WC_ALCOVE.width, height: WC_ALCOVE.height, depth: WC_ALCOVE.depth })
     expect(hollow.position.toArray()).toEqual([WC_ALCOVE.x, WC_ALCOVE.bottom + WC_ALCOVE.height / 2, ROOM.zMin + WC_ALCOVE.depth / 2])
-    // Trois rouleaux en réserve sur le coffre.
-    const rolls = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.height === 0.1 && mesh.position.y === 0.37)
-    expect(rolls).toHaveLength(3)
+    // Six rouleaux en réserve sur le coffre, en pyramide : trois, deux, un.
+    const rolls = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.height === 0.1 && mesh.position.x === REST.bathSouth + 1 - 0.11)
+    expect(rolls.map((roll) => roll.position.y.toFixed(2))).toEqual(['0.37', '0.37', '0.37', '0.47', '0.47', '0.57'])
+  })
+
+  it('sur l’étagère haute : six serviettes roulées de 32 cm espacées de 8 cm, une plante aux tiges retombantes au bout, le détecteur Hue dessous', () => {
+    const { m, meshes } = build()
+    const towels = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.height === 0.32)
+    expect(towels).toHaveLength(6)
+    for (const [index, towel] of towels.entries()) {
+      // Couchées le long de la planche, sur elle.
+      expect(towel.rotation.z).toBeCloseTo(Math.PI / 2)
+      expect(towel.position.y).toBeCloseTo(2.11)
+      if (index > 0) expect(towel.position.x - towels[index - 1].position.x).toBeCloseTo(0.4)
+    }
+    const pot = meshes.find((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.07) as THREE.Mesh
+    expect(pot.material).toBe(m.cream)
+    expect(pot.position.x).toBeGreaterThan(towels[5].position.x)
+    // Neuf tiges qui partent du haut du pot et retombent, cinq feuilles chacune.
+    const stems = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.004)
+    expect(stems).toHaveLength(9)
+    for (const stem of stems) expect(stem.position.y + (stem.geometry as THREE.CylinderGeometry).parameters.height / 2).toBeCloseTo(2.2)
+    expect(meshes.filter((mesh) => mesh.geometry.type === 'BoxGeometry' && sizeOf(mesh).width === 0.012 && sizeOf(mesh).height === 0.07)).toHaveLength(45)
+    // Le détecteur, collé sous la planche.
+    const sensor = meshes.find((mesh) => mesh.geometry.type === 'BoxGeometry' && sizeOf(mesh).width === 0.07 && sizeOf(mesh).height === 0.025) as THREE.Mesh
+    expect(sensor.material).toBe(m.white)
+    expect(sensor.position.y + 0.0125).toBeCloseTo(2.005)
+  })
+
+  it('la barre de seuil en chêne de la douche : devant le receveur et au pied de la paroi de verre, d’un seul tenant au coin', () => {
+    const { m, meshes } = build()
+    const sill = meshes.filter((mesh) => mesh.material === m.oak && mesh.geometry.type === 'BoxGeometry' && sizeOf(mesh).height === 0.05 && mesh.position.y === 0.025)
+    expect(sill.map((bar) => [sizeOf(bar).width === 0.04, sizeOf(bar).depth === 0.04])).toEqual([[false, true], [true, false]])
+    const [front, side] = sill
+    // La barre de devant va jusqu'au bout de celle du côté.
+    expect(front.position.x + sizeOf(front).width / 2).toBeCloseTo(side.position.x + 0.02)
+    expect(side.position.z - sizeOf(side).depth / 2).toBeCloseTo(front.position.z + 0.02)
   })
 
   it('la douche : le receveur de 1,10 m sur 90 cm contre le mur est, et deux pans carrelés à la mesure des carreaux de 15 cm', () => {

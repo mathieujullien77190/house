@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { KITCHEN, LAYOUT, NOOK_WINDOW, PARTITION, ROOM, SHELL } from '@/components/Kitchen3D/constants'
+import { COUNTER_TOP, KITCHEN, LAYOUT, NOOK_WINDOW, PARTITION, ROOM, SHELL } from '@/components/Kitchen3D/constants'
 import type { FurnitureMaterials } from '@/components/Kitchen3D/materials'
-import { box, cylinder, seeded, standard } from '@/components/Kitchen3D/primitives'
+import { box, cylinder, seeded, standard, wallSocket } from '@/components/Kitchen3D/primitives'
 import { photoTexture } from '@/components/Kitchen3D/textures'
 
 /**
@@ -106,6 +106,11 @@ export const frames = (m: FurnitureMaterials): THREE.Group => {
   const spiceX = KITCHEN.xMin + PARTITION.ledge / 2
   const steel = standard(0xb9bcc0, 0.35, 0.7)
   for (let jar = 0; jar < 17; jar += 1) group.add(cylinder(0.022, 0.022, 0.09, steel, spiceX, PARTITION.height + 0.085, KITCHEN.zMin + 0.12 + jar * 0.055, 10))
+  // Sur le rebord côté cuisine, entre le plan de travail et sa tablette (d'après photos) : une prise sous les pots à épices, et une près du bout du bar.
+  const ledgeFace = KITCHEN.xMin + PARTITION.ledge + 0.001
+  const socketY = (COUNTER_TOP + PARTITION.height) / 2
+  const kitchenward = new THREE.Vector3(1, 0, 0)
+  group.add(wallSocket(ledgeFace, socketY, KITCHEN.zMin + 0.55, kitchenward), wallSocket(ledgeFace, socketY, SHELL.barStart + PARTITION.bar - 0.18, kitchenward))
   const endZ = SHELL.barStart
   const cowX = SHELL.wallX
   // Sa planche des races de vaches : la photo redressée (`public/kitchen3d/cows.jpg`).

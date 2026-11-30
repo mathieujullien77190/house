@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { BATH_WINDOW, REST, ROOM, WC_ALCOVE } from '@/components/Kitchen3D/constants'
 import { mirrorGlass } from '@/components/Kitchen3D/materials'
 import type { RoomMaterials } from '@/components/Kitchen3D/materials'
-import { box, bulbBall, cylinder, fixtureBulb, standard } from '@/components/Kitchen3D/primitives'
+import { box, bulbBall, cylinder, fixtureBulb, seeded, standard } from '@/components/Kitchen3D/primitives'
 import { photoTexture, showerTilesTexture } from '@/components/Kitchen3D/textures'
 
 // La pièce : ses quatre murs et son plafond.
@@ -45,6 +45,36 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials): void => {
   // L'étagère haute : une planche de pin clair, d'un bout à l'autre du mur, sur des équerres noires.
   group.add(box(north - south, 0.03, 0.22, m.pine, middleX, 2.02, west + 0.11))
   for (let bracket = 0; bracket < 4; bracket += 1) group.add(box(0.02, 0.1, 0.012, m.black, south + 0.3 + bracket * ((north - south - 0.6) / 3), 1.96, west + 0.012), box(0.02, 0.012, 0.18, m.black, south + 0.3 + bracket * ((north - south - 0.6) / 3), 2.0, west + 0.1))
+  // Dessus (d'après photo), du bout de la porte (sud) vers la fenêtre : des serviettes roulées et tassées, couchées le long de la planche, toutes de la même taille et espacées
+  // (blanche, prune, verte, bleu-gris, crème, puis un petit tas gris).
+  // (Toutes de 32 cm de long, espacées de 8 cm.)
+  const towels = [0xeeeae0, 0x5a1f45, 0x8fa33a, 0x9aa6c4, 0xeeeae0, 0x9aa6c4]
+  const towel = { long: 0.32, gap: 0.08 }
+  for (const [index, color] of towels.entries()) {
+    const roll = cylinder(0.1, 0.1, towel.long, standard(color, 1), south + 0.05 + towel.long / 2 + index * (towel.long + towel.gap), 2.035 + 0.075, west + 0.115, 16)
+    // Couchée le long de la planche, et tassée : 15 cm de haut pour 20 cm de profondeur.
+    roll.rotation.z = Math.PI / 2
+    roll.scale.x = 0.75
+    group.add(roll)
+  }
+  // Tout au fond, au bout de la planche contre le mur de la fenêtre : une plante dans un petit pot, dont les tiges retombent le long du coin, avec leurs feuilles longues et claires.
+  const leafy = seeded(277)
+  const potX = north - 0.12
+  group.add(cylinder(0.07, 0.055, 0.12, m.cream, potX, 2.035 + 0.06, west + 0.11, 14))
+  const [stem, leafMaterial] = [standard(0xb7c48e, 0.85), standard(0xb7c48e, 0.85)]
+  for (let sprig = 0; sprig < 9; sprig += 1) {
+    const [x, z, drop] = [potX + 0.02 + leafy() * 0.07, west + 0.04 + leafy() * 0.16, 0.3 + leafy() * 0.45]
+    const piece = cylinder(0.004, 0.004, drop + 0.15, stem, x, 2.2 - (drop + 0.15) / 2, z, 5)
+    piece.rotation.x = (leafy() - 0.5) * 0.3
+    group.add(piece)
+    for (let leaf = 0; leaf < 5; leaf += 1) {
+      const blade = box(0.012, 0.07, 0.025, leafMaterial, x + (leafy() - 0.5) * 0.04, 2.2 - leafy() * (drop + 0.1), z + (leafy() - 0.5) * 0.05)
+      blade.rotation.set(leafy() * 0.8, leafy() * 3, leafy() * 0.8)
+      group.add(blade)
+    }
+  }
+  // Sous la planche, près de la première équerre : le détecteur de mouvement Hue de la salle de bain (« motion sdb »), un petit boîtier blanc.
+  group.add(box(0.07, 0.025, 0.07, m.white, south + 0.3 + ((north - south - 0.6) / 3) * 0.4, 2.005 - 0.0125, west + 0.13))
   // Le mur nord : la fenêtre dépolie à deux vantaux dans son cadre de chêne, et des lames blanches horizontales dessous.
   // Elle prend tout le mur, à 5 cm de chaque bout, et le traverse (le mur est percé, `house/rest.ts`) : un habillage de chêne autour de
   // l'ouverture, côté pièce, et dans l'épaisseur du mur un cadre blanc à deux vantaux aux vitres dépolies, qui laissent passer le jour.
@@ -101,10 +131,13 @@ const toilet = (group: THREE.Group, m: RoomMaterials): void => {
   framed('wc-plants', south, 1, east - 0.32, 1.62, 0.36, 0.44)
   framed('wc-owl', south, 1, east - 0.66, 1.4, 0.26, 0.32)
   group.add(box(0.14, 0.3, 0.3, m.white, wcNorth - 0.11, 0.15, east - 0.15), box(0.15, 0.02, 0.32, m.oak, wcNorth - 0.11, 0.31, east - 0.15))
-  for (const dz of [0.06, 0.16, 0.26]) group.add(cylinder(0.05, 0.05, 0.1, m.cream, wcNorth - 0.11, 0.37, east - dz, 14))
+  // Les rouleaux en réserve, debout et empilés en pyramide : trois en bas, deux au-dessus, un en haut.
+  for (const [level, count] of [3, 2, 1].entries()) {
+    for (let index = 0; index < count; index += 1) group.add(cylinder(0.05, 0.05, 0.1, m.cream, wcNorth - 0.11, 0.37 + level * 0.1, east - 0.16 + (index - (count - 1) / 2) * 0.1, 14))
+  }
 }
 
-/** La douche, au nord des WC, le long du mur est : receveur blanc, carrelage sur le mur est et sur la cloison, paroi de verre, colonne. */
+/** La douche, au nord des WC, le long du mur est : receveur blanc, carrelage sur le mur est et sur la cloison, paroi de verre, colonne, barre de seuil en chêne devant et sur le côté. */
 const shower = (group: THREE.Group, m: RoomMaterials): void => {
   group.add(box(trayLong, 0.04, trayDeep, standard(0xd0d2d3, 0.6), trayX, 0.02, east - trayDeep / 2), box(0.1, 0.004, 0.1, standard(0x5a4636, 0.5, 0.5), trayX, 0.042, east - trayDeep / 2))
   // Des carreaux carrés de 15 cm : l'image en porte seize de côté, chaque pan n'en montre que ce qui tient dans sa largeur et sa hauteur.
@@ -130,6 +163,8 @@ const shower = (group: THREE.Group, m: RoomMaterials): void => {
   group.add(box(0.01, 2.0, trayDeep, showerGlass, trayNorth, 1.0, east - trayDeep / 2), box(trayLong, 0.03, 0.03, m.chrome, trayX, 2.0, east - trayDeep + 0.02))
   group.add(cylinder(0.012, 0.012, 1.3, m.chrome, trayX - 0.1, 1.45, east - 0.05, 10), box(0.03, 0.03, 0.3, m.chrome, trayX - 0.1, 2.1, east - 0.18), cylinder(0.11, 0.05, 0.05, m.chrome, trayX - 0.1, 2.06, east - 0.33, 20))
   group.add(box(0.16, 0.05, 0.06, m.chrome, trayX - 0.1, 1.05, east - 0.07))
+  // Une barre de seuil en chêne (4 cm de large, 5 cm de haut) borde le receveur devant (côté pièce) et sur le côté (au pied de la paroi de verre), d'un seul tenant au coin.
+  group.add(box(trayLong + 0.045, 0.05, 0.04, m.oak, trayX + 0.0225, 0.025, east - trayDeep - 0.02), box(0.04, 0.05, trayDeep, m.oak, trayNorth + 0.025, 0.025, east - trayDeep / 2))
 }
 
 /**

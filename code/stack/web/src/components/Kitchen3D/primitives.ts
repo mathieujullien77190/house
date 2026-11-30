@@ -129,3 +129,37 @@ export const noShadow = <T extends THREE.Object3D>(object: T): T => {
   object.userData.noShadow = true
   return object
 }
+
+/** Les matériaux des prises et interrupteurs, partagés par tous (chaque matériau en plus coûte un appel de dessin). */
+const PLATE = { plate: standard(0xf4f4f2, 0.5), hole: standard(0x2a2c2f, 0.5, 0.5) }
+
+/** Une plaque murale blanche de 8 cm (prise ou interrupteur), posée à plat sur un mur et tournée vers `facing` (une direction horizontale). */
+const wallPlate = (x: number, y: number, z: number, facing: THREE.Vector3): THREE.Group => {
+  const group = new THREE.Group()
+  group.add(box(0.08, 0.08, 0.01, PLATE.plate, 0, 0, 0.005))
+  group.position.set(x, y, z)
+  group.lookAt(x + facing.x, y, z + facing.z)
+  return group
+}
+
+/** Une prise de courant (d'après photos) : sa plaque, le puits rond et ses deux trous. */
+export const wallSocket = (x: number, y: number, z: number, facing: THREE.Vector3): THREE.Group => {
+  const group = wallPlate(x, y, z, facing)
+  const well = cylinder(0.022, 0.022, 0.004, PLATE.plate, 0, 0, 0.012, 16)
+  well.rotation.x = Math.PI / 2
+  group.add(well)
+  for (const side of [-1, 1]) {
+    const hole = cylinder(0.0025, 0.0025, 0.002, PLATE.hole, side * 0.01, 0, 0.0145, 6)
+    hole.rotation.x = Math.PI / 2
+    group.add(hole)
+  }
+  return group
+}
+
+/** Un interrupteur : sa plaque et une ou deux touches. */
+export const wallSwitch = (x: number, y: number, z: number, facing: THREE.Vector3, keys: 1 | 2 = 1): THREE.Group => {
+  const group = wallPlate(x, y, z, facing)
+  const wide = keys === 2 ? 0.025 : 0.052
+  for (let index = 0; index < keys; index += 1) group.add(box(wide, 0.052, 0.006, PLATE.plate, keys === 2 ? (index - 0.5) * 0.027 : 0, 0, 0.013))
+  return group
+}

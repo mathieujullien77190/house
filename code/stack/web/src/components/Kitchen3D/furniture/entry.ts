@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { ENTRY, KITCHEN, LAYOUT, ROOM } from '@/components/Kitchen3D/constants'
 import { oldBrass } from '@/components/Kitchen3D/materials'
 import type { FurnitureMaterials } from '@/components/Kitchen3D/materials'
-import { box, bulbBall, cylinder, fixtureBulb, standard } from '@/components/Kitchen3D/primitives'
+import { box, bulbBall, cylinder, fixtureBulb, standard, wallSocket, wallSwitch } from '@/components/Kitchen3D/primitives'
 
 /** La porte blanche du mur ouest (celle du couloir, à côté de la cloison), ouverte, le battant dans le salon. */
 export const corridorDoor = (m: FurnitureMaterials): THREE.Group => {
@@ -88,5 +88,15 @@ export const entry = (m: FurnitureMaterials): THREE.Group => {
   const slats = 13
   const top = ROOM.height - 0.12
   for (let slat = 0; slat < slats; slat += 1) group.add(box(0.08, top - muret - 0.02, 0.02, m.woodLight, x, (top + muret + 0.02) / 2, claustraZ + 0.03 + (slat * (length - 0.06)) / (slats - 1)))
+  // Les prises et interrupteurs (d'après photos) : une prise basse sur le muret côté salon, près du passage ; sur le bout de mur entre la porte
+  // et le claustra, un interrupteur double au-dessus d'un simple, et une prise basse.
+  const stripX = (doorX - doorWidth / 2 + x + 0.08) / 2
+  const room = new THREE.Vector3(0, 0, -1)
+  group.add(
+    wallSocket(x - 0.06, 0.3, claustraZ + 0.15, new THREE.Vector3(-1, 0, 0)),
+    wallSwitch(stripX, 1.25, doorZ - 0.001, room, 2),
+    wallSwitch(stripX, 1.15, doorZ - 0.001, room),
+    wallSocket(stripX, 0.3, doorZ - 0.001, room),
+  )
   return group
 }

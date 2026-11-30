@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { COUNTER_TOP, KITCHEN, ROOM, TILES, WINDOWS } from '@/components/Kitchen3D/constants'
+import { COUNTER_TOP, HOB, KITCHEN, ROOM, RUNS, SPLASH, TILES, WINDOWS } from '@/components/Kitchen3D/constants'
 import type { KitchenMaps, KitchenMaterials } from '@/components/Kitchen3D/materials'
-import { box, bulbBall, fixtureBulb } from '@/components/Kitchen3D/primitives'
+import { box, bulbBall, fixtureBulb, wallSocket } from '@/components/Kitchen3D/primitives'
 
 /** Une tablette en bois sur deux équerres noires. */
 const shelf = (materials: KitchenMaterials, x: number, width: number): THREE.Group => {
@@ -54,10 +54,14 @@ export const kitchenDecor = (group: THREE.Group, materials: KitchenMaterials, ma
   tileRight.rotation.y = -Math.PI / 2
   tileRight.position.set(xMax - 0.003, COUNTER_TOP + TILES.height / 2, KITCHEN.zMin + 1.25)
   group.add(tileBack, tileRight)
-
   group.add(shelf(materials, -0.85, 0.9))
   group.add(shelf(materials, 0.75, 1.1))
   for (const z of WINDOWS.z) group.add(windowAt(materials, z))
+  // Dans la crédence du fond, à droite de l'inox de la plaque (d'après photo) : une prise, sur les deux rangées du haut.
+  const backRun = RUNS.find((run) => run.id === HOB.run) as (typeof RUNS)[number]
+  const hobX = backRun.x + backRun.modules.slice(0, HOB.module).reduce((sum, module) => sum + module.width, 0) + backRun.modules[HOB.module].width / 2
+  group.add(wallSocket(hobX + SPLASH.width / 2 + 0.42, COUNTER_TOP + TILES.height - 0.085, KITCHEN.zMin + 0.004, new THREE.Vector3(0, 0, 1)))
+
 }
 
 /** La suspension noire au-dessus du passage de la cuisine, avec son câble jusqu'au plafond. */

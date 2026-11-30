@@ -89,3 +89,22 @@ describe('entry', () => {
     }
   })
 })
+
+describe('les prises et interrupteurs de l’entrée', () => {
+  beforeEach(() => {
+    stubCanvasContext(null)
+  })
+
+  it('une prise basse sur le muret du claustra ; entre la porte et le claustra, un interrupteur double, un simple et une prise basse', () => {
+    const plates = entry(furnitureMaterials()).children.slice(-4)
+    // Une prise : sa plaque, le puits, deux trous ; un interrupteur : sa plaque et ses touches.
+    expect(plates.map((plate) => plate.children.length)).toEqual([4, 3, 2, 4])
+    expect(plates.map((plate) => plate.position.y)).toEqual([0.3, 1.25, 1.15, 0.3])
+    expect(plates[0].position.x).toBeCloseTo(ENTRY.x - 0.06)
+    expect(plates[0].position.z).toBeCloseTo(ENTRY.claustraZ + 0.15)
+    for (const plate of plates.slice(1)) {
+      expect(plate.position.z).toBeCloseTo(ENTRY.doorZ - 0.001)
+      expect(plate.position.x).toBeCloseTo((ENTRY.doorX - ENTRY.doorWidth / 2 + ENTRY.x + 0.08) / 2)
+    }
+  })
+})
