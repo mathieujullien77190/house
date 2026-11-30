@@ -38,6 +38,8 @@ import { createAcService } from './services/acService.ts'
 import { createReolinkClient } from './lib/reolinkClient.ts'
 import { createZoomService } from './services/zoomService.ts'
 import { createRecorderPause, createZoomPause } from './services/zoomPauseService.ts'
+import { createZoomIdle } from './services/zoomIdleService.ts'
+import { createLiveViewers } from './services/liveViewersService.ts'
 import { createShuttersService } from './services/shuttersService.ts'
 import { createShutterAutoStore } from './lib/shutterAutoStore.ts'
 import { createShuttersAuto } from './services/shuttersAutoService.ts'
@@ -121,11 +123,17 @@ export const createApp = (config: Config): Express => {
         })
       : null
   zoomPause?.start()
+  // Les directs ouverts par caméra ; le zoom d'une caméra que personne ne regarde depuis 5 min revient au grand angle (tour toutes les 30 s).
+  const viewers = createLiveViewers()
+  const zoom = config.cameraZooms.length > 0 ? createZoomService({ cameras: config.cameraZooms, client: reolink, pause: zoomPause, onSet: (camera) => zoomIdle?.onSet(camera) }) : null
+  const zoomIdle = zoom ? createZoomIdle({ cameras: config.cameraZooms.map(({ camera }) => camera), zoom, viewers }) : null
+  zoomIdle?.start()
   const services = {
-    cameras: createCamerasService(cameras),
+    cameras: createCamerasService(cameras, (camera) => zoomPause?.paused(camera) ?? false),
     events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipEmojis, createClipReadStore(createDocStore(db, 'clip-read'))),
     snapshots: createSnapshotsService(createSnapshotsRepository(db)),
     live,
+    viewers,
     files: createBackupFiles(config.dataDir),
     zones: createZonesStore(createDocStore(db, 'zones')),
     markers: createMarkersStore(createDocStore(db, 'markers')),
@@ -135,7 +143,7 @@ export const createApp = (config: Config): Express => {
     plug,
     ac,
     // Le zoom optique des caméras qui en ont un (CAMERA_ZOOMS) ; aucune : /cameras/<nom>/zoom répond 404.
-    zoom: config.cameraZooms.length > 0 ? createZoomService({ cameras: config.cameraZooms, client: reolink, pause: zoomPause }) : null,
+    zoom,
     shutters,
     shuttersAuto,
     heating: plug

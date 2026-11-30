@@ -16,6 +16,7 @@ import { UnknownAcUnit } from '../services/acService.ts'
 import type { HueService } from '../services/hueService.ts'
 import { UnknownHueId } from '../services/hueService.ts'
 import type { LiveService } from '../services/liveService.ts'
+import type { LiveViewers } from '../services/liveViewersService.ts'
 import type { ShuttersService } from '../services/shuttersService.ts'
 import { UnknownShutter } from '../services/shuttersService.ts'
 import { relay } from './live.ts'
@@ -69,6 +70,8 @@ export interface LanServices {
   shutters: ShuttersService | null
   ac: AcService | null
   live: LiveService
+  /** Les directs ouverts par caméra (le retour du zoom à ×1 quand personne ne regarde) ; sans lui, rien n'est compté. */
+  viewers?: LiveViewers
   /** Les orientations des caméras (réglées dans House Sync, lues comme `/direct`) ; sans lui, tout est en paysage. */
   cameras?: CamerasService
 }
@@ -132,7 +135,7 @@ export const lanRouter = (services: LanServices, deps: LanDeps): Router => {
       }
       // Le direct est celui de la page invité (même cadence réglée dans House Sync) ; l'image fixe reste celle du flux léger.
       const opener = open === 'stream' ? (name: string, signal: AbortSignal, quality: boolean) => services.live.stream(name, signal, quality, false, true) : services.live.frame
-      return void relay(req, res, opener, { camera: id, hd })
+      return void relay(req, res, opener, { camera: id, hd }, open === 'stream' ? services.viewers : undefined)
     },
   ]
   router.get('/lan/stream/:camera', ...camera('stream'))

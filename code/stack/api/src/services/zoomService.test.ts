@@ -74,3 +74,22 @@ test('avec la pause : chaque lecture et chaque réglage réussi la tiennent à j
   await assert.rejects(service.set('pommier', 20))
   assert.equal(seen.length, 2)
 })
+
+test('onSet : appelé après chaque réglage réussi, jamais après un refus', async () => {
+  const seen: string[] = []
+  let fail = false
+  const service = createZoomService({
+    cameras: [{ camera: 'pommier', host: '10.0.0.7', user: 'admin', password: 'x' }],
+    client: {
+      getZoom: async () => ({ pos: 4, min: 0, max: 28 }),
+      setZoom: async () => {
+        if (fail) throw new Error('muette')
+      },
+    },
+    onSet: (camera) => void seen.push(camera),
+  })
+  await service.set('pommier', 12)
+  fail = true
+  await assert.rejects(service.set('pommier', 20))
+  assert.deepEqual(seen, ['pommier'])
+})

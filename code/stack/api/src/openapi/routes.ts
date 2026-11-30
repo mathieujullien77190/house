@@ -37,7 +37,7 @@ export const ROUTES: RouteDoc[] = [
   { method: 'get', path: '/docs', group: 'Général', summary: 'Swagger UI', description: 'La page de documentation interactive. Se charge avec le cookie de session (ouvrir d’abord la WebApp).', secured: true, ok: { description: 'La page HTML.', contentType: 'text/html' } },
 
   // Caméra
-  { method: 'get', path: '/direct', group: 'Caméra', summary: 'Le direct de chaque caméra', description: 'Par caméra : adresse du direct (go2rtc), orientation, pluie (rain) et recherche des yeux en route (eyes : 0 ou 1).', secured: true, ok: { description: 'Une entrée par caméra.' } },
+  { method: 'get', path: '/direct', group: 'Caméra', summary: 'Le direct de chaque caméra', description: 'Par caméra : adresse du direct (go2rtc), orientation, pluie (rain), recherche des yeux en route (eyes : 0 ou 1) et détection de mouvement en route (motion : booléen ; réglages de House Sync, pas de pluie, de brouillard ni de vent, pas de pause pour le zoom).', secured: true, ok: { description: 'Une entrée par caméra.' } },
   { method: 'get', path: '/image', group: 'Caméra', summary: 'La dernière image de chaque caméra', secured: true, ok: { description: 'Une adresse par caméra.' } },
   {
     method: 'get',
@@ -198,7 +198,7 @@ export const ROUTES: RouteDoc[] = [
   { method: 'get', path: '/plug/log', group: 'Prise', summary: 'Le journal des activations du chauffage', description: 'Le plus récent d’abord : at, origin (auto ou manuel), minutes, temperature, note, cost (euros).', secured: true, query: [{ name: 'limit', description: 'Nombre de lignes (1 à 500, 50 par défaut)', schema: { type: 'integer', minimum: 1, maximum: 500 } }], ok: { description: 'Les lignes du journal.' }, errors: [400, 503] },
 
   // Clim
-  { method: 'get', path: '/ac', group: 'Clim', summary: 'Les climatisations Mitsubishi', description: 'Par unité : id, name, reachable, power, mode, targetTemp, roomTemp, fan, vane, wideVane. Injoignable : reachable false.', secured: true, ok: { description: 'Les unités.' }, errors: [503] },
+  { method: 'get', path: '/ac', group: 'Clim', summary: 'Les climatisations Mitsubishi', description: 'Par unité : id, name, reachable, power, mode, targetTemp, roomTemp, fan, vane, wideVane, rssi (signal WiFi du module en dBm, null inconnu). Injoignable : reachable false.', secured: true, ok: { description: 'Les unités.' }, errors: [503] },
   {
     method: 'post',
     path: '/ac/{id}',
@@ -233,7 +233,7 @@ export const ROUTES: RouteDoc[] = [
   { method: 'put', path: '/shutters/{id}/auto', group: 'Volet', summary: 'L’action automatique d’un volet', description: 'open : ouvrir au lever du soleil, close : fermer à son coucher ; une option absente garde sa valeur.', secured: true, params: { id: 'Identifiant du volet' }, body: { description: 'Les options.', schema: { type: 'object', properties: { open: flag, close: flag } }, example: { open: true, close: true } }, ok: { description: 'Le volet.' }, errors: [400, 404, 503] },
 
   // Box
-  { method: 'get', path: '/box', group: 'Box', summary: 'La Freebox', description: 'configured, reachable, model, firmware, uptime, connection, wifi et les appareils. Sans jeton : 200 avec configured false.', secured: true, ok: { description: 'L’état de la box.' } },
+  { method: 'get', path: '/box', group: 'Box', summary: 'La Freebox', description: 'configured, reachable, model, firmware, uptime, connection, wifi, les appareils (dont signal : dBm mesuré par la box pour un appareil de son WiFi, null câblé ou absent ; band : bande du point d’accès) et signalAccess (stations WiFi lues : ok, denied faute de droit, error). Sans jeton : 200 avec configured false.', secured: true, ok: { description: 'L’état de la box.' } },
   { method: 'get', path: '/box/guest-wifi', group: 'Box', summary: 'Le WiFi invité', description: 'ssid, password, description, maxUses, users. Le mot de passe n’est pas dans GET /box.', secured: true, ok: { description: 'Le WiFi invité.' }, errors: [404, 502, 503] },
   { method: 'get', path: '/box/guests', group: 'Box', summary: 'Les invités de la box', description: 'Tout appareil hors de la maison (table box_known) : filterState (filtrage MAC du WiFi), guests (mac, name, ip, type, vendor, firstSeen, lastSeen, active, excluded) et events (connect ou disconnect, le plus récent d’abord).', secured: true, query: [{ name: 'limit', description: 'Nombre d’événements (1 à 500, 100 par défaut)', schema: { type: 'integer', minimum: 1, maximum: 500 } }], ok: { description: 'Le résumé, les invités et les événements.' }, errors: [400, 503] },
   { method: 'put', path: '/box/guests/{mac}/exclude', group: 'Box', summary: 'Exclure ou réadmettre un invité du WiFi', description: 'Filtrage par adresse MAC du WiFi de la box (liste noire) : ne coupe que le WiFi, pas un appareil branché par câble. Exige le droit « Modification des réglages » de l’application. 409 si la box est en liste blanche.', secured: true, params: { mac: 'Adresse MAC de l’invité' }, body: { description: 'Exclure ou réadmettre.', schema: { type: 'object', properties: { excluded: bool('true : exclu') }, required: ['excluded'] }, example: { excluded: true } }, ok: { description: 'L’état voulu.', example: { excluded: true } }, errors: [400, 404, 409, 502, 503] },

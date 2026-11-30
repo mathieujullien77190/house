@@ -3,15 +3,20 @@
 import { Readable } from 'node:stream'
 import { Router, type Request, type Response } from 'express'
 import type { LiveService, Upstream } from '../services/liveService.ts'
+import type { LiveViewers } from '../services/liveViewersService.ts'
 
 const CAMERA = /^[\w-]+$/
 
-/** `lan` : la caméra est imposée (la page du réseau ne sert que ses deux caméras) et la qualité aussi : léger, sauf `hd` que la route de la page demande pour la vue agrandie. */
+/**
+ * `lan` : la caméra est imposée (la page du réseau ne sert que ses deux caméras) et la qualité aussi : léger, sauf `hd` que la route de la page demande pour la vue agrandie.
+ * `viewers` : le direct compte comme regardé de son ouverture (réponse 200 de go2rtc) à sa fermeture (seulement pour les flux, pas l'image fixe ni le son).
+ */
 export const relay = async (
   req: Request,
   res: Response,
   open: (camera: string, signal: AbortSignal, hd: boolean, mobile: boolean) => Promise<Upstream | null>,
   lan?: { camera: string; hd?: boolean },
+  viewers?: Pick<LiveViewers, 'open'>,
 ) => {
   const camera = lan?.camera ?? String(req.query.camera ?? '')
   if (!CAMERA.test(camera)) {
@@ -40,12 +45,13 @@ export const relay = async (
   res.status(200)
   res.setHeader('Content-Type', upstream.contentType)
   res.setHeader('Cache-Control', 'no-store')
+  if (viewers) res.on('close', viewers.open(camera))
   Readable.fromWeb(upstream.body).on('error', () => res.end()).pipe(res)
 }
 
-export const liveRouter = (live: LiveService): Router => {
+export const liveRouter = (live: LiveService, viewers?: LiveViewers): Router => {
   const router = Router()
-  router.get('/stream', (req, res) => relay(req, res, live.stream))
+  router.get('/stream', (req, res) => relay(req, res, live.stream, undefined, viewers))
   router.get('/frame', (req, res) => relay(req, res, live.frame))
   router.get('/audio', (req, res) => relay(req, res, live.audio))
   return router

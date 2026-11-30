@@ -264,6 +264,42 @@ test('le zoom optique avec un enregistreur : l’état de la pause des analyses 
   }
 })
 
+test('le zoom optique d’une caméra qui répond : le réglage passe, et /direct dit la détection arrêtée pendant la pause', async () => {
+  const camera = await listen((req, res) => {
+    const zoomed = { code: 0, value: { ZoomFocus: { zoom: { pos: 0 } } }, range: { ZoomFocus: { zoom: { pos: { min: 0, max: 28 } } } } }
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify([String(req.url).includes('GetZoomFocus') ? zoomed : { code: 0 }]))
+  })
+  const recorder = await listen((_req, res) => res.end('{}'))
+  try {
+    await withTempDir(async (dir) => {
+      const host = camera.url.replace('http://', '')
+      const config: Config = { ...prepare(dir), recorderUrl: recorder.url, cameraZooms: [{ camera: 'cam-b', host, user: 'admin', password: 'x' }] }
+      const logged = mock.method(console, 'log', () => undefined)
+      try {
+        await serveApp(config, async (url) => {
+          const key = { 'X-House-Key': KEY }
+          const set = await call(`${url}/cameras/cam-b/zoom`, 'PUT', { pos: 5 }, key)
+          assert.deepEqual([set.status, (set.body as { pos: number }).pos, (set.body as { paused: boolean }).paused], [200, 5, true])
+          const direct = (await call(`${url}/direct`, 'GET', undefined, key)).body as { camera: string; motion: boolean }[]
+          assert.deepEqual(
+            direct.map((row) => [row.camera, row.motion]),
+            [
+              ['cam-a', false],
+              ['cam-b', false],
+            ],
+          )
+        })
+      } finally {
+        logged.mock.restore()
+      }
+    })
+  } finally {
+    await camera.close()
+    await recorder.close()
+  }
+})
+
 test('les volets avec un ESP32 : le pilote réel, un ordre qui échoue rend 502', async () => {
   await withTempDir(async (dir) => {
     const config: Config = { ...prepare(dir), shutters: [{ id: '1', name: 'Salon', shadeId: 1 }], shuttersAuto: ['1'], shuttersEspUrl: 'http://127.0.0.1:1', shuttersServo: [1] }

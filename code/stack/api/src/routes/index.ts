@@ -27,6 +27,7 @@ import { caRouter } from './ca.ts'
 import { eventsRouter } from './events.ts'
 import { hueRouter } from './hue.ts'
 import { liveRouter } from './live.ts'
+import type { LiveViewers } from '../services/liveViewersService.ts'
 import { boxRouter } from './box.ts'
 import { tvRouter } from './tv.ts'
 import { plugRouter } from './plug.ts'
@@ -48,6 +49,8 @@ export interface Services {
   events: EventsService
   snapshots: SnapshotsService
   live: LiveService
+  /** Les directs ouverts par caméra (`/stream`, `/lan/stream`), pour le retour du zoom à ×1 quand personne ne regarde ; absent : rien n'est compté. */
+  viewers?: LiveViewers
   /** Null quand aucun pont Hue n'est configuré. */
   hue: HueService | null
   /** Null quand aucune prise connectée n'est configurée. */
@@ -134,7 +137,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(camerasRouter(services.cameras))
   router.use(eventsRouter(services.events, services.files))
   router.use(snapshotsRouter(services.snapshots, services.files))
-  router.use(liveRouter(services.live))
+  router.use(liveRouter(services.live, services.viewers))
   router.use(poeRouter(services.poe))
   router.use(zoomRouter(services.zoom))
   router.use(plugRouter(services.plug, services.heating))
@@ -148,6 +151,6 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(recordRouter(services.recorderUrl, services.savedClips))
   // La page invité du réseau : sa propre garde (réseau local + LAN_KEY, `middleware/lanGuard.ts`), pas la clé de la WebApp ; seule `/guest-lan/link` (qui rend la clé de la page) est derrière celle-ci.
   router.use(guestLanRouter(lan.key, lan.doc, lan.host, lan.port))
-  router.use(lanRouter({ hue: services.hue, shutters: services.shutters, ac: services.ac, live: services.live, cameras: services.cameras }, lan))
+  router.use(lanRouter({ hue: services.hue, shutters: services.shutters, ac: services.ac, live: services.live, viewers: services.viewers, cameras: services.cameras }, lan))
   return router
 }

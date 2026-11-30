@@ -30,8 +30,9 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - `repositories/boxRepository.ts` : les appareils de la box (maison, invités, connexions), lus dans les tables que House Sync remplit ; écrit seulement l'ajout ou le retrait d'un appareil de la maison (action de l'utilisateur). Détail : `src/routes/CLAUDE.md` (« Invités de la box »).
 - `lib/tvRemote.ts` (+ `tvWire.ts`, `tvMessages.ts`, `tvKeys.ts`, `tvCert.ts`, `tvStore.ts`) : télécommande du Freebox Player (Android TV Remote v2) ; secret : le certificat client dans `STATE_DIR/tv` (voir `src/routes/CLAUDE.md`, « Télécommande TV »).
 - `lib/*Client.ts` : clients des équipements (Hue, Kasa, switch ES208GP, climatisations Mitsubishi, zoom optique des caméras Reolink).
-- `services/zoomService.ts`, `routes/zoom.ts` : le zoom optique des caméras à objectif motorisé (`CAMERA_ZOOMS`, coupé en production par `CAMERA_ZOOMS=none` dans le `.env`) ; le mot de passe de la caméra n'est jamais journalisé ni rendu.
+- `services/zoomService.ts`, `routes/zoom.ts` : le zoom optique des caméras à objectif motorisé (`CAMERA_ZOOMS`, `pommier:7` en production ; `none` le coupe) ; le mot de passe de la caméra n'est jamais journalisé ni rendu.
 - `services/zoomPauseService.ts` : tant qu'une caméra n'est pas au grand angle, l'enregistreur (`RECORDER_URL`) met ses analyses en pause ; un tour au démarrage puis chaque minute (minuteur `unref`, comme les autres). Détail : `src/routes/CLAUDE.md` (« Zoom optique »).
+- `services/zoomIdleService.ts`, `services/liveViewersService.ts` : le zoom d'une caméra dont personne n'a ouvert le direct depuis 5 min revient au grand angle (tour toutes les 30 s). Détail : `src/routes/CLAUDE.md` (« Zoom optique »).
 - `lib/backupFiles.ts` : envoi d'un fichier du disque backup, jamais hors du disque, avec `Range`.
 
 ## Swagger

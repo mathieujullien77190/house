@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { LiveService, Upstream } from '../services/liveService.ts'
+import type { LiveViewers } from '../services/liveViewersService.ts'
 import { call, routerApp, withServer } from '../testing/helpers.ts'
 import { liveRouter } from './live.ts'
 
@@ -112,5 +113,30 @@ test('un flux qui casse en route termine la réponse ; fermer la page coupe la d
     // le signal est coupé quand la réponse se ferme
     await new Promise((done) => setTimeout(done, 50))
     assert.equal(aborted, true)
+  })
+})
+
+test('les directs comptent comme regardés de leur ouverture à leur fermeture ; ni l’image fixe ni le son, ni un direct refusé', async () => {
+  const opened: string[] = []
+  let closed = 0
+  const viewers = {
+    open: (camera: string) => {
+      opened.push(camera)
+      return () => void (closed += 1)
+    },
+  } as unknown as LiveViewers
+  const live = {
+    stream: async (camera: string) => (camera === 'refus' ? null : { status: 200, contentType: 'image/jpeg', body: streamOf(['x']) }),
+    frame: async () => ({ status: 200, contentType: 'image/jpeg', body: streamOf(['x']) }),
+    audio: async () => ({ status: 200, contentType: 'audio/aac', body: streamOf(['x']) }),
+  } as unknown as LiveService
+  await withServer(routerApp(liveRouter(live, viewers)), async (url) => {
+    assert.equal((await call(`${url}/stream?camera=pommier`)).body, 'x')
+    await call(`${url}/frame?camera=pommier`)
+    await call(`${url}/audio?camera=pommier`)
+    assert.equal((await call(`${url}/stream?camera=refus`)).status, 404)
+    await new Promise((done) => setTimeout(done, 50))
+    assert.deepEqual(opened, ['pommier'])
+    assert.equal(closed, 1)
   })
 })

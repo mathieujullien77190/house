@@ -17,6 +17,8 @@ interface Options {
   client: ReolinkClient
   /** La pause des analyses de l'enregistreur pendant le zoom ; absente (pas d'enregistreur) : `paused` vaut toujours false. */
   pause?: Pick<ZoomPause, 'paused' | 'onSet' | 'observe'> | null
+  /** Appelé après chaque réglage réussi (le retour à ×1 quand personne ne regarde, `zoomIdleService.ts`, repart de cet instant). */
+  onSet?: (camera: string) => void
 }
 
 /** Ce que rendent les routes : la position, sa plage, et si les analyses de l'enregistreur sont en pause pour cette caméra. */
@@ -24,7 +26,7 @@ export interface ZoomReply extends ZoomState {
   paused: boolean
 }
 
-export const createZoomService = ({ cameras, client, pause = null }: Options) => {
+export const createZoomService = ({ cameras, client, pause = null, onSet }: Options) => {
   const ranges = new Map<string, { min: number; max: number }>()
 
   const find = (name: string): ZoomCameraConfig => {
@@ -54,6 +56,7 @@ export const createZoomService = ({ cameras, client, pause = null }: Options) =>
       await client.setZoom(config, target)
       // L'objectif a bougé : la pause des analyses suit, sans jamais faire échouer le réglage (l'envoi à l'enregistreur n'est pas attendu).
       pause?.onSet(name, target, range.min)
+      onSet?.(name)
       return { pos: target, min: range.min, max: range.max, paused: pause?.paused(name) ?? false }
     },
   }
