@@ -60,7 +60,7 @@ const LIGHTS: [id: string, name: string, on: boolean][] = [
   ['5', 'bar 1', false],
   ['7', 'couloir', false],
   ['9', 'sdb 1', false],
-  ['10', 'sdb 2', false],
+  ['10', 'sdb 4', false],
   ['11', 'ordi 1', true],
   ['13', 'cuisine 2', true],
   ['14', 'bar 2', false],
@@ -70,7 +70,7 @@ const LIGHTS: [id: string, name: string, on: boolean][] = [
   ['22', 'salle à manger', true],
   ['26', 'perruche', true],
   ['27', 'entrée', false],
-  ['28', 'sdb 4', false],
+  ['28', 'wc', true],
 ]
 
 /** Les volets : leur nom contient le mot que la scène cherche (`SHUTTER_KEYS`). */

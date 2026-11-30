@@ -77,7 +77,7 @@ Le composant est découpé pour que le moteur 3D ne sache rien de React.
 - `living.ts` (canapé, table basse, fauteuil, coin télé, buffet), `dining.ts` (table ronde, chaises), `office.ts` (bureau, écrans, clim, plafonnier à cinq pétales), `lamps.ts` (plafonniers à pétales, dont on choisit le nombre : `petalLamp(…, petals = 8)` ; suspensions).
 - `windows.ts` : les fenêtres (`windowOnWall` : le cadre dans l'embrasure, les lames du volet cachées s'il n'y a pas de volet relié ; une lame est un profil et une âme plus mince fondus en une géométrie, l'âme touche ses voisines : fermé, le volet ne laisse aucun jour) et les rideaux.
 - `nook.ts` : le coin repas (bistrot, cellier, niche à verres, frigo, pendule) ; `entry.ts` : l'entrée et la porte du couloir ; `decor.ts` : cadres et étagères décorées.
-- `guestRoom.ts`, `bathroom.ts`, `sas.ts`, `matouRoom.ts` : le mobilier de ces quatre pièces. L'alcôve des WC a son spot (`sdb 2`) ; l'ampoule de l'applique à cage de jute du sas est un luminaire sans nom (`fixtureBulb`).
+- `guestRoom.ts`, `bathroom.ts`, `sas.ts`, `matouRoom.ts` : le mobilier de ces quatre pièces. L'alcôve des WC a son spot (`wc`, la lampe 28 du pont) ; l'ampoule de l'applique à cage de jute du sas est un luminaire sans nom (`fixtureBulb`).
 
 `garden/` (le jardin, tout dans un seul groupe) :
 

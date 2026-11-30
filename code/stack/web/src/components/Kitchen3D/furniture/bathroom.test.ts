@@ -45,9 +45,9 @@ describe('bathroom', () => {
   it('six spots au plafond, un par lampe Hue : trois dans l’allée, un sur la douche, deux devant le miroir ; un septième dans l’alcôve des WC', () => {
     const { m, meshes } = build()
     const all = meshes.filter((mesh) => mesh.userData.fixture === true)
-    expect(all.map((bulb) => bulb.userData.fixtureName)).toEqual(['sdb 1', 'sdb 4', 'sdb 3', 'sdb 5', 'sdb 2', 'sdb 6', 'sdb 7'])
+    expect(all.map((bulb) => bulb.userData.fixtureName)).toEqual(['sdb 1', 'sdb 4', 'sdb 3', 'sdb 5', 'wc', 'sdb 6', 'sdb 7'])
     expect(new Set(all.map((bulb) => bulb.material)).size).toBe(7)
-    // Le spot de l'alcôve des WC (« sdb 2 ») : sous son plafond, dans l'épaisseur du mur, avec sa collerette chromée.
+    // Le spot de l'alcôve des WC (« wc ») : sous son plafond, dans l'épaisseur du mur, avec sa collerette chromée.
     const alcove = all[4]
     expect(alcove.position.y).toBeCloseTo(WC_ALCOVE.bottom + WC_ALCOVE.height - 0.016)
     expect(alcove.position.z).toBeCloseTo(ROOM.zMin + WC_ALCOVE.depth / 2)
