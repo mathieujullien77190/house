@@ -1,6 +1,7 @@
 // La télécommande TV, pour l'onglet Box TV : l'état (`GET /tv`, relu toutes les 10 s), l'envoi d'une touche (`POST /tv/key`) et l'association du Player (code affiché sur la TV, `/tv/pair/*`).
 // Une lecture qui échoue garde le dernier état lu et dit pourquoi (`problem`).
 import { useEffect, useState } from 'react'
+import { usePageVisible } from '@/lib/usePageVisible'
 import { POLL_MS } from '@/components/TvPanel/constants'
 import { isWrongCode, pairErrorText, sendErrorText } from '@/components/TvPanel/helpers'
 import type { PairPhase, TvProblem } from '@/components/TvPanel/types'
@@ -22,7 +23,6 @@ export interface TvHook {
   startPairing: () => void
   /** Envoie le code lu sur la TV. */
   submitCode: (code: string) => void
-  /** Oublie l'association. */
 }
 
 export const useTv = (apiKey: string): TvHook => {
@@ -31,8 +31,11 @@ export const useTv = (apiKey: string): TvHook => {
   const [error, setError] = useState<string | null>(null)
   const [pairPhase, setPairPhase] = useState<PairPhase>('idle')
   const [pairError, setPairError] = useState<string | null>(null)
+  // Page cachée : plus de lecture ; elle reprend au retour.
+  const visible = usePageVisible()
 
   useEffect(() => {
+    if (!visible) return
     let cancelled = false
     const load = () =>
       fetchTv(apiKey)
@@ -50,7 +53,7 @@ export const useTv = (apiKey: string): TvHook => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [apiKey])
+  }, [apiKey, visible])
 
   const send = (key: TvKey, long: boolean) => {
     sendTvKey(apiKey, key, long)

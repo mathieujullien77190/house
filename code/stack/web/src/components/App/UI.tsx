@@ -134,10 +134,11 @@ const AppUI = ({
 
       {ready ? (
         <>
-          {/* La Home reste montée quand on change d'onglet (juste cachée) : la vue 3D garde sa scène et son point de vue pendant la session. */}
+          {/* La Home reste montée quand on change d'onglet (juste cachée) : la vue 3D garde sa scène et son point de vue pendant la session ; cachée, elle ne relit plus l'API (`active`). */}
           <div hidden={tab !== 'home'}>
             <Home
               apiKey={apiKey}
+              active={tab === 'home'}
               onOpenCamera={(camera, eventId) => {
                 onTab('cameras')
                 onOpenCamera(camera, eventId)

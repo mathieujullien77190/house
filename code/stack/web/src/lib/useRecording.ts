@@ -2,6 +2,7 @@
 // clip se fait puis se copie comme celui d'un vrai mouvement ; il est sauvegardé d'office. L'état vient de l'enregistreur (via House API), relu pendant l'enregistrement.
 import { useCallback, useEffect, useState } from 'react'
 import { fetchRecording, startRecording, stopRecording } from '@/lib/api'
+import { usePageVisible } from '@/lib/usePageVisible'
 
 /** Pendant un enregistrement : l'état est relu toutes les 5 s (l'arrêt automatique arrive tout seul) et le temps écoulé défile chaque seconde. */
 const POLL_MS = 5000
@@ -14,6 +15,8 @@ export const useRecording = (apiKey: string, camera: string, enabled: boolean) =
   const [failed, setFailed] = useState(false)
   // Un clip vient d'être arrêté : il se fabrique (environ une minute).
   const [stopped, setStopped] = useState(false)
+  // Page cachée : plus de lecture ; elle reprend au retour.
+  const visible = usePageVisible()
 
   // Vrai ou faux selon l'enregistreur ; `null` quand la relecture échoue (réseau) : on ne sait pas, l'enregistrement continue peut-être.
   const refresh = useCallback(async (): Promise<boolean | null> => {
@@ -42,14 +45,14 @@ export const useRecording = (apiKey: string, camera: string, enabled: boolean) =
   }, [enabled, apiKey, camera])
   const recording = startedAt !== null
   useEffect(() => {
-    if (!enabled || !recording) return
+    if (!enabled || !recording || !visible) return
     const poll = setInterval(() => void refresh().then((still) => still === false && setStopped(true)), POLL_MS)
     const tick = setInterval(() => setNow(Date.now() / 1000), TICK_MS)
     return () => {
       clearInterval(poll)
       clearInterval(tick)
     }
-  }, [enabled, recording, refresh])
+  }, [enabled, recording, refresh, visible])
   useEffect(() => {
     if (!stopped) return
     const timer = setTimeout(() => setStopped(false), 10_000)

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import Home from './Home'
 
-vi.mock('@/components/Kitchen3D', () => ({
+vi.mock('@/components/House3D', () => ({
   default: (props: { apiKey: string; onOpenCamera?: (name: string, eventId?: string) => void }) => (
-    <button data-testid="kitchen3d" onClick={() => props.onOpenCamera?.('voliere-toit', 'e1')}>
+    <button data-testid="house3d" onClick={() => props.onOpenCamera?.('voliere-toit', 'e1')}>
       {props.apiKey}
     </button>
   ),
@@ -14,9 +14,9 @@ describe('Home', () => {
     const onOpenCamera = vi.fn()
     render(<Home apiKey="k" onOpenCamera={onOpenCamera} />)
     expect(screen.getByText('Chargement de la vue 3D…')).toBeInTheDocument()
-    expect(await screen.findByTestId('kitchen3d')).toHaveTextContent('k')
+    expect(await screen.findByTestId('house3d')).toHaveTextContent('k')
     expect(screen.queryByText('Chargement de la vue 3D…')).toBeNull()
-    fireEvent.click(screen.getByTestId('kitchen3d'))
+    fireEvent.click(screen.getByTestId('house3d'))
     // Le clip d'un warning de mouvement suit jusqu'à l'ouverture de la caméra.
     expect(onOpenCamera).toHaveBeenCalledWith('voliere-toit', 'e1')
   })

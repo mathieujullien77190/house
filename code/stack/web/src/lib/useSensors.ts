@@ -1,30 +1,13 @@
-// Les détecteurs de mouvement du pont Hue (température, luminosité, pile), relus régulièrement tant que `enabled`.
-import { useEffect, useState } from 'react'
-import { fetchSensors } from '@/lib/api'
+// Les détecteurs de mouvement du pont Hue (température, luminosité, pile) : la lecture partagée de `/hue/sensors` (`sensorsPoll`), demandée toutes les 30 s tant que `enabled`.
+// Vide sans `enabled`, sans pont (503), injoignable ou avant la première réponse : la carte n'affiche simplement rien.
+import { sensorsPoll } from '@/lib/polls'
+import { usePoll } from '@/lib/sharedPoll'
 import type { HueSensor } from '@/types'
 
 const REFRESH_MS = 30_000
+const NONE: HueSensor[] = []
 
 export const useSensors = (apiKey: string, enabled: boolean): HueSensor[] => {
-  const [sensors, setSensors] = useState<HueSensor[]>([])
-
-  useEffect(() => {
-    if (!enabled) return
-    let alive = true
-    // Sans pont (503) ou injoignable : la carte n'affiche simplement rien.
-    const load = () =>
-      fetchSensors(apiKey)
-        .then((found) => {
-          if (alive) setSensors(found)
-        })
-        .catch(() => undefined)
-    load()
-    const timer = setInterval(load, REFRESH_MS)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [apiKey, enabled])
-
-  return sensors
+  const { data } = usePoll(sensorsPoll, apiKey, REFRESH_MS, enabled)
+  return enabled ? (data ?? NONE) : NONE
 }

@@ -1,5 +1,6 @@
 // L'extinction en douceur d'une lampe (le pont fait descendre la luminosité en 15 minutes puis l'éteint) : le bouton la lance ou l'annule ; l'état (et l'heure de fin) vient du pont, via House API.
 import { useCallback, useEffect, useState } from 'react'
+import { usePageVisible } from '@/lib/usePageVisible'
 import { cancelFade, fetchFade, startFade, type FadeState } from '@/lib/api'
 
 /** Pendant l'extinction : l'état est relu toutes les 10 s (elle peut avoir été annulée ailleurs) et le temps restant défile chaque seconde. */
@@ -21,9 +22,11 @@ export const useFade = (apiKey: string, lampId: string | undefined, enabled: boo
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const active = enabled && lampId !== undefined
+  // Page cachée : plus de lecture ; elle reprend au retour.
+  const visible = usePageVisible()
 
   useEffect(() => {
-    if (!active || lampId === undefined) return
+    if (!active || lampId === undefined || !visible) return
     let cancelled = false
     const read = () =>
       fetchFade(apiKey, lampId).then(
@@ -40,7 +43,7 @@ export const useFade = (apiKey: string, lampId: string | undefined, enabled: boo
       clearInterval(poll)
       clearInterval(tick)
     }
-  }, [active, apiKey, lampId])
+  }, [active, apiKey, lampId, visible])
 
   const toggle = useCallback(async () => {
     if (lampId === undefined) return

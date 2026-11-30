@@ -78,7 +78,7 @@ describe('AcPanel', () => {
     expect(api.fetchAc).toHaveBeenCalledTimes(2)
   })
 
-  it('ignore une réponse ou une erreur qui arrive après le démontage', async () => {
+  it('une réponse arrivée après le démontage reste dans la lecture partagée : le retour sur l’onglet la montre sans relire', async () => {
     let ok: (units: AcUnit[]) => void = () => undefined
     vi.mocked(api.fetchAc).mockReturnValueOnce(new Promise((resolve) => (ok = resolve)))
     render(<AcPanel apiKey="k" />).unmount()
@@ -86,14 +86,9 @@ describe('AcPanel', () => {
       ok([unit()])
       await flush()
     })
-    let ko: (error: Error) => void = () => undefined
-    vi.mocked(api.fetchAc).mockReturnValueOnce(new Promise((_, reject) => (ko = reject)))
-    render(<AcPanel apiKey="k" />).unmount()
-    await act(async () => {
-      ko(new Error('x'))
-      await flush()
-    })
-    expect(api.fetchAc).toHaveBeenCalledTimes(2)
+    render(<AcPanel apiKey="k" />)
+    expect(screen.getByText('Salon')).toBeInTheDocument()
+    expect(api.fetchAc).toHaveBeenCalledTimes(1)
   })
 
   it('un ordre part, la réponse remplace l’unité (les autres restent), puis le bouton se libère', async () => {
@@ -130,7 +125,7 @@ describe('AcPanel', () => {
     expect(screen.queryByText(SEND_ERROR_TEXT)).toBeNull()
   })
 
-  it('la réponse d’un ordre arrivée après une lecture en échec est ignorée', async () => {
+  it('la réponse d’un ordre arrivée après une lecture en échec se pose sur la dernière liste lue et efface l’erreur', async () => {
     vi.mocked(api.fetchAc).mockResolvedValueOnce([unit()]).mockRejectedValue(new Error('x'))
     let done: (value: AcUnit) => void = () => undefined
     vi.mocked(api.setAc).mockReturnValueOnce(new Promise((resolve) => (done = resolve)))
@@ -143,7 +138,8 @@ describe('AcPanel', () => {
       done(unit({ mode: 'cool' }))
       await flush()
     })
-    expect(screen.queryByText('Salon')).toBeNull()
+    expect(screen.queryByText(UNAVAILABLE_TEXT)).toBeNull()
+    expect(screen.getByText('Salon')).toBeInTheDocument()
   })
 
   it('une unité injoignable le dit sans commandes', async () => {

@@ -17,6 +17,7 @@ const state = (shutters: ShutterInfo[] = [shutter()]): ShuttersState => ({ mock:
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 beforeEach(() => vi.clearAllMocks())
+afterEach(() => vi.useRealTimers())
 
 describe('failureOf', () => {
   it('l’ordre, la case automatique, ou rien', () => {
@@ -39,40 +40,38 @@ describe('useShutters', () => {
   })
 
   it('un 503 dit « aucun volet configuré », une autre erreur « ne répondent pas » ; le dernier état lu est gardé', async () => {
-    vi.mocked(api.fetchShutters).mockRejectedValueOnce(new api.ApiError(503, 'x'))
-    const { result, unmount } = renderHook(() => useShutters('k'))
-    await act(flush)
-    expect(result.current.problem).toBe('none')
-    unmount()
-    vi.mocked(api.fetchShutters).mockResolvedValueOnce(state()).mockRejectedValueOnce(new Error('x'))
     vi.useFakeTimers()
-    const second = renderHook(() => useShutters('k'))
+    vi.mocked(api.fetchShutters)
+      .mockRejectedValueOnce(new api.ApiError(503, 'x'))
+      .mockResolvedValueOnce(state())
+      .mockRejectedValueOnce(new Error('x'))
+    const { result } = renderHook(() => useShutters('k'))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0)
     })
+    expect(result.current.problem).toBe('none')
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000)
     })
-    expect(second.result.current.problem).toBe('off')
-    expect(second.result.current.state?.shutters).toHaveLength(1)
-    vi.useRealTimers()
+    expect(result.current.problem).toBeNull()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(result.current.problem).toBe('off')
+    expect(result.current.state?.shutters).toHaveLength(1)
   })
 
-  it('une réponse ou une erreur qui arrive après le démontage est ignorée', async () => {
+  it('après le démontage, plus de lecture ; la réponse en route reste dans la lecture partagée pour le suivant', async () => {
     let answer: (value: ShuttersState) => void = () => undefined
     vi.mocked(api.fetchShutters).mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    const { result, unmount } = renderHook(() => useShutters('k'))
+    const { unmount } = renderHook(() => useShutters('k'))
     unmount()
     answer(state())
     await act(flush)
-    expect(result.current.state).toBeNull()
-    let fail: (error: Error) => void = () => undefined
-    vi.mocked(api.fetchShutters).mockReturnValue(new Promise((_resolve, reject) => (fail = reject)))
+    expect(api.fetchShutters).toHaveBeenCalledTimes(1)
     const other = renderHook(() => useShutters('k'))
-    other.unmount()
-    fail(new Error('x'))
-    await act(flush)
-    expect(other.result.current.problem).toBe('loading')
+    expect(other.result.current.state?.shutters).toHaveLength(1)
+    expect(other.result.current.problem).toBeNull()
   })
 
   it('un ordre : le volet est occupé, la réponse de l’API le remplace ; un échec le dit ; « Fermer à moitié » aussi', async () => {

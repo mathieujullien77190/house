@@ -94,4 +94,20 @@ describe('useBox', () => {
     await act(flush)
     expect(result.current.box).toBeNull()
   })
+
+  it('page cachée : pas de lecture ; elle reprend au retour', async () => {
+    vi.mocked(api.fetchBox).mockReturnValue(new Promise(() => undefined))
+    const setHidden = (hidden: boolean) =>
+      act(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+    setHidden(true)
+    const { unmount } = renderHook(() => useBox('k'))
+    expect(api.fetchBox).not.toHaveBeenCalled()
+    setHidden(false)
+    expect(api.fetchBox).toHaveBeenCalledWith('k')
+    unmount()
+    Reflect.deleteProperty(document, 'hidden')
+  })
 })

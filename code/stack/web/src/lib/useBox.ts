@@ -1,6 +1,7 @@
 // La Freebox, pour l'onglet Box : lue toutes les 12 s ; l'interrupteur du WiFi part par `PUT /box/wifi` et la réponse de l'API remplace tout de suite l'état du WiFi.
 // Une lecture qui échoue garde le dernier état lu et dit pourquoi (`problem`).
 import { useEffect, useState } from 'react'
+import { usePageVisible } from '@/lib/usePageVisible'
 import { POLL_MS } from '@/components/BoxPanel/constants'
 import { fetchBox, setBoxWifi } from '@/lib/api'
 import type { BoxState } from '@/types'
@@ -23,8 +24,11 @@ export const useBox = (apiKey: string): BoxHook => {
   const [problem, setProblem] = useState<BoxProblem>('loading')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  // Page cachée : plus de lecture ; elle reprend au retour.
+  const visible = usePageVisible()
 
   useEffect(() => {
+    if (!visible) return
     let cancelled = false
     const load = () =>
       fetchBox(apiKey)
@@ -42,7 +46,7 @@ export const useBox = (apiKey: string): BoxHook => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [apiKey])
+  }, [apiKey, visible])
 
   const setWifi = (enabled: boolean) => {
     setBusy(true)

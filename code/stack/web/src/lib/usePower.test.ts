@@ -9,7 +9,10 @@ vi.mock('./api', async (importOriginal) => ({
 }))
 const api = await import('./api')
 
-beforeEach(() => vi.useFakeTimers())
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.useFakeTimers()
+})
 afterEach(() => vi.useRealTimers())
 
 const tick = async (ms: number) => {
@@ -64,20 +67,31 @@ describe('usePower', () => {
     act(() => result.current.setPower(base))
     expect(result.current.power).toEqual(base)
   })
-  it('ignore les réponses après démontage', async () => {
+  it('une caméra absente (ou rien de lu) est ajoutée à la liste partagée, une présente y est remplacée seule', async () => {
+    vi.mocked(api.fetchPower).mockReturnValueOnce(new Promise(() => undefined))
+    const { result } = renderHook(() => usePower('k', 'c'))
+    const other = renderHook(() => usePower('k', 'd'))
+    act(() => result.current.setPower(base))
+    expect(result.current.power).toEqual(base)
+    act(() => other.result.current.setPower({ ...base, camera: 'd' }))
+    expect(other.result.current.power?.camera).toBe('d')
+    expect(result.current.power).toEqual(base)
+    act(() => result.current.setPower({ ...base, on: false }))
+    expect(result.current.power?.on).toBe(false)
+    expect(other.result.current.power?.on).toBe(true)
+  })
+  it('après le démontage, plus de lecture ; la réponse en route reste pour le suivant', async () => {
     let ok: (r: never) => void = () => undefined
-    let ko: (e: Error) => void = () => undefined
-    vi.mocked(api.fetchPower)
-      .mockReturnValueOnce(new Promise((resolve) => (ok = resolve)))
-      .mockReturnValueOnce(new Promise((_r, reject) => (ko = reject)))
+    vi.mocked(api.fetchPower).mockReturnValueOnce(new Promise((resolve) => (ok = resolve)))
     const { result, unmount } = renderHook(() => usePower('k', 'c'))
-    await tick(10_000)
     unmount()
     await act(async () => {
       ok([base] as never)
-      ko(new Error('x'))
       await flush()
     })
     expect(result.current.power).toBeNull()
+    await tick(30_000)
+    expect(api.fetchPower).toHaveBeenCalledTimes(1)
+    expect(renderHook(() => usePower('k', 'c')).result.current.power).toEqual(base)
   })
 })

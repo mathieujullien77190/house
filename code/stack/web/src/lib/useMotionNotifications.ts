@@ -1,12 +1,16 @@
-// Les notifications de mouvement : tant que la WebApp est ouverte (même dans un onglet caché), chaque nouvel événement des caméras fait
+// Les notifications de mouvement : tant que la WebApp est ouverte (même dans un onglet caché, où les événements sont relus toutes les 15 s), chaque nouvel événement des caméras fait
 // apparaître une notification du système (Windows, Android…). Rien pour les événements d'avant l'activation. L'accord du navigateur est demandé une fois.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { EventRow } from '@/types'
 import { formatTime } from './format'
+import { eventsPoll } from './polls'
+import { usePageVisible } from './usePageVisible'
 
 const STORAGE_KEY = 'house-notify'
 /** Un événement qui a commencé il y a plus longtemps n'est plus une nouvelle (la page vient de se rouvrir, la liste vient de se charger). */
 const FRESH_SECONDS = 120
+/** Page cachée, les notifications actives : les événements sont encore relus (`eventsPoll`), moins souvent que la seconde de la page visible. */
+export const HIDDEN_POLL_MS = 15_000
 
 export type NotifyState = 'unsupported' | 'denied' | 'off' | 'on'
 
@@ -51,14 +55,22 @@ const show = async (title: string, body: string, tag: string): Promise<void> => 
   }
 }
 
-/** Notifie chaque nouvel événement ; rend l'état du bouton et ce qu'il fait au clic. */
-export const useMotionNotifications = (events: EventRow[], ready: boolean): { state: NotifyState; toggle: () => void } => {
+/**
+ * Notifie chaque nouvel événement ; rend l'état du bouton et ce qu'il fait au clic. Avec `apiKey`, la page cachée continue de relire les événements (toutes les `HIDDEN_POLL_MS`)
+ * tant que les notifications sont actives : les autres sondages, eux, s'arrêtent.
+ */
+export const useMotionNotifications = (events: EventRow[], ready: boolean, apiKey?: string): { state: NotifyState; toggle: () => void } => {
   const [enabled, setEnabled] = useState(readEnabled)
   const [permission, setPermission] = useState<NotificationPermission>(() => (supported() ? Notification.permission : 'denied'))
   // Les événements déjà vus : à l'activation on retient ceux de la liste sans les notifier.
   const known = useRef<Set<string> | null>(null)
 
   const active = supported() && enabled && permission === 'granted'
+  const visible = usePageVisible()
+  // La clé de la lecture de fond (page cachée, notifications actives), sinon undefined.
+  const background = ready && active && !visible ? apiKey : undefined
+
+  useEffect(() => (background === undefined ? undefined : eventsPoll.want(background, HIDDEN_POLL_MS)), [background])
 
   useEffect(() => {
     if (!ready || !active) {

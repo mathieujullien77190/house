@@ -1,0 +1,20 @@
+// Les ressources de House API lues par plusieurs composants à la fois, une lecture partagée chacune (`lib/sharedPoll.ts`).
+import { fetchAc, fetchEvents, fetchLights, fetchLive, fetchPlug, fetchPower, fetchSensors, fetchShutters } from '@/lib/api'
+import { createSharedPoll } from '@/lib/sharedPoll'
+
+/** `/events` : les 200 derniers événements (la page chaque seconde, la vue 3D). */
+export const eventsPoll = createSharedPoll((apiKey) => fetchEvents(apiKey))
+/** `/direct` : les caméras et leur mode pluie ou vent (la vue 3D). */
+export const livePoll = createSharedPoll((apiKey) => fetchLive(apiKey))
+/** `/poe` : l'alimentation des caméras (vignettes, carte, repères, vue 3D). */
+export const powerPoll = createSharedPoll((apiKey) => fetchPower(apiKey))
+/** `/hue` : les pièces et lampes du pont (lampe d'une caméra, vue 3D). */
+export const lightsPoll = createSharedPoll((apiKey) => fetchLights(apiKey))
+/** `/hue/sensors` : les détecteurs (températures). */
+export const sensorsPoll = createSharedPoll((apiKey) => fetchSensors(apiKey))
+/** `/plug` : la prise connectée. */
+export const plugPoll = createSharedPoll((apiKey) => fetchPlug(apiKey))
+/** `/ac` : les climatisations (onglet Clim, vue 3D, température de la barre). */
+export const acPoll = createSharedPoll((apiKey) => fetchAc(apiKey))
+/** `/shutters` : les volets (onglet Volet, vue 3D). */
+export const shuttersPoll = createSharedPoll((apiKey) => fetchShutters(apiKey))

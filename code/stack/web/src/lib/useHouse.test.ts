@@ -112,10 +112,12 @@ describe('useHouse', () => {
       await flush()
     })
     expect(result.current.message).toBe('')
+    // La lecture suivante est en retard (la lente a duré plus d'une cadence) : elle part tout de suite, puis à la cadence.
+    expect(fetchEvents).toHaveBeenCalledTimes(2)
     await act(async () => {
       vi.advanceTimersByTime(EVENTS_REFRESH_MS)
     })
-    expect(fetchEvents).toHaveBeenCalledTimes(2)
+    expect(fetchEvents).toHaveBeenCalledTimes(3)
   })
 
   it('une erreur de relecture est affichée, une clé refusée déconnecte', async () => {

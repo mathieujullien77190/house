@@ -98,14 +98,11 @@ describe('ShuttersPanel', () => {
 
   it('503 : aucun volet configuré ; autre erreur : ne répondent pas', async () => {
     const { ApiError } = await import('@/lib/api')
-    vi.mocked(api.fetchShutters).mockRejectedValue(new ApiError(503, 'x'))
-    const first = render(<ShuttersPanel apiKey="k" />)
-    await settle()
-    expect(screen.getByText(NOT_CONFIGURED_TEXT)).toBeInTheDocument()
-    first.unmount()
-    vi.mocked(api.fetchShutters).mockRejectedValue(new Error('réseau'))
+    vi.mocked(api.fetchShutters).mockRejectedValueOnce(new ApiError(503, 'x')).mockRejectedValue(new Error('réseau'))
     render(<ShuttersPanel apiKey="k" />)
     await settle()
+    expect(screen.getByText(NOT_CONFIGURED_TEXT)).toBeInTheDocument()
+    await settle(POLL_MS)
     expect(screen.getByText(UNAVAILABLE_TEXT)).toBeInTheDocument()
   })
 
@@ -120,20 +117,15 @@ describe('ShuttersPanel', () => {
     expect(api.fetchShutters).toHaveBeenCalledTimes(2)
   })
 
-  it('une réponse qui arrive après le démontage est ignorée', async () => {
+  it('une réponse arrivée après le démontage reste dans la lecture partagée : le retour sur l’onglet la montre sans relire', async () => {
     let resolve: (value: ShuttersState) => void = () => undefined
-    let reject: (reason: unknown) => void = () => undefined
     vi.mocked(api.fetchShutters).mockReturnValueOnce(new Promise((done) => (resolve = done)))
-    const first = render(<ShuttersPanel apiKey="k" />)
-    first.unmount()
+    render(<ShuttersPanel apiKey="k" />).unmount()
     resolve(state([shutter()]))
     await settle()
-    vi.mocked(api.fetchShutters).mockReturnValueOnce(new Promise((_done, fail) => (reject = fail)))
-    const second = render(<ShuttersPanel apiKey="k" />)
-    second.unmount()
-    reject(new Error('tard'))
-    await settle()
-    expect(screen.queryByText('Volet PC')).toBeNull()
+    render(<ShuttersPanel apiKey="k" />)
+    expect(screen.getByText('Volet PC')).toBeInTheDocument()
+    expect(api.fetchShutters).toHaveBeenCalledTimes(1)
   })
 
   it('un ordre : le bouton se bloque, le volet est mis à jour, les autres restent', async () => {
@@ -167,7 +159,7 @@ describe('ShuttersPanel', () => {
     expect(screen.queryByText(SEND_ERROR_TEXT)).toBeNull()
   })
 
-  it('un ordre dont la réponse arrive après un échec de lecture ne casse rien', async () => {
+  it('un ordre dont la réponse arrive après un échec de lecture se pose sur le dernier état lu et efface l’erreur', async () => {
     vi.mocked(api.fetchShutters)
       .mockResolvedValueOnce(state([shutter()]))
       .mockRejectedValue(new Error('réseau'))
@@ -178,9 +170,10 @@ describe('ShuttersPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '▼ Descendre' }))
     await settle(POLL_MS)
     expect(screen.getByText(UNAVAILABLE_TEXT)).toBeInTheDocument()
-    done(shutter())
+    done(shutter({ lastCommand: 'down', lastAt: 1_000_000_000 }))
     await settle()
-    expect(screen.queryByText('Volet PC')).toBeNull()
+    expect(screen.queryByText(UNAVAILABLE_TEXT)).toBeNull()
+    expect(screen.getByText(/Dernier ordre : Descendre/)).toBeInTheDocument()
   })
 
   it('« Fermer à moitié » : seulement pour un volet qui a un temps de fermeture, bloqué pendant la course', async () => {
@@ -226,7 +219,7 @@ describe('ShuttersPanel', () => {
     expect(vi.mocked(api.fetchShutters).mock.calls.length).toBe(reads + 1)
   })
 
-  it('« Fermer à moitié » dont la réponse arrive après une liste perdue ne casse rien', async () => {
+  it('« Fermer à moitié » dont la réponse arrive après une liste perdue la remet, avec le volet en route', async () => {
     vi.mocked(api.fetchShutters)
       .mockResolvedValueOnce(state([shutter({ closeSeconds: 19 })]))
       .mockRejectedValue(new Error('réseau'))
@@ -236,9 +229,11 @@ describe('ShuttersPanel', () => {
     await settle()
     fireEvent.click(screen.getByRole('button', { name: HALF_LABEL }))
     await settle(POLL_MS)
-    done(shutter())
-    await settle()
     expect(screen.getByText(UNAVAILABLE_TEXT)).toBeInTheDocument()
+    done(shutter({ closeSeconds: 19, halfRunning: true }))
+    await settle()
+    expect(screen.queryByText(UNAVAILABLE_TEXT)).toBeNull()
+    expect(screen.getByText(HALF_RUNNING_TEXT)).toBeInTheDocument()
   })
 
   it('une case : change tout de suite et envoie l’option', async () => {
@@ -273,7 +268,7 @@ describe('ShuttersPanel', () => {
     expect(screen.getByText(AUTO_ERROR_TEXT)).toBeInTheDocument()
   })
 
-  it('une case changée pendant que la liste est perdue ne casse rien', async () => {
+  it('une case refusée pendant que la liste est perdue revient en arrière sur le dernier état lu', async () => {
     vi.mocked(api.fetchShutters)
       .mockResolvedValueOnce(state([shutter()]))
       .mockRejectedValue(new Error('réseau'))
@@ -283,8 +278,10 @@ describe('ShuttersPanel', () => {
     await settle()
     flip(screen.getByLabelText(AUTO_OPEN_LABEL))
     await settle(POLL_MS)
+    expect(screen.getByText(UNAVAILABLE_TEXT)).toBeInTheDocument()
     fail(new Error('404'))
     await settle()
-    expect(screen.getByText(UNAVAILABLE_TEXT)).toBeInTheDocument()
+    expect(isOn(screen.getByLabelText(AUTO_OPEN_LABEL))).toBe(false)
+    expect(screen.getByText(AUTO_ERROR_TEXT)).toBeInTheDocument()
   })
 })

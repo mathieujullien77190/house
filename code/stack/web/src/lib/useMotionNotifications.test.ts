@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { flush } from '@/test/fetch'
 import type { EventRow } from '@/types'
-import { useMotionNotifications } from './useMotionNotifications'
+import { eventsPoll } from './polls'
+import { HIDDEN_POLL_MS, useMotionNotifications } from './useMotionNotifications'
 
 const NOW = 1_800_000_000
 const event = (id: string, age = 10): EventRow => ({ id, camera: 'cam', started_at: NOW - age }) as EventRow
@@ -38,7 +39,14 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   setSW(undefined)
+  Reflect.deleteProperty(document, 'hidden')
 })
+
+const hide = (hidden: boolean) =>
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
 
 const enabled = () => localStorage.setItem('house-notify', '1')
 
@@ -185,5 +193,29 @@ describe('useMotionNotifications', () => {
     act(() => result.current.toggle())
     await act(flush)
     expect(result.current.state).toBe('on')
+  })
+})
+
+describe('useMotionNotifications : page cachée', () => {
+  it('notifications actives et clé donnée : les événements sont relus en fond, toutes les HIDDEN_POLL_MS, jusqu’au retour', () => {
+    enabled()
+    const stop = vi.fn()
+    const want = vi.spyOn(eventsPoll, 'want').mockReturnValue(stop)
+    renderHook(() => useMotionNotifications([], true, 'k'))
+    expect(want).not.toHaveBeenCalled()
+    hide(true)
+    expect(want).toHaveBeenCalledWith('k', HIDDEN_POLL_MS)
+    hide(false)
+    expect(stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('sans clé, notifications éteintes ou page pas prête : pas de lecture de fond', () => {
+    const want = vi.spyOn(eventsPoll, 'want')
+    hide(true)
+    renderHook(() => useMotionNotifications([], true, 'k'))
+    enabled()
+    renderHook(() => useMotionNotifications([], true))
+    renderHook(() => useMotionNotifications([], false, 'k'))
+    expect(want).not.toHaveBeenCalled()
   })
 })

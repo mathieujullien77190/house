@@ -2,7 +2,7 @@
 
 Climatisations Mitsubishi (`/ac`, 10 s). Un bloc par unité : nom, état en une phrase, commandes.
 
-- `lib/useAcUnits.ts` est **partagé** avec la vue 3D de Home (`../Kitchen3D/CLAUDE.md`), `AcUnitCard.tsx` avec la page Chez Matou. Une lecture qui échoue garde la dernière liste et dit pourquoi.
+- `lib/useAcUnits.ts` est **partagé** avec la vue 3D de Home (`../House3D/CLAUDE.md`), `AcUnitCard.tsx` avec la page Chez Matou. Une lecture qui échoue garde la dernière liste et dit pourquoi.
 - **Le salon est toujours en premier** (`salonFirst`, tri stable).
 
 ## Commandes

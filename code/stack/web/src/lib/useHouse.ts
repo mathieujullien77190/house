@@ -1,6 +1,9 @@
-// L'état de la WebApp : la clé, sa vérification, puis les caméras et les événements, rafraîchis à intervalle régulier.
+// L'état de la WebApp : la clé, sa vérification, puis les caméras et les événements, ceux-ci relus chaque seconde dans la lecture partagée de `/events` (`eventsPoll`, avec la vue 3D),
+// arrêtée quand la page est cachée. Une réponse identique ne refait pas le rendu.
 import { useCallback, useEffect, useState } from 'react'
 import { checkKey, clearStoredKey, fetchEvents, fetchLive, isKeyRefused } from './api'
+import { eventsPoll } from './polls'
+import { usePoll } from './sharedPoll'
 import type { Camera, EventRow } from '@/types'
 
 export const EVENTS_REFRESH_MS = 1_000
@@ -18,6 +21,8 @@ export interface HouseState {
   forget: () => void
 }
 
+const NO_EVENTS: EventRow[] = []
+
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 const toCameras = (live: { camera: string; orientation?: Camera['orientation']; rain?: Camera['rain']; eyes?: number }[]): Camera[] =>
@@ -34,14 +39,16 @@ export const useHouse = (): HouseState => {
   const [status, setStatus] = useState<Status>('checking')
   const [message, setMessage] = useState('')
   const [cameras, setCameras] = useState<Camera[]>([])
-  const [events, setEvents] = useState<EventRow[]>([])
+  const ready = status === 'ready'
+  const { data, error } = usePoll(eventsPoll, key, EVENTS_REFRESH_MS, ready)
+  // Prête, la lecture partagée a déjà les événements de la vérification (`eventsPoll.set`).
+  const events = ready && data ? data : NO_EVENTS
 
   const forget = useCallback(() => {
     // Ferme aussi la session (cookie) qui autorise le direct.
     fetch('/logout').catch(() => undefined)
     setKey('')
     setCameras([])
-    setEvents([])
     setStatus('locked')
     setMessage('')
   }, [])
@@ -65,7 +72,7 @@ export const useHouse = (): HouseState => {
         const [live, rows] = await Promise.all([fetchLive(key), fetchEvents(key)])
         if (cancelled) return
         setCameras(toCameras(live))
-        setEvents(rows)
+        eventsPoll.set(key, () => rows)
         setStatus('ready')
       } catch (error) {
         if (cancelled) return
@@ -81,35 +88,19 @@ export const useHouse = (): HouseState => {
     }
   }, [status, key])
 
-  // Les événements, à intervalle régulier tant que la page est connectée.
+  // Une lecture des événements refusée (clé ou session tombée) : la clé est oubliée. `forget` efface le message : on l'écrit après, pour que « clé refusée » reste visible.
   useEffect(() => {
-    if (status !== 'ready') return
-    // Un seul appel à la fois (un lien lent n'empile pas les requêtes), et plus rien après le départ de l'écran.
-    let busy = false
-    let cancelled = false
-    const refresh = async () => {
-      if (busy) return
-      busy = true
-      try {
-        const rows = await fetchEvents(key)
-        if (cancelled) return
-        setEvents(rows)
-        setMessage('')
-      } catch (error) {
-        if (cancelled) return
-        // `forget` efface le message : on l'écrit après, pour que « clé refusée » reste visible.
-        if (isKeyRefused(error)) forget()
-        setMessage(errorMessage(error))
-      } finally {
-        busy = false
-      }
-    }
-    const timer = setInterval(refresh, EVENTS_REFRESH_MS)
-    return () => {
-      cancelled = true
-      clearInterval(timer)
-    }
-  }, [status, key, forget])
+    if (!ready) return
+    return eventsPoll.subscribe(key, () => {
+      const { error: failure } = eventsPoll.get(key)
+      if (failure === null || !isKeyRefused(failure)) return
+      forget()
+      setMessage(errorMessage(failure))
+    })
+  }, [ready, key, forget])
 
-  return { status, message, cameras, events, key, connect, forget }
+  // Le message d'une lecture ratée tant qu'elle n'a pas réussi depuis ; effacé à la suivante qui réussit.
+  const shown = ready && error !== null ? errorMessage(error) : message
+
+  return { status, message: shown, cameras, events, key, connect, forget }
 }

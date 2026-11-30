@@ -26,6 +26,7 @@ const unit = (patch: Partial<AcUnit> = {}): AcUnit =>
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 beforeEach(() => vi.clearAllMocks())
+afterEach(() => vi.useRealTimers())
 
 describe('useAcUnits', () => {
   it('met le salon en premier, les autres gardent leur ordre', async () => {
@@ -46,43 +47,40 @@ describe('useAcUnits', () => {
   })
 
   it('un 503 dit « aucune unité configurée », une autre erreur « l’API ne répond pas » ; la dernière liste lue est gardée', async () => {
-    vi.mocked(api.fetchAc).mockRejectedValueOnce(new api.ApiError(503, 'x'))
-    const { result, unmount } = renderHook(() => useAcUnits('k'))
-    await act(flush)
-    expect(result.current.problem).toBe('none')
-    expect(result.current.units).toBeNull()
-    unmount()
-    vi.mocked(api.fetchAc).mockResolvedValueOnce([unit()]).mockRejectedValueOnce(new Error('x'))
     vi.useFakeTimers()
-    const second = renderHook(() => useAcUnits('k'))
+    vi.mocked(api.fetchAc)
+      .mockRejectedValueOnce(new api.ApiError(503, 'x'))
+      .mockResolvedValueOnce([unit()])
+      .mockRejectedValueOnce(new Error('x'))
+    const { result } = renderHook(() => useAcUnits('k'))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0)
     })
-    expect(second.result.current.units).toHaveLength(1)
+    expect(result.current.problem).toBe('none')
+    expect(result.current.units).toBeNull()
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000)
     })
-    expect(second.result.current.problem).toBe('off')
-    expect(second.result.current.units).toHaveLength(1)
-    vi.useRealTimers()
+    expect(result.current.units).toHaveLength(1)
+    expect(result.current.problem).toBeNull()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(result.current.problem).toBe('off')
+    expect(result.current.units).toHaveLength(1)
   })
 
-  it('une réponse qui arrive après le démontage est ignorée', async () => {
+  it('après le démontage, plus de lecture ; la réponse en route reste dans la lecture partagée pour le suivant', async () => {
     let answer: (list: AcUnit[]) => void = () => undefined
     vi.mocked(api.fetchAc).mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    const { result, unmount } = renderHook(() => useAcUnits('k'))
+    const { unmount } = renderHook(() => useAcUnits('k'))
     unmount()
     answer([unit()])
     await act(flush)
-    expect(result.current.units).toBeNull()
-    // une erreur après le démontage aussi
-    let fail: (error: Error) => void = () => undefined
-    vi.mocked(api.fetchAc).mockReturnValue(new Promise((_resolve, reject) => (fail = reject)))
+    expect(api.fetchAc).toHaveBeenCalledTimes(1)
     const other = renderHook(() => useAcUnits('k'))
-    other.unmount()
-    fail(new Error('x'))
-    await act(flush)
-    expect(other.result.current.problem).toBe('loading')
+    expect(other.result.current.units).toHaveLength(1)
+    expect(other.result.current.problem).toBeNull()
   })
 
   it('un ordre : l’unité est occupée, la réponse de l’API la remplace ; un échec le dit ; sans liste lue, la réponse est ignorée', async () => {
@@ -105,7 +103,7 @@ describe('useAcUnits', () => {
     // un ordre donné avant la première lecture : la réponse n'a pas de liste où se poser
     vi.mocked(api.fetchAc).mockReturnValue(new Promise(() => undefined))
     vi.mocked(api.setAc).mockResolvedValueOnce(unit())
-    const early = renderHook(() => useAcUnits('k'))
+    const early = renderHook(() => useAcUnits('autre-cle'))
     act(() => early.result.current.change('salon', { on: true }))
     await act(flush)
     expect(early.result.current.units).toBeNull()

@@ -4,6 +4,7 @@ import { CAMERA_LAMP } from '@/components/CameraCard/constants'
 import FadeButton from '@/components/FadeButton'
 import { useFade } from '@/lib/useFade'
 import { useMobile } from '@/lib/useMobile'
+import { usePageVisible } from '@/lib/usePageVisible'
 import { ApiError, fetchAutomations, fetchLights, fetchSensors, setHue } from '@/lib/api'
 import type { HueAutomation, HueRoom, HueSensor, HueState } from '@/types'
 import {
@@ -36,10 +37,13 @@ const Lights = ({ apiKey }: LightsProps) => {
   // L'extinction en douceur de la lampe de la perruche : tenue ici pour que son curseur suive la descente.
   const perruche = CAMERA_LAMP['voliere-interieur']
   const fade = useFade(apiKey, perruche, true)
+  // Page cachée : plus de lecture ; elle reprend au retour.
+  const visible = usePageVisible()
 
   const fail = useCallback((error: unknown) => setStatus(error instanceof ApiError && error.status === 503 ? 'unavailable' : 'error'), [])
 
   useEffect(() => {
+    if (!visible) return
     let cancelled = false
     const load = () =>
       Promise.all([fetchLights(apiKey), fetchSensors(apiKey).catch(() => [])])
@@ -58,10 +62,11 @@ const Lights = ({ apiKey }: LightsProps) => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [apiKey, fail])
+  }, [apiKey, fail, visible])
 
   // Les règles d'automatisation du pont : lues rarement, et sans bloquer le reste si le pont ne les donne pas.
   useEffect(() => {
+    if (!visible) return
     let cancelled = false
     const load = () =>
       fetchAutomations(apiKey)
@@ -75,7 +80,7 @@ const Lights = ({ apiKey }: LightsProps) => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [apiKey])
+  }, [apiKey, visible])
 
   const run = async (key: string, task: () => Promise<HueRoom[] | null>) => {
     setBusy(key)

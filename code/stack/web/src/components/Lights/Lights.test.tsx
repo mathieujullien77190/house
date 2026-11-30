@@ -46,7 +46,16 @@ beforeEach(() => {
   vi.mocked(api.fetchSensors).mockResolvedValue([])
   vi.mocked(api.fetchAutomations).mockResolvedValue([])
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  Reflect.deleteProperty(document, 'hidden')
+})
+
+const hide = (hidden: boolean) =>
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
 
 const settle = async (ms = 0) => {
   await act(async () => {
@@ -251,5 +260,22 @@ describe('Lights : commandes', () => {
     act(() => ui.panel.onAll(false))
     await settle()
     expect(vi.mocked(api.setHue).mock.calls.map((c) => c[3])).toEqual([{ on: false }, { on: false }])
+  })
+})
+
+describe('Lights : page cachée', () => {
+  it('plus de lecture des lampes ni des règles ; elle reprend au retour', async () => {
+    render(<Lights apiKey="k" />)
+    await settle()
+    vi.mocked(api.fetchLights).mockClear()
+    vi.mocked(api.fetchAutomations).mockClear()
+    hide(true)
+    await settle(120_000)
+    expect(api.fetchLights).not.toHaveBeenCalled()
+    expect(api.fetchAutomations).not.toHaveBeenCalled()
+    hide(false)
+    await settle()
+    expect(api.fetchLights).toHaveBeenCalledTimes(1)
+    expect(api.fetchAutomations).toHaveBeenCalledTimes(1)
   })
 })

@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Timeline as TimelineUI } from '@house/ui'
 import { fetchEvents, fetchSnapshotTimes } from '@/lib/api'
 import { queryClient } from '@/lib/queryClient'
+import { usePageVisible } from '@/lib/usePageVisible'
 import { useDebounced } from '@/lib/useDebounced'
 import { useMobile } from '@/lib/useMobile'
 import type { EventRow } from '@/types'
@@ -80,6 +81,7 @@ const Timeline = ({
     pastStart === null ? liveEnd(nowSeconds(), NOW_ZOOM_SECONDS) : Math.round(pastStart + NOW_ZOOM_SECONDS / 2),
   )
   const [live, setLive] = useState(startsLive)
+  const visible = usePageVisible()
   const [selectedId, setSelectedId] = useState('')
   // La carte a fermé l'événement (bouton « Fermer » du lecteur) : la sélection de la frise suit, sinon le curseur resterait figé.
   if (selectedEventId === '' && selectedId !== '') setSelectedId('')
@@ -122,10 +124,11 @@ const Timeline = ({
 
   // En direct, le bord droit suit l'heure courante, plus la part de futur.
   useEffect(() => {
-    if (!live) return
+    // Page cachée : la fenêtre ne bouge plus (plus de lecture des images) ; elle reprend au retour.
+    if (!live || !visible) return
     const timer = setInterval(() => setEnd(liveEnd(nowSeconds(), seconds)), refreshEvery(seconds))
     return () => clearInterval(timer)
-  }, [live, seconds])
+  }, [live, seconds, visible])
 
   // Les instants couverts par une image, pour la fenêtre affichée (pas pendant un glisser). TanStack Query : une fenêtre déjà vue revient du cache, et l'ancienne reste
   // affichée pendant qu'une nouvelle arrive. `bucket` change quand la fenêtre a assez avancé (en direct, `end` change à chaque seconde).

@@ -14,7 +14,7 @@ import { DEFAULT_TAB, DEMO_TABS, TABS } from './constants'
 const App = () => {
   const house = useHouse()
   const mobile = useMobile()
-  const notify = useMotionNotifications(house.events, house.status === 'ready')
+  const notify = useMotionNotifications(house.events, house.status === 'ready', house.key)
   const theme = useTheme()
   const [tab, setTab] = useState<TabId>(DEFAULT_TAB)
   // La caméra dont on voit le détail (avec sa frise) ; null : la mosaïque du direct de toutes les caméras.

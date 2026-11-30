@@ -1,8 +1,10 @@
-// Les climatisations, partagées par l'onglet Clim et la vue 3D de Home : lues toutes les 10 s, un changement part par `POST /ac/<id>` et la réponse de l'API (l'unité avec le changement appliqué) remplace tout de suite l'unité.
+// Les climatisations, partagées par l'onglet Clim et la vue 3D de Home : la lecture partagée de `/ac` (`acPoll`) demandée toutes les 10 s, un changement part par `POST /ac/<id>` et la réponse de l'API (l'unité avec le changement appliqué) remplace tout de suite l'unité.
 // Une lecture qui échoue garde la dernière liste lue et dit pourquoi (`problem`) : l'onglet Clim n'affiche alors que le message.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { POLL_MS } from '@/components/AcPanel/constants'
-import { ApiError, fetchAc, setAc } from '@/lib/api'
+import { ApiError, setAc } from '@/lib/api'
+import { acPoll } from '@/lib/polls'
+import { usePoll } from '@/lib/sharedPoll'
 import type { AcPatch, AcUnit } from '@/types'
 
 /** 'loading' avant la première réponse, 'none' : aucune unité configurée (503), 'off' : l'API ne répond pas, null : tout va bien. */
@@ -23,37 +25,17 @@ export interface AcUnits {
 export const salonFirst = (units: AcUnit[]): AcUnit[] => [...units].sort((a, b) => Number(b.id === 'salon') - Number(a.id === 'salon'))
 
 export const useAcUnits = (apiKey: string): AcUnits => {
-  const [units, setUnits] = useState<AcUnit[] | null>(null)
-  const [problem, setProblem] = useState<AcProblem>('loading')
+  const { data, error } = usePoll(acPoll, apiKey, POLL_MS)
+  const units = data ? salonFirst(data) : null
+  const problem: AcProblem = error !== null ? (error instanceof ApiError && error.status === 503 ? 'none' : 'off') : data === undefined ? 'loading' : null
   const [busy, setBusy] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    const load = () =>
-      fetchAc(apiKey)
-        .then((next) => {
-          if (cancelled) return
-          setUnits(salonFirst(next))
-          setProblem(null)
-        })
-        .catch((error: unknown) => {
-          if (cancelled) return
-          setProblem(error instanceof ApiError && error.status === 503 ? 'none' : 'off')
-        })
-    load()
-    const timer = setInterval(load, POLL_MS)
-    return () => {
-      cancelled = true
-      clearInterval(timer)
-    }
-  }, [apiKey])
 
   const change = (id: string, patch: AcPatch) => {
     setBusy(id)
     setFailed(null)
     setAc(apiKey, id, patch)
-      .then((unit) => setUnits((current) => (current ? current.map((candidate) => (candidate.id === id ? unit : candidate)) : current)))
+      .then((unit) => acPoll.set(apiKey, (current) => (current ? current.map((candidate) => (candidate.id === id ? unit : candidate)) : current)))
       .catch(() => setFailed(id))
       .finally(() => setBusy(null))
   }

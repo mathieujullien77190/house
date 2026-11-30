@@ -45,22 +45,17 @@ describe('useHomeTemperature', () => {
     expect(result.current).toBeNull()
   })
 
-  it('une réponse (ou un échec) après le démontage est ignorée, et la lecture s’arrête', async () => {
+  it('après le démontage, la lecture s’arrête ; la réponse en route reste pour le suivant', async () => {
     let resolve: (list: AcUnit[]) => void = () => undefined
-    let reject: (error: Error) => void = () => undefined
-    vi.mocked(api.fetchAc)
-      .mockReturnValueOnce(new Promise<AcUnit[]>((done) => (resolve = done)))
-      .mockReturnValueOnce(new Promise<AcUnit[]>((_, fail) => (reject = fail)))
+    vi.mocked(api.fetchAc).mockReturnValueOnce(new Promise<AcUnit[]>((done) => (resolve = done)))
     const first = renderHook(() => useHomeTemperature('k'))
     first.unmount()
     await act(async () => resolve([unit('salon', 20)]))
     expect(first.result.current).toBeNull()
-    const second = renderHook(() => useHomeTemperature('k'))
-    second.unmount()
-    await act(async () => reject(new Error('x')))
-    expect(second.result.current).toBeNull()
     vi.mocked(api.fetchAc).mockClear()
     await tick(60_000)
     expect(api.fetchAc).not.toHaveBeenCalled()
+    const second = renderHook(() => useHomeTemperature('k'))
+    expect(second.result.current).toBe(20)
   })
 })

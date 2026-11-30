@@ -1,6 +1,7 @@
 // Les appareils invités de la Freebox (invités, exclusion du WiFi, dernières connexions), relus toutes les 30 s. « Ajouter à la maison » écrit dans la liste de l'API ;
 // « Exclure » / « Réadmettre » passent par le filtrage MAC du WiFi de la box (API, droit « Modification des réglages »). Chaque action relit ensuite.
 import { useEffect, useState } from 'react'
+import { usePageVisible } from '@/lib/usePageVisible'
 import { ACTION_ERRORS, GUESTS_POLL_MS } from '@/components/BoxPanel/constants'
 import { ApiError, fetchBoxGuests, setBoxExcluded } from '@/lib/api'
 import type { BoxGuests } from '@/types'
@@ -19,9 +20,11 @@ export const useBoxGuests = (apiKey: string, enabled = true): BoxGuestsHook => {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
+  // Page cachée : plus de lecture ; elle reprend au retour.
+  const visible = usePageVisible()
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || !visible) return
     let cancelled = false
     const load = () =>
       fetchBoxGuests(apiKey)
@@ -35,7 +38,7 @@ export const useBoxGuests = (apiKey: string, enabled = true): BoxGuestsHook => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [apiKey, enabled, reload])
+  }, [apiKey, enabled, reload, visible])
 
   const run = (mac: string, action: Promise<void>, failure: (status: number) => string) => {
     setBusy(mac)
