@@ -26,6 +26,16 @@ describe('CameraIndicators', () => {
       fireEvent.click(screen.getByRole('button', { name }))
     }
   })
+  it('avec `onLamp` et `onPlug` : un clic sur la lampe ou le chauffage les commande, sans infobulle', () => {
+    const onLamp = vi.fn()
+    const onPlug = vi.fn()
+    render(<CameraIndicators temperatures={[]} lamp={lamp} plug={plug} onLamp={onLamp} onPlug={onPlug} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lampe Perruche allumée à 39 %' }))
+    expect(onLamp).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Chauffage allumé' }))
+    expect(onPlug).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
   it('la pluie : 🌧️ pour la pluie, ☔ pour la forte pluie, rien sinon', () => {
     const { rerender } = render(<CameraIndicators temperatures={[]} lamp={null} plug={null} rain="rain" />)
     expect(screen.getByText('🌧️')).toBeInTheDocument()

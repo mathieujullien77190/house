@@ -1,14 +1,18 @@
 import { act, renderHook } from '@testing-library/react'
 import { flush } from '@/test/fetch'
-import { useLamp } from './useLamp'
+import { useLamp, useLampControl } from './useLamp'
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   fetchLights: vi.fn(),
+  setHue: vi.fn(),
 }))
 const api = await import('./api')
 
-beforeEach(() => vi.useFakeTimers())
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.useFakeTimers()
+})
 afterEach(() => vi.useRealTimers())
 
 const tick = async (ms: number) => {
@@ -40,7 +44,7 @@ describe('useLamp', () => {
     expect(result.current).toBeNull()
     unmount()
   })
-  it('ignore une réponse après démontage', async () => {
+  it('après le démontage, plus de lecture ; la réponse en route reste pour le suivant', async () => {
     let ok: (r: never) => void = () => undefined
     vi.mocked(api.fetchLights).mockReturnValueOnce(new Promise((resolve) => (ok = resolve)))
     const { result, unmount } = renderHook(() => useLamp('k', '26', true))
@@ -50,5 +54,51 @@ describe('useLamp', () => {
       await flush()
     })
     expect(result.current).toBeNull()
+    await tick(10_000)
+    expect(api.fetchLights).toHaveBeenCalledTimes(1)
+    expect(renderHook(() => useLamp('k', '26', true)).result.current?.name).toBe('P')
+  })
+})
+
+describe('useLampControl', () => {
+  const rooms = [
+    {
+      id: 'r',
+      name: 'R',
+      on: true,
+      bri: 1,
+      lights: [
+        { id: '26', name: 'P', on: true, bri: 10, reachable: true },
+        { id: '27', name: 'Q', on: false, bri: 10, reachable: false },
+      ],
+    },
+  ]
+  const switched = [{ ...rooms[0], lights: [{ ...rooms[0].lights[0], on: false }, rooms[0].lights[1]] }]
+
+  it('allume ou éteint la lampe ; l’état rendu par le pont remplace la lecture partagée', async () => {
+    vi.mocked(api.fetchLights).mockResolvedValue(rooms as never)
+    vi.mocked(api.setHue).mockResolvedValueOnce(switched as never)
+    const { result } = renderHook(() => useLampControl('k', '26', true))
+    await tick(0)
+    act(() => result.current.toggle())
+    await tick(0)
+    expect(api.setHue).toHaveBeenCalledWith('k', 'lights', '26', { on: false })
+    expect(result.current.lamp?.on).toBe(false)
+  })
+
+  it('sans lampe lue ou injoignable, rien ne part ; un refus du pont ne change rien', async () => {
+    vi.mocked(api.fetchLights).mockResolvedValue(rooms as never)
+    vi.mocked(api.setHue).mockRejectedValueOnce(new Error('x'))
+    const none = renderHook(() => useLampControl('k', undefined, true))
+    const unreachable = renderHook(() => useLampControl('k', '27', true))
+    const lamp = renderHook(() => useLampControl('k', '26', true))
+    await tick(0)
+    act(() => none.result.current.toggle())
+    act(() => unreachable.result.current.toggle())
+    expect(api.setHue).not.toHaveBeenCalled()
+    act(() => lamp.result.current.toggle())
+    await tick(0)
+    expect(api.setHue).toHaveBeenCalledTimes(1)
+    expect(lamp.result.current.lamp?.on).toBe(true)
   })
 })

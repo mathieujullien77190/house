@@ -8,7 +8,7 @@ import { lampColor, lampHint, lampLabel, plugHint, plugLabel, temperatureHint } 
 import type { CameraIndicatorsProps } from './types'
 
 /** Ce qui se pose sur la vidéo d'une caméra : ses températures, le rond de sa lampe (le même que sur la carte : fond blanc, bordure noire, ampoule orange allumée, grise éteinte, rouge injoignable) et le dessin du mode pluie (🌧️ pluie, ☔ pluie forte, quand la météo le dit et que le mode est allumé dans House Sync) et le rond de son chauffage (le même que sur la carte, avec sa pastille verte allumé, rouge éteint). */
-const CameraIndicators = ({ temperatures, lamp, plug, rain = 'off', eyes = false }: CameraIndicatorsProps) => (
+const CameraIndicators = ({ temperatures, lamp, plug, onLamp, onPlug, rain = 'off', eyes = false }: CameraIndicatorsProps) => (
   <div className={ROW_CLASS}>
     {rain === 'off' ? null : (
       <IndicatorHint text={RAIN_HINT[rain]}>
@@ -26,14 +26,14 @@ const CameraIndicators = ({ temperatures, lamp, plug, rain = 'off', eyes = false
       </IndicatorHint>
     ) : null}
     {lamp ? (
-      <IndicatorHint text={lampHint(lamp)}>
+      <IndicatorHint text={lampHint(lamp)} onClick={onLamp}>
         <MapIcon label={lampLabel(lamp)} color={lampColor(lamp)}>
           <RiLightbulbFill aria-hidden="true" />
         </MapIcon>
       </IndicatorHint>
     ) : null}
     {plug ? (
-      <IndicatorHint text={plugHint(plug)}>
+      <IndicatorHint text={plugHint(plug)} onClick={onPlug}>
         <MapIcon label={plugLabel(plug)} dot={plug.on ? 'var(--color-green)' : 'var(--color-danger)'}>
           <LuHeater aria-hidden="true" />
         </MapIcon>

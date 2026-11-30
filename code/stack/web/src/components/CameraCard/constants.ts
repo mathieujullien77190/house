@@ -25,6 +25,9 @@ export const LIVE_QUALITY_OPTIONS_SHORT = [
   { id: 'light', label: 'L' },
   { id: 'hd', label: '4K' },
 ] as const
+/** Les boutons du zoom optique (caméra à objectif motorisé) : ×1 (grand angle) à ×5. */
+export const OPTICAL_ZOOM_LABEL = 'Zoom optique'
+export const OPTICAL_ZOOM_OPTIONS = [1, 2, 3, 4, 5].map((level) => ({ id: String(level), label: `×${level}` }))
 /** « Off » : éteint la caméra (PoE coupé) ; L ou 4K la rallume. Absent sans switch. */
 export const LIVE_OFF_OPTION = { id: 'off', label: 'Off' } as const
 export const POWER_ERROR_TEXT = 'Le switch n’a pas répondu.'

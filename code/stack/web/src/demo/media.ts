@@ -63,9 +63,8 @@ export const svgUrl = (svg: string): string => `data:image/svg+xml;charset=utf-8
 /** L'image gardée d'une caméra à un instant (secondes depuis 1970), pour la frise : l'heure y est écrite. */
 export const snapshotSvg = (camera: string, at: number): string => cameraSvg(camera, { label: clockOf(at), seed: at, animated: false })
 
-/** Les adresses des médias de la démo : un direct animé, une image qui change à chaque numéro, un silence. */
+/** Les adresses des médias de la démo : un direct animé et un silence. */
 export const demoSources: LiveSources = {
   live: (camera) => svgUrl(cameraSvg(camera, { label: 'EN DIRECT', seed: 0, animated: true })),
-  still: (camera, tick) => svgUrl(cameraSvg(camera, { label: clockOf(Date.now() / 1000), seed: tick, animated: false })),
   audio: () => SILENCE,
 }

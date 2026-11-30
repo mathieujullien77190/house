@@ -13,13 +13,15 @@ const h = vi.hoisted(() => {
     sensors: [] as any[],
     lamp: null as any,
     plug: null as any,
+    toggleLamp: vi.fn(),
+    togglePlug: vi.fn(),
     recorder: { recording: false, seconds: 0, busy: false, failed: false, stopped: false, toggle: () => undefined } as any,
     zone: { points: [], reduced: false, failed: false, change: () => undefined, commit: () => undefined, reset: () => undefined } as any,
     big: { ref: { current: null }, big: false, open: () => undefined, close: () => undefined } as any,
     now: 1_800_000_000,
     pinchArgs: null as any,
     opticalArgs: null as any,
-    optical: { stage: null, level: null, changing: false } as any,
+    optical: { stage: null, level: null, changing: false, goTo: vi.fn() } as any,
     markers: { markers: [{ target: 'b', x: 0.2, y: 0.3 }], move: () => undefined, commit: () => undefined, remove: () => undefined } as any,
     markersVisible: { visible: true, toggle: () => undefined } as any,
     offCameras: [] as string[],
@@ -39,8 +41,8 @@ const h = vi.hoisted(() => {
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.s.mobile }))
 vi.mock('@/lib/usePower', () => ({ usePower: () => ({ power: h.s.power, setPower: h.setPower, failed: h.s.powerFailed }) }))
 vi.mock('@/lib/useSensors', () => ({ useSensors: () => h.s.sensors }))
-vi.mock('@/lib/useLamp', () => ({ useLamp: () => h.s.lamp }))
-vi.mock('@/lib/usePlug', () => ({ usePlug: () => h.s.plug }))
+vi.mock('@/lib/useLamp', () => ({ useLampControl: () => ({ lamp: h.s.lamp, toggle: h.s.toggleLamp }) }))
+vi.mock('@/lib/usePlug', () => ({ usePlugControl: () => ({ plug: h.s.plug, toggle: h.s.togglePlug }) }))
 vi.mock('@/lib/useRecording', () => ({ useRecording: () => h.s.recorder }))
 vi.mock('@/lib/useMarkers', () => ({ useMarkers: () => h.s.markers }))
 vi.mock('@/lib/useMarkersVisible', () => ({ useMarkersVisible: () => h.s.markersVisible }))
@@ -291,6 +293,31 @@ describe('CameraCard : le direct', () => {
   })
 })
 
+describe('CameraCard : page cachée', () => {
+  afterEach(() => void Reflect.deleteProperty(document, 'hidden'))
+  const hide = (hidden: boolean) =>
+    act(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+  const streams = () => [...document.querySelectorAll('img')].map((img) => img.getAttribute('src')).filter((src) => src?.startsWith('/stream'))
+
+  it('les flux (4K et léger) sont coupés, ils reviennent au retour', () => {
+    mount()
+    expect(streams()).toHaveLength(2)
+    hide(true)
+    expect(streams()).toEqual([])
+    hide(false)
+    expect(streams()).toEqual(['/stream?camera=voliere-interieur&quality=hd', '/stream?camera=voliere-interieur'])
+  })
+  it('en léger aussi', () => {
+    mount()
+    fireEvent.click(screen.getByRole('tab', { name: 'L' }))
+    hide(true)
+    expect(streams()).toEqual([])
+  })
+})
+
 describe('CameraCard : le son du direct', () => {
   it('en direct : le bouton du son de la caméra est posé sur la vidéo', () => {
     mount()
@@ -430,6 +457,15 @@ describe('CameraCard : température, lampe, prise', () => {
   it('un détecteur absent de la liste, sans lampe ni prise : pas d’indicateurs', () => {
     mount()
     expect(screen.queryByTestId('overlay')).toBeNull()
+  })
+  it('un clic sur la lampe ou le chauffage les commande', () => {
+    h.s.lamp = lamp
+    h.s.plug = plug
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: /^Lampe Perruche/ }))
+    expect(h.s.toggleLamp).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: /^Chauffage/ }))
+    expect(h.s.togglePlug).toHaveBeenCalledTimes(1)
   })
   it('l’autre caméra a son détecteur', () => {
     h.s.sensors = [{ ...sensor, id: '57' }]
@@ -908,9 +944,10 @@ describe('CameraCard : cacher les composants sur la vidéo', () => {
 describe('CameraCard : le zoom optique', () => {
   const stage = { zoomBy: () => true, commit: () => undefined }
 
-  it('demandé seulement en vue en grand, sur le direct d’une caméra allumée', () => {
-    mount()
-    expect(h.s.opticalArgs).toEqual(['k', 'voliere-interieur', false])
+  it('demandé sur le direct d’une caméra allumée, en vue en grand ou non', () => {
+    const small = mount()
+    expect(h.s.opticalArgs).toEqual(['k', 'voliere-interieur', true])
+    small.unmount()
     h.s.big = { ...h.s.big, big: true }
     const live = mount({ events: [event('a')] })
     expect(h.s.opticalArgs[2]).toBe(true)
@@ -957,6 +994,41 @@ describe('CameraCard : le zoom optique', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cacher les composants sur la vidéo' }))
     expect(screen.getByTestId('overlay')).not.toHaveTextContent('9,5 °C')
     expect(screen.getByTestId('overlay')).toHaveTextContent('Zoom ×1,0')
+  })
+  it('boutons ×1 à ×5 : le niveau le plus proche est allumé, un clic y va ; posés sur la vidéo à côté de « L / 4K »', () => {
+    h.s.optical = { stage, level: 2.6, changing: false, goTo: vi.fn() }
+    mount()
+    const zoom = screen.getByRole('tablist', { name: 'Zoom optique' })
+    expect(screen.getByTestId('videoActions')).toContainElement(zoom)
+    expect(screen.getByTestId('videoActions')).toContainElement(screen.getByRole('tab', { name: 'L' }))
+    expect(screen.getByRole('tab', { name: '×3' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByRole('tab', { name: /^×/ }).map((tab) => tab.textContent)).toEqual(['×1', '×2', '×3', '×4', '×5'])
+    fireEvent.click(screen.getByRole('tab', { name: '×5' }))
+    expect(h.s.optical.goTo).toHaveBeenCalledWith(5)
+  })
+  it('sur téléphone : les boutons du zoom sont dans les actions', () => {
+    h.s.mobile = true
+    h.s.optical = { stage, level: 1, changing: false, goTo: vi.fn() }
+    mount()
+    expect(screen.getByTestId('actions')).toContainElement(screen.getByRole('tablist', { name: 'Zoom optique' }))
+    expect(screen.getByRole('tab', { name: '×1' })).toHaveAttribute('aria-selected', 'true')
+  })
+  it('pas de boutons du zoom sans niveau connu, caméra éteinte, sur un clip ou une image passée', () => {
+    h.s.optical = { stage: null, level: null, changing: false, goTo: vi.fn() }
+    mount().unmount()
+    expect(screen.queryByRole('tablist', { name: 'Zoom optique' })).toBeNull()
+    h.s.optical = { stage, level: 2, changing: false, goTo: vi.fn() }
+    h.s.power = power({ on: false })
+    mount().unmount()
+    expect(screen.queryByRole('tablist', { name: 'Zoom optique' })).toBeNull()
+    h.s.power = null
+    mount({ events: [event('a')] })
+    pick(event('a'))
+    expect(screen.queryByRole('tablist', { name: 'Zoom optique' })).toBeNull()
+    act(() => h.timeline.onEvent(null, null))
+    expect(screen.getByRole('tablist', { name: 'Zoom optique' })).toBeInTheDocument()
+    act(() => h.timeline.onCursor(900))
+    expect(screen.queryByRole('tablist', { name: 'Zoom optique' })).toBeNull()
   })
   it('sans étage ou sans niveau connu : rien', () => {
     h.s.optical = { stage: null, level: 2, changing: true }

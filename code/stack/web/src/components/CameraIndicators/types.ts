@@ -5,6 +5,10 @@ export interface CameraIndicatorsProps {
   temperatures: string[]
   /** La lampe de la caméra, ou null : pas de rond. */
   lamp: HueLight | null
+  /** Un clic sur le rond de la lampe : l'allume ou l'éteint (sans : le clic ouvre l'infobulle). */
+  onLamp?: () => void
+  /** Un clic sur le chauffage : l'allume (pendant la durée de l'onglet Prise) ou l'éteint. Sans : le clic ouvre l'infobulle. */
+  onPlug?: () => void
   /** La prise connectée de la caméra, ou null : pas de carré. */
   plug: PlugState | null
   /** Le mode pluie de la caméra : pluie ou pluie forte montre son symbole ; éteint ou absent, rien. */

@@ -75,14 +75,15 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
   - le carré de la prise (`PlugSquare`, vert allumée, rouge éteinte) ;
   - Les symboles 🌧️ / ☔ / 💨 / 👁️ sont posés seuls (`SYMBOL_CLASS`, sans boîte) ; seules les températures gardent leur boîte.
   - 🌧️ / ☔ si le champ `rain` de `GET /direct` est vrai (mode pluie allumé et il pleut) ; 💨 pour le mode vent (au-dessus de 20 km/h) ;
-- Chaque indicateur est cliquable (`components/IndicatorHint`) : infobulle fermée par un autre clic, Échap ou 6 s ; le clic n'ouvre pas la caméra.
+- Chaque indicateur est cliquable (`components/IndicatorHint`) : infobulle fermée par un autre clic, Échap ou 6 s ; le clic n'ouvre pas la caméra. **Sauf la lampe et le chauffage** (vignettes de la mosaïque et page de la caméra) : un clic allume ou éteint la lampe Hue (`useLampControl`, rien si injoignable) ou la prise (`usePlugControl`) : éteinte, le clic propose 5, 15 ou 30 min (`PLUG_MINUTES`, l'API ne l'allume jamais sans durée), allumée il l'éteint ; l'état rendu par l'API s'affiche tout de suite, l'explication reste en titre (survol).
 - **Heure** (`lib/useClock.ts`, `clock`) : en vue en grand, en bas à droite, secondes sans date ; direct = maintenant, **pendant un clip l'heure de sa lecture** (début du clip, puis `playhead` qui avance avec la vidéo), sur une image l'heure du curseur. Hors vue en grand, la frise a un bloc heure après les durées.
 
 ## Alimentation
 
 - **« Off » coupe le PoE du port du switch** (`/poe`, `lib/usePower.ts`) ; « L » ou « 4K » le rend. Plus de bouton Éteindre / Allumer.
 - « Off » n'existe que si le switch est configuré. Un ordre en route ignore les autres clics. Switch muet : « Le switch n'a pas répondu. »
-- État lu toutes les 10 s (3 s pendant un démarrage).
+- État lu toutes les 10 s (3 s pendant un démarrage), dans la lecture partagée de `/poe` (`powerPoll`) : un ordre met à jour toutes les vignettes.
+- Page cachée : le direct est coupé (`usePageVisible`), il revient au retour.
 
 ## Zone de surveillance
 
@@ -106,7 +107,8 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
   - doigts : pincer, déplacer, double toucher (×5 sur le point touché, `DOUBLE_TAP_SCALE`) ; actif en vue en grand et sur la vidéo du téléphone ;
   - molette : **seulement en vue en grand** (sinon la page défile) ;
   - remis à zéro à l'entrée, à la sortie et au changement de média.
-- **Zoom optique** (**coupé en production** : `CAMERA_ZOOMS=none` côté API, donc pas d'étage ; pour le rallumer, voir `api/src/routes/CLAUDE.md`) (`lib/useOpticalZoom.ts`, `GET`/`PUT /cameras/<nom>/zoom`) : pour une caméra à objectif motorisé (`pommier`, plus tard `portail`), **en vue en grand, sur le direct, caméra allumée** seulement (ni clip ni image passée).
+- **Zoom optique** (`lib/useOpticalZoom.ts`, `GET`/`PUT /cameras/<nom>/zoom` ; en production pour `pommier` seulement, `CAMERA_ZOOMS=pommier:7`, voir `api/src/routes/CLAUDE.md`) : pour une caméra à objectif motorisé, **sur le direct, caméra allumée** (ni clip ni image passée).
+  - **Boutons ×1 à ×5** (`OPTICAL_ZOOM_OPTIONS`, `goTo`) sous « L / 4K » sur la vidéo (dans les actions sur téléphone) : l'objectif va droit au niveau, le plus proche est allumé. Pendant le zoom, et 20 s après le retour à ×1 (trajet et mise au point), l'API met en pause la détection de mouvement de la caméra.
   - La position est lue à l'ouverture de la vue en grand ; si l'API ne répond pas (404 : pas d'objectif motorisé, 502 : caméra muette), il n'y a pas d'étage optique et rien ne change.
   - `CameraCard` ne donne **pas** l'étage optique à `usePinchZoom` : molette, pincement et déplacement sont numériques. L'étage (`OpticalStage`) ne sert que si on le passe : alors le double toucher à l'échelle 1 zoome l'objectif à fond (`zoomBy(5)`) ou le ramène en grand angle (`zoomBy(1/5)`), puis `commit()` ; sur une image déjà zoomée numériquement, il revient à la taille normale. Le niveau « Zoom ×N » reste affiché si le hook lit une position.
   - La position visée change tout de suite à l'écran et part à l'API 300 ms après le dernier cran de molette, ou dès que les doigts se lèvent ; une requête à la fois, la dernière valeur gagne ; un échec est ignoré. L'objectif met quelques secondes à suivre.

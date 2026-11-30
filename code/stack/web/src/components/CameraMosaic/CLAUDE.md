@@ -6,6 +6,7 @@ Grille du direct de toutes les caméras : `CameraMosaic` + `LiveTile`, une `Came
 
 - Température du détecteur en bas à gauche (`overlay`, `CAMERA_SENSOR`).
 - Caméra éteinte ou en démarrage : cadre noir avec le message.
+- Lectures partagées (`lib/polls.ts`) : huit vignettes = une seule lecture de `/poe`, `/hue`, `/plug`, `/hue/sensors`. Page cachée : flux MJPEG coupés et sondages arrêtés, repris au retour.
 - **Caméras prévues** (`PLANNED_CAMERAS` : potager, pommier-inverse, pommier, portail) : l'API ne les liste pas tant que House Sync ne les connaît pas ; `plannedMissing` (`helpers.ts`) complète la liste et `CameraMosaic` les montre en cadre noir « Pas encore de flux » (`PLANNED_TEXT`, un `CameraTile` sans `onOpen`), sans `LiveTile` : aucun flux ni requête (pas de `/poe`, pas de direct), et un clic ne fait rien. Dès que l'API les liste, la vignette normale les remplace.
 - **Sous la vignette, le dernier événement** (`footer`) : « Dernier : person · début du clip · durée du clip ».
   - L'heure est `clip_started_at`, la durée est lue dans la vidéo (`lib/useClipDuration.ts`, gardée par `lib/clipDurations.ts`).

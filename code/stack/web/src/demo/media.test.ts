@@ -41,13 +41,6 @@ describe('media : les adresses de la démo', () => {
     expect(demoSources.live('portail', false, false)).toBe(demoSources.live('portail', true, true))
     expect(demoSources.live('portail', false, false)).toMatch(/^data:image\/svg\+xml/)
   })
-  it('l’image fixe change avec le numéro et porte l’heure du moment', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-28T12:34:56'))
-    const first = decodeURIComponent(demoSources.still('portail', 1))
-    expect(first).toContain('12:34:56')
-    expect(demoSources.still('portail', 1)).not.toBe(demoSources.still('portail', 2))
-  })
   it('le son est un silence', () => {
     expect(demoSources.audio('portail')).toMatch(/^data:audio\/wav;base64,/)
   })

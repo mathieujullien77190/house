@@ -30,6 +30,8 @@ export interface OpticalZoom {
   level: number | null
   /** Vrai pendant un changement et un moment après : le niveau s'affiche. */
   changing: boolean
+  /** Va droit à un niveau entier (boutons ×1 à ×5) : envoyé tout de suite. Rien tant que la caméra n'a pas répondu. */
+  goTo: (level: number) => void
 }
 
 /** Ce qui change à chaque geste, hors du rendu. */
@@ -131,6 +133,15 @@ export const useOpticalZoom = (apiKey: string, camera: string, enabled: boolean)
     [range, push],
   )
 
+  const goTo = useCallback(
+    (level: number) => {
+      if (!range) return
+      zoomBy(level / work.current.level)
+      commit()
+    },
+    [range, zoomBy, commit],
+  )
+
   const stage = useMemo(() => (enabled && range ? { zoomBy, commit } : null), [enabled, range, zoomBy, commit])
-  return { stage, level: range && pos !== null ? levelOf(pos, range) : null, changing }
+  return { stage, level: range && pos !== null ? levelOf(pos, range) : null, changing, goTo }
 }

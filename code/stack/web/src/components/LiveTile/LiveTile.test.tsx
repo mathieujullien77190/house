@@ -9,6 +9,8 @@ const h = vi.hoisted(() => ({
   sensors: [] as any[],
   lamp: null as any,
   plug: null as any,
+  toggleLamp: vi.fn(),
+  togglePlug: vi.fn(),
   duration: null as number | null,
   durationArgs: null as unknown[] | null,
 }))
@@ -16,8 +18,8 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.mobile }))
 vi.mock('@/lib/usePower', () => ({ usePower: () => ({ power: h.power }) }))
 vi.mock('@/lib/useSensors', () => ({ useSensors: () => h.sensors }))
-vi.mock('@/lib/useLamp', () => ({ useLamp: () => h.lamp }))
-vi.mock('@/lib/usePlug', () => ({ usePlug: () => h.plug }))
+vi.mock('@/lib/useLamp', () => ({ useLampControl: () => ({ lamp: h.lamp, toggle: h.toggleLamp }) }))
+vi.mock('@/lib/usePlug', () => ({ usePlugControl: () => ({ plug: h.plug, toggle: h.togglePlug }) }))
 vi.mock('@/lib/useClipDuration', () => ({
   useClipDuration: (...args: unknown[]) => {
     h.durationArgs = args
@@ -31,6 +33,8 @@ beforeEach(() => {
   h.sensors = []
   h.lamp = null
   h.plug = null
+  h.toggleLamp = vi.fn()
+  h.togglePlug = vi.fn()
   h.duration = null
   h.durationArgs = null
 })
@@ -137,6 +141,17 @@ describe('LiveTile', () => {
     expect(screen.getByText('9,5 °C')).toBeInTheDocument()
     expect(screen.getByLabelText('Prise : éteinte')).toBeInTheDocument()
   })
+  it('un clic sur la lampe ou le chauffage les commande, sans ouvrir la caméra', () => {
+    const onOpen = vi.fn()
+    h.lamp = { id: '26', name: 'P', on: true, bri: 1, reachable: true }
+    h.plug = { on: false }
+    mount({ onOpen })
+    fireEvent.click(screen.getByRole('button', { name: /^Lampe Perruche/ }))
+    expect(h.toggleLamp).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: /^Chauffage/ }))
+    expect(h.togglePlug).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
   it('pas d’indicateurs sur une caméra éteinte ni sur une caméra sans détecteur', () => {
     h.sensors = [{ id: '54', name: 'x', temperature: 9.5 } as HueSensor]
     h.power = { on: false, powered: false, streaming: false }
@@ -149,18 +164,23 @@ describe('LiveTile', () => {
   })
 })
 
-describe('LiveTile : sans direct et portrait droit', () => {
-  beforeEach(() => vi.useFakeTimers())
-  afterEach(() => vi.useRealTimers())
-  it('`still` : une image fixe, relue toutes les 2 s', () => {
-    mount({ still: true })
-    expect(document.querySelector('img')).toHaveAttribute('src', '/frame?camera=voliere-interieur&t=0')
-    act(() => vi.advanceTimersByTime(2000))
-    expect(document.querySelector('img')).toHaveAttribute('src', '/frame?camera=voliere-interieur&t=1')
-  })
-  it('sans `still` : le direct, et le temps ne change rien', () => {
+describe('LiveTile : direct et portrait droit', () => {
+  afterEach(() => void Reflect.deleteProperty(document, 'hidden'))
+  const hide = (hidden: boolean) =>
+    act(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+
+  it('toujours le direct', () => {
     mount()
-    act(() => vi.advanceTimersByTime(4000))
+    expect(document.querySelector('img')).toHaveAttribute('src', '/stream?camera=voliere-interieur')
+  })
+  it('page cachée : le flux est coupé, il revient au retour', () => {
+    mount()
+    hide(true)
+    expect(document.querySelector('img[src*="/stream"]')).toBeNull()
+    hide(false)
     expect(document.querySelector('img')).toHaveAttribute('src', '/stream?camera=voliere-interieur')
   })
   it('une caméra `upright` : cadre en portrait, image non tournée', () => {

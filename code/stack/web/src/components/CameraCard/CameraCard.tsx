@@ -11,6 +11,7 @@ import { setCameraPower, setClipSaved } from '@/lib/api'
 import { rememberClipDuration } from '@/lib/clipDurations'
 import { describeEvent } from '@/lib/format'
 import { liveSrc } from '@/lib/live'
+import { usePageVisible } from '@/lib/usePageVisible'
 import { useBigView } from '@/lib/useBigView'
 import CameraMarkers from '@/components/CameraMarkers'
 import LiveAudio from '@/components/LiveAudio'
@@ -23,8 +24,8 @@ import { useMobile } from '@/lib/useMobile'
 import { formatClock, useClock } from '@/lib/useClock'
 import { usePinchZoom } from '@/lib/usePinchZoom'
 import { useOpticalZoom } from '@/lib/useOpticalZoom'
-import { useLamp } from '@/lib/useLamp'
-import { usePlug } from '@/lib/usePlug'
+import { useLampControl } from '@/lib/useLamp'
+import { usePlugControl } from '@/lib/usePlug'
 import { useSensors } from '@/lib/useSensors'
 import { useRecording } from '@/lib/useRecording'
 import { useZone } from '@/lib/useZone'
@@ -42,6 +43,8 @@ import {
   LIVE_OFF_OPTION,
   POWER_ERROR_TEXT,
   LIVE_QUALITY_LABEL,
+  OPTICAL_ZOOM_LABEL,
+  OPTICAL_ZOOM_OPTIONS,
   LIVE_QUALITY_OPTIONS_SHORT,
   CLIP_WAIT_SECONDS,
   NEVER_CLIP_TEXT,
@@ -124,7 +127,8 @@ const CameraCard = ({
   // Zoom au doigt : en vue en grand, et sur la vidéo de l'écran du téléphone (où elle n'est pas tournée) ; un autre média (direct, image, autre clip) ou l'entrée et la sortie de la vue en grand le remettent à zéro.
   // Le zoom optique (caméra à objectif motorisé) : seulement en vue en grand et sur le direct d'une caméra allumée. Molette et pincement le montent avant le zoom numérique et le baissent après lui.
   // Une caméra sans objectif motorisé (l'API répond 404) n'a pas d'étage optique : rien ne change pour elle.
-  const optical = useOpticalZoom(apiKey, camera.name, bigView.big && picked === null && cursor === null && (power === null || (power.on && power.streaming)))
+  // Lu aussi hors de la vue en grand : les boutons ×1 à ×5 sont posés sur le direct.
+  const optical = useOpticalZoom(apiKey, camera.name, picked === null && cursor === null && (power === null || (power.on && power.streaming)))
   const pinchZoom = usePinchZoom(
     bigView.big || mobile,
     bigView.big && !turned,
@@ -148,15 +152,17 @@ const CameraCard = ({
   const temperatures = showTemperatures && isLive ? temperatureItems(sensors, [sensorId]) : []
   // Le rond de la lampe de la caméra (« Perruche » pour voliere-interieur), à côté de la température et seulement en direct comme elle.
   const lampId = CAMERA_LAMP[camera.name]
-  const lamp = useLamp(apiKey, lampId, lampId !== undefined && isLive)
+  const { lamp, toggle: toggleLamp } = useLampControl(apiKey, lampId, lampId !== undefined && isLive)
   // Le carré de la prise connectée, à côté du rond de la lampe (vert allumée, rouge éteinte), en direct aussi.
-  const plug = usePlug(apiKey, CAMERA_WITH_PLUG.includes(camera.name) && isLive)
+  const { plug, toggle: togglePlug } = usePlugControl(apiKey, CAMERA_WITH_PLUG.includes(camera.name) && isLive)
   const indicators =
     isLive && (temperatures.length > 0 || lamp !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes) ? (
       <CameraIndicators
         temperatures={temperatures.map((item) => item.value)}
         lamp={lamp}
         plug={plug}
+        onLamp={toggleLamp}
+        onPlug={togglePlug}
         rain={camera.rain}
         eyes={camera.eyes}
       />
@@ -215,7 +221,9 @@ const CameraCard = ({
     [selectedForDuration],
   )
   // Le direct : un flux MJPEG que l'API relaie depuis go2rtc ; une seule requête, les images arrivent toutes seules.
-  const live = liveSrc(camera.name, liveQuality === 'hd', mobile)
+  // Page cachée (onglet en arrière-plan, téléphone verrouillé) : les flux sont libérés (`ImageBox` sans adresse coupe la requête), ils reviennent au retour.
+  const pageVisible = usePageVisible()
+  const live = pageVisible ? liveSrc(camera.name, liveQuality === 'hd', mobile) : ''
 
   // Changer de direct : la résolution lue à la première image n'est plus valable.
   const changeLiveQuality = (next: LiveQuality) => {
@@ -289,7 +297,7 @@ const CameraCard = ({
   const neverClip = selected !== null && selected.ended_at !== null && now - selected.ended_at > CLIP_WAIT_SECONDS
   const pendingText = selected && !selected.clip ? (ongoing ? ONGOING_CLIP_TEXT : neverClip ? NEVER_CLIP_TEXT : NO_CLIP_TEXT) : ''
   // Le direct. En 4K : le flux 4K, chargé caché (`HD_PRELOAD_CLASS`) tant que sa première image n'est pas arrivée, avec le flux léger par-dessus ; en léger : le flux léger seul.
-  const lightImage = () => <ImageBox src={placeholder ? '' : liveSrc(camera.name, false, mobile)} message={placeholder || NO_IMAGE_TEXT} upright={turned} />
+  const lightImage = () => <ImageBox src={placeholder || !pageVisible ? '' : liveSrc(camera.name, false, mobile)} message={placeholder || NO_IMAGE_TEXT} upright={turned} />
   const liveImage =
     liveQuality === 'hd' && !placeholder ? (
       <div className="relative">
@@ -361,6 +369,20 @@ const CameraCard = ({
       />
     )
 
+  // Les boutons du zoom optique (×1 à ×5), sur le direct d'une caméra à objectif motorisé seulement (l'API a répondu) : le niveau le plus proche est allumé.
+  // Pendant le zoom et 20 s après le retour au grand angle, l'API met en pause la détection de mouvement de la caméra (`api/src/services/zoomPauseService.ts`).
+  const opticalTabs =
+    selected || cursor !== null || optical.level === null || placeholder ? null : (
+      <Tabs
+        label={OPTICAL_ZOOM_LABEL}
+        options={OPTICAL_ZOOM_OPTIONS}
+        value={String(Math.round(optical.level))}
+        onChange={(next) => optical.goTo(Number(next))}
+        block
+        tiny
+      />
+    )
+
   return (
     <CameraCardUI
       screen={mobile}
@@ -368,7 +390,14 @@ const CameraCard = ({
       backLabel={camera.name}
       name={`${CAMERA_TITLE_PREFIX}${camera.name}`}
       // « L / 4K » : posé sur la vidéo, en haut à droite, comme sur téléphone.
-      videoActions={mobile || !shown ? undefined : (liveQualityTabs ?? undefined)}
+      videoActions={
+        mobile || !shown ? undefined : liveQualityTabs || opticalTabs ? (
+          <>
+            {liveQualityTabs}
+            {opticalTabs}
+          </>
+        ) : undefined
+      }
       // L'enregistrement d'un clip : un petit rond posé en haut à gauche de la vidéo (à droite du bouton retour sur téléphone), gris au repos, rouge quand ça enregistre (en direct).
       topLeft={
         <div className={TOP_LEFT_CLASS}>
@@ -384,6 +413,7 @@ const CameraCard = ({
           {/* Sur téléphone, le partage du clip regardé (la vidéo légère) : l'interrupteur « Sauvegardé » n'y est pas. */}
           {mobile && selected && clipPath ? <ShareButton key={selected.id} path={clipPath} name={selected.id} title={describeEvent(selected)} /> : null}
           {mobile ? liveQualityTabs : null}
+          {mobile ? opticalTabs : null}
           {isLive && !placeholder && !mobile ? (
             <Button variant={zoneEditing ? 'active' : 'default'} aria-pressed={zoneEditing} onClick={() => setEditingZone((on) => !on)}>
               {ZONE_BUTTON_LABEL}

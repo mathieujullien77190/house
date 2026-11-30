@@ -6,7 +6,7 @@ import type { IndicatorHintProps } from './types'
  * Un petit indicateur posé sur une vidéo (température, rond de la lampe, carré de la prise, pluie) rendu cliquable : un clic ouvre au-dessus de lui une petite infobulle qui
  * l'explique ; un autre clic, un clic ailleurs, Échap ou quelques secondes la ferment. Un clic ici n'ouvre pas la caméra de la vignette.
  */
-const IndicatorHint = ({ text, children }: IndicatorHintProps) => {
+const IndicatorHint = ({ text, onClick, children }: IndicatorHintProps) => {
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLSpanElement>(null)
 
@@ -34,10 +34,12 @@ const IndicatorHint = ({ text, children }: IndicatorHintProps) => {
         type="button"
         className={BUTTON_CLASS}
         aria-label={text}
-        aria-expanded={open}
+        aria-expanded={onClick ? undefined : open}
+        title={onClick ? text : undefined}
         onClick={(event) => {
           event.stopPropagation()
-          setOpen((value) => !value)
+          if (onClick) onClick()
+          else setOpen((value) => !value)
         }}
       >
         {children}

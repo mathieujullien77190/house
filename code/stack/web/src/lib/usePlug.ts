@@ -1,29 +1,27 @@
-// La prise connectée, relue toutes les 5 secondes tant que `enabled` ; null avant la première réponse, sans prise configurée (503) ou si elle ne répond pas.
-import { useEffect, useState } from 'react'
-import { fetchPlug } from '@/lib/api'
+// La prise connectée, lue dans la lecture partagée de `/plug` (`plugPoll`, demandée toutes les 5 secondes tant que `enabled`) ; null sans `enabled`, avant la première réponse,
+// sans prise configurée (503) ou si elle ne répond pas.
+import { setPlug as sendPlug } from '@/lib/api'
+import { readPlugMinutes } from '@/lib/plugMinutes'
+import { plugPoll } from '@/lib/polls'
+import { usePoll } from '@/lib/sharedPoll'
 import type { PlugState } from '@/types'
 
 const REFRESH_MS = 5_000
 
-export const usePlug = (apiKey: string, enabled: boolean): PlugState | null => {
-  const [plug, setPlug] = useState<PlugState | null>(null)
-  useEffect(() => {
-    if (!enabled) return
-    let alive = true
-    const load = () =>
-      fetchPlug(apiKey)
-        .then((state) => {
-          if (alive) setPlug(state)
-        })
-        .catch(() => {
-          if (alive) setPlug(null)
-        })
-    load()
-    const timer = setInterval(load, REFRESH_MS)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [apiKey, enabled])
-  return plug
+export const usePlug = (apiKey: string, enabled: boolean): PlugState | null => usePlugControl(apiKey, enabled).plug
+
+/**
+ * La même prise, et de quoi l'allumer ou l'éteindre : allumée, elle l'est pendant la durée réglée dans l'onglet Prise (`readPlugMinutes` ; l'API ne l'allume jamais sans fin).
+ * L'état rendu par l'API remplace la lecture partagée tout de suite (une lecture partie avant le clic ne l'écrase pas).
+ */
+export const usePlugControl = (apiKey: string, enabled: boolean): { plug: PlugState | null; toggle: () => void } => {
+  const { data, error } = usePoll(plugPoll, apiKey, REFRESH_MS, enabled)
+  const plug = enabled && error === null ? (data ?? null) : null
+  const toggle = () => {
+    if (!plug) return
+    sendPlug(apiKey, !plug.on, plug.on ? undefined : readPlugMinutes())
+      .then((state) => plugPoll.set(apiKey, () => state))
+      .catch(() => undefined)
+  }
+  return { plug, toggle }
 }

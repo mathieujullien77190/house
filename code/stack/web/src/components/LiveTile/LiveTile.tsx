@@ -3,11 +3,11 @@ import RotatedMedia from '@/components/RotatedMedia'
 import { CAMERA_LAMP, CAMERA_SENSOR, CAMERA_WITH_PLUG } from '@/components/CameraCard/constants'
 import CameraIndicators from '@/components/CameraIndicators'
 import { temperatureItems } from '@/components/CameraCard/helpers'
-import { liveSrc, stillSrc } from '@/lib/live'
-import { useTicker } from '@/lib/useTicker'
+import { liveSrc } from '@/lib/live'
 import { useMobile } from '@/lib/useMobile'
-import { useLamp } from '@/lib/useLamp'
-import { usePlug } from '@/lib/usePlug'
+import { usePageVisible } from '@/lib/usePageVisible'
+import { useLampControl } from '@/lib/useLamp'
+import { usePlugControl } from '@/lib/usePlug'
 import { useSensors } from '@/lib/useSensors'
 import { usePower } from '@/lib/usePower'
 import { formatTime } from '@/lib/format'
@@ -26,7 +26,6 @@ import {
   NO_IMAGE_TEXT,
   OFF_TEXT,
   STARTING_TEXT,
-  STILL_MS,
 } from './constants'
 import type { LiveTileProps } from './types'
 
@@ -34,22 +33,22 @@ import type { LiveTileProps } from './types'
  * La vignette d'une caméra dans la mosaïque : son direct (le flux MJPEG que l'API relaie depuis go2rtc), ou un cadre
  * noir quand la caméra est éteinte ou démarre ; un clic ouvre son détail. L'alimentation est lue comme pour la carte.
  */
-const LiveTile = ({ apiKey, camera, lastEvent, read, still = false, onOpenClip, onOpen }: LiveTileProps) => {
-  // Une vignette sans direct : l'image change toutes les 2 s (le numéro de l'image change l'adresse).
-  const tick = useTicker(STILL_MS, still)
+const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveTileProps) => {
   const { power } = usePower(apiKey, camera.name)
   const mobile = useMobile()
+  // Page cachée (onglet en arrière-plan, téléphone verrouillé) : le flux MJPEG est libéré (`ImageBox` sans adresse coupe la requête), il revient au retour.
+  const visible = usePageVisible()
   // La température du détecteur de la caméra, posée sur la vignette.
   const sensorId = CAMERA_SENSOR[camera.name]
   const sensors = useSensors(apiKey, sensorId !== undefined)
   const temperatures = sensorId === undefined ? [] : temperatureItems(sensors, [sensorId])
   // Le rond de la lampe de la caméra (« Perruche » pour voliere-interieur), à côté de la température.
   const lampId = CAMERA_LAMP[camera.name]
-  const lamp = useLamp(apiKey, lampId, lampId !== undefined)
+  const { lamp, toggle: toggleLamp } = useLampControl(apiKey, lampId, lampId !== undefined)
   // Le clip, pas le mouvement : son début réel et sa durée (lue dans la vidéo).
   const clipSeconds = useClipDuration(lastEvent?.id ?? null, lastEvent?.clip_h264 ?? lastEvent?.clip ?? null)
   // Le carré de la prise connectée (vert allumée, rouge éteinte), à côté du rond de la lampe.
-  const plug = usePlug(apiKey, CAMERA_WITH_PLUG.includes(camera.name))
+  const { plug, toggle: togglePlug } = usePlugControl(apiKey, CAMERA_WITH_PLUG.includes(camera.name))
   const turned = camera.orientation === 'portrait'
   const straight = camera.orientation === 'upright'
   const off = power !== null && !power.on
@@ -63,16 +62,15 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, still = false, onOpenClip, 
       dot={<StatusDot state={off ? 'off' : 'on'} label={off ? OFF_TEXT : undefined} />}
       overlay={
         (temperatures.length > 0 || lamp !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes) && !placeholder ? (
-          <CameraIndicators temperatures={temperatures.map((item) => item.value)} lamp={lamp} plug={plug} rain={camera.rain} eyes={camera.eyes} />
+          <CameraIndicators temperatures={temperatures.map((item) => item.value)} lamp={lamp} plug={plug} onLamp={toggleLamp} onPlug={togglePlug} rain={camera.rain} eyes={camera.eyes} />
         ) : undefined
       }
       media={
         <RotatedMedia turned={turned} straight={straight}>
           <ImageBox
-            src={placeholder ? '' : still ? stillSrc(camera.name, tick) : liveSrc(camera.name, false, mobile)}
+            src={placeholder || !visible ? '' : liveSrc(camera.name, false, mobile)}
             message={placeholder || NO_IMAGE_TEXT}
             upright={turned}
-            quiet={still}
           />
         </RotatedMedia>
       }

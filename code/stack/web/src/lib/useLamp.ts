@@ -1,31 +1,29 @@
-// Une lampe du pont Hue, relue toutes les 5 secondes tant que `enabled` ; null avant la première réponse, sans pont ou si la lampe n'existe pas.
-import { useEffect, useState } from 'react'
+// Une lampe du pont Hue, lue dans la lecture partagée de `/hue` (`lightsPoll`, demandée toutes les 5 secondes tant que `enabled`) ; null sans `enabled`, avant la première réponse,
+// sans pont ou si la lampe n'existe pas.
 import { allLights } from '@/components/Lights/helpers'
-import { fetchLights } from '@/lib/api'
+import { setHue } from '@/lib/api'
+import { lightsPoll } from '@/lib/polls'
+import { usePoll } from '@/lib/sharedPoll'
 import type { HueLight } from '@/types'
 
 const REFRESH_MS = 5_000
 
 /** Comme sur le plan des lumières, une lampe injoignable est rendue éteinte (coupée à l'interrupteur). */
-export const useLamp = (apiKey: string, lampId: string | undefined, enabled: boolean): HueLight | null => {
-  const [lamp, setLamp] = useState<HueLight | null>(null)
+export const useLamp = (apiKey: string, lampId: string | undefined, enabled: boolean): HueLight | null => useLampControl(apiKey, lampId, enabled).lamp
 
-  useEffect(() => {
-    if (!enabled || lampId === undefined) return
-    let alive = true
-    const load = () =>
-      fetchLights(apiKey)
-        .then((rooms) => {
-          if (alive) setLamp(allLights(rooms).find((light) => light.id === lampId) ?? null)
-        })
-        .catch(() => undefined)
-    load()
-    const timer = setInterval(load, REFRESH_MS)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [apiKey, lampId, enabled])
-
-  return lamp
+/**
+ * La même lampe, et de quoi l'allumer ou l'éteindre : l'état rendu par le pont remplace la lecture partagée tout de suite (toutes les vues le voient, une lecture partie avant le clic
+ * ne l'écrase pas). Une lampe injoignable ne change pas.
+ */
+export const useLampControl = (apiKey: string, lampId: string | undefined, enabled: boolean): { lamp: HueLight | null; toggle: () => void } => {
+  const on = enabled && lampId !== undefined
+  const { data } = usePoll(lightsPoll, apiKey, REFRESH_MS, on)
+  const lamp = on && data ? (allLights(data).find((light) => light.id === lampId) ?? null) : null
+  const toggle = () => {
+    if (!lamp || !lamp.reachable) return
+    setHue(apiKey, 'lights', lamp.id, { on: !lamp.on })
+      .then((rooms) => lightsPoll.set(apiKey, () => rooms))
+      .catch(() => undefined)
+  }
+  return { lamp, toggle }
 }

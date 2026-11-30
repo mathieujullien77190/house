@@ -1,14 +1,18 @@
 import { act, renderHook } from '@testing-library/react'
 import { flush } from '@/test/fetch'
-import { usePlug } from './usePlug'
+import { usePlug, usePlugControl } from './usePlug'
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   fetchPlug: vi.fn(),
+  setPlug: vi.fn(),
 }))
 const api = await import('./api')
 
-beforeEach(() => vi.useFakeTimers())
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.useFakeTimers()
+})
 afterEach(() => vi.useRealTimers())
 
 const tick = async (ms: number) => {
@@ -38,20 +42,56 @@ describe('usePlug', () => {
     await tick(10_000)
     expect(vi.mocked(api.fetchPlug).mock.calls.length).toBe(calls)
   })
-  it('ignore les réponses arrivées après le démontage', async () => {
+  it('après le démontage, plus de lecture ; la réponse en route reste pour le suivant', async () => {
     let ok: (s: never) => void = () => undefined
-    let ko: (e: Error) => void = () => undefined
-    vi.mocked(api.fetchPlug)
-      .mockReturnValueOnce(new Promise((resolve) => (ok = resolve)))
-      .mockReturnValueOnce(new Promise((_r, reject) => (ko = reject)))
+    vi.mocked(api.fetchPlug).mockReturnValueOnce(new Promise((resolve) => (ok = resolve)))
     const { result, unmount } = renderHook(() => usePlug('k', true))
-    await tick(5000)
     unmount()
     await act(async () => {
       ok(state)
-      ko(new Error('x'))
       await flush()
     })
     expect(result.current).toBeNull()
+    expect(api.fetchPlug).toHaveBeenCalledTimes(1)
+    expect(renderHook(() => usePlug('k', true)).result.current).toBe(state)
+  })
+})
+
+describe('usePlugControl', () => {
+  const off = { alias: 'p', on: false } as never
+  const on = { alias: 'p', on: true } as never
+
+  it('allume pour la durée réglée, éteint sans durée ; la réponse remplace l’état partagé', async () => {
+    localStorage.setItem('house-plug-minutes', '12')
+    vi.mocked(api.fetchPlug).mockResolvedValue(off)
+    vi.mocked(api.setPlug).mockResolvedValueOnce(on).mockResolvedValueOnce(off)
+    const { result } = renderHook(() => usePlugControl('k', true))
+    const other = renderHook(() => usePlug('k', true))
+    await tick(0)
+    act(() => result.current.toggle())
+    await tick(0)
+    expect(api.setPlug).toHaveBeenCalledWith('k', true, 12)
+    expect(result.current.plug).toBe(on)
+    expect(other.result.current).toBe(on)
+    act(() => result.current.toggle())
+    await tick(0)
+    expect(api.setPlug).toHaveBeenLastCalledWith('k', false, undefined)
+    expect(result.current.plug).toBe(off)
+  })
+
+  it('sans prise lue, le clic ne fait rien ; un ordre refusé ne change rien', async () => {
+    vi.mocked(api.fetchPlug).mockReturnValueOnce(new Promise(() => undefined))
+    const { result } = renderHook(() => usePlugControl('k', true))
+    act(() => result.current.toggle())
+    expect(api.setPlug).not.toHaveBeenCalled()
+
+    vi.mocked(api.fetchPlug).mockResolvedValue(off)
+    vi.mocked(api.setPlug).mockRejectedValueOnce(new Error('x'))
+    const second = renderHook(() => usePlugControl('k2', true))
+    await tick(0)
+    act(() => second.result.current.toggle())
+    await tick(0)
+    expect(api.setPlug).toHaveBeenCalledTimes(1)
+    expect(second.result.current.plug).toBe(off)
   })
 })

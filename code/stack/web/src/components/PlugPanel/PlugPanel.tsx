@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { usePageVisible } from '@/lib/usePageVisible'
 import { Button, Notice, SectionTitle, SpecList, StatusFrame, Toggle, ToggleField } from '@house/ui'
 import { ApiError, fetchHeating, fetchPlug, saveHeating, setPlug } from '@/lib/api'
 import HeatingSection from '@/components/HeatingSection'
+import { readPlugMinutes, savePlugMinutes } from '@/lib/plugMinutes'
 import {
   CARD_CLASS,
   TOGGLE_LABEL,
@@ -27,7 +29,6 @@ import {
   SLIDER_HEAD_CLASS,
   STATE_LABEL,
   TIMER_BOX_CLASS,
-  TIMER_DEFAULT,
   TIMER_LABEL,
   TIMER_MAX,
   TIMER_MIN,
@@ -52,8 +53,8 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
   // La protection (`motionGuard` des réglages du chauffage, gardée par l'API) : active, le détecteur intérieur éteint le chauffage au premier mouvement,
   // qu'il soit allumé à la main ou par la règle. Fausse tant qu'elle n'est pas lue.
   const [offOnMotion, setOffOnMotion] = useState(false)
-  // La durée choisie au curseur, en minutes.
-  const [minutes, setMinutes] = useState<number>(TIMER_DEFAULT)
+  // La durée choisie au curseur, en minutes, gardée sur l'appareil : c'est aussi celle d'un clic sur le chauffage dans la vue caméra et la vue 3D.
+  const [minutes, setMinutes] = useState<number>(readPlugMinutes)
   // L'instant où le minuteur de la prise l'éteindra (déduit de ce que la prise a dit), et l'heure qui défile chaque seconde pour le décompte.
   const [endsAt, setEndsAt] = useState<number | null>(null)
   // L'instant où la prise s'est allumée (déduit de « allumée depuis » que la prise a dit), pour que « allumée depuis » défile aussi chaque seconde.
@@ -61,6 +62,8 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
   const [now, setNow] = useState(() => Date.now())
   // Change après chaque commande de la prise : le journal du chauffage est relu.
   const [commands, setCommands] = useState(0)
+  // Page cachée : plus de lecture ; elle reprend au retour.
+  const visible = usePageVisible()
 
   const apply = (state: PlugState) => {
     const at = Date.now()
@@ -77,6 +80,7 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
   }
 
   useEffect(() => {
+    if (!visible) return
     let cancelled = false
     const load = () =>
       fetchPlug(apiKey)
@@ -98,7 +102,7 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [apiKey])
+  }, [apiKey, visible])
 
   // La protection est lue une fois (une erreur la laisse coupée : la règle et son bloc disent déjà si le chauffage est joignable).
   useEffect(() => {
@@ -191,7 +195,10 @@ const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
                 value={minutes}
                 aria-label={TIMER_LABEL}
                 className={SLIDER_CLASS}
-                onChange={(event) => setMinutes(Number(event.target.value))}
+                onChange={(event) => {
+                  setMinutes(Number(event.target.value))
+                  savePlugMinutes(Number(event.target.value))
+                }}
               />
               <Button disabled={busy} onClick={startTimer}>
                 {TIMER_START_LABEL} {minutes} {TIMER_UNIT}

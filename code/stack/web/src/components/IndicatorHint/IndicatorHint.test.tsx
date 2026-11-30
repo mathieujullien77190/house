@@ -58,6 +58,24 @@ describe('IndicatorHint', () => {
     expect(hint()).toBeNull()
   })
 
+  it('avec `onClick` : le clic fait l’action au lieu d’ouvrir l’infobulle, le texte reste en titre', () => {
+    const onClick = vi.fn()
+    const below = vi.fn()
+    render(
+      <div onClick={below}>
+        <IndicatorHint text="Aide" onClick={onClick}>
+          X
+        </IndicatorHint>
+      </div>,
+    )
+    expect(trigger()).toHaveAttribute('title', 'Aide')
+    expect(trigger()).not.toHaveAttribute('aria-expanded')
+    fireEvent.click(trigger())
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(hint()).toBeNull()
+    expect(below).not.toHaveBeenCalled()
+  })
+
   it('démontée ouverte, elle ne laisse rien derrière elle', () => {
     const { unmount } = render(<IndicatorHint text="Aide">X</IndicatorHint>)
     fireEvent.click(trigger())

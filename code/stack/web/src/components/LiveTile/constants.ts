@@ -7,8 +7,6 @@ export const CAPTION_OFF = 'Éteinte'
 export const CAPTION_STARTING = 'Démarrage…'
 export const LAST_EVENT_PREFIX = 'Dernier : '
 export const NO_EVENT_TEXT = 'Aucun événement'
-/** Le temps entre deux images d'une vignette sans direct (ms). */
-export const STILL_MS = 2000
 export const READ_TEXT = 'Lu ✓'
 export const UNREAD_TEXT = 'Non lu'
 export const READ_CLASS = 'ml-auto shrink-0 text-muted'

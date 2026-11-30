@@ -3,7 +3,6 @@ import { CameraTile } from '@house/ui'
 import LiveTile from '@/components/LiveTile'
 import { useStackWidth } from '@/lib/useStackWidth'
 import {
-  MAX_LIVE,
   GRID_CLASS,
   GRID_PORTRAIT_MIDDLE_CLASS,
   MIDDLE_CAMERA,
@@ -36,9 +35,6 @@ const CameraMosaic = ({ apiKey, cameras, events, isRead, onOpen }: CameraMosaicP
   const ordered = orderedCameras([...cameras, ...missing.map((name): CameraMosaicProps['cameras'][number] => ({ name, orientation: 'landscape' }))])
   // La colonne 2 est celle de l'extérieur : en portrait, sa colonne se cale sur la largeur de sa vidéo.
   const portraitMiddle = ordered.some((camera) => camera.name === MIDDLE_CAMERA && camera.orientation !== 'landscape')
-  // Un navigateur n'ouvre que 6 connexions à la fois vers un même hôte, et chaque direct (MJPEG) en garde une ouverte : au-delà de `MAX_LIVE`, une vignette montre une image
-  // rafraîchie toutes les 2 s (une requête courte) au lieu d'attendre indéfiniment une connexion libre.
-  const stills = ordered.filter((camera) => !missing.includes(camera.name)).slice(MAX_LIVE).map((camera) => camera.name)
   const tile = (camera: CameraMosaicProps['cameras'][number]) => {
     // Une caméra prévue absente de l'API : un cadre noir, ni flux ni requête, et rien à ouvrir.
     if (missing.includes(camera.name)) {
@@ -61,7 +57,6 @@ const CameraMosaic = ({ apiKey, cameras, events, isRead, onOpen }: CameraMosaicP
           apiKey={apiKey}
           camera={camera}
           lastEvent={last}
-          still={stills.includes(camera.name)}
           read={last ? isRead(last.id) : false}
           onOpen={() => onOpen(camera.name)}
           onOpenClip={last?.clip ? () => onOpen(camera.name, last.id) : undefined}

@@ -48,7 +48,7 @@ describe('useOpticalZoom', () => {
   it('coupé : rien n’est demandé, pas d’étage', async () => {
     const { result } = await open(false)
     expect(api.fetchCameraZoom).not.toHaveBeenCalled()
-    expect(result.current).toEqual({ stage: null, level: null, changing: false })
+    expect(result.current).toMatchObject({ stage: null, level: null, changing: false })
   })
 
   it('lit la position à l’ouverture ; la caméra sans zoom n’a pas d’étage', async () => {
@@ -61,7 +61,7 @@ describe('useOpticalZoom', () => {
 
     vi.mocked(api.fetchCameraZoom).mockRejectedValue(new Error('404'))
     const none = await open()
-    expect(none.result.current).toEqual({ stage: null, level: null, changing: false })
+    expect(none.result.current).toMatchObject({ stage: null, level: null, changing: false })
   })
 
   it('la vue se ferme : plus d’étage ; rouverte, la position est relue', async () => {
@@ -157,6 +157,26 @@ describe('useOpticalZoom', () => {
     })
     expect(api.setCameraZoom).toHaveBeenCalledTimes(2)
     expect(vi.mocked(api.setCameraZoom).mock.calls.map((call) => call[2])).toEqual([7, 25])
+  })
+
+  it('goTo va droit au niveau et l’envoie tout de suite ; le même niveau n’envoie rien', async () => {
+    const { result } = await open()
+    act(() => result.current.goTo(3))
+    expect(result.current.level).toBe(3)
+    expect(api.setCameraZoom).toHaveBeenCalledTimes(1)
+    expect(api.setCameraZoom).toHaveBeenCalledWith('k', 'pommier', 14)
+    act(() => result.current.goTo(3))
+    await tick(SEND_DELAY_MS)
+    expect(api.setCameraZoom).toHaveBeenCalledTimes(1)
+  })
+
+  it('goTo ne fait rien tant que la caméra n’a pas répondu', async () => {
+    vi.mocked(api.fetchCameraZoom).mockRejectedValue(new Error('404'))
+    const { result } = await open()
+    act(() => result.current.goTo(4))
+    await tick(SEND_DELAY_MS)
+    expect(api.setCameraZoom).not.toHaveBeenCalled()
+    expect(result.current.level).toBeNull()
   })
 
   it('démonter envoie la position en attente et coupe l’affichage', async () => {

@@ -12,7 +12,6 @@ vi.mock('@/components/LiveTile', () => ({
       <button onClick={props.onOpen}>ouvrir {props.camera.name}</button>
       {props.onOpenClip ? <button onClick={props.onOpenClip}>clip {props.camera.name}</button> : null}
       <span>{props.read ? 'lu' : 'non lu'}</span>
-      {props.still ? <span>image fixe</span> : null}
     </div>
   ),
 }))
@@ -136,16 +135,11 @@ describe('CameraMosaic : caméras prévues', () => {
   })
 })
 
-describe('CameraMosaic : directs limités', () => {
-  it('au-delà de MAX_LIVE directs, les vignettes suivantes sont des images fixes (les caméras prévues n’en comptent pas)', () => {
+describe('CameraMosaic : directs et colonnes', () => {
+  it('sept caméras : une vignette chacune (HTTP/2, plus de limite de connexions)', () => {
     const names = ['voliere-interieur', 'voliere-toit', 'voliere-exterieur', 'salon-de-jardin', 'potager', 'portail', 'pommier-inverse']
     mount({ cameras: names.map((name) => camera(name)) })
-    const still = names.filter((name) => screen.getByTestId(`tile-${name}`).textContent?.includes('image fixe'))
-    expect(still).toEqual(['portail', 'pommier-inverse'])
-  })
-  it('moins de cinq caméras : que des directs', () => {
-    mount()
-    expect(screen.queryByText('image fixe')).toBeNull()
+    for (const name of names) expect(screen.getByTestId(`tile-${name}`)).toBeInTheDocument()
   })
   it('une caméra upright dans la colonne 2 resserre la colonne comme un portrait', () => {
     mount({ cameras: [camera('voliere-exterieur', 'upright'), camera('voliere-interieur')] })

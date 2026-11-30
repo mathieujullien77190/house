@@ -34,7 +34,16 @@ beforeEach(() => {
   vi.setSystemTime(1_000_000_000)
   vi.mocked(api.fetchHeating).mockResolvedValue(heating(false))
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  Reflect.deleteProperty(document, 'hidden')
+})
+
+const hide = (hidden: boolean) =>
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
 
 const settle = async (ms = 0) => {
   await act(async () => {
@@ -184,6 +193,31 @@ describe('PlugPanel', () => {
     // La protection est gardée par l'API ; la règle du chauffage est relue.
     expect(api.saveHeating).toHaveBeenCalledWith('k', { motionGuard: true })
     expect(screen.getByTestId('heating')).toHaveTextContent('2')
+  })
+
+  it('la durée choisie est gardée sur l’appareil et relue au montage suivant', async () => {
+    vi.mocked(api.fetchPlug).mockResolvedValue(plug({ on: false, timerSeconds: null }))
+    const first = render(<PlugPanel apiKey="k" />)
+    await settle()
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } })
+    expect(localStorage.getItem('house-plug-minutes')).toBe('20')
+    first.unmount()
+    render(<PlugPanel apiKey="k" />)
+    await settle()
+    expect(screen.getByRole('button', { name: /Allumer pendant 20 min/ })).toBeInTheDocument()
+  })
+
+  it('page cachée : plus de lecture ; elle reprend au retour', async () => {
+    vi.mocked(api.fetchPlug).mockResolvedValue(plug())
+    render(<PlugPanel apiKey="k" />)
+    await settle()
+    expect(api.fetchPlug).toHaveBeenCalledTimes(1)
+    hide(true)
+    await settle(20_000)
+    expect(api.fetchPlug).toHaveBeenCalledTimes(1)
+    hide(false)
+    await settle()
+    expect(api.fetchPlug).toHaveBeenCalledTimes(2)
   })
 
   it('la protection est lue une fois dans les réglages du chauffage ; une lecture ratée la laisse coupée', async () => {

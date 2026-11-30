@@ -9,14 +9,16 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 
 - `lib/api.ts` : client de House API. La clé n'est jamais gardée : l'en-tête `X-House-Key` sert le temps de la saisie, `/auth` ouvre la session par cookie (`../docs/securite.md`).
 - `src/demo/` : la démo (voir « Démo »).
-- `lib/useHouse.ts` : la clé et son statut (essaie d'abord le cookie), caméras et événements rafraîchis chaque seconde.
-- `lib/useAcUnits.ts`, `lib/useShutters.ts` : lecture et ordres, **partagés** entre l'onglet et la vue 3D de Home.
+- `lib/useHouse.ts` : la clé et son statut (essaie d'abord le cookie), caméras, et événements relus chaque seconde (une réponse identique ne refait pas le rendu).
+- `lib/sharedPoll.ts`, `lib/polls.ts` : **une seule lecture par ressource** (`/events`, `/direct`, `/poe`, `/hue`, `/hue/sensors`, `/plug`, `/ac`, `/shutters`), quel que soit le nombre de composants ; chacun demande sa cadence (`usePoll`), la plus courte l'emporte. La réponse d'un ordre (`set`) remplace l'état partagé tout de suite, une lecture partie avant est ignorée. Arrêt quand la page est cachée (`lib/usePageVisible.ts`, `visibilitychange`) et sous la Home cachée (`PollActive`).
+- Page cachée (onglet en arrière-plan, téléphone verrouillé) : plus aucun sondage (les autres hooks aussi : Lumière, Prise, Box, TV, frise, enregistrement, extinction) et les flux MJPEG sont coupés (`LiveTile`, `CameraCard`), tout reprend au retour.
+- `lib/useAcUnits.ts`, `lib/useShutters.ts` : lecture (partagée, `lib/polls.ts`) et ordres, entre l'onglet et la vue 3D de Home.
 - `lib/usePinchZoom.ts`, `lib/useOpticalZoom.ts` : le zoom de la vue en grand d'une caméra (numérique, et optique pour une caméra à objectif motorisé) ; détail : `components/CameraCard/CLAUDE.md`.
 - `lib/useBox.ts` : la Freebox (lecture, WiFi), pour l'onglet Box.
 - `lib/useLampPlan.ts` : les lampes Hue à leur place (`LAMP_PLACES` de `components/Lights/constants.ts`, sinon l'ancien plan des lumières), pour la vue 3D.
 - `lib/useClipThumb.ts`, `lib/useClipDuration.ts` : vignette (image fixe) et durée d'un clip, sans garder de vidéo ouverte (`components/SavedClips/CLAUDE.md`).
 - `lib/useTv.ts` : la télécommande du Freebox Player (état, touches, association par code affiché sur la TV), pour l'onglet Box TV.
-- `components/App` : barre du haut (`TopBar` de `@house/ui`), clé (`KeyForm`), neuf onglets (`TABS`, dont Box TV et Page invité). Ouvre sur **Home** (`DEFAULT_TAB`), qui reste montée (cachée) sur les autres onglets.
+- `components/App` : barre du haut (`TopBar` de `@house/ui`), clé (`KeyForm`), neuf onglets (`TABS`, dont Box TV et Page invité). Ouvre sur **Home** (`DEFAULT_TAB`), qui reste montée (cachée, sans sondage) sur les autres onglets.
 
 ## Barre du haut
 
@@ -32,7 +34,7 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 
 | Je travaille sur… | Je lis |
 |---|---|
-| Home : la maison et le jardin en 3D, qui suivent la maison (lampes Hue, volets, clims, heure) et se cliquent (ampoules, clims, caméras, radiateur de la cage, écrans, volets) ; lumière au choix (plein jour ou heure actuelle) ; dessinée à la demande, allégée sur téléphone | `Home/`, `Kitchen3D/` |
+| Home : la maison et le jardin en 3D, qui suivent la maison (lampes Hue, volets, clims, heure) et se cliquent (ampoules, clims, caméras, radiateur de la cage, écrans, volets) ; lumière au choix (plein jour ou heure actuelle) ; dessinée à la demande, allégée sur téléphone | `Home/`, `House3D/` |
 | Onglet Caméras : mosaïque, clips sauvegardés | `CameraMosaic/`, `SavedClips/` |
 | Détail d'une caméra, frise | `CameraCard/`, `Timeline/` |
 | Lumière, Volet, Clim, Prise, Box, Box TV | `Lights/`, `ShuttersPanel/`, `AcPanel/`, `PlugPanel/`, `BoxPanel/`, `TvPanel/` |
@@ -49,7 +51,7 @@ Chemins : `src/components/<nom>/CLAUDE.md`.
 `lib/useMotionNotifications.ts`, `public/sw.js`.
 
 - Le bouton 🔔 demande l'accord une fois, enregistre le service worker et garde le choix (`localStorage` `house-notify`).
-- Ensuite, tant que la WebApp est ouverte (même onglet caché), un événement commencé il y a moins de 2 min affiche « Mouvement · caméra ».
+- Ensuite, tant que la WebApp est ouverte (même onglet caché : les événements y sont encore relus, toutes les 15 s, `HIDDEN_POLL_MS`), un événement commencé il y a moins de 2 min affiche « Mouvement · caméra ».
 - **Ce n'est pas du push** : onglet fermé ou endormi, rien n'arrive. Le vrai push (Web Push, VAPID) reste à faire.
 - Demande HTTPS.
 
@@ -60,8 +62,8 @@ La WebApp compilée avec `VITE_DEMO=1` est publiée sur https://mathieujullien77
 - `src/main.tsx` installe `installDemo()` (import dynamique, seulement si `import.meta.env.VITE_DEMO === '1'` : un build normal n'en garde rien, le code de la démo est un morceau à part) **avant** le premier rendu.
 - `src/demo/demoFetch.ts` remplace `window.fetch` : une requête vers un service de House API (`API_PREFIXES`) est servie par `src/demo/routes.ts`, un service inconnu répond 404, **toute autre requête (météo Open-Meteo, autre site, fichier) est rejetée sur place**, sans réseau. `/auth` répond 200 : la page démarre prête.
 - **Une seule mémoire** (`createDemoState`, `data.ts`) pour toutes les pages et la vue 3D : une lampe allumée dans Lumière, un volet baissé dans Volet, une clim, la prise (avec son minuteur et le chauffage), l'alimentation d'une caméra, un enregistrement, les zones et les repères restent changés jusqu'au rechargement ; la vue 3D les relit à son prochain sondage (5 à 30 s). L'extinction en douceur d'une lampe (15 min) et le minuteur de la prise suivent l'horloge.
-- Les images : `lib/live.ts` garde `setLiveSources` ; la démo y met `src/demo/media.ts`, qui fabrique des **images SVG fictives** en adresses `data:` (un direct animé, une image fixe qui change à chaque numéro, un silence). `/snapshot` rend aussi un SVG daté (la frise) ; `/snapshots` en annonce une par minute. Aucune vraie image n'entre dans la démo.
-- Les événements sont fictifs et **sans clip** (`clip: null`) : la page dit qu'il n'y a pas de clip. La mosaïque garde ses règles (8 caméras, l'extérieur de la volière en portrait, le pommier inversé `upright`, `MAX_LIVE` directs puis des images fixes).
+- Les images : `lib/live.ts` garde `setLiveSources` ; la démo y met `src/demo/media.ts`, qui fabrique des **images SVG fictives** en adresses `data:` (un direct animé, un silence). `/snapshot` rend aussi un SVG daté (la frise) ; `/snapshots` en annonce une par minute. Aucune vraie image n'entre dans la démo.
+- Les événements sont fictifs et **sans clip** (`clip: null`) : la page dit qu'il n'y a pas de clip. La mosaïque garde ses règles (8 caméras, l'extérieur de la volière en portrait, le pommier inversé `upright`).
 - `src/demo/env.ts` : `isDemo()` (lu par `components/App`) et le lien du dépôt.
 - Les textures passent par `import.meta.env.BASE_URL`.
 - Jamais de clé, mot de passe, adresse réelle, MAC ni coordonnée GPS dans `src/demo/` : le dépôt est public.
