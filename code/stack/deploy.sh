@@ -128,6 +128,19 @@ echo "→ envoi : ${UNIQ[*]}"
 tar czf - --exclude=node_modules --exclude=dist --exclude=coverage --exclude=storybook-static --exclude=data --exclude=.env "${UNIQ[@]}" |
   ssh_run "cd ~/$REMOTE_DIR && tar xzf -"
 
+# 3b. Les dossiers envoyés sont le reflet exact du dépôt : un fichier qui n'y est plus (supprimé, renommé, déplacé) est retiré du mini PC, sinon il y traîne
+# et peut casser un build (un ancien composant qui importe ce qui n'existe plus). Mêmes exclusions que l'envoi : jamais data/, .env, node_modules ni les builds.
+# Garde-fou : rien n'est retiré si la liste locale est presque vide (un envoi raté ne doit pas tout effacer).
+PRUNE='\( -name node_modules -o -name dist -o -name coverage -o -name storybook-static -o -name data \) -prune -o -type f ! -name .env -print'
+SENT_DIRS=()
+for d in "${UNIQ[@]}"; do [ -d "$d" ] && SENT_DIRS+=("$d"); done
+if [ "${#SENT_DIRS[@]}" -gt 0 ]; then
+  KEEP="$(eval "find ${SENT_DIRS[*]} $PRUNE" | LC_ALL=C sort)"
+  if [ "$(printf '%s\n' "$KEEP" | wc -l)" -ge 10 ]; then
+    printf '%s\n' "$KEEP" | ssh_run "cd ~/$REMOTE_DIR && KEEP=\$(mktemp) && cat > \$KEEP && find ${SENT_DIRS[*]} $PRUNE | LC_ALL=C sort | LC_ALL=C comm -23 - \$KEEP | while IFS= read -r f; do echo \"  retiré (plus dans le dépôt) : \$f\"; rm -f -- \"\$f\"; done; rm -f \$KEEP; find ${SENT_DIRS[*]} -type d -empty -not -path '*/node_modules/*' -delete 2>/dev/null; true"
+  fi
+fi
+
 # 4. Reconstruction, dans l'ordre. `--no-deps` : ne pas redémarrer les services voisins (motion perd son segment en cours).
 for s in "${TODO[@]}"; do
   echo "→ docker compose : $s"
