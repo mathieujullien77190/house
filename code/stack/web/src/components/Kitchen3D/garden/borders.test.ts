@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
 import { stubCanvasContext } from '@/test/canvas'
 import { gardenMaterials } from '@/components/Kitchen3D/materials'
-import { binWalls, hedges, pathAndGates } from './borders'
+import { binWalls, hedges, northFence, pathAndGates } from './borders'
 import { GATE_DROP, GATE_HEIGHT, HEDGE, LOT, LOW, PATH_DROP, PAVING } from './constants'
 import { SITE } from './layout'
 import { gardenX, gardenZ } from './plan'
@@ -217,5 +217,35 @@ describe('binWalls', () => {
     const wall = new THREE.Box3().setFromObject(muret)
     expect(wall.min.z).toBeCloseTo(SITE.binWest - 0.075)
     expect(wall.max.z).toBeCloseTo(SITE.binEast)
+  })
+})
+
+describe('northFence', () => {
+  it('le grillage à poule blanc de 1,20 m, collé à la haie du nord côté jardin sur toute sa longueur, et ses poteaux carrés blancs', () => {
+    const { children } = built(northFence)
+    const [wire, ...posts] = children as THREE.Mesh[]
+    const material = wire.material as THREE.MeshStandardMaterial
+    expect(wire.geometry.type).toBe('PlaneGeometry')
+    expect(material).toMatchObject({ transparent: true, side: THREE.DoubleSide, depthWrite: false })
+    expect(wire.userData.noShadow).toBe(true)
+    const { width, height } = (wire.geometry as THREE.PlaneGeometry).parameters
+    expect(width).toBeCloseTo(gardenZ(HEDGE.east) - gardenZ(HEDGE.west))
+    // Du pied, sous la partie basse du terrain, jusqu'à 1,20 m au-dessus de la pelouse.
+    expect(height).toBeCloseTo(1.2 + LOW)
+    expect(wire.position.y + height / 2).toBeCloseTo(1.2)
+    // Juste devant la face côté jardin de la haie.
+    expect(wire.position.x).toBeCloseTo(gardenX(HEDGE.north) - HEDGE.thickness / 2 - 0.003)
+    // Des mailles de 15 cm : une image en porte quatre de large.
+    expect((material.map as THREE.Texture).repeat.x).toBeCloseTo(width / 0.6)
+    // Un poteau tous les 2,50 m au plus, d'un bout à l'autre.
+    expect(posts).toHaveLength(Math.ceil(width / 2.5) + 1)
+    for (const post of posts) {
+      expect(sizeOf(post)).toMatchObject({ width: 0.06, depth: 0.06 })
+      expect(sizeOf(post).height).toBeCloseTo(height)
+      expect(post.position.x).toBeLessThan(wire.position.x)
+      expect((post.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0xf2f2ee)
+    }
+    expect(posts[0].position.z).toBeCloseTo(gardenZ(HEDGE.west))
+    expect((posts.at(-1) as THREE.Mesh).position.z).toBeCloseTo(gardenZ(HEDGE.east))
   })
 })

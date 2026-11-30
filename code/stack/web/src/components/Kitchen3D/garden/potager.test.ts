@@ -99,3 +99,22 @@ describe('potager', () => {
     expect(box.max.y - box.min.y).toBeCloseTo(0.02)
   })
 })
+
+describe('les framboisiers', () => {
+  beforeEach(() => {
+    stubCanvasContext(null)
+  })
+
+  it('une rangée entre le panneau de la vigne et la bordure de rondins, sur la longueur du panneau : des cannes, des feuilles, des framboises rouges', () => {
+    const group = built()
+    const markers = group.children.filter((child) => child.userData.plant !== undefined)
+    const raspberries = markers.find((child) => child.userData.plant === 'Framboisiers') as THREE.Object3D
+    // Au milieu du panneau de la vigne (celle du panneau, pas celle de l'arche).
+    const vines = markers.filter((child) => child.userData.plant === 'Vigne')
+    expect(vines.map((vine) => vine.position.x)).toContain(raspberries.position.x)
+    // Trois framboises sur chacune des trente-quatre cannes.
+    const berries = meshesOf(group).filter((mesh) => colorOf(mesh) === 0xc0263a) as THREE.InstancedMesh[]
+    expect(berries.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(34 * 3)
+    for (const mesh of berries) expect(mesh.userData.noShadow).toBe(true)
+  })
+})

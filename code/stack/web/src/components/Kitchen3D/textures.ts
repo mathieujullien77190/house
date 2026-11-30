@@ -134,6 +134,32 @@ export const wireTexture = (): THREE.CanvasTexture =>
     }
   })
 
+/**
+ * Le grillage à poule : des mailles hexagonales blanches sur fond transparent (quatre colonnes de 64 px, deux rangées par période de 128 px),
+ * qui se répètent sans couture. Mailles régulières si l'image couvre 4 mailles de large sur 2 × 1,5 fois leur hauteur (voir `northFence`).
+ */
+export const hexWireTexture = (): THREE.CanvasTexture =>
+  canvasTexture(256, (ctx) => {
+    ctx.clearRect(0, 0, 256, 256)
+    ctx.strokeStyle = '#f4f4f0'
+    ctx.lineWidth = 2.5
+    const [half, radius] = [32, 128 / 3]
+    for (let row = -1; row <= 6; row += 1) {
+      for (let column = -1; column <= 4; column += 1) {
+        const [x, y] = [column * 64 + (row % 2 === 0 ? 0 : half), row * radius * 1.5]
+        ctx.beginPath()
+        ctx.moveTo(x, y - radius)
+        ctx.lineTo(x + half, y - radius / 2)
+        ctx.lineTo(x + half, y + radius / 2)
+        ctx.lineTo(x, y + radius)
+        ctx.lineTo(x - half, y + radius / 2)
+        ctx.lineTo(x - half, y - radius / 2)
+        ctx.closePath()
+        ctx.stroke()
+      }
+    }
+  })
+
 /** Le cadran de la pendule : les douze nombres en chiffres hauts et étroits, chacun tourné selon son heure, et « QUARTZ » sous le centre. */
 export const clockDialTexture = (): THREE.CanvasTexture =>
   canvasTexture(512, (ctx) => {

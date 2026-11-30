@@ -122,6 +122,26 @@ export const grassTufts = (group: THREE.Group, share = 1): void => {
   group.add(noShadow(tufts))
 }
 
+/**
+ * Des bouquets d'herbe en anneau autour d'un point (au pied de la souche) : `count` bouquets, de `from` à `to` m du point, `size` fois la taille d'un bouquet de la pelouse.
+ */
+export const tuftsAround = (center: THREE.Vector3, count: number, from: number, to: number, size: number, seed: number): THREE.InstancedMesh => {
+  const rand = seeded(seed)
+  const tufts = new THREE.InstancedMesh(tuftGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide }), count)
+  const [dummy, tint] = [new THREE.Object3D(), new THREE.Color()]
+  for (let index = 0; index < count; index += 1) {
+    const [turn, far] = [rand() * Math.PI * 2, from + rand() * (to - from)]
+    const grow = size * (0.7 + rand() * 0.6)
+    dummy.position.set(center.x + Math.cos(turn) * far, center.y, center.z + Math.sin(turn) * far)
+    dummy.rotation.set(0, rand() * Math.PI * 2, 0)
+    dummy.scale.set(grow, grow * (0.8 + rand() * 0.6), grow)
+    dummy.updateMatrix()
+    tufts.setMatrixAt(index, dummy.matrix)
+    tufts.setColorAt(index, tint.setHSL(0.25 + rand() * 0.06, 0.4 + rand() * 0.2, 0.3 + rand() * 0.14))
+  }
+  return noShadow(tufts)
+}
+
 /** Des places tirées au hasard sur l'herbe (celles qui tombent ailleurs sont écartées) : leurs coordonnées dans la scène. */
 const onGrass = (tries: number, rand: () => number): THREE.Vector3[] => {
   const places: THREE.Vector3[] = []

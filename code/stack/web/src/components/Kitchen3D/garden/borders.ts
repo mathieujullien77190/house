@@ -4,6 +4,7 @@ import { ROOM } from '@/components/Kitchen3D/constants'
 import type { GardenMaterials } from '@/components/Kitchen3D/materials'
 import { faceted } from '@/components/Kitchen3D/materials'
 import { box, noShadow, seeded, standard } from '@/components/Kitchen3D/primitives'
+import { hexWireTexture } from '@/components/Kitchen3D/textures'
 import { tuftsOf } from './branches'
 import { GATE_DROP, GATE_HEIGHT, HEDGE, LOT, LOW, PATH_DROP, PATH_STEPS, PAVING, PLAN, TERRACE } from './constants'
 import type { PlanPoint } from './constants'
@@ -17,6 +18,30 @@ const along_ = ([x, y]: PlanPoint, meters: number): PlanPoint => {
   const turn = (-meters * UNITS_PER_METER) / HEDGE.radius
   const [dx, dy] = [x - LOT.centerX, y - LOT.centerY]
   return [LOT.centerX + dx * Math.cos(turn) - dy * Math.sin(turn), LOT.centerY + dx * Math.sin(turn) + dy * Math.cos(turn)]
+}
+
+/** Le grillage de la haie du nord : sa hauteur au-dessus du terrain, la largeur d'une maille (entre deux côtés parallèles), l'écart de ses poteaux (m). */
+const FENCE = { tall: 1.2, mesh: 0.15, post: 2.5, side: 0.06 }
+
+/**
+ * Le grillage à poule blanc de la haie du nord, collé à sa face côté jardin, sur toute sa longueur : 1,20 m de mailles hexagonales (son pied descend
+ * jusque sous la partie basse du terrain), tenu par des poteaux carrés blancs de 6 cm côté jardin.
+ */
+export const northFence = (group: THREE.Group): void => {
+  const x = gardenX(HEDGE.north) - HEDGE.thickness / 2 - 0.003
+  const [from, to] = [gardenZ(HEDGE.west), gardenZ(HEDGE.east)]
+  const [long, bottom] = [to - from, -LOW]
+  const tall = FENCE.tall - bottom
+  const map = hexWireTexture()
+  // Une image : quatre mailles de large, et deux périodes de deux rangées de haut (une rangée avance d'1,5 fois le rayon : 3 rayons par période).
+  map.repeat.set(long / (FENCE.mesh * 4), tall / ((FENCE.mesh / Math.sqrt(3)) * 6))
+  const wire = noShadow(new THREE.Mesh(new THREE.PlaneGeometry(long, tall), new THREE.MeshStandardMaterial({ map, transparent: true, side: THREE.DoubleSide, roughness: 0.6, depthWrite: false })))
+  wire.rotation.y = Math.PI / 2
+  wire.position.set(x, bottom + tall / 2, (from + to) / 2)
+  group.add(wire)
+  const white = standard(0xf2f2ee, 0.5)
+  const posts = Math.ceil(long / FENCE.post)
+  for (let index = 0; index <= posts; index += 1) group.add(box(FENCE.side, tall, FENCE.side, white, x - FENCE.side / 2 - 0.002, bottom + tall / 2, from + (index * long) / posts))
 }
 
 /** La hauteur du bloc vert des spirées côté rue (m) : 30 cm sous celle d'ailleurs (2,10 m). */

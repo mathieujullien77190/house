@@ -5,6 +5,7 @@ import {
   butcherTexture,
   clockDialTexture,
   formedConcreteTexture,
+  hexWireTexture,
   lambrisTexture,
   onPhotoLoad,
   photoTexture,
@@ -114,6 +115,24 @@ describe('les textures dessinées', () => {
       [256, 64],
     ])
     expect(context.lineWidth).toBe(5)
+  })
+
+  it('le grillage à poule : des mailles hexagonales qui débordent des bords (l’image se répète sans couture), sur un fond transparent', () => {
+    const { context, size, rects } = drawn(hexWireTexture)
+    expect(size).toBe(256)
+    expect(rects).toHaveLength(0)
+    expect(context.clearRect).toHaveBeenCalledExactlyOnceWith(0, 0, 256, 256)
+    // Huit rangées de six mailles (une de plus de chaque côté de l'image), de six côtés chacune.
+    expect(context.stroke).toHaveBeenCalledTimes(48)
+    expect(context.closePath).toHaveBeenCalledTimes(48)
+    expect(context.lineTo).toHaveBeenCalledTimes(240)
+    // Une rangée sur deux est décalée d'une demi-maille (32 px) ; deux rangées font une période de 128 px.
+    const tops = context.moveTo.mock.calls as [number, number][]
+    expect(tops[0][0]).toBe(-32)
+    expect(tops[6][0]).toBe(-64)
+    expect(tops[12][1] - tops[0][1]).toBeCloseTo(128)
+    expect(context.lineWidth).toBe(2.5)
+    expect(context.strokeStyle).toBe('#f4f4f0')
   })
 
   it('le cadran de la pendule : les douze nombres, chacun tourné selon son heure, et « QUARTZ »', () => {

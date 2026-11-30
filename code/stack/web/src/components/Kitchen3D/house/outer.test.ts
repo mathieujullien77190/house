@@ -118,6 +118,17 @@ describe('outerWalls', () => {
     expect(tube.position.x).toBeCloseTo(frame.position.x - 0.27)
   })
 
+  it('le robinet du jardin : à 1 m de la descente d’eau, sur le soubassement du mur nord, un col de laiton et une poignée rouge', () => {
+    const outside = (outsideOf(built()).children as THREE.Mesh[]).filter((mesh) => mesh.geometry !== undefined)
+    const handle = outside.find((mesh) => colorOf(mesh) === 0xc0392b) as THREE.Mesh
+    const brass = outside.filter((mesh) => colorOf(mesh) === 0xb08d3c)
+    expect(brass).toHaveLength(2)
+    const [foot] = outside.filter((mesh) => mesh.geometry.type === 'SphereGeometry' && (mesh.geometry as THREE.SphereGeometry).parameters.radius === 0.052).sort((a, b) => a.position.y - b.position.y)
+    expect(handle.position.z - foot.position.z).toBeCloseTo(1)
+    for (const part of brass) expect(part.position.z).toBeCloseTo(handle.position.z)
+    expect(handle.position.y).toBeCloseTo(-BASE.rise + 0.23)
+  })
+
   it('la lanterne de l’entrée, à droite de la porte du sas vers 1,80 m, tournée vers le dehors : un luminaire non nommé, sur sa platine', () => {
     const shell = built()
     const lantern = outsideOf(shell).children.find((child) => child.type === 'Group' && child.children.some((part) => part.userData.fixture === true)) as THREE.Group

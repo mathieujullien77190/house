@@ -34,6 +34,23 @@ describe('buildGarden', () => {
     for (const name of ['Cerisier', 'Pommier', 'Néflier', 'Prunus', 'Laurier', 'Glycine', 'Buis', 'Conifère', 'Salades', 'Concombres']) expect(names).toContain(name)
   })
 
+  it('la souche : un tronc de 20 cm de diamètre penché de 20° vers la cage à perruches, de l’herbe plus haute autour', () => {
+    const garden = buildGarden()
+    const stump = garden.children.find((child) => child.children.some((marker) => marker.userData.plant === 'Souche')) as THREE.Group
+    const trunk = stump.children[0] as THREE.Mesh
+    expect((trunk.geometry as THREE.CylinderGeometry).parameters).toMatchObject({ radiusTop: 0.1, height: 0.15 })
+    expect(stump.position.y).toBe(GRASS)
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(stump.quaternion)
+    expect(THREE.MathUtils.radToDeg(up.angleTo(new THREE.Vector3(0, 1, 0)))).toBeCloseTo(20)
+    // Son haut penche vers le milieu de la cage.
+    const toward = new THREE.Vector3((SITE.cageX1 + SITE.cageX2) / 2 - stump.position.x, 0, (SITE.cageZ1 + SITE.cageZ2) / 2 - stump.position.z).normalize()
+    expect(new THREE.Vector3(up.x, 0, up.z).normalize().dot(toward)).toBeCloseTo(1)
+    // Juste après elle, l'herbe autour : vingt-six bouquets.
+    const tufts = garden.children[garden.children.indexOf(stump) + 1] as THREE.InstancedMesh
+    expect(tufts.count).toBe(26)
+    expect(tufts.position.distanceTo(new THREE.Vector3())).toBe(0)
+  })
+
   it('un seul groupe, plus bas que le sol de la maison, toujours le même', () => {
     const garden = buildGarden()
     expect(garden.position.y).toBe(-BASE.rise)

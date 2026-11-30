@@ -174,6 +174,15 @@ const gutter = (group: THREE.Group): void => {
   const foot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), beige)
   foot.position.set(x, bottom, z)
   group.add(foot, cylinder(0.045, 0.045, 0.14, beige, x, bottom - 0.07, z, 14))
+  // À 1 m de la descente, du côté du soupirail, sur le soubassement : le robinet du jardin (un col de cygne en laiton et sa poignée rouge).
+  const face = wall - BASE.setback
+  const brass = standard(0xb08d3c, 0.4, 0.7)
+  const tap = { y: -BASE.rise + 0.2, z: z + 1 }
+  group.add(
+    box(0.1, 0.03, 0.03, brass, face + 0.05, tap.y, tap.z),
+    box(0.025, 0.06, 0.025, brass, face + 0.095, tap.y - 0.035, tap.z),
+    box(0.012, 0.012, 0.06, standard(0xc0392b, 0.5), face + 0.06, tap.y + 0.03, tap.z),
+  )
 }
 
 /**

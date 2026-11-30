@@ -1,15 +1,15 @@
 import { named } from '@/components/Kitchen3D/legend'
 import * as THREE from 'three'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
-import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, GATE_CAMERA, PATIO_DOOR, REST } from '@/components/Kitchen3D/constants'
-import { box } from '@/components/Kitchen3D/primitives'
+import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, BATH_WINDOW, GATE_CAMERA, PATIO_DOOR, REST } from '@/components/Kitchen3D/constants'
+import { box, cylinder, standard } from '@/components/Kitchen3D/primitives'
 import { reolink } from '@/components/Kitchen3D/reolink'
 import { gardenMaterials } from '@/components/Kitchen3D/materials'
 import { cageComfort, cageFrame, cagePanels, cageRoof, cageTools, cageWire, planters } from './aviary'
-import { binWalls, hedges, pathAndGates } from './borders'
+import { binWalls, hedges, northFence, pathAndGates } from './borders'
 import { CAGE_HEIGHT, GRASS, HEDGE, LOT, PATH_STRIP, PAVING, TERRACE } from './constants'
 import { bins, deck, gardenCamera, gardenTable, heatPump, powerLine, upturnedBin } from './equipment'
-import { grassTufts, lawnFlowers } from './grass'
+import { grassTufts, lawnFlowers, tuftsAround } from './grass'
 import { groundTerrace, lawns, paving, raisedTerrace, retainingWalls } from './ground'
 import { laurelBush, roundLaurel } from './laurel'
 import { SITE } from './layout'
@@ -49,6 +49,29 @@ const backCherry = (group: THREE.Group): void => {
     shrub.position.set(house[1] + TERRACE + 0.45, GRASS, rowFrom + 0.75 + index * 1.5)
     group.add(shrub)
   }
+}
+
+/**
+ * La souche, sur la pelouse entre la rangée d'arbustes (le long du muret de la bande de béton) et la haie du nord, 50 cm plus près de la maison que leur milieu, 1,50 m avant l'arche de vigne (vers le potager) :
+ * un tronc coupé de 20 cm de diamètre, à 10 cm du sol, qui penche de 20° vers la cage à perruches ; son écorce et le bois clair du dessus, avec deux cernes. Autour, de l'herbe plus haute et plus serrée que sur la pelouse.
+ */
+const stump = (group: THREE.Group): void => {
+  const x = (SITE.house[1] + TERRACE + 0.45 + 0.8 + gardenX(HEDGE.north) - HEDGE.thickness / 2 - 0.3) / 2 - 0.5
+  const z = BATH_WINDOW.z - 2.3
+  const souche = new THREE.Group()
+  const [bark, wood] = [standard(0x5b4632, 0.95), standard(0xc9a77a, 0.85)]
+  const ring = bark
+  // (Le tronc descend 5 cm sous le terrain : penché, son pied ne se décolle pas.)
+  souche.add(cylinder(0.1, 0.11, 0.15, bark, 0, 0.025, 0, 14), cylinder(0.094, 0.094, 0.004, wood, 0, 0.102, 0, 14))
+  // Chaque cerne : un disque sombre, puis un disque clair un peu plus petit juste au-dessus.
+  for (const [radius, at, material] of [[0.07, 0.0045, ring], [0.062, 0.005, wood], [0.038, 0.0055, ring], [0.031, 0.006, wood]] as [number, number, THREE.Material][]) {
+    souche.add(cylinder(radius, radius, 0.001, material, 0, 0.1 + at, 0, 14))
+  }
+  // Penchée vers le milieu de la cage : on la tourne autour de l'axe couché, perpendiculaire à cette direction.
+  const toward = new THREE.Vector3((SITE.cageX1 + SITE.cageX2) / 2 - x, 0, (SITE.cageZ1 + SITE.cageZ2) / 2 - z).normalize()
+  souche.quaternion.setFromAxisAngle(new THREE.Vector3(toward.z, 0, -toward.x), THREE.MathUtils.degToRad(20))
+  souche.position.set(x, GRASS, z)
+  group.add(named(souche, 'Souche'), tuftsAround(new THREE.Vector3(x, GRASS, z), 26, 0.12, 0.32, 1.8, 241))
 }
 
 /** Les arbres de devant : un second cerisier et un pommier près de la table blanche, le prunus près des poubelles et l’arbre taillé à côté. */
@@ -258,6 +281,8 @@ export const buildGarden = (grass = 1, leafyHedges = true): THREE.Group => {
   powerLine(group)
   gardenCamera(group)
   backCherry(group)
+  stump(group)
+  northFence(group)
   potager(group)
   lightWell(group)
   deck(group, m)

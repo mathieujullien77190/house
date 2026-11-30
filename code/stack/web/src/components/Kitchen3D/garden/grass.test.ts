@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { ROOM } from '@/components/Kitchen3D/constants'
 import { DECK, GRASS, HEDGE, LOT, PAVING } from './constants'
-import { grassTufts, lawnFlowers } from './grass'
+import { grassTufts, lawnFlowers, tuftsAround } from './grass'
 import { SITE } from './layout'
 import { gardenX, gardenZ, planOf } from './plan'
 
@@ -158,5 +158,27 @@ describe('lawnFlowers', () => {
       expect(at.y - ground).toBeGreaterThanOrEqual(0.06 - 1e-6)
       expect(at.y - ground).toBeLessThan(0.11 + 1e-6)
     }
+  })
+})
+
+describe('tuftsAround', () => {
+  it('des bouquets en anneau autour du point, plus grands que ceux de la pelouse, teintés, sans ombre, et toujours les mêmes', () => {
+    const center = new THREE.Vector3(3, 0.2, -4)
+    const tufts = tuftsAround(center, 26, 0.12, 0.32, 1.8, 241)
+    expect(tufts.count).toBe(26)
+    expect(tufts.userData.noShadow).toBe(true)
+    expect(tufts.instanceColor).not.toBeNull()
+    const [matrix, position, turn, scale] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()]
+    for (let index = 0; index < tufts.count; index += 1) {
+      tufts.getMatrixAt(index, matrix)
+      matrix.decompose(position, turn, scale)
+      const far = Math.hypot(position.x - center.x, position.z - center.z)
+      expect(far).toBeGreaterThanOrEqual(0.12 - 1e-9)
+      expect(far).toBeLessThanOrEqual(0.32 + 1e-9)
+      expect(position.y).toBeCloseTo(0.2)
+      expect(scale.x).toBeGreaterThanOrEqual(1.8 * 0.7 - 1e-9)
+      expect(scale.x).toBeLessThanOrEqual(1.8 * 1.3 + 1e-9)
+    }
+    expect(placesOf(tuftsAround(center, 26, 0.12, 0.32, 1.8, 241))).toEqual(placesOf(tufts))
   })
 })

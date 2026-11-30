@@ -525,6 +525,34 @@ export const potager = (group: THREE.Group): void => {
   }
   for (const grape of meshGrapes.grow(group)) noShadow(grape)
   plantAt(group, 'Vigne', new THREE.Vector3(mesh.x, floor + mesh.tall + 0.25, mesh.z))
+  // Entre le panneau de la vigne et la bordure de rondins, tout près des rondins (à 15 cm), sur toute la longueur du panneau : une rangée de framboisiers (des cannes qui montent en s'arquant, des feuilles, des framboises).
+  const berryRand = seeded(263)
+  const border = mulch.z0 - 0.052
+  const [rowZ, rowWide] = [border + Math.sign(mesh.z - border) * 0.15, 0.3]
+  // (Les cannes et les feuilles prennent le bois et les verts de la vigne : pas de matériau en plus.)
+  const canes = woodOf(faceted(0x5a4a3a, 0.95))
+  const berryLeaves = tuftsOf([0x4f8f3a, 0x5c9e42, 0x3f7a34].map((color) => faceted(color, 0.85)))
+  const berries = tuftsOf([faceted(0xc0263a, 0.6)], 1)
+  for (let cane = 0; cane < 34; cane += 1) {
+    const foot = new THREE.Vector3(mesh.x + (berryRand() - 0.5) * mesh.long, floor, rowZ + (berryRand() - 0.5) * rowWide * 0.6)
+    const tall = 1.1 + berryRand() * 0.5
+    const lean = new THREE.Vector3((berryRand() - 0.5) * 0.5, 0, (berryRand() - 0.5) * 0.4)
+    // La canne monte, puis s'arque : elle penche de plus en plus en haut.
+    const at = (step: number): THREE.Vector3 => foot.clone().add(lean.clone().multiplyScalar((step / 6) ** 2)).add(new THREE.Vector3(0, (tall * Math.sin((step / 6) * Math.PI * 0.45)) / Math.sin(Math.PI * 0.45), 0))
+    for (let piece = 0; piece < 6; piece += 1) canes.limb(at(piece), at(piece + 1), 0.009, 0.007)
+    for (let leaf = 0; leaf < 7; leaf += 1) {
+      const size = 0.06 + berryRand() * 0.05
+      const place = at(1.5 + berryRand() * 4.5).add(new THREE.Vector3((berryRand() - 0.5) * 0.14, 0, (berryRand() - 0.5) * 0.14))
+      berryLeaves.add(leaf % berryLeaves.tints, place, [berryRand() * 3, berryRand() * 3, berryRand() * 3], [size, size * 0.6, size])
+    }
+    for (let berry = 0; berry < 3; berry += 1) {
+      berries.add(berry % berries.tints, at(3 + berryRand() * 3).add(new THREE.Vector3((berryRand() - 0.5) * 0.1, -0.05, (berryRand() - 0.5) * 0.1)), [0, 0, 0], [0.012, 0.016, 0.012])
+    }
+  }
+  canes.grow(group)
+  berryLeaves.grow(group)
+  for (const berry of berries.grow(group)) noShadow(berry)
+  plantAt(group, 'Framboisiers', new THREE.Vector3(mesh.x, floor + 1.6, rowZ))
   // Entre les cuves et la haie, sur la terre : un tas de compost (un monticule brun, deux bosses plus petites, et des débris clairs et verts dessus).
   const heapX = cornerX - 0.35
   const [heapFrom, heapTo] = [hedgeAt(heapX) + HEDGE.thickness / 2 + 0.1, cornerZ - 2.3]
