@@ -73,8 +73,9 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 - **À côté, pour `voliere-interieur`** (`CameraIndicators`) :
   - le rond de la lampe « Perruche » (`CAMERA_LAMP` = 26, `lib/useLamp.ts`, 5 s) ;
   - le carré de la prise (`PlugSquare`, vert allumée, rouge éteinte) ;
-  - Les symboles 🌧️ / ☔ / 💨 / 👁️ sont posés seuls (`SYMBOL_CLASS`, sans boîte) ; seules les températures gardent leur boîte.
-  - 🌧️ / ☔ si le champ `rain` de `GET /direct` est vrai (mode pluie allumé et il pleut) ; 💨 pour le mode vent (au-dessus de 20 km/h) ;
+  - Les symboles 🌧️ / ☔ / 🌫️ / 💨 / 🏃 / 👁️ sont posés seuls (`SYMBOL_CLASS`, sans boîte) ; seules les températures gardent leur boîte.
+  - 🌧️ / ☔ si le champ `rain` de `GET /direct` est vrai (mode pluie allumé et il pleut) ; 💨 pour le mode vent (au-dessus de 20 km/h) ; 🌫️ pour le mode brouillard (la nuit seulement) ;
+  - 🏃 (« Détection de mouvement active ») si le champ `motion` de `GET /direct` est vrai : House Sync a allumé la détection chez l'enregistreur (`settings.motion_now` : clips gardés maintenant selon les réglages, ni pluie, ni brouillard, ni vent) et le zoom optique ne la met pas en pause ; rien sinon.
 - Chaque indicateur est cliquable (`components/IndicatorHint`) : infobulle fermée par un autre clic, Échap ou 6 s ; le clic n'ouvre pas la caméra. **Sauf la lampe et le chauffage** (vignettes de la mosaïque et page de la caméra) : un clic allume ou éteint la lampe Hue (`useLampControl`, rien si injoignable) ou la prise (`usePlugControl`) : éteinte, le clic propose 5, 15 ou 30 min (`PLUG_MINUTES`, l'API ne l'allume jamais sans durée), allumée il l'éteint ; l'état rendu par l'API s'affiche tout de suite, l'explication reste en titre (survol).
 - **Heure** (`lib/useClock.ts`, `clock`) : en vue en grand, en bas à droite, secondes sans date ; direct = maintenant, **pendant un clip l'heure de sa lecture** (début du clip, puis `playhead` qui avance avec la vidéo), sur une image l'heure du curseur. Hors vue en grand, la frise a un bloc heure après les durées.
 

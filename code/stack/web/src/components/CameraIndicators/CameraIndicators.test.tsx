@@ -57,6 +57,14 @@ describe('CameraIndicators', () => {
     rerender(<CameraIndicators temperatures={[]} lamp={null} plug={null} eyes={false} />)
     expect(screen.queryByText('👁️')).toBeNull()
   })
+  it('la détection de mouvement active : 🏃 avec son explication au clic ; rien sinon', () => {
+    const { rerender } = render(<CameraIndicators temperatures={[]} lamp={null} plug={null} motion />)
+    expect(screen.getByText('🏃')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Détection de mouvement active/ }))
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Détection de mouvement active')
+    rerender(<CameraIndicators temperatures={[]} lamp={null} plug={null} />)
+    expect(screen.queryByText('🏃')).toBeNull()
+  })
 })
 
 describe('CameraIndicators : les ronds de la carte', () => {

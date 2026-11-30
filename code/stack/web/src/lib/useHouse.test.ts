@@ -24,9 +24,9 @@ beforeEach(() => {
   checkKey.mockResolvedValue(new Response('{}'))
   fetchLive.mockResolvedValue([
     { camera: 'a', url: '', orientation: 'portrait' },
-    { camera: 'b', url: '', orientation: 'landscape', rain: 'heavy', eyes: 1 },
+    { camera: 'b', url: '', orientation: 'landscape', rain: 'heavy', eyes: 1, motion: false },
     { camera: 'c', url: '', orientation: 'landscape', rain: 'rain' },
-    { camera: 'd', url: '', orientation: 'landscape', rain: 'wind', eyes: 0 },
+    { camera: 'd', url: '', orientation: 'landscape', rain: 'wind', eyes: 0, motion: true },
   ])
   fetchEvents.mockResolvedValue([])
 })
@@ -39,10 +39,10 @@ describe('useHouse', () => {
     await act(flush)
     expect(result.current.status).toBe('ready')
     expect(result.current.cameras).toEqual([
-      { name: 'a', orientation: 'portrait', rain: 'off', eyes: false },
-      { name: 'b', orientation: 'landscape', rain: 'heavy', eyes: true },
-      { name: 'c', orientation: 'landscape', rain: 'rain', eyes: false },
-      { name: 'd', orientation: 'landscape', rain: 'wind', eyes: false },
+      { name: 'a', orientation: 'portrait', rain: 'off', eyes: false, motion: false },
+      { name: 'b', orientation: 'landscape', rain: 'heavy', eyes: true, motion: false },
+      { name: 'c', orientation: 'landscape', rain: 'rain', eyes: false, motion: false },
+      { name: 'd', orientation: 'landscape', rain: 'wind', eyes: false, motion: true },
     ])
     expect(api.clearStoredKey).toHaveBeenCalled()
   })

@@ -15,4 +15,6 @@ export interface CameraIndicatorsProps {
   rain?: RainMode
   /** La recherche des yeux tourne sur la caméra (réglage allumé, la nuit) : le symbole 👁️ est montré. */
   eyes?: boolean
+  /** La détection de mouvement tourne vraiment sur la caméra (champ `motion` de `GET /direct`) : le symbole 🏃 est montré. */
+  motion?: boolean
 }

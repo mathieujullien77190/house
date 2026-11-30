@@ -156,7 +156,7 @@ const CameraCard = ({
   // Le carré de la prise connectée, à côté du rond de la lampe (vert allumée, rouge éteinte), en direct aussi.
   const { plug, toggle: togglePlug } = usePlugControl(apiKey, CAMERA_WITH_PLUG.includes(camera.name) && isLive)
   const indicators =
-    isLive && (temperatures.length > 0 || lamp !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes) ? (
+    isLive && (temperatures.length > 0 || lamp !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes || camera.motion) ? (
       <CameraIndicators
         temperatures={temperatures.map((item) => item.value)}
         lamp={lamp}
@@ -165,6 +165,7 @@ const CameraCard = ({
         onPlug={togglePlug}
         rain={camera.rain}
         eyes={camera.eyes}
+        motion={camera.motion}
       />
     ) : undefined
   const off = power !== null && !power.on

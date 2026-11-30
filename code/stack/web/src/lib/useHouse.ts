@@ -25,12 +25,13 @@ const NO_EVENTS: EventRow[] = []
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-const toCameras = (live: { camera: string; orientation?: Camera['orientation']; rain?: Camera['rain']; eyes?: number }[]): Camera[] =>
-  live.map(({ camera, orientation, rain, eyes }) => ({
+const toCameras = (live: { camera: string; orientation?: Camera['orientation']; rain?: Camera['rain']; eyes?: number; motion?: boolean }[]): Camera[] =>
+  live.map(({ camera, orientation, rain, eyes, motion }) => ({
     name: camera,
     orientation: orientation === 'portrait' || orientation === 'upright' ? orientation : 'landscape',
     rain: rain === 'rain' || rain === 'heavy' || rain === 'fog' || rain === 'wind' ? rain : 'off',
     eyes: eyes === 1,
+    motion: motion === true,
   }))
 
 export const useHouse = (): HouseState => {
