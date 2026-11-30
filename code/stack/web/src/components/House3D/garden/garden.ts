@@ -1,12 +1,11 @@
 import { named } from '@/components/House3D/legend'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
 import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, BATH_WINDOW, GATE_CAMERA, PATIO_DOOR, REST } from '@/components/House3D/constants'
-import { box, cylinder, standard } from '@/components/House3D/primitives'
+import { box, cylinder, fused, standard } from '@/components/House3D/primitives'
 import { reolink } from '@/components/House3D/reolink'
 import { gardenMaterials } from '@/components/House3D/materials'
-import { cageComfort, cageFrame, cagePanels, cageRoof, cageTools, cageWire, planters } from './aviary'
+import { cageComfort, cageFrame, cagePanels, cageRoof, cageSensors, cageTools, cageWire, planters } from './aviary'
 import { binWalls, hedges, northFence, pathAndGates } from './borders'
 import { CAGE_HEIGHT, GRASS, HEDGE, LOT, PATH_STRIP, PAVING, TERRACE } from './constants'
 import { bins, deck, gardenCamera, gardenTable, heatPump, powerLine, upturnedBin } from './equipment'
@@ -50,18 +49,6 @@ const backCherry = (group: THREE.Group): void => {
     shrub.position.set(house[1] + TERRACE + 0.45, GRASS, rowFrom + 0.75 + index * 1.5)
     group.add(shrub)
   }
-}
-
-/** Les morceaux d'une même matière fondus en un seul objet (une seule géométrie) : moins d'objets dans la scène. */
-const fused = (meshes: THREE.Mesh[], material: THREE.Material): THREE.Mesh => {
-  const geometry = mergeGeometries(
-    meshes.map((mesh) => {
-      mesh.updateMatrix()
-      return mesh.geometry.clone().applyMatrix4(mesh.matrix)
-    }),
-  )
-  for (const mesh of meshes) mesh.geometry.dispose()
-  return new THREE.Mesh(geometry, material)
 }
 
 /**
@@ -304,6 +291,7 @@ export const buildGarden = (grass = 1, leafyHedges = true): THREE.Group => {
   cagePanels(group, m)
   cageTools(group, m)
   cageComfort(group)
+  cageSensors(group, m)
   planters(group, m)
   passionflower(group)
   vineArch(group, m.post)

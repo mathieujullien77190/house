@@ -78,12 +78,17 @@ describe('entry', () => {
     expect(bulbs[0].position.toArray()).toEqual([(x + northX) / 2, 1.98, (KITCHEN.zMax + doorZ) / 2])
     const post = meshes.find((mesh) => sizeOf(mesh).height === ROOM.height && sizeOf(mesh).width === 0.1) as THREE.Mesh
     expect(post.position.toArray()).toEqual([x, ROOM.height / 2, postZ])
+    // Le poteau, la tablette du muret et les lames : au ton du plan de travail de la cuisine.
+    expect(post.material).toBe(m.claustra)
+    const ledge = meshes.find((mesh) => sizeOf(mesh).width === 0.14 && sizeOf(mesh).height === 0.02) as THREE.Mesh
+    expect(ledge.material).toBe(m.claustra)
+    expect(ledge.position.y).toBeCloseTo(muret + 0.01)
     const slats = meshes.filter((mesh) => sizeOf(mesh).width === 0.08 && sizeOf(mesh).depth === 0.02)
     expect(slats).toHaveLength(13)
     expect(slats[0].position.z).toBeCloseTo(claustraZ + 0.03)
     expect(slats[12].position.z).toBeCloseTo(wallZ - 0.03)
     for (const slat of slats) {
-      expect(slat.material).toBe(m.woodLight)
+      expect(slat.material).toBe(m.claustra)
       // Du muret jusqu'à 12 cm du plafond.
       expect(slat.position.y - sizeOf(slat).height / 2).toBeCloseTo(muret + 0.02)
     }

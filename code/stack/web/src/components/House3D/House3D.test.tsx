@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { PlanLamp } from '@house/ui'
 import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights/constants'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
-import type { AcUnit, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
+import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
 import { DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, WHEEL_STEP } from './constants'
 import type { Quality } from './constants'
 import House3D from './House3D'
@@ -75,6 +75,7 @@ const h = vi.hoisted(() => ({
   power: ((): Promise<CameraPower[]> => Promise.resolve([])) as (key: string) => Promise<CameraPower[]>,
   events: ((): Promise<EventRow[]> => Promise.resolve([])) as (key: string) => Promise<EventRow[]>,
   live: ((): Promise<CameraRow[]> => Promise.resolve([])) as (key: string) => Promise<CameraRow[]>,
+  box: ((): Promise<BoxState> => new Promise<BoxState>(() => undefined)) as (key: string) => Promise<BoxState>,
   /** Retire les voyants du switch de la scène construite (une scène sans rien qui clignote). */
   noBlink: false,
   shots: [] as Shot[],
@@ -173,6 +174,7 @@ vi.mock('@/lib/api', async (original) => ({
   fetchPower: (key: string) => h.power(key),
   fetchEvents: (key: string) => h.events(key),
   fetchLive: (key: string) => h.live(key),
+  fetchBox: (key: string) => h.box(key),
 }))
 // La scène est la vraie ; elle est seulement retenue pour y regarder la hotte et les lumières.
 vi.mock('./helpers', async (original) => {
@@ -227,6 +229,8 @@ beforeEach(() => {
   // Les événements (warnings de mouvement) non plus.
   h.events = vi.fn(() => new Promise<EventRow[]>(() => undefined))
   h.live = vi.fn(() => new Promise<CameraRow[]>(() => undefined))
+  // La box non plus (pas de barres de signal pour le Player).
+  h.box = vi.fn(() => new Promise<BoxState>(() => undefined))
   h.noBlink = false
   h.shots.length = 0
   delete document.documentElement.dataset.theme
@@ -1520,8 +1524,10 @@ describe('House3D : la vue Matrix suit la maison', () => {
   })
 
   const matrix = () => fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
-  // Les étiquettes de température (les warnings de mouvement sont aussi des sprites, dessinés par-dessus).
-  const sprites = () => root().children.filter((child): child is THREE.Sprite => (child as THREE.Sprite).isSprite && child.renderOrder === 10)
+  // Les étiquettes de la vue Matrix (les warnings de mouvement sont aussi des sprites, dessinés par-dessus) : d'abord les six températures, puis les barres de signal WiFi.
+  const matrixSprites = () => root().children.filter((child): child is THREE.Sprite => (child as THREE.Sprite).isSprite && child.renderOrder === 10)
+  const sprites = () => matrixSprites().slice(0, 6)
+  const signalSprites = () => matrixSprites().slice(6)
 
   it('les cercles des clims : verts en marche, rouges à l’arrêt ou sans état', () => {
     h.units = [unit('salon'), unit('chambre-invite', { power: false }), unit('chambre-matou', { reachable: false })]
@@ -1620,7 +1626,7 @@ describe('House3D : la vue Matrix suit la maison', () => {
     const sensor = (id: string, name: string, temperature: number | null, reachable = true): HueSensor => ({ id, name, presence: null, presenceSince: null, temperature, lux: null, dark: null, battery: 100, reachable })
     const view = render(<House3D apiKey="k" />)
     // Trois clims et trois détecteurs ; rien n'est encore lu : six « – », orange (aucun état de clim).
-    expect(sprites()).toHaveLength(6)
+    expect(matrixSprites()).toHaveLength(11)
     expect(written).toEqual(Array.from({ length: 6 }, () => ['–', '#ff9a1f']))
     expect(sprites().every((sprite) => !sprite.visible)).toBe(true)
     written.length = 0
@@ -1660,6 +1666,27 @@ describe('House3D : la vue Matrix suit la maison', () => {
     expect(sprites().every((sprite) => sprite.visible)).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.off }))
     expect(sprites().every((sprite) => !sprite.visible)).toBe(true)
+  })
+
+  it('les barres de signal WiFi : au-dessus des trois clims, du radiateur et de la télé ; le Player seulement quand la box le voit sur son WiFi, en vue Matrix seulement', async () => {
+    h.units = [unit('salon', { rssi: -50 }), unit('chambre-invite', { rssi: -80 }), unit('chambre-matou', { reachable: false })]
+    h.plug = { alias: 'chauffage', model: 'HS100', on: true, rssi: -66, onTime: 1, timerSeconds: null, offOnMotion: false }
+    let answer: (box: BoxState) => void = () => undefined
+    h.box = vi.fn(() => new Promise<BoxState>((resolve) => (answer = resolve)))
+    render(<House3D apiKey="k-signal" />)
+    expect(signalSprites()).toHaveLength(5)
+    expect(signalSprites().every((sprite) => !sprite.visible)).toBe(true)
+    matrix()
+    // Les clims et le radiateur : leurs barres ; le Player, pas encore lu, n'en a pas.
+    expect(signalSprites().filter((sprite) => sprite.visible)).toHaveLength(4)
+    await act(async () => {
+      answer({ devices: [{ name: 'Freebox Player Pop', signal: -55 }] } as unknown as BoxState)
+      await Promise.resolve()
+    })
+    expect(h.box).toHaveBeenCalledWith('k-signal')
+    expect(signalSprites().every((sprite) => sprite.visible)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.off }))
+    expect(signalSprites().every((sprite) => !sprite.visible)).toBe(true)
   })
 
   it('le thème de la page : sombre, les arêtes sont vertes sur fond noir ; il est suivi quand on le change', async () => {

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import type * as THREE from 'three'
-import { eventsPoll, livePoll, powerPoll } from '@/lib/polls'
+import { boxPoll, eventsPoll, livePoll, powerPoll } from '@/lib/polls'
 import { usePoll } from '@/lib/sharedPoll'
-import type { CameraPower, CameraRow, EventRow } from '@/types'
+import type { BoxState, CameraPower, CameraRow, EventRow } from '@/types'
 import { applyAcLed } from './live'
 import { motionKindsOf } from './sceneState'
 import type { MotionWarning } from './warnings'
@@ -13,6 +13,8 @@ import type { LightMode, SceneHandle, SceneLamp } from './types'
 
 /** La cadence des états des caméras et des warnings ; tout s'arrête quand la Home est cachée (`PollActive`) ou la page aussi. */
 const POLL_MS = 5000
+/** La box (le signal WiFi du Player) : relue toutes les 30 s, dans la lecture partagée `boxPoll`. */
+const BOX_POLL_MS = 30_000
 const NO_POWER: CameraPower[] = []
 const NO_EVENTS: EventRow[] = []
 const NO_CAMERAS: CameraRow[] = []
@@ -26,6 +28,8 @@ export interface SceneState {
   closedKey: string
   acKey: string
   acTempsKey: string
+  /** Le signal WiFi de chaque appareil de la scène (`signalsOf`), en texte JSON. */
+  signalsKey?: string
   plugOn: boolean | null
   matrixOn: boolean
   light: LightMode
@@ -51,6 +55,9 @@ export const useMotionKinds = (apiKey: string): string => {
   return JSON.stringify(motionKindsOf(events, cameras))
 }
 
+/** La Freebox (`boxPoll`, partagée, demandée toutes les 30 s) : ses appareils et leur signal WiFi ; undefined avant la première lecture réussie. */
+export const useBoxState = (apiKey: string): BoxState | undefined => usePoll(boxPoll, apiKey, BOX_POLL_MS).data
+
 /** Le thème de la WebApp (l'attribut `data-theme` de la page, posé par son bouton) : `light` par défaut, suivi quand il change. */
 export const usePageTheme = (): string => {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? 'light')
@@ -67,7 +74,7 @@ export const usePageTheme = (): string => {
  * (et un peu de leur lumière sort par les fenêtres aux volets ouverts), les volets et le ciel dosent le jour, les voyants et les cercles de la vue Matrix suivent la clim, la prise et les caméras.
  */
 export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: SceneState, cameraStates: string, pageTheme: string, motionKinds = '{}'): void => {
-  const { lampsKey, closedKey, acKey, acTempsKey, plugOn, matrixOn, light, sky, animateUntil, supported } = state
+  const { lampsKey, closedKey, acKey, acTempsKey, signalsKey = '{}', plugOn, matrixOn, light, sky, animateUntil, supported } = state
 
   // Les lampes du pont éclairent la scène : à chaque changement d'état (allumée, intensité, couleur) ou de place.
   useEffect(() => {
@@ -102,6 +109,14 @@ export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: Sc
     current.labels.apply(JSON.parse(acTempsKey) as Record<string, number | null>, JSON.parse(acKey) as Record<string, boolean | null>)
     current.invalidate()
   }, [scene, acKey, acTempsKey, supported])
+
+  // Les barres de signal WiFi (vue Matrix) suivent les clims, la prise et la box.
+  useEffect(() => {
+    const current = scene.current
+    if (!current) return
+    current.signals.apply(JSON.parse(signalsKey) as Record<string, number | null>)
+    current.invalidate()
+  }, [scene, signalsKey, supported])
 
   // Les cercles des caméras, en vue Matrix, suivent leur état.
   useEffect(() => {

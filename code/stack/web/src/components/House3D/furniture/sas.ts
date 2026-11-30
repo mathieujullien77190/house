@@ -21,7 +21,7 @@ const framed = (wide: number, tall: number, [sky, dome]: [number, number], [edge
  * trois paniers, étagère haute), et l'applique à cage de jute ; le miroir encadré de chêne sur le
  * mur sud.
  */
-export const sas = (m: RoomMaterials): THREE.Group => {
+export const sas = (m: RoomMaterials, worktopWood: THREE.Material = m.oak): THREE.Group => {
   const group = new THREE.Group()
   const { south, north, west, east } = SAS
   // La porte du dehors, dans son embrasure : un panneau plein en bas, neuf carreaux dépolis en haut, une poignée noire.
@@ -34,14 +34,15 @@ export const sas = (m: RoomMaterials): THREE.Group => {
   for (const cut of [-1, 1]) group.add(box(0.056, 1.05, 0.025, m.white, doorX, 1.42, doorZ + (cut * glazed) / 6), box(0.056, 0.025, glazed, m.white, doorX, 1.42 + cut * 0.175, doorZ))
   // Sa poignée, des deux côtés (dedans et dehors).
   for (const side of [-1, 1]) group.add(box(0.05, 0.12, 0.02, m.black, doorX + side * 0.03, 1.02, doorZ - doorWide / 2 + 0.09), box(0.02, 0.02, 0.1, m.black, doorX + side * 0.06, 1.05, doorZ - doorWide / 2 + 0.13))
-  // L'habillage de chêne de l'embrasure, pris dans l'épaisseur du mur, au nu du mur intérieur : deux montants et la traverse du dessus.
-  for (const side of [-1, 1]) group.add(box(0.3, 2.05, 0.03, m.oak, south - 0.148, 1.025, doorZ + side * (doorWide / 2 - 0.015)))
-  group.add(box(0.3, 0.03, doorWide, m.oak, south - 0.148, 2.035, doorZ))
-  // La fenêtre du mur est : cadre de chêne, deux vantaux blancs, leurs vitres.
+  // L'habillage de l'embrasure (au ton du plan de travail), pris dans l'épaisseur du mur, au nu du mur intérieur : deux montants et la traverse du dessus.
+  // Le cadre de la porte et celui de la fenêtre, et l'étagère haute de la niche : au ton du plan de travail de la cuisine.
+  for (const side of [-1, 1]) group.add(box(0.3, 2.05, 0.03, worktopWood, south - 0.148, 1.025, doorZ + side * (doorWide / 2 - 0.015)))
+  group.add(box(0.3, 0.03, doorWide, worktopWood, south - 0.148, 2.035, doorZ))
+  // La fenêtre du mur est : cadre au ton du plan de travail, deux vantaux blancs, leurs vitres.
   const { z: windowX, width, bottom, height: tall } = SAS.window
   const middleY = bottom + tall / 2
   for (const side of [-1, 1]) {
-    group.add(box(0.03, tall + 0.06, 0.04, m.oak, windowX + side * (width / 2 + 0.015), middleY, east - 0.02), box(width + 0.06, 0.03, 0.04, m.oak, windowX, middleY + side * (tall / 2 + 0.015), east - 0.02))
+    group.add(box(0.03, tall + 0.06, 0.04, worktopWood, windowX + side * (width / 2 + 0.015), middleY, east - 0.02), box(width + 0.06, 0.03, 0.04, worktopWood, windowX, middleY + side * (tall / 2 + 0.015), east - 0.02))
     group.add(box(0.05, tall, 0.04, m.white, windowX + side * (width / 2 - 0.025), middleY, east + 0.01), box(width, 0.05, 0.04, m.white, windowX, middleY + side * (tall / 2 - 0.025), east + 0.01))
     group.add(box(width / 2 - 0.08, tall - 0.1, 0.008, m.glass, windowX + side * (width / 4 - 0.01), middleY, east + 0.01))
   }
@@ -67,7 +68,7 @@ export const sas = (m: RoomMaterials): THREE.Group => {
   group.add(lining, box(0.008, SAS.nookTop - 0.46, nookWide - 0.004, m.blueWall, north + deep - 0.006, (SAS.nookTop + 0.46) / 2, nookZ))
   group.add(box(deep, 0.42, nookWide - 0.004, m.white, north + deep / 2, 0.21, nookZ), box(deep + 0.05, 0.04, nookWide - 0.004, m.oak, north + deep / 2 - 0.025, 0.44, nookZ))
   for (const cut of [-1, 0, 1]) group.add(box(0.02, 0.28, nookWide / 3 - 0.04, m.wicker, north - 0.004, 0.2, nookZ + (cut * nookWide) / 3))
-  group.add(box(deep - 0.02, 0.03, nookWide - 0.004, m.oak, north + deep / 2, 1.9, nookZ))
+  group.add(box(deep - 0.02, 0.03, nookWide - 0.004, worktopWood, north + deep / 2, 1.9, nookZ))
   // Le porte-manteau : une barre de chêne sur le fond bleu (vers 1,55 m), et cinq patères noires, la pointe relevée.
   const rail = north + deep - 0.03
   group.add(box(0.03, 0.07, nookWide - 0.1, m.oak, rail, 1.55, nookZ))

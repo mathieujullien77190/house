@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { LAYOUT, ROOM, SCREEN_OFF } from '@/components/House3D/constants'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
-import { box, cylinder, standard } from '@/components/House3D/primitives'
+import { box, cylinder, fused, standard } from '@/components/House3D/primitives'
 import { photoTexture } from '@/components/House3D/textures'
 
 /** Un canapé d'angle marron : le corps de 2,2 m (dossier, accoudoirs, deux assises), une méridienne côté baies, trois coussins de dossier, et trois coussins (deux orange, un rouge). Il regarde l'ouest (la télé). */
@@ -140,6 +140,22 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
     for (const pane of [-1, 1]) group.add(box((leaf - 0.1) / 2, 0.11, 0.008, m.glass, leafX + ((leaf - 0.08) / 4) * pane, stand.legs + 0.3, front + 0.004))
     for (const corner of [-1, 1]) for (const level of [0.06, 0.34]) group.add(box(0.03, 0.03, 0.01, m.wickerDark, leafX + (leaf / 2 - 0.03) * corner, stand.legs + level, front + 0.006))
   }
+  // Devant la télé, à plat sur le plateau et côte à côte, la pointe vers l'écran : la télécommande de la Freebox (noire, 4,4 × 16,5 cm,
+  // son anneau de navigation rond et la touche du milieu, gris clair, vers le haut) et celle de la télé (noire, plus longue, 4,6 × 21 cm,
+  // une grille de petites touches gris clair). Chacune : son corps noir, et ses touches fondues en un objet.
+  const plate = stand.height + 0.012
+  const freeboxX = x - 0.07
+  const freeboxZ = wall + 0.3
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0028, 6, 24).rotateX(Math.PI / 2), m.shutter)
+  ring.position.set(freeboxX, plate + 0.017, freeboxZ - 0.035)
+  const middleKey = cylinder(0.0065, 0.0065, 0.003, m.shutter, freeboxX, plate + 0.0165, freeboxZ - 0.035, 14)
+  const freeboxKeys = [-0.012, 0, 0.012].map((dx) => box(0.008, 0.003, 0.006, m.shutter, freeboxX + dx, plate + 0.0165, freeboxZ + 0.01))
+  group.add(box(0.044, 0.016, 0.165, m.black, freeboxX, plate + 0.008, freeboxZ), fused([ring, middleKey, ...freeboxKeys], m.shutter))
+  const tvRemoteX = x + 0.02
+  const tvRemoteZ = wall + 0.29
+  const tvKeys: THREE.Mesh[] = []
+  for (let row = 0; row < 7; row += 1) for (const dx of [-0.013, 0, 0.013]) tvKeys.push(box(0.008, 0.003, 0.006, m.shutter, tvRemoteX + dx, plate + 0.0165, tvRemoteZ - 0.075 + row * 0.018))
+  group.add(box(0.046, 0.015, 0.21, m.black, tvRemoteX, plate + 0.0075, tvRemoteZ), fused(tvKeys, m.shutter))
   const pouf = cylinder(0.26, 0.28, 0.34, m.wicker, LAYOUT.pouf.x, 0.17, LAYOUT.pouf.z)
   const band = cylinder(0.275, 0.285, 0.09, m.wickerDark, LAYOUT.pouf.x, 0.13, LAYOUT.pouf.z)
   group.add(pouf, band)
@@ -186,7 +202,10 @@ export const sideboard = (m: FurnitureMaterials): THREE.Group => {
   const { z, width, depth, height } = LAYOUT.sideboard
   const x = ROOM.xMin + depth / 2 + 0.02
   group.add(box(depth, height - 0.1, width, m.metal, x, 0.08 + (height - 0.1) / 2, z))
-  group.add(box(depth + 0.02, 0.03, width + 0.02, m.woodOld, x, height, z))
+  // Le plateau est fait en travers puis tourné d'un quart de tour : les veines du vieux bois suivent sa longueur (le long du mur).
+  const top = box(width + 0.02, 0.03, depth + 0.02, m.woodOld, x, height, z)
+  top.rotation.y = Math.PI / 2
+  group.add(top)
   for (const side of [-1, 1]) for (const back of [-1, 1]) group.add(box(0.04, 0.08, 0.04, m.metal, x + (depth / 2 - 0.04) * back, 0.04, z + (width / 2 - 0.04) * side))
   const front = x + depth / 2
   const door = width / 3

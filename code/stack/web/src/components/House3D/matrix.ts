@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SIGNAL_BARS, SIGNAL_COLORS, signalLevel } from '@/lib/wifiSignal'
 import { kindOf } from './merge'
 import { BULB_OFF } from './primitives'
 
@@ -300,5 +301,87 @@ export const createAcLabels = (root: THREE.Object3D, extra: { id: string; at: TH
     show: (on) => {
       for (const { sprite } of labels.values()) sprite.visible = on
     },
+  }
+}
+
+/** Les barres de signal WiFi des appareils de la scène, en vue Matrix. */
+export interface SignalLabels {
+  /** Le signal en dBm par appareil (identifiant de clim, `plug`, `player`) ; null : inconnu (barres grises) ; absent : pas de barres. */
+  apply: (signals: Record<string, number | null>) => void
+  /** Montre ou cache les barres (elles ne se voient qu'en vue Matrix). */
+  show: (on: boolean) => void
+}
+
+/** Au-dessus de l'étiquette de température d'une clim (posée à 0,3 m de l'unité), au-dessus des cercles du radiateur, au-dessus de la télé du salon. */
+const SIGNAL_RISE = { ac: 0.6, plug: 0.75, player: 0.55 }
+
+/**
+ * Au-dessus de chaque appareil WiFi de la scène, trois petites barres de hauteur croissante comme sur un téléphone : 3 vertes (bon), 2 orange (moyen), 1 rouge (faible), grises inconnu
+ * (`lib/wifiSignal.ts`). Des `Sprite` de la taille des étiquettes de température, vus à travers les murs comme elles : les clims (`userData.acUnit`), le radiateur de la cage
+ * (`userData.plug`, la prise Kasa) et la télé du salon (l'écran `userData.tv` sans `tvFacing` : le Freebox Player, s'il est sur le WiFi de la box).
+ */
+export const createSignalLabels = (root: THREE.Object3D): SignalLabels => {
+  const labels = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; shown: string }>()
+  const at = (id: string, object: THREE.Object3D, rise: number): void => {
+    if (labels.has(id)) return
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 128
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true }))
+    sprite.scale.set(0.6, 0.3, 1)
+    sprite.renderOrder = 10
+    sprite.visible = false
+    root.add(sprite)
+    root.worldToLocal(object.getWorldPosition(sprite.position)).add(new THREE.Vector3(0, rise, 0))
+    labels.set(id, { sprite, canvas, texture, shown: '' })
+  }
+  root.updateMatrixWorld(true)
+  root.traverse((object) => {
+    const ac = object.userData.acUnit as string | undefined
+    if (ac) at(ac, object, SIGNAL_RISE.ac)
+    else if (object.userData.plug === true) at('plug', object, SIGNAL_RISE.plug)
+    else if (object.userData.tv === true && object.userData.tvFacing === undefined) at('player', object, SIGNAL_RISE.player)
+  })
+  // Trois barres de 26 px, posées sur la même ligne, cerclées de noir comme le texte des étiquettes ; celles qui ne sont pas allumées restent pâles.
+  const draw = (canvas: HTMLCanvasElement, dbm: number | null): void => {
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const level = signalLevel(dbm)
+    const lit = level === 'unknown' ? 3 : SIGNAL_BARS[level]
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.lineWidth = 8
+    ctx.strokeStyle = '#000000'
+    for (let bar = 0; bar < 3; bar += 1) {
+      const height = 34 + bar * 30
+      const x = canvas.width / 2 - 57 + bar * 40
+      ctx.globalAlpha = bar < lit ? 1 : 0.35
+      ctx.strokeRect(x, 116 - height, 26, height)
+      ctx.fillStyle = bar < lit ? SIGNAL_COLORS[level] : SIGNAL_COLORS.unknown
+      ctx.fillRect(x, 116 - height, 26, height)
+    }
+    ctx.globalAlpha = 1
+  }
+  let shown = false
+  let present = new Set<string>()
+  const show = (on: boolean): void => {
+    shown = on
+    for (const [id, { sprite }] of labels) sprite.visible = on && present.has(id)
+  }
+  return {
+    apply: (signals) => {
+      present = new Set(Object.keys(signals))
+      for (const [id, label] of labels) {
+        const value = signals[id] ?? null
+        const key = `${id in signals}${signalLevel(value)}`
+        if (key === label.shown) continue
+        label.shown = key
+        draw(label.canvas, value)
+        label.texture.needsUpdate = true
+      }
+      show(shown)
+    },
+    show,
   }
 }

@@ -32,8 +32,8 @@ describe('wallKit', () => {
     // Le long de z : elle dépasse de son épaisseur à chaque bout, et monte un cheveu plus haut.
     expect(boxOf(alongZ)).toMatchObject({ width: 0.016, height: 0.08, depth: expect.closeTo(2.032) })
     expect(alongZ.position.toArray()).toEqual([expect.closeTo(4.992), 0.04, 2])
-    expect(alongX.material).toBe(materials.beam)
-    expect(alongZ.material).toBe(materials.beam)
+    expect(alongX.material).toBe(materials.skirting)
+    expect(alongZ.material).toBe(materials.skirting)
   })
 
   it('un pan de mur est tourné vers sa face visible, le long de x comme le long de z', () => {

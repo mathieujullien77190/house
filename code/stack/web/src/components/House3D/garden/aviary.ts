@@ -1,7 +1,7 @@
 import { named } from '@/components/House3D/legend'
 import * as THREE from 'three'
 import type { GardenMaterials } from '@/components/House3D/materials'
-import { box, bulbBall, cylinder, fixtureBulb, noShadow, standard } from '@/components/House3D/primitives'
+import { box, bulbBall, cylinder, fixtureBulb, fused, hueSensor, noShadow, standard } from '@/components/House3D/primitives'
 import { wireTexture } from '@/components/House3D/textures'
 import { CAGE_HEIGHT, CAGE_LOW, GRASS, LOW, PANEL } from './constants'
 import { SITE } from './layout'
@@ -281,4 +281,21 @@ export const cageComfort = (group: THREE.Group): void => {
   heater.rotation.y = 0
   heater.userData.plug = true
   group.add(heater)
+}
+
+/**
+ * Les deux détecteurs de mouvement Hue de la cage (leurs températures sont les étiquettes « cage-in » et « cage-out » de la vue Matrix, mêmes
+ * places), vissés sur les planches du pan de bois du fond (x = `cageX2`), lentille vers l'intérieur : « motion interieur » dans le coin côté
+ * haie, à 1,50 m ; « motion exterieur » juste au-dessus de la caméra « volière extérieur », à 90 cm. Les deux boîtiers sont fondus en un objet,
+ * les deux lentilles en un autre.
+ */
+export const cageSensors = (group: THREE.Group, m: GardenMaterials): void => {
+  const { cageX2, cageZ1, cageZ2 } = SITE
+  // La face des planches est à 9 mm du milieu du pan : le boîtier (2,5 cm) est posé contre.
+  const wallX = cageX2 - 0.009 - 0.0125
+  const inward = new THREE.Vector3(-1, 0, 0)
+  // Le blanc de la mangeoire des pinsons et le fer sombre de la cage : des matériaux déjà fondus avec d'autres pièces du jardin.
+  const [white, dark] = [standard(0xf2f2ee, 0.5), m.iron]
+  const [inner, outer] = [new THREE.Vector3(wallX, 1.5, cageZ2 - 0.25), new THREE.Vector3(wallX, 0.9, cageZ1 + 0.14 + PANEL)].map((at) => hueSensor(white, dark, at, inward))
+  group.add(fused([inner[0], outer[0]], white), fused([inner[1], outer[1]], dark))
 }

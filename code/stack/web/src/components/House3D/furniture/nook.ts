@@ -31,8 +31,9 @@ const cellar = (group: THREE.Group, m: FurnitureMaterials, niche: Niche): void =
   const middle = wallZ + niche.depth / 2
   const rand = seeded(33)
   // L'encadrement en bois de l'ouverture : deux montants et un linteau.
-  for (const side of [-1, 1]) group.add(box(0.03, niche.height, 0.04, m.woodLight, niche.x + (niche.width / 2 - 0.015) * side, niche.height / 2, wallZ))
-  group.add(box(niche.width, 0.03, 0.04, m.woodLight, niche.x, niche.height - 0.015, wallZ))
+  // Le cadre et les chants des étagères du cellier : au ton du plan de travail de la cuisine (`m.claustra`).
+  for (const side of [-1, 1]) group.add(box(0.03, niche.height, 0.04, m.claustra, niche.x + (niche.width / 2 - 0.015) * side, niche.height / 2, wallZ))
+  group.add(box(niche.width, 0.03, 0.04, m.claustra, niche.x, niche.height - 0.015, wallZ))
   // Le cellier : cinq niveaux d'étagères en U (le fond et les deux joues), blanches à chant de chêne, chargées de bocaux à couvercle
   // d'inox, de boîtes et de bouteilles ; une caisse au sol, et les oiseaux en fil de fer au-dessus de l'ouverture.
   const deep = 0.2
@@ -49,11 +50,11 @@ const cellar = (group: THREE.Group, m: FurnitureMaterials, niche: Niche): void =
   for (let level = 0; level < 5; level += 1) {
     const y = 0.42 + level * 0.36
     // Le fond du U, puis ses deux bras le long des joues ; chacun a son chant de chêne côté intérieur.
-    group.add(box(niche.inner, 0.025, deep, m.white, niche.x, y, back - deep / 2), box(niche.inner - arm * 2, 0.04, 0.015, m.woodLight, niche.x, y, back - deep))
+    group.add(box(niche.inner, 0.025, deep, m.white, niche.x, y, back - deep / 2), box(niche.inner - arm * 2, 0.04, 0.015, m.claustra, niche.x, y, back - deep))
     for (const side of [-1, 1]) {
       const armX = niche.x + (niche.inner / 2 - arm / 2) * side
       group.add(box(arm, 0.025, niche.depth - deep - inset, m.white, armX, y, wallZ + inset + (niche.depth - deep - inset) / 2))
-      group.add(box(0.015, 0.04, niche.depth - deep - inset, m.woodLight, armX - (arm / 2) * side, y, wallZ + inset + (niche.depth - deep - inset) / 2))
+      group.add(box(0.015, 0.04, niche.depth - deep - inset, m.claustra, armX - (arm / 2) * side, y, wallZ + inset + (niche.depth - deep - inset) / 2))
     }
     // Sur le fond : des bocaux et des boîtes ; sur chaque bras : un bocal ou deux.
     for (let item = 0; item < 5; item += 1) {
@@ -91,7 +92,8 @@ const glassNiche = (group: THREE.Group, m: FurnitureMaterials, niche: Niche): vo
   const brass = oldBrass()
   const frosted = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.6, transparent: true, opacity: 0.55 })
   const steelGrey = standard(0xb9bcc0, 0.35, 0.7)
-  group.add(box(niche.width + 0.02, 0.04, niche.depth + 0.04, m.woodLight, niche.x, niche.bottom, middle - 0.02))
+  // Le plan et les deux tablettes du coin café : au ton du plan de travail de la cuisine.
+  group.add(box(niche.width + 0.02, 0.04, niche.depth + 0.04, m.claustra, niche.x, niche.bottom, middle - 0.02))
   for (let line = 1; line < 11; line += 1) group.add(box(niche.inner, 0.003, 0.003, m.shutter, niche.x, niche.bottom + line * 0.095, back - 0.002))
   group.add(cylinder(0.011, 0.011, 0.05, brass, niche.x + 0.1, niche.bottom + 0.42, back - 0.025).rotateX(Math.PI / 2), cylinder(0.012, 0.009, 0.06, brass, niche.x + 0.1, niche.bottom + 0.385, back - 0.05), box(0.045, 0.008, 0.012, brass, niche.x + 0.1, niche.bottom + 0.45, back - 0.04))
   // À gauche : le plateau et ce qu'il porte.
@@ -119,7 +121,7 @@ const glassNiche = (group: THREE.Group, m: FurnitureMaterials, niche: Niche): vo
   // Les deux tablettes et leurs équerres.
   const shelfZ = back - 0.1
   for (const [level, y] of [1.6, 1.88].entries()) {
-    group.add(box(niche.inner - 0.04, 0.03, 0.2, m.woodLight, niche.x, y, shelfZ))
+    group.add(box(niche.inner - 0.04, 0.03, 0.2, m.claustra, niche.x, y, shelfZ))
     for (const side of [-1, 1]) group.add(box(0.018, 0.09, 0.012, m.black, niche.x + 0.22 * side, y - 0.06, back - 0.008), box(0.018, 0.01, 0.16, m.black, niche.x + 0.22 * side, y - 0.02, shelfZ))
     const on = y + 0.015
     if (level === 0) {

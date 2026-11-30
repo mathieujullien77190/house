@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /** Un tirage pseudo-aléatoire répétable (les textures sont les mêmes à chaque ouverture). */
 export const seeded = (seed: number): (() => number) => {
@@ -91,6 +93,35 @@ export const cylinder = (radiusTop: number, radiusBottom: number, height: number
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), material)
   mesh.position.set(x, y, z)
   return mesh
+}
+
+/** Les morceaux d'une même matière fondus en un seul objet (une seule géométrie) : moins d'objets dans la scène. */
+export const fused = (meshes: THREE.Mesh[], material: THREE.Material): THREE.Mesh => {
+  const geometry = mergeGeometries(
+    meshes.map((mesh) => {
+      mesh.updateMatrix()
+      return mesh.geometry.clone().applyMatrix4(mesh.matrix)
+    }),
+  )
+  for (const mesh of meshes) mesh.geometry.dispose()
+  return new THREE.Mesh(geometry, material)
+}
+
+/**
+ * Un détecteur de mouvement Hue : un petit boîtier blanc aux bords arrondis (5,5 × 5,5 cm, 2,5 cm d'épaisseur), centré en `at`, son devant
+ * tourné vers `facing` ; sur le devant, un peu au-dessus du milieu, sa lentille ronde sombre. Rend le boîtier puis la lentille (deux
+ * matières : à fondre avec d'autres de même matière quand il y en a plusieurs). Le boîtier est réindexé (`mergeVertices`) comme les
+ * pavés, pour être fondu avec eux par `mergeStatic`.
+ */
+export const hueSensor = (white: THREE.Material, dark: THREE.Material, at: THREE.Vector3, facing: THREE.Vector3): [THREE.Mesh, THREE.Mesh] => {
+  const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), facing.clone().normalize())
+  const body = new THREE.Mesh(mergeVertices(new RoundedBoxGeometry(0.055, 0.055, 0.025, 2, 0.008)), white)
+  body.position.copy(at)
+  body.quaternion.copy(turn)
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.004, 16).rotateX(Math.PI / 2), dark)
+  lens.position.copy(at).add(new THREE.Vector3(0, 0.007, 0.0125).applyQuaternion(turn))
+  lens.quaternion.copy(turn)
+  return [body, lens]
 }
 
 /** Une ampoule ronde : une boule à sa place. */

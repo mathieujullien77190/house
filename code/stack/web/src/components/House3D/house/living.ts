@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { CABINET, COLORS, COUNTER_TOP, ENTRY, KITCHEN, KITCHEN_BAYS, NICHES, PARTITION, PASSAGE, RECESS, ROOM, SALON_BAYS, SHELL, WORKTOP } from '@/components/House3D/constants'
-import { box, standard, woodTexture } from '@/components/House3D/primitives'
+import { CABINET, COUNTER_TOP, ENTRY, KITCHEN, KITCHEN_BAYS, NICHES, PARTITION, PASSAGE, RECESS, ROOM, SALON_BAYS, SHELL, WORKTOP } from '@/components/House3D/constants'
+import { box, standard } from '@/components/House3D/primitives'
 import type { Area, Shell } from './walls'
 
 /**
@@ -59,16 +59,18 @@ export const partition = (shell: Shell): void => {
   // La planche du bar (une seule, 29 cm) couvre le muret et le rebord, bute contre le mur plein et s'y prolonge par la bande qui dépasse ; côté cuisine, un rebord bas de 5 cm d'épaisseur longe tout le mur, du fond de la cuisine
   // au bout du bar, à la hauteur du bar : le plan de travail vient buter dessus. Devant le mur plein, il est coiffé d'une fine bande de bois.
   const ledgeX = KITCHEN.xMin + PARTITION.ledge
-  // Ces planches courent le long de z : leur bois est tourné d'un quart de tour, pour que les veines suivent la longueur.
-  const longGrain = woodTexture(COLORS.beam, 41)
-  longGrain.center.set(0.5, 0.5)
-  longGrain.rotation = Math.PI / 2
-  const shelfLong = standard(longGrain, 0.6)
+  // Ces planches courent le long de z, dans le bois des poutres (au ton du plan de travail) : chacune est faite le long de x puis tournée
+  // d'un quart de tour, pour que les veines suivent la longueur (sans texture tournée à part : un matériau de moins).
+  const plank = (long: number, wide: number, x: number, z: number): THREE.Mesh => {
+    const piece = box(long, 0.04, wide, materials.beam, x, PARTITION.height + 0.02, z)
+    piece.rotation.y = Math.PI / 2
+    return piece
+  }
   const topFrom = salonX - 0.05
-  group.add(box(ledgeX + 0.01 - topFrom, 0.04, PARTITION.bar + 0.04, shelfLong, (ledgeX + 0.01 + topFrom) / 2, PARTITION.height + 0.02, barStart + PARTITION.bar / 2 + 0.02))
+  group.add(plank(PARTITION.bar + 0.04, ledgeX + 0.01 - topFrom, (ledgeX + 0.01 + topFrom) / 2, barStart + PARTITION.bar / 2 + 0.02))
   const ledgeEnd = barStart + PARTITION.bar
   group.add(box(PARTITION.ledge, PARTITION.height, ledgeEnd - KITCHEN.zMin, materials.wall, KITCHEN.xMin + PARTITION.ledge / 2, PARTITION.height / 2, (KITCHEN.zMin + ledgeEnd) / 2))
-  group.add(box(PARTITION.ledge + 0.01, 0.04, barStart - KITCHEN.zMin, shelfLong, KITCHEN.xMin + (PARTITION.ledge + 0.01) / 2, PARTITION.height + 0.02, (KITCHEN.zMin + barStart) / 2))
+  group.add(plank(barStart - KITCHEN.zMin, PARTITION.ledge + 0.01, KITCHEN.xMin + (PARTITION.ledge + 0.01) / 2, (KITCHEN.zMin + barStart) / 2))
   // Le bout du bar, vu de l'ouverture : fermé par du lambris bleu, sur l'épaisseur du muret (jusqu'à la tablette) puis sur le bout de la file de
   // caissons (jusque sous le plan de travail), avec une plinthe de chêne en bas.
   const barEnd = barStart + PARTITION.bar
@@ -77,7 +79,7 @@ export const partition = (shell: Shell): void => {
   group.add(box(PARTITION.thickness, PARTITION.height, 0.02, materials.door, wallX, PARTITION.height / 2, barEnd + 0.01))
   group.add(box(runEnd - KITCHEN.xMin, underTop, 0.02, materials.door, (runEnd + KITCHEN.xMin) / 2, underTop / 2, barEnd + 0.01))
   for (let line = 1; line < 8; line += 1) group.add(box(0.004, underTop - 0.1, 0.003, materials.carcass, salonX + ((runEnd - salonX) * line) / 8, underTop / 2 + 0.04, barEnd + 0.021))
-  group.add(box(runEnd - salonX, 0.0796, 0.016, materials.beam, (runEnd + salonX) / 2, 0.0398, barEnd + 0.028))
+  group.add(box(runEnd - salonX, 0.0796, 0.016, materials.skirting, (runEnd + salonX) / 2, 0.0398, barEnd + 0.028))
   group.add(box(PARTITION.thickness, height, entryBack - returnStart, materials.wall, wallX, height / 2, (returnStart + entryBack) / 2))
 }
 

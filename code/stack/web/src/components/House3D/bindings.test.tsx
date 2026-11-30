@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import * as THREE from 'three'
-import type { CameraPower, CameraRow, EventRow } from '@/types'
-import { useCameraStates, useMotionKinds, usePageTheme, useSceneBindings } from './bindings'
+import type { BoxState, CameraPower, CameraRow, EventRow } from '@/types'
+import { useBoxState, useCameraStates, useMotionKinds, usePageTheme, useSceneBindings } from './bindings'
 import type { SceneState } from './bindings'
 import type { SceneHandle } from './types'
 
@@ -9,8 +9,9 @@ const h = vi.hoisted(() => ({
   power: (() => Promise.resolve([])) as (key: string) => Promise<CameraPower[]>,
   events: (() => Promise.resolve([])) as (key: string) => Promise<EventRow[]>,
   live: (() => Promise.resolve([])) as (key: string) => Promise<CameraRow[]>,
+  box: (() => Promise.reject(new Error('pas de box'))) as (key: string) => Promise<BoxState>,
 }))
-vi.mock('@/lib/api', () => ({ fetchPower: (key: string) => h.power(key), fetchEvents: (key: string) => h.events(key), fetchLive: (key: string) => h.live(key) }))
+vi.mock('@/lib/api', () => ({ fetchPower: (key: string) => h.power(key), fetchEvents: (key: string) => h.events(key), fetchLive: (key: string) => h.live(key), fetchBox: (key: string) => h.box(key) }))
 
 const event = (id: string, camera: string, label = 'motion'): EventRow => ({
   id,
@@ -129,6 +130,21 @@ describe('useMotionKinds', () => {
   })
 })
 
+describe('useBoxState', () => {
+  it('rien avant la première lecture, puis la box lue', async () => {
+    const box = { devices: [{ name: 'Freebox Player', signal: -58 }] } as unknown as BoxState
+    h.box = vi.fn(() => Promise.resolve(box))
+    const { result, unmount } = renderHook(() => useBoxState('k-box'))
+    expect(result.current).toBeUndefined()
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(h.box).toHaveBeenCalledWith('k-box')
+    expect(result.current).toEqual(box)
+    unmount()
+  })
+})
+
 describe('usePageTheme', () => {
   afterEach(() => document.documentElement.removeAttribute('data-theme'))
   it('clair par défaut, puis suit l’attribut data-theme de la page', async () => {
@@ -164,6 +180,7 @@ const fakeScene = () => {
     lighting: { apply: vi.fn(), sources: vi.fn(() => []) },
     spill: { apply: vi.fn() },
     labels: { apply: vi.fn() },
+    signals: { apply: vi.fn(), show: vi.fn() },
     warnings: { apply: vi.fn(), sprites: [] },
     invalidate: vi.fn(),
     tintLamps: vi.fn(),
@@ -196,11 +213,19 @@ describe('useSceneBindings', () => {
     expect(handle.spill.apply).toHaveBeenCalledWith([], { cuisine: 0 })
     expect(handle.setDaylight).toHaveBeenCalledWith(1)
     expect(handle.labels.apply).toHaveBeenCalledWith({ salon: 21 }, { salon: true })
+    // Sans signaux donnés : aucune barre.
+    expect(handle.signals.apply).toHaveBeenCalledWith({})
     expect(handle.tintCameras).toHaveBeenCalledWith({ a: 'on' })
     expect(handle.matrixTheme).toHaveBeenCalledWith(false)
     expect(handle.tintDevices).toHaveBeenCalledWith({ salon: true, plug: true })
     expect(handle.invalidate).toHaveBeenCalledWith(true)
     expect((plugLed.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0xff3b30)
+  })
+  it('les barres de signal WiFi suivent les clims, la prise et la box', () => {
+    const { handle, ref } = fakeScene()
+    renderHook(() => useSceneBindings(ref, { ...base(), signalsKey: '{"salon":-61,"plug":null}' }, '{}', 'light'))
+    expect(handle.signals.apply).toHaveBeenCalledWith({ salon: -61, plug: null })
+    expect(handle.invalidate).toHaveBeenCalled()
   })
   it('« Heure actuelle » : le jour dosé par la clarté du ciel et la part de vitre découverte', () => {
     const { handle, ref } = fakeScene()

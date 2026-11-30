@@ -42,7 +42,7 @@ export const wallKit = (group: THREE.Group, materials: KitchenMaterials) => {
     const thick = 0.016
     const length = to - from
     const middle = (from + to) / 2
-    group.add(axis === 'x' ? box(length, 0.0796, thick, materials.beam, middle, 0.0398, at + (thick / 2) * facing) : box(thick, 0.08, length + thick * 2, materials.beam, at + (thick / 2) * facing, 0.04, middle))
+    group.add(axis === 'x' ? box(length, 0.0796, thick, materials.skirting, middle, 0.0398, at + (thick / 2) * facing) : box(thick, 0.08, length + thick * 2, materials.skirting, at + (thick / 2) * facing, 0.04, middle))
   }
   // Un pan de mur blanc ; s'il part du sol, il a sa plinthe (sauf `skirt` à faux : l'intérieur d'une niche).
   const wall = (axis: 'x' | 'z', from: number, to: number, at: number, facing: 1 | -1, bottom = 0, top = height, skirt = true) => {

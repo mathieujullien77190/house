@@ -1,14 +1,14 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { disposeObject } from '@/lib/three'
-import { BASE, DAYLIGHT, REST, ROOM, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT } from './constants'
+import { BASE, DAYLIGHT, REST, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT } from './constants'
 import type { Quality } from './constants'
 import { SITE } from './garden/layout'
 import { buildScene } from './helpers'
 import { OUTDOOR, renderLayers, splitLayers } from './layers'
 import { applyClock } from './live'
 import { createLighting } from './lighting'
-import { createAcLabels, createMatrix } from './matrix'
+import { createAcLabels, createMatrix, createSignalLabels } from './matrix'
 import { createLegend } from './legend'
 import { createSpill } from './spill'
 import { shutterSlats, stepShutters } from './shutters'
@@ -192,11 +192,13 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   const showMatrix = createMatrix(parts.root)
   // En vue Matrix, la température de chaque pièce s'affiche à côté de sa clim (une étiquette toujours tournée vers l'utilisateur).
   const labels = createAcLabels(parts.root, [
-    { id: 'sdb', at: new THREE.Vector3((REST.bathSouth + ROOM.xMax) / 2, 1.9, (REST.bathWest + ROOM.zMin) / 2) },
+    { id: 'sdb', at: new THREE.Vector3(REST.bathSouth + 0.6, 1.85, REST.bathWest + 0.13) },
     // Dans la cage : dans le coin du fond (les deux pans de bois, côté haie). Dehors : juste au-dessus de la caméra « volière extérieur ».
     { id: 'cage-in', at: new THREE.Vector3(SITE.cageX2 - 0.25, 1.5 - BASE.rise, SITE.cageZ2 - 0.25) },
     { id: 'cage-out', at: new THREE.Vector3(SITE.cageX2 - 0.2, 0.9 - BASE.rise, SITE.cageZ1 + 0.14 + 0.85) },
   ])
+  // Et les barres de signal WiFi des appareils (clims, prise du radiateur, Player), au-dessus des étiquettes.
+  const signals = createSignalLabels(parts.root)
   let matrixShown = false
   let background = 0x000000
   const matrix = (on: boolean) => {
@@ -204,6 +206,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     showMatrix(on)
     showMatrix.tint()
     labels.show(on)
+    signals.show(on)
     renderer.setClearColor(background, on ? 1 : 0)
     invalidate(true)
   }
@@ -216,7 +219,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
     sun.intensity = DAYLIGHT.sun * daylight
     sun.visible = sun.intensity > 0
-  }, controls, lighting, spill: createSpill(parts.root), labels, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, legend: (on) => {
+  }, controls, lighting, spill: createSpill(parts.root), labels, signals, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, legend: (on) => {
       legend.show(on)
       invalidate()
     }, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }

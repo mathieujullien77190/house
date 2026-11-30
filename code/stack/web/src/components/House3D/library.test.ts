@@ -19,23 +19,20 @@ const sizeOf = (mesh: THREE.Mesh) => (mesh.geometry as THREE.BoxGeometry).parame
 
 describe('buildLibrary', () => {
   const library = buildLibrary()
-  const [wood, dark, books] = library.children as THREE.InstancedMesh[]
-  const things = library.children.slice(3) as THREE.Mesh[]
+  const [wood, books] = library.children as THREE.InstancedMesh[]
+  const things = library.children.slice(2) as THREE.Mesh[]
 
-  it('trois maillages : panneaux de bois, panneaux noirs, livres', () => {
+  it('deux maillages : panneaux de bois, livres ; le meuble noir n’a pas de panneaux', () => {
     const darkCrates = LIBRARY_CRATES.filter((crate) => crate[6] === 1).length
     expect(darkCrates).toBeGreaterThan(0)
     expect(wood.isInstancedMesh).toBe(true)
     expect(wood.count).toBe((LIBRARY_CRATES.length - darkCrates) * 5)
-    expect(dark.count).toBe(darkCrates * 5)
     // Tous les livres, sauf ceux de la caisse du coin (vidée pour le switch et le mini PC).
     const emptied = LIBRARY_BOOKS.filter(inCorner).length
     expect(emptied).toBeGreaterThan(0)
     expect(books.count).toBe(LIBRARY_BOOKS.length - emptied)
     expect((wood.material as THREE.MeshStandardMaterial).color.getHex()).toBe(LIBRARY.wood)
-    expect((dark.material as THREE.MeshStandardMaterial).color.getHex()).toBe(LIBRARY.dark)
-    // Les trois maillages partagent la même boîte d'un mètre, mise à l'échelle par copie.
-    expect(dark.geometry).toBe(wood.geometry)
+    // Les deux maillages partagent la même boîte d'un mètre, mise à l'échelle par copie.
     expect(books.geometry).toBe(wood.geometry)
   })
 

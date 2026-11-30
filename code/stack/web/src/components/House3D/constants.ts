@@ -170,8 +170,14 @@ export const COLORS = {
   steel: 0xc3c7cc,
   nickel: 0xb4b7ba,
   ovenGlass: 0x0e1012,
-  shelf: 0xc08a4a,
-  beam: 0xc08a4a,
+  // Le ton moyen des lames du plan de travail (`butcherTexture` : teinte 32 à 38°, saturation 46 à 56 %, clarté 46,5 à 57,5 %, soit 0xc49047 à l'écran, le ton qu'avait l'étagère de la salle de bain) : les étagères,
+  // les poutres, la tablette du bar, le claustra et son poteau le prennent, chacun avec son propre veinage. `woodTexture` peint les composantes linéaires
+  // de three.js (pas le sRGB) : pour qu'il rende 0xc49047, on lui donne 0xe3c690 (la couleur dont les composantes linéaires valent ce ton).
+  worktop: 0xe3c690,
+  shelf: 0xe3c690,
+  beam: 0xe3c690,
+  // Le chêne des plinthes (l'ancien ton des poutres).
+  skirting: 0xc08a4a,
   bracket: 0x15171a,
   window: 0xffffff,
   blind: 0xf1ead8,
@@ -203,7 +209,8 @@ export const HOST_CLASS = 'relative w-full overflow-hidden rounded-lg border bor
 export const HINT_CLASS = 'mb-0 mt-2 text-xs text-muted'
 
 /** La bibliothèque (caisses et livres du projet « order ») : l'écart avec le mur est, l'épaisseur d'un panneau, le bois des caisses et le noir du meuble vitré. */
-export const LIBRARY = { gap: 0.05, board: 0.012, wood: 0xb08a5a, dark: 0x1a1c1f }
+/** La bibliothèque : écart et épaisseur des planches, bois des caisses (un marron tirant sur le gris, d'après photo). */
+export const LIBRARY = { gap: 0.05, board: 0.012, wood: 0x8f8170 }
 
 /**
  * Le mur est de la cuisine (celui de l'escalier), d'après le modèle SketchUp. Le frigo est posé devant, calé contre le retour de mur.

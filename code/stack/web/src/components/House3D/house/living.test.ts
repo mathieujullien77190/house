@@ -90,10 +90,13 @@ describe('l’espace de vie', () => {
     expect(boxOf(panel)).toMatchObject({ height: PARTITION.height, depth: PARTITION.bar })
     // La tablette est posée sur le muret, et dépasse côté salon.
     expect(top.position.y - 0.02).toBeCloseTo(PARTITION.height)
-    expect(top.position.x - boxOf(top).width / 2).toBeLessThan(SHELL.salonX)
-    // La tablette et la bande du rebord partagent un bois dont les veines suivent la longueur.
+    // Faite le long de x puis tournée d'un quart de tour : sa profondeur court donc le long de x.
+    expect(top.position.x - boxOf(top).depth / 2).toBeLessThan(SHELL.salonX)
+    // La tablette et la bande du rebord sont dans le bois des poutres, tournées pour que les veines suivent la longueur.
+    expect(top.material).toBe(shell.materials.beam)
     expect(strip.material).toBe(top.material)
-    expect(((top.material as THREE.MeshStandardMaterial).map as THREE.Texture).rotation).toBeCloseTo(Math.PI / 2)
+    for (const plank of [top, strip]) expect(plank.rotation.y).toBeCloseTo(Math.PI / 2)
+    expect(boxOf(top).width).toBeCloseTo(PARTITION.bar + 0.04)
     // Le rebord longe tout le mur, du fond de la cuisine au bout du bar.
     expect(boxOf(ledge).depth).toBeCloseTo(SHELL.barStart + PARTITION.bar - KITCHEN.zMin)
     // Le bout du bar : sept rainures sous le plan de travail, une plinthe en bas.
@@ -101,7 +104,7 @@ describe('l’espace de vie', () => {
     expect(grooves).toHaveLength(7)
     for (const groove of grooves) expect(boxOf(groove).height).toBeCloseTo(COUNTER_TOP - WORKTOP.thickness - 0.1)
     expect(grooves.at(-1)?.position.x).toBeLessThan(KITCHEN.xMin + PARTITION.ledge + CABINET.depth)
-    expect(parts.filter((part) => part.material === shell.materials.beam)).toHaveLength(1)
+    expect(parts.filter((part) => part.material === shell.materials.skirting)).toHaveLength(1)
     const back = parts.at(-1) as THREE.Mesh
     expect(boxOf(back).depth).toBeCloseTo(SHELL.entryBack - SHELL.returnStart)
     expect(back.position.x).toBeCloseTo(SHELL.wallX)
@@ -123,7 +126,7 @@ describe('l’espace de vie', () => {
     expect(hollows[0].position.x).toBe(bar.x)
     expect(boxOf(hollows[0])).toMatchObject({ width: RECESS.width, height: expect.closeTo(RECESS.top - RECESS.bottom), depth: RECESS.depth })
     // Les plinthes : quatre pans pleins côté cuisine, le bas du casier, et les trois côtés du cellier.
-    expect(boxes(shell).filter((mesh) => mesh.material === shell.materials.beam)).toHaveLength(8)
+    expect(boxes(shell).filter((mesh) => mesh.material === shell.materials.skirting)).toHaveLength(8)
     // Le dos : au-delà de la plus profonde des niches, coiffé juste au-dessus du plafond.
     const back = planes(shell).filter((plane) => plane.position.z === SHELL.shellBack)
     expect(back).toHaveLength(1)
@@ -139,7 +142,7 @@ describe('l’espace de vie', () => {
     expect(shell.group.children).toHaveLength(8)
     expect(planes(shell)).toHaveLength(3)
     // Le mur de la porte : deux plinthes, une de chaque côté de la porte, rien dessous.
-    const skirtings = meshes(shell).filter((mesh) => mesh.geometry.type === 'BoxGeometry' && mesh.material === shell.materials.beam && Math.abs(mesh.position.z - ENTRY.doorZ) < 0.1)
+    const skirtings = meshes(shell).filter((mesh) => mesh.geometry.type === 'BoxGeometry' && mesh.material === shell.materials.skirting && Math.abs(mesh.position.z - ENTRY.doorZ) < 0.1)
     expect(skirtings).toHaveLength(2)
     const [west, east] = skirtings.sort((a, b) => a.position.x - b.position.x)
     expect(west.position.x).toBeLessThan(ENTRY.doorX - ENTRY.doorWidth / 2)
@@ -157,7 +160,7 @@ describe('l’espace de vie', () => {
     thickSkirtings(shell)
     const skirtings = meshes(shell)
     expect(skirtings).toHaveLength(7)
-    for (const skirting of skirtings) expect(skirting.material).toBe(shell.materials.beam)
+    for (const skirting of skirtings) expect(skirting.material).toBe(shell.materials.skirting)
     // Côté salon, une seule plinthe pour le mur plein et le bar.
     expect(boxOf(skirtings[0]).depth).toBeCloseTo(PARTITION.wall + PARTITION.bar + 0.02 + 0.032)
     // De chaque côté du mur qui prolonge le claustra.

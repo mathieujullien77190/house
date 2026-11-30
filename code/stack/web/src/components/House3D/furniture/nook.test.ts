@@ -101,13 +101,13 @@ describe('nook', () => {
     expect(armJars).toHaveLength(10)
   })
 
-  it('la niche à verres : sa tablette de chêne, deux étagères hautes, et le cadre du casier carré dessous', () => {
+  it('la niche à verres : sa tablette au ton du plan de travail, deux étagères hautes, et le cadre du casier carré dessous', () => {
     const { m, meshes } = build()
     const niche = NICHES.find((item) => item.id === 'bar') as (typeof NICHES)[number]
-    const ledge = meshes.find((mesh) => mesh.material === m.woodLight && sizeOf(mesh).width === niche.width + 0.02) as THREE.Mesh
+    const ledge = meshes.find((mesh) => mesh.material === m.claustra && sizeOf(mesh).width === niche.width + 0.02) as THREE.Mesh
     expect(ledge.position.x).toBe(niche.x)
     expect(ledge.position.y).toBe(niche.bottom)
-    const shelves = meshes.filter((mesh) => mesh.material === m.woodLight && sizeOf(mesh).width === niche.inner - 0.04)
+    const shelves = meshes.filter((mesh) => mesh.material === m.claustra && sizeOf(mesh).width === niche.inner - 0.04)
     expect(shelves.map((shelf) => shelf.position.y)).toEqual([1.6, 1.88])
     // Trois verres à pied en bas (trois pièces chacun) ; en haut huit verres retournés, trois piles et la carafe.
     const stems = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.004)

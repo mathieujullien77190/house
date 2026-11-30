@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { BATH_WINDOW, REST, ROOM, WC_ALCOVE } from '@/components/House3D/constants'
 import { mirrorGlass } from '@/components/House3D/materials'
 import type { RoomMaterials } from '@/components/House3D/materials'
-import { box, bulbBall, cylinder, fixtureBulb, seeded, standard } from '@/components/House3D/primitives'
+import { box, bulbBall, cylinder, fixtureBulb, hueSensor, seeded, standard } from '@/components/House3D/primitives'
 import { photoTexture, showerTilesTexture } from '@/components/House3D/textures'
 
 // La pièce : ses quatre murs et son plafond.
@@ -23,7 +23,7 @@ const trayX = (trayNorth + wcNorth + 0.035) / 2
 const vanityX = (trayNorth + north) / 2
 
 /** Le plafond et les murs : les spots de l’allée et de la douche, le mur ouest vert sur lambris blanc (porte-serviette, étagère haute), la fenêtre dépolie du mur nord. */
-const bathWalls = (group: THREE.Group, m: RoomMaterials): void => {
+const bathWalls = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Material): void => {
   const middleX = (north + south) / 2
   // Les spots encastrés du plafond : un par lampe Hue de la pièce (les deux du lavabo sont plus bas) : une
   // collerette chromée et l'ampoule.
@@ -40,7 +40,7 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials): void => {
     group.add(cylinder(0.05, 0.05, 0.012, m.chrome, x, height - 0.006, z, 20), fixtureBulb(bulbBall(0.03, x, height - 0.02, z), name))
   }
   // Le mur ouest : lambris blanc jusqu'à 1 m, cimaise de chêne, vert au-dessus ; le porte-serviette et sa serviette jaune ; l'étagère haute.
-  group.add(box(north - south, height - 1, 0.008, m.green, middleX, (height + 1) / 2, west + 0.004), box(north - south, 0.05, 0.02, m.oak, middleX, 1, west + 0.01))
+  group.add(box(north - south, height - 1, 0.008, m.green, middleX, (height + 1) / 2, west + 0.004), box(north - south, 0.05, 0.02, worktopWood, middleX, 1, west + 0.01))
   group.add(box(0.5, 0.02, 0.06, m.black, 0.2, 0.86, west + 0.04), box(0.36, 0.5, 0.02, standard(0xd9b81e, 0.95), 0.2, 0.62, west + 0.06))
   // L'étagère haute : une planche de pin clair, d'un bout à l'autre du mur, sur des équerres noires.
   group.add(box(north - south, 0.03, 0.22, m.pine, middleX, 2.02, west + 0.11))
@@ -73,8 +73,8 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials): void => {
       group.add(blade)
     }
   }
-  // Sous la planche, près de la première équerre : le détecteur de mouvement Hue de la salle de bain (« motion sdb »), un petit boîtier blanc.
-  group.add(box(0.07, 0.025, 0.07, m.white, south + 0.3 + ((north - south - 0.6) / 3) * 0.4, 2.005 - 0.0125, west + 0.13))
+  // Sous la planche, près de la première équerre : le détecteur de mouvement Hue de la salle de bain (« motion sdb »), collé dessous, sa lentille vers le bas.
+  group.add(...hueSensor(m.white, m.black, new THREE.Vector3(south + 0.3 + ((north - south - 0.6) / 3) * 0.4, 2.005 - 0.0125, west + 0.13), new THREE.Vector3(0, -1, 0)))
   // Le mur nord : la fenêtre dépolie à deux vantaux dans son cadre de chêne, et des lames blanches horizontales dessous.
   // Elle prend tout le mur, à 5 cm de chaque bout, et le traverse (le mur est percé, `house/rest.ts`) : un habillage de chêne autour de
   // l'ouverture, côté pièce, et dans l'épaisseur du mur un cadre blanc à deux vantaux aux vitres dépolies, qui laissent passer le jour.
@@ -83,7 +83,7 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials): void => {
   const windowY = BATH_WINDOW.bottom + BATH_WINDOW.height / 2
   const frostedGlass = new THREE.MeshStandardMaterial({ color: 0xe6f1f4, roughness: 0.9, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
   for (const side of [-1, 1]) {
-    group.add(box(0.02, 0.03, windowWide + 0.06, m.oak, north - 0.01, windowY + side * (BATH_WINDOW.height / 2 + 0.015), windowZ), box(0.02, BATH_WINDOW.height, 0.03, m.oak, north - 0.01, windowY, windowZ + side * (windowWide / 2 + 0.015)))
+    group.add(box(0.02, 0.03, windowWide + 0.06, worktopWood, north - 0.01, windowY + side * (BATH_WINDOW.height / 2 + 0.015), windowZ), box(0.02, BATH_WINDOW.height, 0.03, worktopWood, north - 0.01, windowY, windowZ + side * (windowWide / 2 + 0.015)))
     group.add(box(0.06, 0.05, windowWide, m.white, north + 0.1, windowY + side * (BATH_WINDOW.height / 2 - 0.025), windowZ), box(0.06, BATH_WINDOW.height, 0.05, m.white, north + 0.1, windowY, windowZ + side * (windowWide / 2 - 0.025)))
     group.add(box(0.008, BATH_WINDOW.height - 0.1, windowWide / 2 - 0.08, frostedGlass, north + 0.1, windowY, windowZ + side * (windowWide / 4 - 0.01)))
   }
@@ -92,22 +92,21 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials): void => {
 }
 
 /** Les WC derrière leur cloison (carrelée côté douche) : cuvette suspendue, plaque noire, alcôve, balai, cadres, rouleaux. */
-const toilet = (group: THREE.Group, m: RoomMaterials): void => {
+const toilet = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Material): void => {
   group.add(box(0.07, height, east - wcWest, m.white, wcNorth, height / 2, (east + wcWest) / 2))
   const bowlX = WC_ALCOVE.x
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), m.white)
   bowl.scale.set(0.9, 0.75, 1.3)
   bowl.position.set(bowlX, 0.3, east - 0.3)
-  const lid = box(0.36, 0.44, 0.03, m.white, bowlX, 0.62, east - 0.05)
-  lid.rotation.x = -0.12
-  group.add(bowl, lid, box(0.22, 0.16, 0.012, m.black, bowlX, 1.05, east - 0.006))
+  // Pas d'abattant relevé derrière la cuvette (retiré à la demande) : la cuvette seule et la plaque de commande noire au mur.
+  group.add(bowl, box(0.22, 0.16, 0.012, m.black, bowlX, 1.05, east - 0.006))
   // L'alcôve au-dessus : un creux dans le mur épais (le mur de la pièce est percé, `house/rest.ts`), du même blanc que le mur, avec sa
   // tablette de chêne qui dépasse, une figurine sombre et un rouleau.
   const alcoveY = WC_ALCOVE.bottom + WC_ALCOVE.height / 2
   const hollow = new THREE.Mesh(new THREE.BoxGeometry(WC_ALCOVE.width, WC_ALCOVE.height, WC_ALCOVE.depth), new THREE.MeshStandardMaterial({ color: 0xf4f4f1, roughness: 0.6, side: THREE.BackSide }))
   hollow.position.set(bowlX, alcoveY, east + WC_ALCOVE.depth / 2)
   group.add(hollow)
-  group.add(box(WC_ALCOVE.width + 0.06, 0.025, WC_ALCOVE.depth + 0.04, m.oak, bowlX, WC_ALCOVE.bottom + 0.0125, east + WC_ALCOVE.depth / 2 - 0.02))
+  group.add(box(WC_ALCOVE.width + 0.06, 0.025, WC_ALCOVE.depth + 0.04, worktopWood, bowlX, WC_ALCOVE.bottom + 0.0125, east + WC_ALCOVE.depth / 2 - 0.02))
   // Au plafond de l'alcôve, un petit spot encastré (la lampe « WC » du pont, identifiant 28) : une collerette chromée et son ampoule.
   const alcoveTop = WC_ALCOVE.bottom + WC_ALCOVE.height
   group.add(cylinder(0.035, 0.035, 0.01, m.chrome, bowlX, alcoveTop - 0.005, east + WC_ALCOVE.depth / 2, 20), fixtureBulb(bulbBall(0.022, bowlX, alcoveTop - 0.016, east + WC_ALCOVE.depth / 2), 'wc'))
@@ -138,7 +137,7 @@ const toilet = (group: THREE.Group, m: RoomMaterials): void => {
 }
 
 /** La douche, au nord des WC, le long du mur est : receveur blanc, carrelage sur le mur est et sur la cloison, paroi de verre, colonne, barre de seuil en chêne devant et sur le côté. */
-const shower = (group: THREE.Group, m: RoomMaterials): void => {
+const shower = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Material): void => {
   group.add(box(trayLong, 0.04, trayDeep, standard(0xd0d2d3, 0.6), trayX, 0.02, east - trayDeep / 2), box(0.1, 0.004, 0.1, standard(0x5a4636, 0.5, 0.5), trayX, 0.042, east - trayDeep / 2))
   // Des carreaux carrés de 15 cm : l'image en porte seize de côté, chaque pan n'en montre que ce qui tient dans sa largeur et sa hauteur.
   const tileSize = 0.15
@@ -164,7 +163,7 @@ const shower = (group: THREE.Group, m: RoomMaterials): void => {
   group.add(cylinder(0.012, 0.012, 1.3, m.chrome, trayX - 0.1, 1.45, east - 0.05, 10), box(0.03, 0.03, 0.3, m.chrome, trayX - 0.1, 2.1, east - 0.18), cylinder(0.11, 0.05, 0.05, m.chrome, trayX - 0.1, 2.06, east - 0.33, 20))
   group.add(box(0.16, 0.05, 0.06, m.chrome, trayX - 0.1, 1.05, east - 0.07))
   // Une barre de seuil en chêne (4 cm de large, 5 cm de haut) borde le receveur devant (côté pièce) et sur le côté (au pied de la paroi de verre), d'un seul tenant au coin.
-  group.add(box(trayLong + 0.045, 0.05, 0.04, m.oak, trayX + 0.0225, 0.025, east - trayDeep - 0.02), box(0.04, 0.05, trayDeep, m.oak, trayNorth + 0.025, 0.025, east - trayDeep / 2))
+  group.add(box(trayLong + 0.045, 0.05, 0.04, worktopWood, trayX + 0.0225, 0.025, east - trayDeep - 0.02), box(0.04, 0.05, trayDeep, worktopWood, trayNorth + 0.025, 0.025, east - trayDeep / 2))
 }
 
 /**
@@ -184,23 +183,23 @@ const vanity = (group: THREE.Group, m: RoomMaterials): void => {
 }
 
 /** Le montant de chêne au bout de la cloison ; le tapis crème devant la douche et le tapis vert devant le lavabo. */
-const bathRugs = (group: THREE.Group, m: RoomMaterials): void => {
-  group.add(box(0.08, 2.1, 0.05, m.oak, wcNorth, 1.05, wcWest - 0.025))
+const bathRugs = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Material): void => {
+  group.add(box(0.08, 2.1, 0.05, worktopWood, wcNorth, 1.05, wcWest - 0.025))
   group.add(box(0.95, 0.02, 0.5, m.cream, trayX, 0.012, east - trayDeep - 0.3), box(0.6, 0.015, 0.45, standard(0x8f9f7c, 0.95), vanityX, 0.01, east - 0.75))
 }
 
 /**
- * La salle de bain : le mur ouest vert au-dessus d'un lambris blanc à cimaise de chêne (porte-serviette, étagère haute), la fenêtre dépolie
+ * La salle de bain (`worktopWood` : le bois au ton du plan de travail de la cuisine, pour la cimaise, les tasseaux de la douche et la planche de l'alcôve des WC) : le mur ouest vert au-dessus d'un lambris blanc à cimaise de chêne (porte-serviette, étagère haute), la fenêtre dépolie
  * du mur nord, le meuble de bois à vasque de pierre et son miroir, la douche dans l'angle (receveur blanc, carrelage vert sur deux murs,
  * paroi de verre, colonne chromée), les deux tapis ; et, dans le coin sud-est, les WC derrière leur cloison : cuvette suspendue, plaque
  * noire, niche éclairée, cadres, porte coulissante à moitié ouverte.
  */
-export const bathroom = (m: RoomMaterials): THREE.Group => {
+export const bathroom = (m: RoomMaterials, worktopWood: THREE.Material = m.oak): THREE.Group => {
   const group = new THREE.Group()
-  bathWalls(group, m)
-  toilet(group, m)
-  shower(group, m)
+  bathWalls(group, m, worktopWood)
+  toilet(group, m, worktopWood)
+  shower(group, m, worktopWood)
   vanity(group, m)
-  bathRugs(group, m)
+  bathRugs(group, m, worktopWood)
   return group
 }

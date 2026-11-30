@@ -1,5 +1,5 @@
 import type { PlanLamp } from '@house/ui'
-import type { AcUnit, CameraRow, EventRow, HueSensor, ShutterInfo } from '@/types'
+import type { AcUnit, BoxState, CameraRow, EventRow, HueSensor, PlugState, ShutterInfo } from '@/types'
 import { LAMP_FIXTURES } from './constants'
 import { lampPlace } from './lighting'
 import { closedOf, SHUTTER_KEYS } from './shutters'
@@ -48,6 +48,19 @@ export const temperaturesOf = (units: AcUnit[] | null, sensors: HueSensor[]): Re
     sdb: from((sensor) => sensor.id === '60'),
     'cage-in': from((sensor) => cage(sensor) && !outside(sensor)),
     'cage-out': from((sensor) => cage(sensor) && outside(sensor)),
+  }
+}
+
+/**
+ * Le signal WiFi (dBm) de chaque appareil de la scène qui en a un : chaque clim (`rssi` de `/ac`, null injoignable), la prise du radiateur (`rssi` de `/plug`, null sans prise ou
+ * sans mesure) et le Freebox Player (l'appareil de la box dont le nom contient « Player », d'après les stations WiFi de la box ; absent s'il n'est pas sur le WiFi : pas de barres).
+ */
+export const signalsOf = (units: AcUnit[] | null, plug: PlugState | null, box: BoxState | undefined): Record<string, number | null> => {
+  const player = box?.devices.find((device) => device.name.toLowerCase().includes('player') && typeof device.signal === 'number')?.signal
+  return {
+    ...Object.fromEntries((units ?? []).map((unit) => [unit.id, unit.reachable ? (unit.rssi ?? null) : null])),
+    plug: plug && plug.rssi < 0 ? plug.rssi : null,
+    ...(typeof player === 'number' ? { player } : {}),
   }
 }
 

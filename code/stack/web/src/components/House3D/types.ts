@@ -1,6 +1,6 @@
 import type * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import type { AcLabels, CameraState } from './matrix'
+import type { AcLabels, CameraState, SignalLabels } from './matrix'
 import type { Spill } from './spill'
 import type { MotionWarnings } from './warnings'
 
@@ -71,6 +71,8 @@ export interface SceneHandle {
   spill: Spill
   /** Les étiquettes de température des clims (vue Matrix). */
   labels: AcLabels
+  /** Les barres de signal WiFi au-dessus des clims, du radiateur et de la télé (vue Matrix). */
+  signals: SignalLabels
   /** Les warnings de mouvement au-dessus des caméras (les deux vues). */
   warnings: MotionWarnings
   /** Demande une image : la scène n'est dessinée que quand quelque chose a changé. `shadows` : l'ombre du soleil est aussi à refaire. */

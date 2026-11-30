@@ -47,8 +47,8 @@ describe('buildFurniture', () => {
     expect(armchair.position.toArray()).toEqual([LAYOUT.armchair.x, 0, LAYOUT.armchair.z])
     expect(armchair.rotation.y).toBeCloseTo(Math.atan2(-0.25, -1))
     expect(root.children[5].position.toArray()).toEqual([LAYOUT.dining.x, 0, LAYOUT.dining.z])
-    // La bibliothèque : trois maillages de copies, puis ce qui y est rangé (switch, mini PC, box, pont Hue).
-    expect(root.children[7].children.slice(0, 3).map((child) => (child as THREE.InstancedMesh).isInstancedMesh)).toEqual([true, true, true])
+    // La bibliothèque : deux maillages de copies, puis ce qui y est rangé (switch, mini PC, box, pont Hue).
+    expect(root.children[7].children.slice(0, 3).map((child) => (child as THREE.InstancedMesh).isInstancedMesh === true)).toEqual([true, true, false])
     // La chambre d'invité, la salle de bain, le sas et la chambre de Matou (`rooms.ts`).
     expect(root.children[16].children).toHaveLength(4)
   })
@@ -58,7 +58,8 @@ describe('buildFurniture', () => {
     const meshes = meshesOf(root).filter((mesh) => !(mesh as THREE.InstancedMesh).isInstancedMesh)
     expect(meshes.length).toBeGreaterThan(900)
     for (const mesh of meshes) {
-      const { x, y, z } = worldOf(mesh)
+      // Le centre de sa boîte dans la scène : un objet fondu (`fused`, ses morceaux déjà à leur place) est lui-même à l'origine.
+      const { x, y, z } = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3())
       expect(x).toBeGreaterThanOrEqual(ROOM.xMin - 0.1)
       expect(x).toBeLessThanOrEqual(ROOM.xMax + 0.1)
       expect(z).toBeGreaterThanOrEqual(REST.west - 0.1)

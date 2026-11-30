@@ -27,6 +27,7 @@ export const kitchenMaterials = (maps: KitchenMaps) => ({
   lambris: standard(maps.lambris, 0.85),
   plaster: standard(0xf7f5f1, 0.95),
   beam: standard(woodTexture(COLORS.beam, 41), 0.6),
+  skirting: standard(woodTexture(COLORS.skirting, 41), 0.6),
   door: standard(COLORS.cabinet, 0.5),
   carcass: standard(COLORS.carcass, 0.7),
   plinth: standard(COLORS.plinth, 0.8),
@@ -66,6 +67,8 @@ export const furnitureMaterials = () => ({
   tableBeam: standard(woodTexture(0x9c6c42, 31), 0.6),
   woodDark: standard(woodTexture(0x6b4429, 23), 0.6),
   woodLight: standard(woodTexture(0xc08a4a, 37), 0.6),
+  // Les lames et la tablette du claustra de l'entrée : au ton du plan de travail de la cuisine (`COLORS.worktop`).
+  claustra: standard(woodTexture(COLORS.worktop, 37), 0.6),
   leather: standard(0x6b3a22, 0.5),
   wicker: standard(0xcaa46a, 0.9, 0, THREE.DoubleSide),
   wickerDark: standard(0x2a2118, 0.9),
@@ -93,7 +96,8 @@ export const roomMaterials = () => ({
   black: standard(0x15171a, 0.5, 0.3),
   acacia: standard(woodTexture(0xa0622f, 101), 0.55),
   oak: standard(woodTexture(0xc08a4a, 103), 0.6),
-  pine: standard(woodTexture(0xe3c690, 107), 0.6),
+  // L'étagère de la salle de bain : l'ancien ton du plan de travail (0xdba84a à l'écran ; voir `COLORS.worktop` pour la couleur donnée à `woodTexture`).
+  pine: standard(woodTexture(0xeed493, 107), 0.6),
   navy: standard(0x232a52, 0.9),
   burgundy: standard(0x6b2434, 0.95),
   blueWall: standard(0x1f4a6e, 0.85),

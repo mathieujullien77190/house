@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
-import { createAcLabels, createMatrix, MATRIX_CAMERA, MATRIX_COLORS, MATRIX_DARK_BACKGROUND, MATRIX_LIGHT, MATRIX_SHUTTER } from './matrix'
+import { createAcLabels, createMatrix, createSignalLabels, MATRIX_CAMERA, MATRIX_COLORS, MATRIX_DARK_BACKGROUND, MATRIX_LIGHT, MATRIX_SHUTTER } from './matrix'
 import { KINDS } from './merge'
 import { BULB_OFF } from './primitives'
 
@@ -476,5 +476,83 @@ describe('createAcLabels', () => {
     const { labels, sprites } = stage(null)
     expect(() => labels.apply({ salon: 20 }, { salon: true })).not.toThrow()
     expect((sprites[0].material.map as THREE.Texture).version).toBe(2)
+  })
+})
+
+describe('createSignalLabels', () => {
+  /** Une clim faite de deux morceaux, le radiateur (la prise), la télé du salon (le Player) et un autre écran tourné (pas le Player), dans une scène décalée. */
+  const stage = (context: ReturnType<typeof fakeContext2d> | null) => {
+    stubCanvasContext(context)
+    const root = new THREE.Group()
+    root.position.set(0, -0.33, 0)
+    boxAt('salon', root).userData.acUnit = 'salon'
+    boxAt('salon-bis', root).userData.acUnit = 'salon'
+    const heater = boxAt('heater', root)
+    heater.position.set(4, 1, 0)
+    heater.userData.plug = true
+    const tv = boxAt('tv', root)
+    tv.position.set(-2, 1, 0)
+    tv.userData.tv = true
+    const other = boxAt('other-tv', root)
+    other.userData.tv = true
+    other.userData.tvFacing = 1
+    boxAt('chair', root)
+    const signals = createSignalLabels(root)
+    const sprites = root.children.filter((child): child is THREE.Sprite => (child as THREE.Sprite).isSprite)
+    return { signals, sprites }
+  }
+
+  it('trois barres au-dessus de chaque appareil WiFi : la clim (une fois), le radiateur, la télé du salon ; cachées, vues à travers les murs', () => {
+    const { sprites } = stage(null)
+    expect(sprites).toHaveLength(3)
+    expect(sprites.map((sprite) => sprite.position.toArray())).toEqual([
+      [1, expect.closeTo(2.6), 3],
+      [4, expect.closeTo(1.75), 0],
+      [-2, expect.closeTo(1.55), 0],
+    ])
+    for (const sprite of sprites) {
+      expect(sprite.visible).toBe(false)
+      expect(sprite.material.depthTest).toBe(false)
+      expect(sprite.renderOrder).toBe(10)
+      expect(sprite.scale.toArray()).toEqual([0.6, 0.3, 1])
+    }
+  })
+
+  it('les barres allumées à la couleur du niveau, les autres grises et pâles ; un niveau inchangé n’est pas redessiné', () => {
+    const context = fakeContext2d()
+    const fills: [string, number][] = []
+    context.fillRect.mockImplementation(() => fills.push([context.fillStyle, context.globalAlpha]))
+    const { signals, sprites } = stage(context)
+    signals.apply({ salon: -50, plug: -80, player: null })
+    expect(fills).toEqual([
+      ['#2fd45a', 1],
+      ['#2fd45a', 1],
+      ['#2fd45a', 1],
+      ['#ff3b30', 1],
+      ['#8e939a', 0.35],
+      ['#8e939a', 0.35],
+      ['#8e939a', 1],
+      ['#8e939a', 1],
+      ['#8e939a', 1],
+    ])
+    expect(context.strokeRect).toHaveBeenCalledTimes(9)
+    expect(sprites.every((sprite) => (sprite.material.map as THREE.CanvasTexture).version > 0)).toBe(true)
+    // Même niveau (−52 reste bon) : rien n'est redessiné ; le radiateur passe à moyen : lui seul.
+    fills.length = 0
+    signals.apply({ salon: -52, plug: -65, player: null })
+    expect(fills.map(([color]) => color)).toEqual(['#ff9a1f', '#ff9a1f', '#8e939a'])
+  })
+
+  it('montrées en vue Matrix seulement, et seulement pour les appareils dont le signal est donné', () => {
+    const { signals, sprites } = stage(null)
+    signals.apply({ salon: -50, plug: null })
+    expect(sprites.map((sprite) => sprite.visible)).toEqual([false, false, false])
+    signals.show(true)
+    expect(sprites.map((sprite) => sprite.visible)).toEqual([true, true, false])
+    // Le Player apparaît pendant que la vue Matrix est montrée.
+    signals.apply({ salon: -50, plug: null, player: -60 })
+    expect(sprites.map((sprite) => sprite.visible)).toEqual([true, true, true])
+    signals.show(false)
+    expect(sprites.map((sprite) => sprite.visible)).toEqual([false, false, false])
   })
 })

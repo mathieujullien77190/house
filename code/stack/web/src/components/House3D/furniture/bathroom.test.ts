@@ -28,10 +28,10 @@ describe('bathroom', () => {
     stubCanvasContext(null)
   })
 
-  const build = () => {
+  const build = (wood?: THREE.Material) => {
     const load = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => new THREE.Texture())
     const m = roomMaterials()
-    const group = bathroom(m)
+    const group = bathroom(m, wood)
     group.updateMatrixWorld(true)
     return { load, m, group, meshes: meshesOf(group) }
   }
@@ -110,10 +110,26 @@ describe('bathroom', () => {
     expect(stems).toHaveLength(9)
     for (const stem of stems) expect(stem.position.y + (stem.geometry as THREE.CylinderGeometry).parameters.height / 2).toBeCloseTo(2.2)
     expect(meshes.filter((mesh) => mesh.geometry.type === 'BoxGeometry' && sizeOf(mesh).width === 0.012 && sizeOf(mesh).height === 0.07)).toHaveLength(45)
-    // Le détecteur, collé sous la planche.
-    const sensor = meshes.find((mesh) => mesh.geometry.type === 'BoxGeometry' && sizeOf(mesh).width === 0.07 && sizeOf(mesh).height === 0.025) as THREE.Mesh
-    expect(sensor.material).toBe(m.white)
+    // Le détecteur Hue, collé sous la planche : son boîtier blanc arrondi, sa lentille sombre tournée vers le bas.
+    const sensor = meshes.find((mesh) => mesh.geometry.type === 'RoundedBoxGeometry' && mesh.material === m.white) as THREE.Mesh
     expect(sensor.position.y + 0.0125).toBeCloseTo(2.005)
+    const lens = meshes.find((mesh) => mesh.material === m.black && mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.011) as THREE.Mesh
+    expect(lens.position.y).toBeCloseTo(sensor.position.y - 0.0125)
+    expect(lens.position.x).toBeCloseTo(sensor.position.x)
+  })
+
+  it('le bois au ton du plan de travail, quand il est donné : cimaise, cadre de la fenêtre, planche de l’alcôve, barre de seuil, montant de la cloison ; plus d’abattant derrière la cuvette', () => {
+    const wood = new THREE.MeshStandardMaterial()
+    const { m, meshes } = build(wood)
+    const worktop = meshes.filter((mesh) => mesh.material === wood)
+    // La cimaise, quatre baguettes autour de la fenêtre, la planche de l'alcôve, les deux barres de seuil, le montant.
+    expect(worktop).toHaveLength(9)
+    expect(worktop.some((mesh) => sizeOf(mesh).height === 0.05 && mesh.position.y === 1)).toBe(true)
+    expect(worktop.some((mesh) => sizeOf(mesh).height === 2.1)).toBe(true)
+    // Hors de ces pièces, le chêne reste : une seule planche, près du lavabo.
+    expect(meshes.filter((mesh) => mesh.material === m.oak)).toHaveLength(1)
+    // La cuvette, puis tout de suite la plaque de commande noire.
+    expect(meshes.some((mesh) => mesh.material === m.white && sizeOf(mesh).width === 0.36 && sizeOf(mesh).height === 0.44)).toBe(false)
   })
 
   it('la barre de seuil en chêne de la douche : devant le receveur et au pied de la paroi de verre, d’un seul tenant au coin', () => {

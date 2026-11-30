@@ -41,8 +41,8 @@ const panelsOf = ([u, y, v, width, height, depth]: number[]): Block[] => {
 }
 
 /**
- * La bibliothèque du salon, simplifiée d'après le projet « order » (`libraryData.ts`) : des caisses en bois empilées et un meuble noir,
- * réduits à leurs panneaux, et les livres réduits à des blocs de leur couleur. Trois maillages en tout (les boîtes sont des copies).
+ * La bibliothèque du salon, simplifiée d'après le projet « order » (`libraryData.ts`) : des caisses en bois empilées, réduites à leurs panneaux, et les livres réduits
+ * à des blocs de leur couleur. Le meuble noir de la base n'existe pas en vrai : ses panneaux ne sont pas dessinés, ses livres restent à leur place. Deux maillages en tout.
  */
 export const buildLibrary = (): THREE.Group => {
   const group = new THREE.Group()
@@ -63,7 +63,7 @@ export const buildLibrary = (): THREE.Group => {
     place(books, index, { u, y, v, width, height, depth })
     books.setColorAt(index, color.setHex(tint, THREE.SRGBColorSpace))
   })
-  group.add(panels(0, standard(LIBRARY.wood, 0.75)), panels(1, standard(LIBRARY.dark, 0.5, 0.5)), books)
+  group.add(panels(0, standard(LIBRARY.wood, 0.75)), books)
   {
     const [u, y, v, width, , depth] = corner
     const floor = y + LIBRARY.board

@@ -1,8 +1,8 @@
 import type { PlanLamp } from '@house/ui'
 import { LAMP_PLACES } from '@/components/Lights/constants'
-import type { AcUnit, CameraRow, EventRow, HueSensor, ShutterInfo } from '@/types'
+import type { AcUnit, BoxDevice, BoxState, CameraRow, EventRow, HueSensor, PlugState, ShutterInfo } from '@/types'
 import { lampPlace } from './lighting'
-import { acPowersOf, closedStatesOf, motionKindsOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
+import { acPowersOf, closedStatesOf, motionKindsOf, sceneLampsOf, shutterOf, signalsOf, temperaturesOf } from './sceneState'
 
 const unit = (over: Partial<AcUnit>): AcUnit => ({ id: 'salon', name: 'Salon', reachable: true, power: true, mode: 'heat', targetTemp: 21, roomTemp: 22, fan: 'auto', vane: 'auto', wideVane: null, ...over })
 const sensor = (over: Partial<HueSensor>): HueSensor => ({ id: '60', name: 'motion sdb', presence: false, presenceSince: null, temperature: 20, lux: 10, dark: false, battery: 90, reachable: true, ...over })
@@ -90,6 +90,21 @@ describe('temperaturesOf', () => {
   it('un détecteur injoignable ou absent : inconnu ; sans clim lue, que les détecteurs', () => {
     expect(temperaturesOf(null, [sensor({ id: '60', reachable: false })])).toEqual({ sdb: null, 'cage-in': null, 'cage-out': null })
     expect(temperaturesOf(null, [])).toEqual({ sdb: null, 'cage-in': null, 'cage-out': null })
+  })
+})
+
+describe('signalsOf', () => {
+  const plug = (rssi: number): PlugState => ({ alias: 'chauffage', model: 'HS100', on: true, rssi, onTime: 0, timerSeconds: null, offOnMotion: false })
+  const box = (devices: Partial<BoxDevice>[]): BoxState => ({ devices }) as unknown as BoxState
+  it('chaque clim (null injoignable ou sans mesure), la prise, le Player quand la box le voit sur son WiFi', () => {
+    expect(
+      signalsOf([unit({ rssi: -48 }), unit({ id: 'a', rssi: -50, reachable: false }), unit({ id: 'b' })], plug(-66), box([{ name: 'PC', signal: -40 }, { name: 'Freebox Player', signal: -57 }])),
+    ).toEqual({ salon: -48, a: null, b: null, plug: -66, player: -57 })
+  })
+  it('sans clim lue ni prise : la prise inconnue ; un Player câblé ou sans box : pas de barres', () => {
+    expect(signalsOf(null, null, undefined)).toEqual({ plug: null })
+    // La prise Kasa rend 0 sans mesure : inconnue.
+    expect(signalsOf([], plug(0), box([{ name: 'Freebox Player', signal: null }]))).toEqual({ plug: null })
   })
 })
 

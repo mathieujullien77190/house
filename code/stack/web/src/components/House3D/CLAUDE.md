@@ -52,6 +52,7 @@ Ce qui s'anime ou se clique est marqué dans `userData` par son constructeur et 
 - **Clics**, dans cet ordre : warning, ampoule (allume/éteint), clim, caméra (la plus proche de l'œil, pas derrière un écran ; ouvre l'onglet Caméras), radiateur de la cage, écran (montre la vue 3D prise d'une caméra de la scène, la suivante à chaque clic), fenêtre à volet (ordre contraire du dernier).
 - **Lumière** : « Jour » (plein jour forcé, par défaut) ou « Heure actuelle » (le jour qui entre par les vitres, d'après météo et heure) ; gardé dans `localStorage` `house-3d-light`.
 - **Vue Matrix** : les arêtes seules, une teinte par genre, couleurs selon le thème de la page ; ce qu'on pilote dit son état en couleur. Sur téléphone, la scène n'est **qu'en** vue Matrix.
+- **Signal WiFi** (vue Matrix, `createSignalLabels` de `matrix.ts`) : trois barres comme sur un téléphone (`lib/wifiSignal.ts` : 3 vertes dès −60 dBm, 2 orange jusqu'à −72, 1 rouge, grises inconnu), `Sprite` de la taille des étiquettes de température, vus à travers les murs. Au-dessus de l'étiquette de chaque clim (`rssi` de `/ac`), du radiateur de la cage (`rssi` de `/plug`) et de la télé du salon pour le Freebox Player (appareil de `/box` dont le nom contient « Player », `boxPoll` toutes les 30 s ; pas de barres s'il n'a pas de signal WiFi). État : `signalsOf` (`sceneState.ts`) → `signalsKey` → `handle.signals`.
 - Le jardin ne change pas : ni saisons, ni météo.
 
 ## Performance (à respecter)

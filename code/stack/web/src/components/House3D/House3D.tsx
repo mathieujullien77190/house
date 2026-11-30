@@ -1,4 +1,4 @@
-import { useCameraStates, useMotionKinds, usePageTheme, useSceneBindings } from './bindings'
+import { useBoxState, useCameraStates, useMotionKinds, usePageTheme, useSceneBindings } from './bindings'
 import { createEngine } from './engine'
 import House3DUI from './UI'
 import type { Actions } from './engine'
@@ -15,7 +15,7 @@ import { useWeather } from '@/lib/useWeather'
 import { HOUSE_LATITUDE, HOUSE_LONGITUDE } from '@/components/Weather/constants'
 import { SHUTTER_ANIMATE_MS, QUALITY } from './constants'
 import { loadLight, saveLight } from './light'
-import { acPowersOf, closedStatesOf, sceneLampsOf, shutterOf, temperaturesOf } from './sceneState'
+import { acPowersOf, closedStatesOf, sceneLampsOf, shutterOf, signalsOf, temperaturesOf } from './sceneState'
 import { skyOf } from './shutters'
 import type { House3DProps, LightMode, SceneHandle } from './types'
 
@@ -67,6 +67,9 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   // La température de chaque pièce (clims et détecteurs Hue).
   const sensors = useSensors(apiKey, true)
   const acTempsKey = JSON.stringify(temperaturesOf(ac.units, sensors))
+  // Le signal WiFi des clims, de la prise et du Player (vue Matrix : trois barres au-dessus de chacun).
+  const box = useBoxState(apiKey)
+  const signalsKey = JSON.stringify(signalsOf(ac.units, plug, box))
   // Un clic sur la clim de la scène l'allume ou l'éteint (rien si son état n'est pas connu).
   const toggleAc = (id: string) => {
     const power = acPowers[id] ?? null
@@ -115,7 +118,7 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   // Un warning au-dessus de chaque caméra qui a vu du mouvement (orange, ou violet pour des yeux), tant que son dernier clip n'est pas lu ; aucun pour une caméra
   // dont le mode pluie ou vent s'applique en ce moment (`useMotionKinds`).
   const motionKinds = useMotionKinds(apiKey)
-  useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, motionKinds)
+  useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, signalsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, motionKinds)
 
   const lit = sceneLamps.filter((lamp) => lamp.on && lamp.reachable).length
   return (

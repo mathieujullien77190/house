@@ -27,7 +27,7 @@ export const butcherTexture = (): THREE.CanvasTexture =>
       let x = -rand() * 200
       while (x < 512) {
         const length = 128 + rand() * 230
-        ctx.fillStyle = `hsl(${36 + rand() * 6}, ${62 + rand() * 10}%, ${60 + rand() * 11}%)`
+        ctx.fillStyle = `hsl(${32 + rand() * 6}, ${46 + rand() * 10}%, ${46.5 + rand() * 11}%)`
         ctx.fillRect(x, row * strip, length, strip)
         ctx.globalAlpha = 0.12
         ctx.strokeStyle = '#7a4a1c'

@@ -77,17 +77,19 @@ export const entry = (m: FurnitureMaterials): THREE.Group => {
   shade.position.set(lampX, 1.98, lampZ)
   group.add(shade, cylinder(0.05, 0.05, 0.02, m.black, lampX, ROOM.height - 0.01, lampZ), cylinder(0.015, 0.05, 0.08, m.black, lampX, 2.08, lampZ))
   group.add(box(0.01, ROOM.height - 2.12, 0.01, m.black, lampX, 2.12 + (ROOM.height - 2.12) / 2, lampZ), fixtureBulb(bulbBall(0.05, lampX, 1.98, lampZ), 'entrée'))
-  group.add(box(0.1, ROOM.height, 0.1, m.woodLight, x, ROOM.height / 2, postZ))
+  // Le poteau, comme le claustra et les poutres : au ton du plan de travail de la cuisine.
+  group.add(box(0.1, ROOM.height, 0.1, m.claustra, x, ROOM.height / 2, postZ))
   // Le pied du poteau : un sabot d'acier noir sur sa platine, et une prise blanche juste au-dessus, côté salon.
   group.add(box(0.112, 0.1, 0.112, m.black, x, 0.055, postZ), box(0.15, 0.006, 0.15, m.metal, x, 0.003, postZ))
   group.add(box(0.012, 0.08, 0.08, m.white, x - 0.056, 0.15, postZ), cylinder(0.022, 0.022, 0.004, m.shutter, x - 0.063, 0.15, postZ).rotateZ(Math.PI / 2))
   // Du poteau au début du claustra, rien : le passage est ouvert.
   const length = wallZ - claustraZ
   group.add(box(0.12, muret, length, m.white, x, muret / 2, claustraZ + length / 2))
-  group.add(box(0.14, 0.02, length, m.woodLight, x, muret + 0.01, claustraZ + length / 2))
+  // La tablette du muret et les lames du claustra : au ton du plan de travail de la cuisine (`m.claustra`).
+  group.add(box(0.14, 0.02, length, m.claustra, x, muret + 0.01, claustraZ + length / 2))
   const slats = 13
   const top = ROOM.height - 0.12
-  for (let slat = 0; slat < slats; slat += 1) group.add(box(0.08, top - muret - 0.02, 0.02, m.woodLight, x, (top + muret + 0.02) / 2, claustraZ + 0.03 + (slat * (length - 0.06)) / (slats - 1)))
+  for (let slat = 0; slat < slats; slat += 1) group.add(box(0.08, top - muret - 0.02, 0.02, m.claustra, x, (top + muret + 0.02) / 2, claustraZ + 0.03 + (slat * (length - 0.06)) / (slats - 1)))
   // Les prises et interrupteurs (d'après photos) : une prise basse sur le muret côté salon, près du passage ; sur le bout de mur entre la porte
   // et le claustra, un interrupteur double au-dessus d'un simple, et une prise basse.
   const stripX = (doorX - doorWidth / 2 + x + 0.08) / 2
