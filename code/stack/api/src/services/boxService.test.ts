@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { FreeboxClient } from '../lib/freebox.ts'
-import { createBoxService, EXCLUDE_COMMENT, WhitelistMode } from './boxService.ts'
+import { FreeboxError, type FreeboxClient } from '../lib/freebox.ts'
+import { createBoxService, DENIED_CACHE_MS, EXCLUDE_COMMENT, SIGNALS_CACHE_MS, WhitelistMode } from './boxService.ts'
 
 /** Un client simulé : aucune requête ne part vers la vraie box. */
 const fakeClient = (state: string | undefined, filter: { id?: string; mac?: string; type?: string }[], hosts: unknown[] = []) => {
@@ -75,7 +75,7 @@ test('réadmettre : supprime les entrées de liste noire de la MAC, et elles seu
 
 test('lanDevices : les appareils, un nom par défaut sans nom', async () => {
   const { service } = fakeClient('disabled', [], [{ l2ident: { id: MAC }, active: true }])
-  assert.deepEqual(await service.lanDevices(), [{ name: MAC, ip: null, mac: MAC, active: true, staticLease: null, type: null, vendor: null }])
+  assert.deepEqual(await service.lanDevices(), [{ name: MAC, ip: null, mac: MAC, active: true, staticLease: null, type: null, vendor: null, signal: null, band: null }])
   const empty = fakeClient('disabled', [], [{ active: false }])
   assert.equal((await empty.service.lanDevices())[0].name, 'Appareil sans nom')
 })
@@ -122,6 +122,7 @@ test('state : tout ce que la box rend, appareils actifs d’abord puis par nom, 
       connection: { state: 'up', type: 'ethernet', ipv4: '82.0.0.1', rateDown: 100, rateUp: 20 },
       wifi: { enabled: true },
       devices: [],
+      signalAccess: 'ok',
     },
   )
   assert.deepEqual(state.devices.map((device) => [device.name, device.active, device.staticLease, device.ip]), [
@@ -166,4 +167,75 @@ test('setWifi : écrit l’état voulu et rend celui de la box ; la liste de fil
   assert.deepEqual(await service.setWifi(false), { enabled: false })
   assert.deepEqual(written, ['PUT /wifi/config/ {"enabled":false}'])
   assert.deepEqual(await service.macFilter(), { state: 'blacklist', entries: [] })
+})
+
+/** Une box qui rend une liste d'appareils et de baux (vide par défaut), et les routes données. */
+const radioClient = (routes: Record<string, unknown>): FreeboxClient => routedClient({ '/system/': {}, '/connection/': {}, '/wifi/config/': {}, '/lan/browser/pub/': [], '/dhcp/static_lease/': [], ...routes })
+
+test('state : le signal et la bande de chaque appareil du WiFi, d’après les stations des points d’accès ; un point d’accès muet est sauté', async () => {
+  const service = createBoxService(
+    radioClient({
+      '/lan/browser/pub/': [
+        { primary_name: 'Téléphone', l2ident: { id: MAC.toLowerCase() }, active: true },
+        { primary_name: 'Clim', l2ident: { id: 'AA:BB:CC:DD:EE:02' }, active: true },
+        { primary_name: 'Câble', l2ident: { id: 'AA:BB:CC:DD:EE:03' }, active: true },
+      ],
+      '/wifi/ap/': [{ id: 0, config: { band: '2d4g' } }, { id: 1, config: { band: '5g' } }, { id: 2 }, { id: 3 }],
+      '/wifi/ap/0/stations/': [{ host: { l2ident: { id: 'aa:bb:cc:dd:ee:02' } }, signal: -71 }, { mac: 'AA:BB:CC:DD:EE:09' }, {}],
+      '/wifi/ap/1/stations/': [{ mac: MAC, signal: -52 }],
+      '/wifi/ap/2/stations/': DOWN,
+      '/wifi/ap/3/stations/': undefined,
+    }),
+  )
+  const state = await service.state()
+  assert.equal(state.signalAccess, 'ok')
+  assert.deepEqual(state.devices.map((device) => [device.name, device.signal, device.band]), [
+    ['Câble', null, null],
+    ['Clim', -71, '2.4GHz'],
+    ['Téléphone', -52, '5GHz'],
+  ])
+})
+
+test('state : une bande inconnue est null ; les stations refusées faute de droit ou illisibles le disent', async () => {
+  const unknown = await createBoxService(
+    radioClient({ '/lan/browser/pub/': [{ l2ident: { id: MAC }, active: true }], '/wifi/ap/': [{ id: 4, config: { band: '9g' } }], '/wifi/ap/4/stations/': [{ mac: MAC, signal: -60 }] }),
+  ).state()
+  assert.deepEqual([unknown.devices[0].signal, unknown.devices[0].band], [-60, null])
+  const denied = new FreeboxError('refusé', 403, 'insufficient_rights')
+  assert.equal((await createBoxService(radioClient({ '/wifi/ap/': denied })).state()).signalAccess, 'denied')
+  assert.equal((await createBoxService(radioClient({ '/wifi/ap/': DOWN })).state()).signalAccess, 'error')
+  assert.equal((await createBoxService(radioClient({ '/wifi/ap/': [{ id: 0 }, { id: 1 }], '/wifi/ap/0/stations/': denied, '/wifi/ap/1/stations/': denied })).state()).signalAccess, 'denied')
+  assert.equal((await createBoxService(radioClient({ '/wifi/ap/': [{ id: 0 }, { id: 1 }], '/wifi/ap/0/stations/': denied, '/wifi/ap/1/stations/': DOWN })).state()).signalAccess, 'error')
+})
+
+test('state : les stations sont gardées 10 s, un refus de droit 5 min', async () => {
+  let reads = 0
+  let denied = false
+  const client = radioClient({})
+  const counting: FreeboxClient = {
+    ...client,
+    get: async <T>(path: string) => {
+      if (path !== '/wifi/ap/') return client.get<T>(path)
+      reads += 1
+      if (denied) throw new FreeboxError('refusé', 403, 'insufficient_rights')
+      return [] as T
+    },
+  }
+  let now = 0
+  const service = createBoxService(counting, () => now)
+  await Promise.all([service.state(), service.state()])
+  assert.equal(reads, 1)
+  now = SIGNALS_CACHE_MS - 1
+  await service.state()
+  assert.equal(reads, 1)
+  now = SIGNALS_CACHE_MS
+  denied = true
+  assert.equal((await service.state()).signalAccess, 'denied')
+  assert.equal(reads, 2)
+  now = SIGNALS_CACHE_MS + DENIED_CACHE_MS - 1
+  await service.state()
+  assert.equal(reads, 2)
+  now = SIGNALS_CACHE_MS + DENIED_CACHE_MS
+  await service.state()
+  assert.equal(reads, 3)
 })

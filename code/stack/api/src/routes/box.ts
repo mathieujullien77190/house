@@ -1,5 +1,5 @@
-// box : la Freebox. GET /box rend {configured, reachable, model, firmware, uptime, connection: {state, type, ipv4, rateDown, rateUp}, wifi: {enabled}, devices: [{name, ip, mac, active, staticLease, home, type, vendor}]}
-// (appareils actifs d'abord, triés par nom). Sans FREEBOX_APP_TOKEN : 200 avec `configured: false`. PUT /box/wifi avec {"enabled": true|false} allume ou coupe le WiFi de la box
+// box : la Freebox. GET /box rend {configured, reachable, model, firmware, uptime, connection: {state, type, ipv4, rateDown, rateUp}, wifi: {enabled}, devices: [{name, ip, mac, active, staticLease, home, type, vendor, signal, band}], signalAccess}
+// (appareils actifs d'abord, triés par nom ; `signal` en dBm pour un appareil du WiFi, d'après les stations de la box, null sinon). Sans FREEBOX_APP_TOKEN : 200 avec `configured: false`. PUT /box/wifi avec {"enabled": true|false} allume ou coupe le WiFi de la box
 // (503 non configurée, 400 corps faux, 502 box muette ou droit refusé).
 // GET /box/guests?limit= (1 à 500, 100 par défaut) rend {filterState, guests: [{mac, name, ip, type, vendor, firstSeen, lastSeen, active, excluded}], events} : les invités (tout appareil hors de la maison) et leurs dernières connexions, la plus récente d'abord.
 // GET /box/known rend {home: [{mac, name, ip}]} ; DELETE /box/known/{mac} retire un appareil de la maison (il devient un invité ; 404 s'il n'y était pas) ; PUT /box/known {"mac"} ajoute un appareil à la maison (table `box_known` ; 400 MAC fausse, 503 liste de départ pas encore prise).
