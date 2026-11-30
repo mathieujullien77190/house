@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { link } from '@/components/RemoteBox3D/helpers'
 import { box, cylinder, drawEspBoard, drawEspPins, espPin, material, pinKey, textPlane } from '@/lib/esp32Board'
-import { BANDS_330, BANDS_47, BREADBOARD, COLORS, holeX, RAIL_Z, ROW_Z, TOP, type Row } from './constants'
+import { BANDS_330, BANDS_22, BREADBOARD, COLORS, holeX, RAIL_Z, ROW_Z, TOP, type Row } from './constants'
 import type { SceneParts } from './types'
 
 const hole = (column: number, row: Row): THREE.Vector3 => new THREE.Vector3(holeX(column), TOP, ROW_Z[row])
@@ -77,9 +77,9 @@ const buildTransistor = (root: THREE.Group, names: THREE.Group) => {
 }
 
 /** La LED infrarouge : dôme transparent, patte courte (−) en c10 et patte longue (+) en c16. */
-const buildLed = (root: THREE.Group, names: THREE.Group) => {
-  const cathode = hole(10, 'c')
-  const anode = hole(16, 'c')
+const buildLed = (root: THREE.Group, names: THREE.Group, minus: [number, Row], plus: [number, Row], label: string) => {
+  const cathode = hole(...minus)
+  const anode = hole(...plus)
   const midX = (cathode.x + anode.x) / 2
   const ledMaterial = material(COLORS.led, { transparent: true, opacity: 0.75 })
   root.add(cylinder(3, 0.7, ledMaterial, midX, TOP + 4.6, cathode.z))
@@ -89,7 +89,7 @@ const buildLed = (root: THREE.Group, names: THREE.Group) => {
   root.add(dome)
   root.add(lead([new THREE.Vector3(cathode.x, TOP - 3, cathode.z), new THREE.Vector3(cathode.x, TOP + 2.5, cathode.z), new THREE.Vector3(midX - 1.3, TOP + 4.3, cathode.z)]))
   root.add(lead([new THREE.Vector3(anode.x, TOP - 3, anode.z), new THREE.Vector3(anode.x, TOP + 2.5, anode.z), new THREE.Vector3(midX + 1.3, TOP + 4.3, anode.z)]))
-  names.add(textPlane('LED infrarouge', COLORS.label, 'center', midX, cathode.z + 7.2, 14, 2.2, true, TOP + 12))
+  names.add(textPlane(label, COLORS.label, 'center', midX, cathode.z + 7.2, 14, 2.2, true, TOP + 12))
   names.add(textPlane('patte courte −', '#3b82f6', 'center', cathode.x - 1, cathode.z + 4, 12, 1.8, true, TOP + 0.35))
   names.add(textPlane('patte longue +', '#e5534b', 'center', anode.x + 3, cathode.z + 4, 12, 1.8, true, TOP + 0.35))
 }
@@ -122,8 +122,10 @@ export const buildScene = (): SceneParts => {
   buildBoard(root, names)
   buildTransistor(root, names)
   resistor(root, names, [5, 'd'], [11, 'd'], BANDS_330, 'R1 : 330 Ω')
-  resistor(root, names, [16, 'b'], [22, 'b'], BANDS_47, 'R2 : 47 Ω')
-  buildLed(root, names)
+  resistor(root, names, [16, 'b'], [22, 'b'], BANDS_22, 'R2 : 22 Ω')
+  resistor(root, names, [17, 'd'], [22, 'd'], BANDS_22, 'R3 : 22 Ω')
+  buildLed(root, names, [10, 'c'], [16, 'c'], 'LED 1')
+  buildLed(root, names, [10, 'a'], [17, 'a'], 'LED 2')
   buildWires(wires)
 
   const grid = new THREE.GridHelper(220, 22, 0x9aa3b2, 0x9aa3b2)

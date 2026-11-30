@@ -3,7 +3,7 @@ import { buildFrame, buildPower, buildWires, ccPin, cssColor, legendOf as ccLege
 import { CC_NUMBERS, CC_ORIGIN, CC_PINS, COLORS as SHUTTER_COLORS, WIRES } from '@/components/ShutterWiring3D/constants'
 import type { SceneParts, WireLegendItem } from '@/components/ShutterWiring3D/types'
 import { box, cylinder, drawEspPins, espPin, material, pinKey, PIN_TOP, PITCH, textPlane } from '@/lib/esp32Board'
-import { BANDS_330, BANDS_47, COLORS, IR_WIRES, PERF } from './constants'
+import { BANDS_330, BANDS_22, COLORS, IR_WIRES, PERF } from './constants'
 
 /** Le fil gris foncé est illisible en texte sur fond sombre : son nom est écrit en gris clair. */
 const textOf = (color: number) => cssColor(color === COLORS.irMinus ? 0x7d8791 : color)
@@ -158,7 +158,7 @@ const buildIrBoard = (root: THREE.Group, names: THREE.Group) => {
   root.add(box(2.5, 2.5, 22, SHUTTER_COLORS.header, PADS.g26.x, 2.05, (PADS.g26.z + PADS.v5.z) / 2))
   transistorOn(root, names)
   resistorOn(root, names, PADS.r1a, PADS.r1b, BANDS_330, 'R1 : 330 Ω')
-  resistorOn(root, names, PADS.r2a, PADS.r2b, BANDS_47, 'R2 : 47 Ω')
+  resistorOn(root, names, PADS.r2a, PADS.r2b, BANDS_22, 'R2 : 22 Ω')
   ledOn(root, names)
   // Ce que chaque piste transporte.
   names.add(textPlane('signal G26 (ESP32)', '#ff9fc8', 'center', x + 2, PADS.g26.z - 3.6, 22, 2.1, true, 1.3))

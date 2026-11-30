@@ -24,7 +24,7 @@ const HARDWARE: ArchView = {
     { id: 'charger', x: 35, y: 170, w: 160, h: 80, tone: 'plain', title: 'Chargeur USB', lines: ['5 V · 1 A', 'chargeur de téléphone'] },
     { id: 'esp32', x: 265, y: 75, w: 150, h: 110, tone: 'green', title: 'ESP32 WROOM-32', lines: ['Wi-Fi 2,4 GHz', 'firmware maison', 'USB-C · 5 V'] },
     { id: 'cc1101', x: 450, y: 75, w: 165, h: 70, tone: 'green', title: 'CC1101', lines: ['433,42 MHz · antenne', '3,3 V (ESP32)'] },
-    { id: 'ir', x: 450, y: 170, w: 165, h: 85, tone: 'green', title: 'Émetteur infrarouge', lines: ['2N2222 · 330 Ω · 47 Ω', 'LED 940 nm', '5 V (ESP32)'] },
+    { id: 'ir', x: 450, y: 170, w: 165, h: 85, tone: 'green', title: 'Émetteur infrarouge', lines: ['2N2222 · 330 Ω · 22 Ω', 'LED 940 nm', '5 V (ESP32)'] },
     { id: 'motor', x: 690, y: 75, w: 130, h: 80, tone: 'plain', title: 'Volet Somfy', lines: ['moteur RTS', '433,42 MHz'] },
     { id: 'remote', x: 840, y: 75, w: 125, h: 80, tone: 'plain', title: 'Télécommande', lines: ['Somfy RTS', 'déjà là'] },
     { id: 'ac', x: 690, y: 175, w: 275, h: 80, tone: 'plain', title: 'Pompe à chaleur', lines: ['Mitsubishi sans Wi-Fi', 'récepteur infrarouge de l’unité'] },

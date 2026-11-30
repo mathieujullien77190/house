@@ -30,7 +30,7 @@ export const POWER_STEPS = [
 export const WARNING =
   '3V3 pour le CC1101, jamais 5 V : il grille. L’émetteur infrarouge, lui, prend le 5V : une LED infrarouge directement sur une broche de l’ESP32 porte à peine à un mètre, le transistor lui donne tout le courant.'
 export const NOTE =
-  'Émetteur infrarouge : un transistor NPN (2N2222 ou équivalent) commandé par G26 à travers 330 Ω ; la LED infrarouge 940 nm est en série avec 47 Ω entre le 5V et le collecteur (environ 75 mA, par à-coups très courts). Un module « émetteur IR » tout fait (transistor intégré) donne le même résultat. Un récepteur infrarouge VS1838B (3V3, GND, G27), facultatif, sert à lire la télécommande de la clim pour confirmer son protocole.'
+  'Émetteur infrarouge : un transistor NPN (2N2222 ou équivalent) commandé par G26 à travers 330 Ω ; la LED infrarouge 940 nm est en série avec 22 Ω entre le 5V et le collecteur (environ 160 mA, par à-coups très courts). Un module « émetteur IR » tout fait (transistor intégré) donne le même résultat. Un récepteur infrarouge VS1838B (3V3, GND, G27), facultatif, sert à lire la télécommande de la clim pour confirmer son protocole.'
 
 export const COLORS = {
   perf: 0x2c6e49,
@@ -74,4 +74,4 @@ export const TOP: Vec3 = { x: 8, y: 270, z: 18 }
 
 /** Les bagues des deux résistances (5 bagues : trois chiffres, multiplicateur, tolérance). */
 export const BANDS_330 = [0xf08a24, 0xf08a24, 0x111111, 0x111111, 0x7a4a2a]
-export const BANDS_47 = [0xf2d24b, 0x8b5cf6, 0x111111, 0xd4af37, 0x7a4a2a]
+export const BANDS_22 = [0xdc2626, 0xdc2626, 0x111111, 0xd4af37, 0x7a4a2a]
