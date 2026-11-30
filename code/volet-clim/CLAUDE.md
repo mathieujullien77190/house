@@ -25,7 +25,7 @@ tools/mock-server.cjs  maquette de la page sur le PC (`node tools/mock-server.cj
 
 ## Broches (ESP32 à 38 broches)
 
-CC1101 : SCK 18, MISO 19, MOSI 23, CSN 5, GDO0 13 (émission), GDO2 12 (réception, inutilisée) ; alimenté en **3,3 V**. LED IR : G26 vers la base d'un 2N2222 (330 Ω), LED en série avec 47 Ω sur le 5V.
+CC1101 : SCK 18, MISO 19, MOSI 23, CSN 5, GDO0 13 (émission), GDO2 12 (réception, inutilisée) ; alimenté en **3,3 V**. LED IR : G26 vers la base d'un 2N2222 (330 Ω), LED en série avec 22 Ω sur le 5V (47 Ω jusqu'au 29 nov. 2026, remplacée pour la portée). Variante à deux LED pour la portée : une seconde LED en parallèle avec sa propre 22 Ω (même collecteur), environ 320 mA par à-coups, donc chargeur mural 5 V / 1 A ; trou par trou dans la vue `IrBreadboard3D` du site.
 
 ## API (HTTP, sans authentification : à ne jamais exposer sur internet, seulement derrière le VPN)
 
@@ -56,8 +56,8 @@ Au premier démarrage le boîtier crée le Wi-Fi `volet-clim-reglage` : s'y conn
 - **Appairage** : appui long sur PROG de la télécommande d'origine (va-et-vient du volet), puis le bouton « Appairage » de la page (roue des réglages, section Volet). Adresse RTS d'un volet = `SHUTTER_ADDRESS_BASE + n`, unique par volet.
 - **Fréquence** : 433,42 MHz par défaut, 433,36 sur certains boîtiers (réglage dans la page).
 - **Clim** : la famille de télécommande (`mitsubishi_ac` par défaut : Mitsubishi Electric, comme la MSZ-SF35VE ; puis `mitsubishi112`, `heavy152`, `heavy88`) dépend du modèle ; la page les laisse essayer une à une. L'IR est à sens unique : le boîtier ne sait pas l'état réel de la clim.
-- **Résistances** : bien lire l'étiquette du sachet : une 47 kΩ à la place de la 47 Ω (ou 330 kΩ pour 330 Ω) et la LED ne s'allume pas. `POST /api/ir/test` sert à vérifier le montage à travers l'appareil photo d'un téléphone.
+- **Résistances** : bien lire l'étiquette du sachet : une 22 kΩ à la place de la 22 Ω (ou 330 kΩ pour 330 Ω) et la LED ne s'allume pas. `POST /api/ir/test` sert à vérifier le montage à travers l'appareil photo d'un téléphone.
 - **Ligne de mire** : l'infrarouge ne passe pas les obstacles ; la LED doit viser l'unité intérieure.
-- **Portée** : mesurée à environ 1 m seulement sur la MSZ-SF35VE (27 nov. 2026, boîtier sur l'USB d'un PC, 47 Ω, ordre reçu seulement de près). Pistes à tester, dans l'ordre : viser précisément le récepteur de l'unité ; 47 Ω → 22 Ω (environ 160 mA dans la LED, vérifier son courant de crête) ; LED 940 nm à faisceau étroit (TSAL6100/6200) ou deux LED en série ; alimentation murale 5 V / 1 A au lieu de l'USB d'un PC (pointes d'environ 500 mA avec l'ESP32 en Wi-Fi). Pas encore essayées.
+- **Portée** : mesurée à environ 1 m seulement sur la MSZ-SF35VE (27 nov. 2026, boîtier sur l'USB d'un PC, 47 Ω, ordre reçu seulement de près). **47 Ω → 22 Ω fait le 29 nov. 2026** (environ 160 mA dans la LED, vérifier son courant de crête) : portée pas encore remesurée, le boîtier n'est pas chez le proche. Autres pistes, dans l'ordre : viser précisément le récepteur de l'unité ; LED 940 nm à faisceau étroit (TSAL6100/6200) ou deux LED en série ; alimentation murale 5 V / 1 A au lieu de l'USB d'un PC (pointes d'environ 500 mA avec l'ESP32 en Wi-Fi). Pas encore essayées.
 - **Famille mémorisée** : le boîtier garde la dernière famille envoyée (`protocol` dans `/api/state`) ; elle était restée sur `heavy152` après des essais, ce qui ne marche pas sur une Mitsubishi Electric. Vérifier qu'elle est sur `mitsubishi_ac`.
 - Les mots de passe de `config.h` (mise à jour sans fil) sont à changer avant de donner le boîtier.
