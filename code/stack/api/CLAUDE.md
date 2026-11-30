@@ -17,6 +17,7 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 
 ## Fichiers clés
 
+- `server.ts` : en HTTPS, **HTTP/2** (et HTTP/1.1 pour les clients qui ne le parlent pas) : tous les directs MJPEG d'un onglet passent par une seule connexion (plus de limite de 6). Express ne répond pas aux requêtes HTTP/2 de Node : un relais, dans le même processus, les renvoie au serveur Express qui n'écoute que sur `127.0.0.1` (port libre). Le relais écrase les `X-Forwarded-*` reçus et donne l'adresse du client ; Express ne les croit que de `127.0.0.1` (`trust proxy` loopback, `app.ts`) : `req.ip` (clé, `lanGuard`) est l'adresse du client. Sans certificat (développement) : HTTP/1.1 direct.
 - `config.ts` : environnement validé (`API_KEY` de 8 caractères au moins) ; seul endroit qui lit les variables.
 - `routes/index.ts` : monte les routes ; `SECURED_PATHS` liste ce qui exige la clé (`/openapi.json` et `/docs` compris).
 - `openapi/` : `routes.ts` (liste de toutes les routes, source), `spec.ts` (document OpenAPI 3), `docs.ts` (`GET /openapi.json` et Swagger UI sur `GET /docs`, fichiers du paquet `swagger-ui-dist` servis par l'API, aucun CDN).

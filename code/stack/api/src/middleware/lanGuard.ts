@@ -1,4 +1,4 @@
-// La garde des routes `/lan` : (1) le réseau local seulement (adresse de la connexion TCP, voir `lib/lanNetwork.ts`), puis (2) la clé de la page (en-tête X-Lan-Key, comparée en temps constant),
+// La garde des routes `/lan` : (1) le réseau local seulement (adresse du client, `req.ip` : celle que donne le relais HTTP/2 de server.ts, voir `lib/lanNetwork.ts`), puis (2) la clé de la page (en-tête X-Lan-Key, comparée en temps constant),
 // sauf pour les images (`allowToken`), qui peuvent porter un jeton court (`?t=`, voir `lib/lanToken.ts`). Sans LAN_KEY (absente ou de moins de 16 caractères) : 503. Une clé fausse : 401 ;
 // trop d'essais ratés depuis une adresse : 429 (le même limiteur que la clé de la WebApp).
 import { timingSafeEqual } from 'node:crypto'
@@ -26,7 +26,7 @@ export const createLanGuard = ({ key, prefixes, tokens, limiter = createAttemptL
   return (allowToken = false): RequestHandler =>
     (req, res, next) => {
       if (key.length < MIN_LAN_KEY_LENGTH) return void res.status(503).json({ error: 'page du réseau non configurée (LAN_KEY)' })
-      const peer = req.socket.remoteAddress
+      const peer = req.ip
       if (peer === undefined || !isLocalAddress(peer, prefixes)) return void res.status(403).json({ error: 'réseau local seulement' })
       const ip = peer
       if (allowToken && tokens.check(req.query.t)) return void next()

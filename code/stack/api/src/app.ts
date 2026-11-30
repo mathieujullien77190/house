@@ -163,6 +163,8 @@ export const createApp = (config: Config): Express => {
 
   const app = express()
   app.disable('x-powered-by')
+  // Le relais HTTP/2 de server.ts écrit l'adresse du client (X-Forwarded-For) : crue seulement venant de 127.0.0.1.
+  app.set('trust proxy', 'loopback')
   // La base reste accessible à qui assemble l'application (les tests la ferment pour supprimer leurs dossiers temporaires).
   app.locals.database = db
   app.use(createRoutes(config.apiKey, services, config.caCert, { key: config.lanKey, prefixes: config.lanIpv6Prefixes, host: config.lanHost, port: config.port, doc: createDocStore(db, 'lan-access') }))

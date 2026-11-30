@@ -52,7 +52,7 @@ export interface Config {
   syncUrl: string
   /** Le nom que le certificat de House Sync porte (SYNC_SERVERNAME, `localhost` par défaut). */
   syncServername: string
-  /** La clé de la page invité du réseau (LAN_KEY, 16 caractères au moins) ; absente ou trop courte : les routes `/lan` répondent 503. Distincte de API_KEY et de GUEST_KEY. */
+  /** La clé de la page invité du réseau (LAN_KEY, 16 caractères au moins) ; absente ou trop courte : les routes `/lan` répondent 503. Distincte de API_KEY. */
   lanKey: string
   /** Le nom d'hôte de l'adresse de la page (LAN_HOST, `chezmatou.local` par défaut : un alias mDNS du mini PC, `docs/deploiement.md`) ; le certificat de la maison doit le contenir. */
   lanHost: string

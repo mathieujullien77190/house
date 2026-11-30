@@ -13,7 +13,7 @@ type Guard = ReturnType<ReturnType<typeof createLanGuard>>
 /** Joue la garde avec une fausse requête : le code rendu, ou « next » si elle laisse passer. */
 const run = (guard: Guard, peer: string | undefined, headers: Record<string, string> = {}, query: Record<string, unknown> = {}): string => {
   let result = 'aucun'
-  const req = { socket: { remoteAddress: peer }, query, header: (name: string) => headers[name.toLowerCase()] } as unknown as Request
+  const req = { ip: peer, query, header: (name: string) => headers[name.toLowerCase()] } as unknown as Request
   const res = { status: (code: number) => ({ json: () => void (result = String(code)) }) } as unknown as Response
   guard(req, res, () => void (result = 'next'))
   return result

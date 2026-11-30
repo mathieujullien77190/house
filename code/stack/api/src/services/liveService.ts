@@ -48,7 +48,7 @@ export const createLiveService = (go2rtcUrls: string[], cameras: CamerasReposito
     /** Le flux MJPEG d'une caméra (multipart/x-mixed-replace), tant que le client reste connecté ; `hd` : le 4K au lieu du léger. */
     stream: (camera: string, signal: AbortSignal, hd = false, mobile = false, guest = false): Promise<Upstream | null> => {
       const light = streamOf(camera)
-      // `guest` : les flux de la page invité (`<caméra>_guest_sub_mjpeg` et `_guest_main_mjpeg`), à la cadence « pages invité » réglée dans House Sync ; la page invité publique et la page du réseau « Chez Matou » partagent ces flux (jamais la variante téléphone).
+      // `guest` : les flux de la page invité (`<caméra>_guest_sub_mjpeg` et `_guest_main_mjpeg`), à la cadence « page invité » réglée dans House Sync ; ceux de la page du réseau « Chez Matou » (jamais la variante téléphone).
       if (guest) {
         const base = light?.replace(/_sub$/, '')
         return base ? open(camera, `/api/stream.mjpeg?src=${encodeURIComponent(`${base}${GUEST_INFIX}${hd ? 'main' : 'sub'}${MJPEG_SUFFIX}`)}`, signal) : Promise.resolve(null)
