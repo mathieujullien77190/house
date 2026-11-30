@@ -236,7 +236,7 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       const stored = pathname.endsWith('/heating') ? recordHeating(db, body) : recordShutter(db, body)
       return sendJson(res, 200, { stored })
     }
-    // PUT /api/settings : { camera, clips_mode?, orientation?, live_fps?, light_fps?, live_fps_mobile?, light_fps_mobile?, motion_sensitivity?, motion_min_seconds?, snapshot_seconds?, rain_mode? }, derrière la session.
+    // PUT /api/settings : { camera, clips_mode?, orientation?, live_fps?, light_fps?, live_fps_mobile?, light_fps_mobile?, motion_sensitivity?, motion_min_seconds?, snapshot_seconds?, rain_mode?, wind_mode?, fog_mode?, … }, derrière la session.
     if (req.method === 'PUT' && pathname === '/api/settings') {
       if (!hasSession(sessionOf(req))) return sendJson(res, 401, { error: 'login required' })
       const body = await readJsonObject(req)
@@ -266,6 +266,8 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       if (typeof rain !== 'string' || !RAIN_MODES.includes(rain)) return sendJson(res, 400, { error: `rain_mode must be one of ${RAIN_MODES.join(', ')}` })
       const wind = body.wind_mode === undefined ? current.wind_mode : body.wind_mode
       if (typeof wind !== 'string' || !RAIN_MODES.includes(wind)) return sendJson(res, 400, { error: `wind_mode must be one of ${RAIN_MODES.join(', ')}` })
+      const fog = body.fog_mode === undefined ? current.fog_mode : body.fog_mode
+      if (typeof fog !== 'string' || !RAIN_MODES.includes(fog)) return sendJson(res, 400, { error: `fog_mode must be one of ${RAIN_MODES.join(', ')}` })
       const eyes = body.eyes_mode === undefined ? current.eyes_mode : body.eyes_mode
       if (typeof eyes !== 'string' || !RAIN_MODES.includes(eyes)) return sendJson(res, 400, { error: `eyes_mode must be one of ${RAIN_MODES.join(', ')}` })
       const link = body.link_mode === undefined ? current.link_mode : body.link_mode
@@ -281,7 +283,7 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       const streakHeight = intSetting(body.streak_height, current.streak_height, MIN_STREAK_HEIGHT, MAX_STREAK_HEIGHT)
       if (streakHeight === null) return sendJson(res, 400, { error: `streak_height must be an integer from ${MIN_STREAK_HEIGHT} to ${MAX_STREAK_HEIGHT}` })
       // « night », l'ancienne valeur, vaut « on ».
-      settings.saveCameraSettings({ camera, mode, fps, light, fpsMobile, lightMobile, sensitivity, minSeconds, seconds: secs, orientation, rain, wind, eyes, link, retention, guestFps, foliage, streakZones, streakHeight })
+      settings.saveCameraSettings({ camera, mode, fps, light, fpsMobile, lightMobile, sensitivity, minSeconds, seconds: secs, orientation, rain, wind, fog, eyes, link, retention, guestFps, foliage, streakZones, streakHeight })
       ctx.log(`Réglages de ${camera} : clips ${mode}, direct 4K à ${fps} images/s (téléphone ${fpsMobile}), léger à ${light} (téléphone ${lightMobile}), sensibilité du mouvement ${sensitivity}, un mouvement compte après ${minSeconds} s, une image toutes les ${secs} s`)
       resetLiveFpsCheck()
       return sendJson(res, 200, settings.cameraSettings(camera))

@@ -37,7 +37,10 @@ export const createControl = (ctx: Context) => {
       const sent = detectionSent.get(camera)
       if (!sent || sent.enabled !== enabled || now - sent.at >= DETECTION_REFRESH_SECONDS) {
         const res = await ctx.fetch(`${base}/api/cameras/${camera}/detection?enabled=${enabled ? 1 : 0}`, { method: 'PUT', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }).catch(() => null)
-        if (res?.ok) detectionSent.set(camera, { enabled, at: now })
+        if (res?.ok) {
+          detectionSent.set(camera, { enabled, at: now })
+          settings.saveMotionNow(camera, enabled)
+        }
       }
       const eyes = enabled && settings.eyesDetectionEnabled(camera) && settings.eyesNight(now)
       const eyesAt = eyesSent.get(camera)

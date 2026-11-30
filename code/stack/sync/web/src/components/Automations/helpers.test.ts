@@ -60,9 +60,10 @@ describe('liveText', () => {
     expect(liveText('labels', withCameras([camera('a', { foliage_zones: 3 }), camera('b', { streak_zones: 2 }), camera('c')]))).toBe('Activé : a, b')
   })
 
-  it('pluie et vent : le mode activé, plus les caméras où il agit en ce moment', () => {
-    const cameras = [camera('a', { rain_mode: 'on', rain_now: 'heavy' }), camera('b', { rain_mode: 'on', rain_now: 'fog' }), camera('c', { wind_mode: 'on', rain_now: 'wind' }), camera('d', { rain_now: 'off' }), camera('e')]
-    expect(liveText('rain', withCameras(cameras))).toBe('Activé : a, b · en cours : a (forte pluie), b (brouillard)')
+  it('pluie, brouillard et vent : le mode activé, plus les caméras où il agit en ce moment', () => {
+    const cameras = [camera('a', { rain_mode: 'on', rain_now: 'heavy' }), camera('b', { rain_mode: 'on', fog_mode: 'on', rain_now: 'fog' }), camera('c', { wind_mode: 'on', rain_now: 'wind' }), camera('d', { rain_now: 'off' }), camera('e')]
+    expect(liveText('rain', withCameras(cameras))).toBe('Activé : a, b · en cours : a (forte pluie)')
+    expect(liveText('fog', withCameras(cameras))).toBe('Activé : b · en cours : b (brouillard)')
     expect(liveText('wind', withCameras(cameras))).toBe('Activé : c · en cours : c (vent)')
     expect(liveText('rain', withCameras([camera('a', { rain_mode: 'on', rain_now: 'rain' })]))).toBe('Activé : a · en cours : a (pluie)')
     expect(liveText('wind', withCameras([camera('a')]))).toBe('Coupé partout')

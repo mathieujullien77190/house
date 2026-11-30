@@ -21,6 +21,7 @@ test('une caméra sans réglage : tout par défaut', () => {
     rain_mode: 'off',
     rain_now: 'off',
     wind_mode: 'off',
+    fog_mode: 'off',
     eyes_mode: 'off',
     link_mode: 'off',
     clip_retention_days: 15,
@@ -48,6 +49,7 @@ test('les réglages enregistrés, dont l\'orientation, sont relus', () => {
     rain_mode: 'off',
     rain_now: 'off',
     wind_mode: 'off',
+    fog_mode: 'off',
     eyes_mode: 'off',
     link_mode: 'off',
     clip_retention_days: 15,
@@ -176,6 +178,47 @@ test('mode vent : allumé, il suit le vent de la météo au-delà du seuil ; la 
   settings.setWeatherRain('none')
   settings.setWeatherWind(0)
   assert.equal(now('venteuse'), 'off')
+})
+
+test('mode brouillard : allumé, il suit le brouillard de la météo la nuit seulement ; la pluie l’emporte, puis lui sur le vent', () => {
+  const ctx = testContext()
+  const { settings, db, time } = ctx
+  const save = (camera: string, extra: object) => settings.saveCameraSettings({ camera, mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', ...extra })
+  const now = (camera: string) => db.prepare('SELECT rain_now FROM settings WHERE camera = ?').get(camera)?.rain_now
+  save('claire', {})
+  save('brumeuse', { fog: 'on' })
+  save('pluvieuse', { fog: 'on', rain: 'on' })
+  save('venteuse', { fog: 'on', wind: 'on' })
+  assert.deepEqual([settings.cameraSettings('brumeuse').fog_mode, settings.cameraSettings('claire').fog_mode], ['on', 'off'])
+  // le jour, le brouillard ne compte pas
+  time.set(Date.parse('2026-11-05T12:00:00Z'))
+  settings.setWeatherRain('fog')
+  assert.deepEqual([now('claire'), now('brumeuse'), now('pluvieuse')], ['off', 'off', 'off'])
+  // la nuit, il compte pour le mode brouillard seulement (le mode pluie ne le suit plus)
+  time.set(Date.parse('2026-11-05T22:00:00Z'))
+  settings.setWeatherRain('fog')
+  assert.deepEqual([now('claire'), now('brumeuse'), now('pluvieuse')], ['off', 'fog', 'fog'])
+  save('seule-pluie', { rain: 'on' })
+  assert.equal(settings.cameraSettings('seule-pluie').rain_now, 'off')
+  assert.deepEqual([settings.effectiveSettings('brumeuse').clips_mode, settings.effectiveSettings('brumeuse').snapshot_seconds], ['off', 5])
+  // brouillard et vent : le brouillard d'abord
+  settings.setWeatherWind(30)
+  assert.equal(now('venteuse'), 'fog')
+  // la pluie l'emporte
+  settings.setWeatherRain('rain')
+  assert.deepEqual([now('brumeuse'), now('pluvieuse'), now('venteuse')], ['off', 'rain', 'wind'])
+  save('brumeuse', { fog: 'nimporte' })
+  assert.equal(settings.cameraSettings('brumeuse').fog_mode, 'off')
+})
+
+test('détection en route : l’état envoyé à l’enregistreur est rangé pour l’API', () => {
+  const { settings, db } = testContext()
+  settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape' })
+  const motionNow = () => db.prepare('SELECT motion_now FROM settings WHERE camera = ?').get('cam')?.motion_now
+  settings.saveMotionNow('cam', true)
+  assert.equal(motionNow(), 1)
+  settings.saveMotionNow('cam', false)
+  assert.equal(motionNow(), 0)
 })
 
 test('clip lié : réglage de la caméra, éteint par défaut', () => {

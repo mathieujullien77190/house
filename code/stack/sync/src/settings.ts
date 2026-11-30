@@ -12,7 +12,7 @@ export const CLIP_MODES = ['always', 'night', 'off']
 export type ClipMode = 'always' | 'night' | 'off'
 export const NIGHT_MARGIN_SECONDS = 30 * 60
 /**
- * Le mode pluie d'une caméra : off (on ne fait rien) ou on. Allumé, quand la météo dit pluie, pluie forte ou brouillard, la détection de mouvement est coupée (pas de clips) et une image est prise
+ * Le mode pluie d'une caméra : off (on ne fait rien) ou on. Allumé, quand la météo dit pluie ou pluie forte, la détection de mouvement est coupée (pas de clips) et une image est prise
  * toutes les `RAIN_SNAPSHOT_SECONDS` ; quand il ne pleut plus, tout revient comme avant (les réglages gardés ne changent jamais).
  */
 export const RAIN_MODES = ['off', 'on']
@@ -24,7 +24,7 @@ export const MIN_STREAK_HEIGHT = 1
 export const MAX_STREAK_HEIGHT = 100
 export const DEFAULT_STREAK_HEIGHT = 10
 export type RainMode = 'off' | 'on'
-/** Le niveau de pluie qui s'applique à une caméra : éteint, pluie ou pluie forte (celui de la météo, quand le mode pluie est allumé). */
+/** Le niveau qui s'applique à une caméra : éteint, pluie ou pluie forte (mode pluie), brouillard (mode brouillard, la nuit) ou vent (mode vent). */
 export type RainLevel = 'off' | 'rain' | 'heavy' | 'fog' | 'wind'
 export const RAIN_SNAPSHOT_SECONDS = 5
 /** Images par seconde du direct 4K : de 1 à 25 (25 : toutes, au rythme de la caméra). */
@@ -62,6 +62,8 @@ export interface CameraSettings {
   rain_mode: RainMode
   /** Le niveau de pluie qui s'applique maintenant (le mode et la météo) : off, rain ou heavy. */
   rain_now: RainLevel
+  /** Le mode brouillard choisi : off ou on (on : le brouillard de la météo, seulement la nuit, du coucher au lever du soleil). */
+  fog_mode: RainMode
   /** Le mode vent choisi : off ou on (on : il suit le vent de la météo, `WIND_THRESHOLD_KMH`). */
   wind_mode: RainMode
   /** La recherche des yeux qui brillent, la nuit (enregistreur, `eyes.ts`) : off (par défaut) ou on. */
@@ -96,6 +98,7 @@ export interface CameraSettingsUpdate {
   eyes?: string
   link?: string
   wind?: string
+  fog?: string
   retention?: number
   guestFps?: number
   foliage?: number
@@ -107,12 +110,23 @@ export interface CameraSettingsUpdate {
 const rainModeOf = (value: string | null | undefined): RainMode =>
   value === 'on' || value === 'auto' || value === 'rain' || value === 'heavy' ? 'on' : 'off'
 
-/** Le niveau qui s'applique : éteint, ou celui de la météo (aucune pluie : éteint, tout revient comme avant). */
-const rainNowOf = (mode: RainMode, weather: 'none' | 'rain' | 'heavy' | 'fog', windMode: RainMode, windy: boolean): RainLevel =>
-  mode === 'on' && weather !== 'none' ? weather : windMode === 'on' && windy ? 'wind' : 'off'
+/** Les modes d'une caméra et ce que dit la météo, pour `rainNowOf`. */
+interface RainInputs {
+  rain: RainMode
+  fog: RainMode
+  wind: RainMode
+  weather: 'none' | 'rain' | 'heavy' | 'fog'
+  windy: boolean
+  night: boolean
+}
 
-export const createSettings = (db: DatabaseSync, config: Config) => {
-  const settingsOf = db.prepare('SELECT clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, motion_min_seconds, snapshot_seconds, orientation, rain_mode, wind_mode, eyes_mode, link_mode, retention_days, guest_fps, foliage_zones, streak_zones, streak_height FROM settings WHERE camera = ?')
+/** Le niveau qui s'applique : la pluie (mode pluie), puis le brouillard (mode brouillard, la nuit seulement), puis le vent (mode vent) ; sinon éteint, tout revient comme avant. */
+const rainNowOf = ({ rain, fog, wind, weather, windy, night }: RainInputs): RainLevel =>
+  rain === 'on' && (weather === 'rain' || weather === 'heavy') ? weather : fog === 'on' && weather === 'fog' && night ? 'fog' : wind === 'on' && windy ? 'wind' : 'off'
+
+/** `now` : l'heure en millisecondes (le brouillard ne compte que la nuit). */
+export const createSettings = (db: DatabaseSync, config: Config, now: () => number = Date.now) => {
+  const settingsOf = db.prepare('SELECT clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, motion_min_seconds, snapshot_seconds, orientation, rain_mode, wind_mode, fog_mode, eyes_mode, link_mode, retention_days, guest_fps, foliage_zones, streak_zones, streak_height FROM settings WHERE camera = ?')
   const saveSettings = db.prepare(
     'INSERT INTO settings (camera, clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, snapshot_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(camera) DO UPDATE SET clips_enabled = excluded.clips_enabled, clips_mode = excluded.clips_mode, live_fps = excluded.live_fps, light_fps = excluded.light_fps, live_fps_mobile = excluded.live_fps_mobile, light_fps_mobile = excluded.light_fps_mobile, motion_sensitivity = excluded.motion_sensitivity, snapshot_seconds = excluded.snapshot_seconds',
   )
@@ -121,6 +135,8 @@ export const createSettings = (db: DatabaseSync, config: Config) => {
   const setRain = db.prepare('UPDATE settings SET rain_mode = ? WHERE camera = ?')
   const setRainNow = db.prepare('UPDATE settings SET rain_now = ? WHERE camera = ?')
   const setWind = db.prepare('UPDATE settings SET wind_mode = ? WHERE camera = ?')
+  const setFog = db.prepare('UPDATE settings SET fog_mode = ? WHERE camera = ?')
+  const setMotionNow = db.prepare('UPDATE settings SET motion_now = ? WHERE camera = ?')
   const setEyesNow = db.prepare('UPDATE settings SET eyes_now = ? WHERE camera = ?')
   const setEyes = db.prepare('UPDATE settings SET eyes_mode = ? WHERE camera = ?')
   const setLink = db.prepare('UPDATE settings SET link_mode = ? WHERE camera = ?')
@@ -156,7 +172,7 @@ export const createSettings = (db: DatabaseSync, config: Config) => {
 
   const cameraSettings = (camera: string): CameraSettings => {
     const row = settingsOf.get(camera) as
-      | { clips_enabled: number; clips_mode: string | null; live_fps: number | null; light_fps: number | null; live_fps_mobile: number | null; light_fps_mobile: number | null; motion_sensitivity: number | null; motion_min_seconds: number | null; snapshot_seconds: number; orientation: string | null; rain_mode: string | null; wind_mode: string | null; eyes_mode: string | null; link_mode: string | null; retention_days: number | null; guest_fps: number | null; foliage_zones: number | null; streak_zones: number | null; streak_height: number | null }
+      | { clips_enabled: number; clips_mode: string | null; live_fps: number | null; light_fps: number | null; live_fps_mobile: number | null; light_fps_mobile: number | null; motion_sensitivity: number | null; motion_min_seconds: number | null; snapshot_seconds: number; orientation: string | null; rain_mode: string | null; wind_mode: string | null; fog_mode: string | null; eyes_mode: string | null; link_mode: string | null; retention_days: number | null; guest_fps: number | null; foliage_zones: number | null; streak_zones: number | null; streak_height: number | null }
       | undefined
     const mode = row?.clips_mode && CLIP_MODES.includes(row.clips_mode) ? (row.clips_mode as ClipMode) : row && row.clips_enabled !== 1 ? 'off' : 'always'
     return {
@@ -171,8 +187,16 @@ export const createSettings = (db: DatabaseSync, config: Config) => {
       snapshot_seconds: row?.snapshot_seconds ?? config.snapshotIntervalSeconds,
       orientation: row?.orientation && ORIENTATIONS.includes(row.orientation) ? (row.orientation as Orientation) : DEFAULT_ORIENTATION,
       rain_mode: rainModeOf(row?.rain_mode),
-      rain_now: rainNowOf(rainModeOf(row?.rain_mode), weatherRain, rainModeOf(row?.wind_mode), weatherWind >= config.windThresholdKmh),
+      rain_now: rainNowOf({
+        rain: rainModeOf(row?.rain_mode),
+        fog: rainModeOf(row?.fog_mode),
+        wind: rainModeOf(row?.wind_mode),
+        weather: weatherRain,
+        windy: weatherWind >= config.windThresholdKmh,
+        night: isNight(Math.floor(now() / 1000), config.housePosition, 0),
+      }),
       wind_mode: rainModeOf(row?.wind_mode),
+      fog_mode: rainModeOf(row?.fog_mode),
       eyes_mode: row?.eyes_mode === 'on' ? 'on' : 'off',
       link_mode: row?.link_mode === 'on' ? 'on' : 'off',
       clip_retention_days: row?.retention_days && row.retention_days >= MIN_RETENTION_DAYS && row.retention_days <= MAX_RETENTION_DAYS ? row.retention_days : defaultRetentionDays(),
@@ -191,7 +215,7 @@ export const createSettings = (db: DatabaseSync, config: Config) => {
   return {
     cameraSettings,
     effectiveSettings,
-    /** La météo a changé : le niveau de pluie de chaque caméra (celles dont le mode pluie est allumé) suit, et se range en base pour l'API. */
+    /** La météo a changé (lue toutes les 10 min) : le niveau de chaque caméra suit (pluie, brouillard selon la nuit, vent), et se range en base pour l'API. */
     setWeatherRain: (level: 'none' | 'rain' | 'heavy' | 'fog'): void => {
       weatherRain = level
       for (const { camera } of settingsCameras.all() as { camera: string }[]) setRainNow.run(cameraSettings(camera).rain_now, camera)
@@ -214,6 +238,7 @@ export const createSettings = (db: DatabaseSync, config: Config) => {
       if (update.minSeconds !== undefined) setMinSeconds.run(update.minSeconds, update.camera)
       if (update.rain !== undefined) setRain.run(update.rain, update.camera)
       if (update.wind !== undefined) setWind.run(update.wind, update.camera)
+      if (update.fog !== undefined) setFog.run(update.fog, update.camera)
       if (update.eyes !== undefined) setEyes.run(update.eyes, update.camera)
       if (update.link !== undefined) setLink.run(update.link, update.camera)
       if (update.retention !== undefined) setRetentionDays.run(update.retention, update.camera)
@@ -231,6 +256,8 @@ export const createSettings = (db: DatabaseSync, config: Config) => {
     eyesNight: (at: number): boolean => isNight(at, config.housePosition, -NIGHT_MARGIN_SECONDS),
     /** Range pour l'API si la recherche des yeux tourne sur la caméra. */
     saveEyesNow: (camera: string, running: boolean): void => void setEyesNow.run(running ? 1 : 0, camera),
+    /** Range pour l'API si la détection de mouvement tourne sur la caméra (ce que `control.ts` a envoyé à l'enregistreur). */
+    saveMotionNow: (camera: string, running: boolean): void => void setMotionNow.run(running ? 1 : 0, camera),
     /** L'allumage au coucher du soleil (sunsetLights.ts) : allumé tant que l'utilisateur ne l'a pas coupé. */
     sunsetLightsEnabled: (): boolean => (sunsetEnabledRow.get() as { value: string } | undefined)?.value !== '0',
     saveSunsetLightsEnabled: (enabled: boolean): void => void saveSunsetEnabled.run(enabled ? '1' : '0'),

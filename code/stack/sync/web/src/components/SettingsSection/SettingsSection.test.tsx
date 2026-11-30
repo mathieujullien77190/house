@@ -37,6 +37,7 @@ const camera = (patch: Partial<CameraSetting> = {}): CameraSetting => ({
 })
 const RAIN_GROUP = 'Mode pluie'
 const WIND_GROUP = 'Mode vent'
+const FOG_GROUP = 'Mode brouillard'
 const EYES_GROUP = 'Recherche des yeux (la nuit)'
 const LINK_GROUP = 'Clip sur la caméra liée'
 const SAVE_ERROR = /n’a pas pu être enregistré/
@@ -167,11 +168,21 @@ describe('réglages par caméra', () => {
     expect(m.saveSetting).toHaveBeenCalledWith('voliere-exterieur', { link_mode: 'on' })
   })
 
+  it('le mode brouillard s’allume au clic, éteint tant que la caméra ne dit rien', async () => {
+    m.saveSetting.mockImplementation(async (name, patch) => camera({ camera: name, ...patch }))
+    await loaded()
+    expect(tab(FOG_GROUP, 'OFF').getAttribute('aria-selected')).toBe('true')
+    fireEvent.click(tab(FOG_GROUP, 'ON'))
+    await waitFor(() => expect(tab(FOG_GROUP, 'ON').getAttribute('aria-selected')).toBe('true'))
+    expect(m.saveSetting).toHaveBeenCalledWith('voliere-exterieur', { fog_mode: 'on' })
+  })
+
   it('le mode vent et le brouillard disent aussi ce qui est actif', async () => {
-    m.fetchSettings.mockResolvedValue([camera({ wind_mode: 'on', rain_now: 'wind' }), camera({ camera: 'b', rain_mode: 'on', rain_now: 'fog' })])
+    m.fetchSettings.mockResolvedValue([camera({ wind_mode: 'on', rain_now: 'wind' }), camera({ camera: 'b', fog_mode: 'on', rain_now: 'fog' })])
     render(<SettingsSection />)
     expect(await screen.findByText(/Vent fort en ce moment/)).toBeTruthy()
-    expect(screen.getByText(/Brouillard en ce moment/)).toBeTruthy()
+    expect(screen.getByText(/Brouillard cette nuit : mode brouillard actif/)).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Mode brouillard actif : brouillard la nuit' }).textContent).toBe('🌫️')
     expect(screen.getByRole('img', { name: 'Mode vent actif : vent fort' }).textContent).toBe('💨')
   })
 

@@ -76,8 +76,16 @@ export const initDatabase = (db: DatabaseSync, dataDir: string, now: () => numbe
   addColumn(db, 'settings', 'rain_now', 'TEXT')
   // Le mode vent de la caméra (off ou on) : allumé, quand le vent dépasse le seuil, il agit comme le mode pluie (pas de clips, une image toutes les 5 s) ; le niveau `wind` se range dans `rain_now`.
   addColumn(db, 'settings', 'wind_mode', 'TEXT')
+  // Le mode brouillard de la caméra (off ou on) : allumé, le brouillard de la météo, la nuit seulement, agit comme le mode pluie ; le niveau `fog` se range dans `rain_now`.
+  // Une fois, à la création de la colonne : les caméras dont le mode pluie est allumé (il suivait aussi le brouillard) le reçoivent allumé.
+  if (!(db.prepare('PRAGMA table_info(settings)').all() as { name: string }[]).some((existing) => existing.name === 'fog_mode')) {
+    addColumn(db, 'settings', 'fog_mode', 'TEXT')
+    db.prepare("UPDATE settings SET fog_mode = 'on' WHERE rain_mode IN ('on', 'auto', 'rain', 'heavy')").run()
+  }
   // La recherche des yeux est-elle en route sur la caméra (réglage allumé et nuit) ? Écrit par House Sync, lu par l'API pour l'œil du direct.
   addColumn(db, 'settings', 'eyes_now', 'INTEGER')
+  // La détection de mouvement est-elle en route sur la caméra (ce que House Sync a envoyé à l'enregistreur : clips gardés maintenant, ni pluie, ni brouillard, ni vent) ? Lu par l'API pour le symbole du direct.
+  addColumn(db, 'settings', 'motion_now', 'INTEGER')
   // Le réglage de la caméra : chercher les yeux qui brillent la nuit (off ou on, éteint par défaut).
   addColumn(db, 'settings', 'eyes_mode', 'TEXT')
   addColumn(db, 'settings', 'link_mode', 'TEXT')

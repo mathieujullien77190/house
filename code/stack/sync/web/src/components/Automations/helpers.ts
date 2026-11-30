@@ -47,7 +47,9 @@ export const liveText = (key: LiveKey, sources: LiveSources): string | null => {
     case 'snapshots':
       return perCamera(cameras, (setting) => `${setting.snapshot_seconds} s`)
     case 'rain':
-      return withNow(cameras, (setting) => setting.rain_mode === 'on', ['rain', 'heavy', 'fog'])
+      return withNow(cameras, (setting) => setting.rain_mode === 'on', ['rain', 'heavy'])
+    case 'fog':
+      return withNow(cameras, (setting) => setting.fog_mode === 'on', ['fog'])
     case 'wind':
       return withNow(cameras, (setting) => setting.wind_mode === 'on', ['wind'])
     case 'retention':

@@ -43,16 +43,18 @@ export const LINK_OPTIONS = [
 ] as const
 /** Le mode vent : comme le mode pluie, quand le vent dépasse 20 km/h (la météo de House Sync) : pas de clips, une image toutes les 5 s. */
 export const WIND_LABEL = 'Mode vent'
+/** Le mode brouillard : comme le mode pluie, quand la météo dit brouillard, la nuit seulement (du coucher au lever du soleil). */
+export const FOG_LABEL = 'Mode brouillard'
 export const RAIN_LABEL = 'Mode pluie'
 export const RAIN_OPTIONS = [
   { id: 'off', label: 'OFF' },
   { id: 'on', label: 'ON' },
 ] as const
 /** Ce qui est actif maintenant, écrit sous le choix. */
-export const RAIN_NOW_TEXT = { wind: '💨 Vent fort en ce moment : mode vent actif', rain: '🌧️ Pluie en ce moment : mode pluie actif', heavy: '☔ Pluie forte en ce moment : mode pluie actif', fog: '🌫️ Brouillard en ce moment : mode pluie actif' } as const
+export const RAIN_NOW_TEXT = { wind: '💨 Vent fort en ce moment : mode vent actif', rain: '🌧️ Pluie en ce moment : mode pluie actif', heavy: '☔ Pluie forte en ce moment : mode pluie actif', fog: '🌫️ Brouillard cette nuit : mode brouillard actif' } as const
 /** Le petit icône à côté du nom d'une caméra **en mode pluie** (il pleut et le mode s'applique) : 🌧️ pluie, ☔ pluie forte. Rien quand le mode est allumé sans pluie. */
 export const RAIN_CLOUD = { wind: '💨', rain: '🌧️', heavy: '☔', fog: '🌫️' } as const
-export const RAIN_CLOUD_HINT = { wind: 'Mode vent actif : vent fort', rain: 'Mode pluie actif : il pleut', heavy: 'Mode pluie actif : pluie forte', fog: 'Mode pluie actif : brouillard' } as const
+export const RAIN_CLOUD_HINT = { wind: 'Mode vent actif : vent fort', rain: 'Mode pluie actif : il pleut', heavy: 'Mode pluie actif : pluie forte', fog: 'Mode brouillard actif : brouillard la nuit' } as const
 /** Les curseurs de cadence : le direct 4K et le léger, sur un écran de 1024 px et plus (PC) puis en dessous (téléphone). */
 export const FPS_SLIDERS = [
   { key: 'live_fps', label: 'Direct 4K · PC' },

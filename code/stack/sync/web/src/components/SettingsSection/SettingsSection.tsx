@@ -62,6 +62,7 @@ import {
   RAIN_CLOUD_HINT,
   RAIN_LABEL,
   WIND_LABEL,
+  FOG_LABEL,
   RAIN_NOW_TEXT,
   RAIN_OPTIONS,
   SNAPSHOT_LABEL,
@@ -172,6 +173,15 @@ const SettingsSection = () => {
                     options={[...RAIN_OPTIONS]}
                     value={setting.wind_mode ?? 'off'}
                     onChange={(id) => change(setting.camera, { wind_mode: id })}
+                  />
+                </div>
+                <div className={GROUP_CLASS}>
+                  <span className={LABEL_CLASS}>{FOG_LABEL}</span>
+                  <Tabs
+                    label={FOG_LABEL}
+                    options={[...RAIN_OPTIONS]}
+                    value={setting.fog_mode ?? 'off'}
+                    onChange={(id) => change(setting.camera, { fog_mode: id })}
                   />
                 </div>
                 <div className={GROUP_CLASS}>

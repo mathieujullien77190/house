@@ -47,7 +47,7 @@ export const startApp = async (deps: AppDeps) => {
   // L'API écrit parfois (actions de l'utilisateur) : attendre son tour plutôt qu'échouer.
   db.exec('PRAGMA busy_timeout = 5000')
   initDatabase(db, config.dataDir, deps.now)
-  const settings = createSettings(db, config)
+  const settings = createSettings(db, config, deps.now)
   const ctx: Context = { db, config, settings, fetch: deps.fetch, now: deps.now, log: deps.log }
 
   // Le journal des lampes Hue : l'écoute du flux d'événements du pont, gardée dans la table hue_events (hueLog.ts).

@@ -49,12 +49,16 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 
 ### Mode pluie
 
-- `rain_mode` par caméra : `off` ou `on` (anciens `auto`, `rain`, `heavy` valent `on`).
+- `rain_mode` par caméra : `off` ou `on` (anciens `auto`, `rain`, `heavy` valent `on`) ; il ne suit que `rain` et `heavy`.
 - `weather.ts` lit Open-Meteo toutes les 10 min (position de la maison) et en tire `none`, `rain`, `heavy` ou `fog` d'après le code météo et le cumul horaire :
-  - brouillard : 45, 48 (les gouttelettes éclairées par l'infrarouge déclenchent la détection) ;
+  - brouillard : 45, 48 (les gouttelettes éclairées par l'infrarouge déclenchent la détection) : seulement pour le **mode brouillard** (ci-dessous) ;
   - forte : 65, 67, 82, 95 à 99 ; normale : 61, 63, 80, 81 ou au moins 2,5 mm ;
   - pluie faible (61) et averses faibles (80, « pluie avec soleil ») comptent comme pluie ; **ne comptent pas** : bruine (51 à 57) et pluie verglaçante faible (66).
-- `settings.setWeatherRain` range le niveau applicable (`rain_now`, `off` si mode éteint) ; l'API le rend dans `GET /direct`.
+- **Mode brouillard** : réglage **par caméra** `fog_mode` (`off` par défaut, `on`) dans `GET`/`PUT /api/settings`. Allumé, la caméra prend `rain_now = fog` quand la météo dit brouillard **et qu'il fait nuit** (`isNight` de `sun.ts`, position de la maison, sans marge : du coucher au lever du soleil) ; même effet que la pluie. `createSettings` reçoit l'horloge (`now`) pour cela ; `rain_now` est recalculé à chaque lecture de la météo (10 min), donc le passage jour/nuit est pris au plus 10 min après.
+  - **Migration unique** (à la création de la colonne `fog_mode`, `database.ts`) : les caméras dont le mode pluie était allumé (il suivait alors aussi le brouillard) reçoivent `fog_mode = on`. Décidé par l'utilisateur le 30 nov 2026.
+- Ordre : pluie (`rain`, `heavy`) > brouillard > vent.
+- `settings.setWeatherRain` range le niveau applicable (`rain_now`, `off` si aucun mode ne s'applique) ; l'API le rend dans `GET /direct`.
+- **Détection en route** : `control.ts` range dans `settings.motion_now` (0 ou 1) l'état qu'il a envoyé à l'enregistreur (`keepsClip` : clips gardés maintenant, mode pluie, brouillard ou vent compris) ; l'API en tire le champ `motion` de `GET /direct` (symbole 🏃 du direct), en y ajoutant la pause du zoom.
 - `effectiveSettings` : en mode actif, **pas de clips** (détection coupée) et **une image toutes les 5 s**. Les réglages gardés ne changent jamais.
 
 ### Yeux qui brillent : retirés

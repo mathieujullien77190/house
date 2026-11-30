@@ -79,7 +79,7 @@ export const testContext = (handler: Handler = () => new Response('', { status: 
     return handler(url, init)
   }
   const logs: string[] = []
-  return { db, config, settings: createSettings(db, config), fetch: fakeFetch, now: time.now, log: (message) => void logs.push(message), dir, logs, time, calls }
+  return { db, config, settings: createSettings(db, config, time.now), fetch: fakeFetch, now: time.now, log: (message) => void logs.push(message), dir, logs, time, calls }
 }
 
 /** Une requête HTTP simulée. */

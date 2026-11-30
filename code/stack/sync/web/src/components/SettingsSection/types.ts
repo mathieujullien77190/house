@@ -37,6 +37,8 @@ export interface CameraSetting {
   link_mode?: RainMode
   /** Le mode vent : allumé, le vent au-dessus du seuil agit comme la pluie (pas de clips, une image toutes les 5 s). */
   wind_mode?: RainMode
+  /** Le mode brouillard : allumé, le brouillard de la météo, la nuit seulement, agit comme la pluie. */
+  fog_mode?: RainMode
   /** La durée de garde (jours) des clips non sauvegardés, des images et des événements de la caméra. */
   clip_retention_days: number
   /** Les images par seconde de la page invité du réseau « Chez Matou » pour cette caméra, de 1 à 25. */

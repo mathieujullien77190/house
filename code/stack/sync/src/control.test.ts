@@ -26,6 +26,8 @@ test('syncDetection : envoie détection, sensibilité, durée minimale et zone, 
     ],
   )
   assert.match(ctx.calls.map((c) => c.url).join(' '), /autre\/zone/)
+  // L'état envoyé à l'enregistreur est rangé pour l'API (symbole du direct).
+  const motionNow = () => (ctx.db.prepare('SELECT motion_now FROM settings WHERE camera = ?').get('cam') as { motion_now: number | null } | undefined)?.motion_now
   const sent = ctx.calls.length
   await control.syncDetection(BASE, ['cam'])
   assert.equal(ctx.calls.length, sent)
@@ -40,6 +42,7 @@ test('syncDetection : envoie détection, sensibilité, durée minimale et zone, 
   const last = ctx.calls.slice(sent + 8)
   assert.deepEqual(last.map((c) => c.url.replace(BASE, '')), ['/api/cameras/cam/detection?enabled=0', '/api/cameras/cam/sensitivity?level=5', '/api/cameras/cam/min-seconds?seconds=4', '/api/cameras/cam/zone'])
   assert.equal(last[3]?.body, '{"points":null}')
+  assert.equal(motionNow(), 0)
 })
 
 test('syncDetection : un enregistreur muet ou qui refuse sera réessayé au tour suivant ; sans zones lisibles, la zone n\'est pas envoyée', async () => {

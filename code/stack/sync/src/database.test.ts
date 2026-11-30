@@ -42,6 +42,21 @@ test('une base neuve : toutes les tables et colonnes, migration faite une seule 
   assert.equal(readdirSync(dir).length, 1)
 })
 
+test('le mode brouillard : une seule fois, à la création de sa colonne, les caméras au mode pluie allumé le reçoivent allumé', () => {
+  const dir = tempDir()
+  const db = new DatabaseSync(':memory:')
+  db.exec('CREATE TABLE settings (camera TEXT PRIMARY KEY, clips_enabled INTEGER NOT NULL DEFAULT 1, snapshot_seconds INTEGER NOT NULL, rain_mode TEXT)')
+  db.exec("INSERT INTO settings (camera, snapshot_seconds, rain_mode) VALUES ('pluie', 60, 'on'), ('ancienne', 60, 'heavy'), ('seche', 60, 'off'), ('vide', 60, NULL)")
+  quiet(() => initDatabase(db, dir, () => NOW))
+  const fog = () => (db.prepare('SELECT camera, fog_mode FROM settings ORDER BY camera').all() as { camera: string; fog_mode: string | null }[]).map((row) => [row.camera, row.fog_mode])
+  assert.deepEqual(fog(), [['ancienne', 'on'], ['pluie', 'on'], ['seche', null], ['vide', null]])
+  assert.ok(columns(db, 'settings').includes('motion_now'))
+  // Au redémarrage, la colonne existe : un mode éteint depuis n'est pas rallumé.
+  db.exec("UPDATE settings SET fog_mode = 'off' WHERE camera = 'pluie'")
+  quiet(() => initDatabase(db, dir, () => NOW))
+  assert.equal((db.prepare("SELECT fog_mode FROM settings WHERE camera = 'pluie'").get() as { fog_mode: string }).fog_mode, 'off')
+})
+
 test('une base d\'avant : les événements et les réglages reçoivent leur orientation', () => {
   const dir = tempDir()
   const db = new DatabaseSync(':memory:')
