@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['code/stack/**', '.github/workflows/stack.yml']
   pull_request:
-    paths: ['code/stack/**']
+    paths: ['code/stack/**', '.github/workflows/stack.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,12 +23,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { dir: code/stack/api, scripts: 'typecheck lint test' }
-          - { dir: code/stack/sync, scripts: 'typecheck lint test' }
+          - { dir: code/stack/api, scripts: 'typecheck lint test:coverage' }
+          - { dir: code/stack/sync, scripts: 'typecheck lint test:coverage' }
           - { dir: code/stack/motion, scripts: 'typecheck lint test' }
-          - { dir: code/stack/web, scripts: 'typecheck lint test build', ui: true }
-          - { dir: code/stack/sync/web, scripts: 'typecheck lint test build', ui: true }
-          - { dir: code/stack/ui, scripts: 'typecheck lint test' }
+          - { dir: code/stack/web, scripts: 'typecheck lint test:coverage build', ui: true }
+          - { dir: code/stack/sync/web, scripts: 'typecheck lint test:coverage build', ui: true }
+          - { dir: code/stack/ui, scripts: 'typecheck lint test:coverage build-storybook' }
           - { dir: code/stack/site, scripts: 'typecheck lint build' }
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
         run: npm --prefix code/stack/ui ci
       - run: npm ci
         working-directory: ${{ matrix.dir }}
-      # Un script absent est ignoré (tous les paquets n'ont pas encore leurs tests).
+      # Un script absent est ignoré. `test:coverage` : les tests et le seuil de 100 % (api, sync, sync/web, web, ui) ; motion n'a que `test`.
       - run: |
           for s in ${{ matrix.scripts }}; do
             if node -e "process.exit(require('./package.json').scripts?.['$s'] ? 0 : 1)"; then npm run "$s"; fi

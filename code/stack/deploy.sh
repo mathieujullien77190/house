@@ -25,13 +25,13 @@ for arg in "$@"; do
     --skip-checks) SKIP=1 ;;
     --compose) COMPOSE=1 ;;
     -h | --help) sed -n '2,11p' "$0"; exit 0 ;;
-    api | web | sync | motion | go2rtc | guest | ui | site) REQUESTED+=("$arg") ;;
+    api | web | sync | motion | go2rtc | ui | site) REQUESTED+=("$arg") ;;
     *) echo "argument inconnu : $arg" >&2; exit 2 ;;
   esac
 done
 
 # Ordre de déploiement : sync avant api (l'API interroge des colonnes de la base que sync migre).
-ORDER=(sync motion go2rtc api site guest)
+ORDER=(sync motion go2rtc api site)
 
 # Quel dossier fait changer quel service : `web` et `ui` sont compilés dans les images api (et sync pour ui).
 services_for_path() {
@@ -39,7 +39,6 @@ services_for_path() {
     stack/sync/* | sync/*) echo sync ;;
     stack/motion/* | motion/*) echo motion ;;
     stack/go2rtc/* | go2rtc/*) echo go2rtc ;;
-    stack/guest/* | guest/*) echo guest ;;
     stack/site/*  | site/*) echo site ;;
     stack/api/* | api/* | stack/web/* | web/*) echo api ;;
     stack/ui/* | ui/*) echo "api sync" ;;
@@ -98,7 +97,6 @@ if [ "$SKIP" = 0 ]; then
       api) check api typecheck lint test; check web typecheck lint test build; check ui typecheck lint test ;;
       sync) check sync typecheck lint test; check sync/web typecheck lint test build; check ui typecheck lint test ;;
       motion) check motion typecheck lint test ;;
-      guest) check guest typecheck lint test ;;
       site) check site typecheck lint ;;
     esac
   done
@@ -154,6 +152,10 @@ for s in "${TODO[@]}"; do
 done
 if [ "$FAIL" = 1 ]; then echo "ÉCHEC : voir 'docker compose logs <service>' sur le mini PC." >&2; exit 1; fi
 
-# 6. Mémoriser le commit déployé (le prochain « auto » ne compare que depuis là).
+# 6. Ménage après un déploiement réussi : les images remplacées (sans nom) et le cache de construction de plus de 24 h (celui du jour reste, les
+# déploiements suivants gardent leur vitesse). Sans ce ménage, le cache grossit à chaque déploiement (84 Go le 30 nov 2026). Un échec du ménage ne fait pas échouer le déploiement.
+ssh_run "docker image prune -f >/dev/null && docker builder prune -f --filter until=24h | tail -1" || true
+
+# 7. Mémoriser le commit déployé (le prochain « auto » ne compare que depuis là).
 ssh_run "echo $(git rev-parse HEAD) > ~/$REMOTE_DIR/.deployed-commit"
 echo "Déployé : $(git rev-parse --short HEAD)"
