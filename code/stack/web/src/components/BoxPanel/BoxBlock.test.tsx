@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { flip, isDisabled } from '@/test/toggle'
 import type { BoxDevice, BoxState } from '@/types'
 import BoxBlock from './BoxBlock'
-import { CONFIRM_NO, CONFIRM_YES, NO_DEVICE_TEXT, SEND_ERROR_TEXT, UNREACHABLE_TEXT, WIFI_BUSY_TEXT, WIFI_OFF_STATE, WIFI_ON_STATE, WIFI_SWITCH_LABEL } from './constants'
+import { CONFIRM_NO, CONFIRM_YES, NO_DEVICE_TEXT, SEND_ERROR_TEXT, SIGNAL_DENIED_TEXT, UNREACHABLE_TEXT, WIFI_BUSY_TEXT, WIFI_OFF_STATE, WIFI_ON_STATE, WIFI_SWITCH_LABEL } from './constants'
 import { formatRate, formatUptime, leaseText, lineText, listedDevices } from './helpers'
 
 const device = (over: Partial<BoxDevice> = {}): BoxDevice => ({ staticLease: false, home: true, name: 'Tel', ip: '192.168.1.9', mac: 'AA:01', active: true, type: 'smartphone', vendor: null, ...over })
@@ -122,6 +122,18 @@ describe('BoxBlock', () => {
     unmount()
     render(<BoxBlock box={box({ devices: [device({ mac: '', name: 'Sans MAC' })] })} {...props} compact />)
     expect(screen.getByText('Sans MAC')).toBeTruthy()
+  })
+
+  it('la colonne Signal : les barres d’un appareil sur le WiFi, rien pour un appareil câblé ; le refus de la box est dit', () => {
+    const { unmount } = render(<BoxBlock box={box({ devices: [device({ signal: -58, band: '5GHz' }), device({ mac: 'AA:03', name: 'PC', signal: null })], signalAccess: 'ok' })} {...props} />)
+    expect(screen.getByText('Signal')).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: /^signal / })).toHaveLength(1)
+    expect(screen.getByText('-58 dBm')).toBeInTheDocument()
+    expect(screen.queryByText(SIGNAL_DENIED_TEXT)).toBeNull()
+    unmount()
+    render(<BoxBlock box={box({ signalAccess: 'denied' })} {...props} />)
+    expect(screen.getByText(SIGNAL_DENIED_TEXT)).toBeInTheDocument()
+    expect(screen.queryAllByRole('img', { name: /^signal / })).toHaveLength(0)
   })
 
   it('box muette : message, ni WiFi ni appareils', () => {

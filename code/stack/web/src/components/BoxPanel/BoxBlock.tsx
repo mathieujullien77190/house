@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, SimpleTable, SpecList, StatusDot, StatusFrame, Toggle } from '@house/ui'
 import DeviceIcon from '@/components/DeviceIcon'
+import SignalBars from '@/components/SignalBars'
 import {
   BLOCK_CLASS,
   BLOCK_TITLE_CLASS,
@@ -23,6 +24,7 @@ import {
   HEAD_CLASS,
   NO_DEVICE_TEXT,
   SEND_ERROR_TEXT,
+  SIGNAL_DENIED_TEXT,
   SPEC_LABELS,
   STATE_CLASS,
   UNREACHABLE_TEXT,
@@ -52,6 +54,7 @@ const BoxBlock = ({ box, busy, failed, compact = false, onWifi, wifiExtra }: Box
           device.ip ?? UNKNOWN,
           leaseText(device.staticLease),
           <DeviceIcon key="type" device={device} />,
+          typeof device.signal === 'number' ? <SignalBars key="signal" dbm={device.signal} band={device.band} /> : '',
         ])}
         keys={devices.map((device) => device.mac || device.name)}
       />
@@ -150,6 +153,7 @@ const BoxBlock = ({ box, busy, failed, compact = false, onWifi, wifiExtra }: Box
               className={BLOCK_TITLE_CLASS}
             >{`${DEVICES_TITLE} (${listed.filter((device) => device.active).length} / ${listed.length})`}</span>
             {active.length > 0 ? table(active) : <span className={STATE_CLASS}>{NO_DEVICE_TEXT}</span>}
+            {box.signalAccess === 'denied' ? <span className={STATE_CLASS}>{SIGNAL_DENIED_TEXT}</span> : null}
           </div>
         </StatusFrame>
       ) : null}

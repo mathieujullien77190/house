@@ -25,7 +25,9 @@ export const NO_DEVICE_TEXT = 'Aucun appareil.'
 /** Connecté ou non (la pastille de la liste) : un appareil à bail statique reste dans la liste même éteint. */
 export const ONLINE_LABEL = 'Connecté'
 export const OFFLINE_LABEL = 'Hors ligne'
-export const COLUMNS = ['État', 'Nom', 'Adresse IP', 'Bail', 'Type']
+export const COLUMNS = ['État', 'Nom', 'Adresse IP', 'Bail', 'Type', 'Signal']
+/** La box refuse la liste des stations WiFi (droit manquant de l'application House) : la colonne Signal reste vide. */
+export const SIGNAL_DENIED_TEXT = 'Signal WiFi : la box refuse la liste des stations à l’application House (droit manquant).'
 
 export const BOX_CLASS = 'mt-4 flex flex-col gap-3'
 /** Un bloc de la box (WiFi, ligne, appareils) : la bordure vient de `StatusFrame`. */

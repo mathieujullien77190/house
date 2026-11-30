@@ -24,6 +24,8 @@ export interface CameraRow {
   rain?: RainMode
   /** 1 quand la recherche des yeux tourne sur la caméra. */
   eyes?: number
+  /** Vrai quand la détection de mouvement tourne vraiment sur la caméra (réglages de House Sync, ni pluie, ni brouillard, ni vent, pas de pause pour le zoom). */
+  motion?: boolean
 }
 
 export interface EventRow {
@@ -137,6 +139,10 @@ export interface BoxDevice {
   active: boolean
   type: string | null
   vendor: string | null
+  /** Le signal WiFi en dBm mesuré par la box (stations de son WiFi) ; null ou absent : câblé, hors ligne, ou stations illisibles. */
+  signal?: number | null
+  /** La bande du point d'accès (`2.4GHz`, `5GHz`…), null sans signal. */
+  band?: string | null
 }
 
 /** L'état de la Freebox tel que House API le rend (`GET /box`) : débits en octets par seconde, `uptime` en secondes. */
@@ -149,6 +155,8 @@ export interface BoxState {
   connection: { state: string | null; type: string | null; ipv4: string | null; rateDown: number | null; rateUp: number | null } | null
   wifi: { enabled: boolean } | null
   devices: BoxDevice[]
+  /** La liste des stations WiFi (les signaux) : lue, refusée faute de droit de l'application, ou illisible ; null sans box configurée. */
+  signalAccess?: 'ok' | 'denied' | 'error' | null
 }
 
 /** Une connexion ou déconnexion d'un invité de la box (`GET /box/guests`). */
@@ -212,6 +220,8 @@ export interface AcUnit {
   vane: string | null
   /** L'ailette gauche / droite : left, left-center, center, right-center, right ou swing ; null si l'unité ne la donne pas. */
   wideVane: string | null
+  /** Le signal WiFi du module en dBm, null inconnu. */
+  rssi?: number | null
 }
 
 /** Ce qu'on change d'une climatisation : seuls les champs donnés bougent. */
@@ -351,5 +361,7 @@ export interface Camera {
   rain?: RainMode
   /** La recherche des yeux (la nuit) tourne sur la caméra : la vidéo montre un œil. */
   eyes?: boolean
+  /** La détection de mouvement tourne vraiment sur la caméra : la vidéo montre 🏃. */
+  motion?: boolean
 }
 
