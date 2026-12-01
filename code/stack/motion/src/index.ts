@@ -107,48 +107,17 @@ try {
 
 // Les ouvertures d'événements, par caméra (un seul événement ouvert à la fois par caméra).
 const open = new Map<string, string>()
-// Les caméras liées (LINKS, des groupes) : l'événement d'une caméra liée (interrupteur allumé) ouvre un événement sur chaque autre caméra liée de son groupe, fermé quand la dernière source qui l'a demandé a fini.
-// Il est à part de `open` (celui de la cible elle-même) : si la cible bouge aussi, elle a deux clips qui se recouvrent. Les segments sont toujours enregistrés,
-// le clip se fait donc comme pour un mouvement. Un événement lié n'en déclenche jamais un autre (il ne passe pas par le détecteur).
-const linkedOpen = new Map<string, { id: string; sources: Set<string> }>()
-// L'interrupteur de House Sync, par caméra source : éteint tant qu'il n'a rien dit (il répète son état chaque minute).
-const linkOn = new Map<string, boolean>()
 // La pause des analyses, par caméra : House API la demande tant que le zoom optique de la caméra n'est pas au grand angle (l'image ne correspond plus à la zone, et l'objectif qui bouge
 // ferait un clip). À part de `detecting`, que House Sync répète chaque minute : il ne peut pas l'annuler. En mémoire seulement : après un redémarrage, pas de pause tant que l'API ne l'a pas redite.
-// En pause : ni détection de mouvement, ni recherche des yeux, ni événement (celui qui est ouvert est fermé), ni clip lié lancé ou reçu, ni zones notées pour le feuillage et la pluie.
+// En pause : ni détection de mouvement, ni recherche des yeux, ni événement (celui qui est ouvert est fermé), ni zones notées pour le feuillage et la pluie.
 // Les segments continuent d'être enregistrés, et l'enregistrement à la main reste possible.
 const paused = new Set<string>()
-const openLinked = (source: string, at: number) => {
-  if (linkOn.get(source) !== true) return
-  // Seules les caméras dont l'interrupteur est allumé sont liées entre elles : une caméra éteinte ne reçoit rien et ne déclenche rien, elle ne réagit qu'à ses propres mouvements.
-  // Une caméra en pause ne reçoit rien non plus.
-  for (const link of config.links.filter((candidate) => candidate.source === source && linkOn.get(candidate.target) === true && !paused.has(candidate.target))) {
-    const current = linkedOpen.get(link.target)
-    if (current) {
-      current.sources.add(source)
-      continue
-    }
-    const record = store.open(link.target, at, false)
-    linkedOpen.set(link.target, { id: record.id, sources: new Set([source]) })
-    log(`${link.target} : événement ${record.id} lié à ${source}`)
-  }
-}
-const closeLinked = (source: string, at: number) => {
-  for (const link of config.links.filter((candidate) => candidate.source === source)) {
-    const current = linkedOpen.get(link.target)
-    if (!current?.sources.delete(source) || current.sources.size > 0) continue
-    store.close(current.id, at)
-    linkedOpen.delete(link.target)
-    log(`${link.target} : fin de l’événement lié ${current.id}`)
-  }
-}
 // Ferme l'événement de mouvement ouvert de la caméra (détection suspendue, flux arrêté, pause) : il ne recevrait jamais sa fin.
 const closeOpen = (camera: string) => {
   const id = open.get(camera)
   if (!id) return
   store.close(id, Date.now() / 1000)
   open.delete(camera)
-  closeLinked(camera, Date.now() / 1000)
 }
 const setPause = (camera: string, enabled: boolean) => {
   if (paused.has(camera) === enabled) return
@@ -158,14 +127,8 @@ const setPause = (camera: string, enabled: boolean) => {
     return
   }
   paused.add(camera)
-  // Tout de suite, sans attendre que ffmpeg s'arrête : l'événement ouvert de la caméra, celui qu'une caméra liée lui a fait ouvrir, et les yeux vus.
+  // Tout de suite, sans attendre que ffmpeg s'arrête : l'événement ouvert de la caméra et les yeux vus.
   closeOpen(camera)
-  const linked = linkedOpen.get(camera)
-  if (linked) {
-    store.close(linked.id, Date.now() / 1000)
-    linkedOpen.delete(camera)
-    log(`${camera} : fin de l’événement lié ${linked.id}`)
-  }
   lastEyes.delete(camera)
 }
 // Les contours du mouvement de chaque caméra sont notés image par image dans un journal (shapes.ts), dont on tire le fichier des contours de chaque clip.
@@ -204,14 +167,12 @@ for (const camera of config.cameras) {
         const record = store.open(camera, event.at - config.shapesDelaySeconds, false, eyesSeen(camera).length > 0 ? 'eyes' : 'motion')
         open.set(camera, record.id)
         log(`${camera} : mouvement ${record.id}`)
-        openLinked(camera, event.at - config.shapesDelaySeconds)
       } else {
         const id = open.get(camera)
         if (id) {
           store.close(id, event.startedAt - config.shapesDelaySeconds + event.durationSeconds)
           open.delete(camera)
           log(`${camera} : fin de mouvement ${id} (${event.durationSeconds.toFixed(1)} s)`)
-          closeLinked(camera, event.startedAt - config.shapesDelaySeconds + event.durationSeconds)
         }
       }
     },
@@ -288,10 +249,6 @@ startServer(
       log(`${camera} : pluie à partir de ${zones} zones d’au moins ${height} % de la hauteur${zones === 0 ? ' (coupé)' : ''}`)
       rainSettings.set(camera, { zones, height })
       saveDetectionState()
-    },
-    setLink: (camera, enabled) => {
-      if (linkOn.get(camera) !== enabled) log(`${camera} : clip sur la caméra liée ${enabled ? 'allumé' : 'éteint'}`)
-      linkOn.set(camera, enabled)
     },
     setPause,
     paused: (camera) => paused.has(camera),

@@ -19,7 +19,6 @@ const withServer = async (work: (url: string, changes: string[]) => Promise<void
     setEyes: nothing,
     setFoliage: nothing,
     setRain: nothing,
-    setLink: nothing,
     setPause: (camera, enabled) => {
       changes.push(`${camera} pause ${enabled}`)
       if (enabled) paused.add(camera)
