@@ -66,6 +66,8 @@ Exemple : « Un chat à 3 h 12 : [voir le clip](house:clip/potager/abc123?at=179
 
 Les récaps de la nuit et de la journée (affichés dans la conversation, notés par l'utilisateur : exceptional, normal, weird, boring) sont
 dans la base : house_state, clé ai-recaps (JSON). Lis-les si l'utilisateur en parle.
+Les clips repérés par le scan des caméras : house_state, clé claude-clips (JSON, par clip : kind, note, decision) ; kind person = humain,
+bird = oiseau, cat = chat, animal = autre animal (un ancien animal dont la note dit un chat ou un oiseau en est un), other = autre chose d'inhabituel.
 
 Réponds en français, court et précis, en Markdown simple (titres courts, listes, gras, `code`, blocs de code). Pas de tableau large :
 l'écran est souvent un téléphone. Jamais de secret (clé, mot de passe, jeton) dans une réponse."""
@@ -255,7 +257,8 @@ def recap_prompt(kind, start, end, feedback, focus):
 
 Passe en revue TOUT ce que la maison enregistre sur la période, pas seulement les clips : liste toutes les tables de la base
 (SELECT name FROM sqlite_master WHERE type='table'), et pour chacune qui a une colonne de date, regarde ce qui s'est passé entre {start} et {end}
-(caméras et clips, clips où le scan a vu une personne ou un animal dans house_state clé claude-clips, lumières Hue, détecteurs, chauffage,
+(caméras et clips, clips où le scan a vu quelque chose dans house_state clé claude-clips : kind person = humain, bird = oiseau, cat = chat,
+animal = autre animal (un ancien animal dont la note dit un chat ou un oiseau en est un), other = autre chose d'inhabituel ; lumières Hue, détecteurs, chauffage,
 volets, box et invités, connexions, énergie, températures, journaux de House Sync, état des caméras et du PoE, réglages changés…).
 Lis la doc (CLAUDE.md) quand une table n'est pas claire. Cherche aussi ce qui manque ou casse (une caméra muette, un trou dans
 l'enregistrement, un équipement injoignable).
@@ -280,6 +283,13 @@ ou l'image (house:clip/<caméra>/<id>?at=<started_at> ou house:camera/<caméra>?
 
 
 def run_recap(key, kind):
+    # L'interrupteur des récaps (onglet Automatisations de la WebApp) : coupé, pas de récap.
+    try:
+        if (api('/ai/automations', key=key) or {}).get('recaps') is False:
+            log('Récaps coupés dans les automatisations : rien à faire')
+            return 0
+    except (urllib.error.URLError, OSError, ValueError):
+        pass
     kind, start, end = recap_period(kind)
     log(f'Récap {kind} du {start} au {end}')
     try:

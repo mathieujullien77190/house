@@ -6,7 +6,7 @@ Ce fichier est lu par la session Claude Code qui tourne en permanence sur le min
 
 Une copie du dépôt, en **lecture seule**, est dans `/home/mathieu/house-repo` (l'utilisateur la met à jour avec `git pull`). Elle contient les `CLAUDE.md` du projet.
 
-- **Au début de chaque conversation**, lis `/home/mathieu/house-repo/CLAUDE.md` (le site) et `/home/mathieu/house-repo/code/stack/CLAUDE.md` (la pile en service).
+- **Au début de chaque conversation**, lis `/home/mathieu/house-repo/CLAUDE.md` (les règles du dépôt) et `/home/mathieu/house-repo/code/stack/CLAUDE.md` (la pile en service).
 - **Avant de toucher un dossier** de la pile (`api`, `web`, `sync`, `motion`, `go2rtc`, `ui`, `power`, `certs`), lis son `CLAUDE.md` dans `/home/mathieu/house-repo/code/stack/<dossier>/`. Pour les lumières, lis aussi `code/stack/docs/hue.md`.
 - Ce qui **tourne** est dans `/home/mathieu/house/code/phase0` (c'est là que tu modifies le code). Le dépôt sert de documentation : si les deux diffèrent, `phase0` fait foi, et signale l'écart.
 

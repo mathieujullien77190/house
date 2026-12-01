@@ -2,14 +2,19 @@
 """Le scan des clips par Claude, sur le mini PC (utilisateur Linux `claude`).
 
 Liste les clips orange (mouvement) et violets (yeux), jamais les bleus (pluie) ni les verts (feuillage), en fait des planches
-contact (9 images par planche, 1 par seconde) et les montre à `claude -p`. Les clips où il voit une personne ou un animal sont
-marqués dans House API (`PUT /clips/<id>/claude`) : la WebApp les montre en rouge et dans « Repérés par Claude ».
+contact (9 images par planche, 1 par seconde) et les montre à `claude -p`. Les clips où il voit quelque chose sont marqués dans House API
+(`PUT /clips/<id>/claude`) avec leur catégorie (`KINDS` : humain, oiseau, chat, autre animal, autre) : la WebApp les montre de la couleur
+de la catégorie et dans « Repérés par Claude ».
+Un clip orange où il est sûr de ne rien voir (réponse « none » explicite, jamais un doute, une réponse manquante ou illisible, ni un clip
+pas regardé) est signalé vide (`kind: none`) : House Sync le supprime au tour suivant, si l'interrupteur « Supprimer les clips vides » est activé.
+Chaque clip regardé (une catégorie, rien ou doute ; pas un clip illisible ni sans réponse) est ensuite marqué regardé (`PUT /clips/<id>/checked`) :
+la WebApp ne montre un clip qu'une fois regardé (jamais un clip qui va être supprimé vide).
 
-  claude-scan.sh --live [--model sonnet] [--skip a,b]      # chaque nouveau clip, dès qu'il est définitif (timer de 2 min)
+  claude-scan.sh --live [--model sonnet] [--skip a,b]      # chaque nouveau clip, dès qu'il est définitif (timer d'1 min)
   claude-scan.sh [--model sonnet] [--confirm <modèle>] [--clips id1,id2] [--from <epoch> --to <epoch>] [--camera c] [--skip a,b] [--dry-run]
 
 Sans `--live`, sans fenêtre ni `--clips` : de 8 h la veille à 8 h aujourd'hui (passage à la main).
-`--dry-run` : montre ce que Claude a vu sans rien marquer (pour comparer deux modèles sur les mêmes clips).
+`--dry-run` : montre ce que Claude a vu sans rien marquer ni signaler (pour comparer deux modèles sur les mêmes clips).
 Détail : `remote/README.md`, « Scan des clips ».
 """
 import argparse
@@ -38,23 +43,34 @@ LIVE_STATE = os.path.expanduser('~/.local/state/house-scan/live')
 LIVE_CHECKED = os.path.expanduser('~/.local/state/house-scan/live-checked')
 LIVE_LOCK = os.path.expanduser('~/.cache/house-scan/live.lock')
 LIVE_KEEP = 5000
-# Un clip n'est définitif qu'une fois fusionné et étiqueté par l'enregistreur, 30 min après sa fin (MERGE_DELAY_MINUTES de motion) :
-# on attend 32 min. Avant, il peut encore grandir (fusion) ou devenir bleu ou vert (pluie, feuillage).
-LIVE_FINAL_SECONDS = 32 * 60
+# Un clip est définitif quand l'enregistreur l'a étiqueté (`labelled` de House API : pluie, feuillage ou mouvement, 1 à 2 min après sa fin,
+# LABEL_DELAY_SECONDS de motion) et que House Sync l'a copié (`clip`). Avant l'étiquette, un clip orange peut encore devenir bleu ou vert :
+# on ne le regarde jamais (une nuit de pluie, ce serait des centaines d'appels de Claude). Plus de fusion depuis le 1er déc 2026 : un clip ne grandit plus.
+# On préfère sa copie légère H.264 (plus petite à télécharger et à décoder) : un clip étiqueté sans elle attend au plus LIVE_H264_WAIT_SECONDS.
+LIVE_H264_WAIT_SECONDS = 10 * 60
+# Les clips cherchés à chaque passage commencent au plus LIVE_MARGIN_SECONDS avant le passage précédent : un clip pas encore prêt (copie ou
+# étiquette en retard, enregistreur arrêté un moment) est repris au passage suivant ; les clips déjà vus sont dans LIVE_CHECKED.
+LIVE_MARGIN_SECONDS = 2 * 3600
 # Premier passage (pas d'état) : seulement les clips de la dernière heure, pas tout l'historique.
 LIVE_FIRST_SECONDS = 3600
 CACHE = os.path.expanduser('~/.cache/house-scan')
 HERE = os.path.dirname(os.path.abspath(__file__))
 ZOOM = os.path.join(HERE, 'zoom.sh')
 CLAUDE = shutil.which('claude') or os.path.expanduser('~/.local/bin/claude')
-# Les clips ignorés : pluie (bleu) et feuillage (vert).
-IGNORED = {'rain', 'foliage'}
+# Tous les clips sont regardés, pluie (bleu) et feuillage (vert) compris (essai du 1er déc 2026 : « on verra si ça tient » pour le quota).
+IGNORED = set()
+# Tout clip où Claude ne voit rien peut être signalé vide, quelle que soit sa couleur (orange, violet, bleu, vert) ; un sauvegardé ou repéré, jamais.
+EMPTY_LABELS = {'motion', 'eyes', 'rain', 'foliage'}
 BATCH = 4  # Clips par appel : au-delà, le modèle perd les premières planches de vue (essai du 30 nov 2026 : 12 était trop).
 SHEET = 9
 # Au plus 15 planches par clip (135 images) : au-delà de 2 min 15 s, une image toutes les N secondes sur toute la durée.
 MAX_SHEETS = 15
 # Un clip de plus de 30 min est un clip resté ouvert par erreur (30 nov 2026 : deux de 1 h 15, 3,5 Go chacun) : pas regardé.
 MAX_SECONDS = 1800
+# Les catégories marquées « repéré » : humain, oiseau, chat, autre animal, autre (inhabituel, rare). House API accepte aussi l'ancien `animal`
+# pour un chat ou un oiseau (il le range d'après la note).
+KINDS = ('person', 'bird', 'cat', 'animal', 'other')
+KIND_NAMES = {'person': 'humains', 'bird': 'oiseaux', 'cat': 'chats', 'animal': 'autres animaux', 'other': 'autres'}
 # L'API écoute en local avec le certificat de la maison (pour mini.local) : en bouclage, pas de vérification du nom.
 CONTEXT = ssl._create_unverified_context()
 
@@ -62,9 +78,17 @@ PROMPT = """Tu regardes des clips de caméras de surveillance d'une maison avec 
 planches contact : chaque planche = 9 images en grille 3 x 3, une image toutes les P secondes (P est donné pour chaque clip, 1 le plus souvent),
 à lire de gauche à droite puis de haut en bas ; la planche n (n = 0, 1, 2...) commence à la seconde 9 x n x P du clip. Les images de nuit sont en noir et blanc (infrarouge).
 
-Cherche dans chaque clip une PERSONNE (même partielle : une jambe, une silhouette) ou un ANIMAL de toute espèce : oiseau (y compris
-les perruches de la volière), chat, renard, fouine, hérisson, rongeur, chien... Ignore les insectes, les araignées et leurs toiles sur
-l'objectif, les feuilles, la pluie, les reflets et les variations de lumière.
+Dis pour chaque clip ce que tu vois, par une catégorie :
+- person : une PERSONNE (homme, femme, enfant), même partielle : une jambe, une silhouette ;
+- bird : un OISEAU (y compris les perruches de la volière) ;
+- cat : un CHAT ;
+- animal : un AUTRE ANIMAL (renard, fouine, hérisson, rongeur, chien, chevreuil...) ;
+- other : quelque chose de FRANCHEMENT INHABITUEL qui n'est ni une personne ni un animal (un drone, de la fumée, un objet qui bouge seul...).
+  Très rare : jamais pour la pluie, le vent, les insectes, les araignées et leurs toiles sur l'objectif, les ombres, les phares, les feuilles,
+  les reflets ou les variations de lumière ;
+- none : rien de tout ça (ignore les insectes, les araignées et leurs toiles, les feuilles, la pluie, les reflets et les variations de lumière) ;
+- doubt : tu n'es pas sûr.
+Plusieurs choses dans un clip : une seule catégorie, dans cet ordre de priorité : person, animal, other, cat, bird.
 
 En cas de doute sur une image (forme floue, deux yeux qui brillent), tu peux demander la vraie image en pleine résolution :
 lance `{zoom} <id du clip> <seconde>`, il écrit le chemin d'une image JPEG que tu lis ensuite avec Read.
@@ -73,7 +97,7 @@ Les clips :
 {clips}
 
 Réponds UNIQUEMENT par un tableau JSON, un objet par clip, sans texte autour :
-[{{"id": "<id>", "kind": "none" | "person" | "animal" | "doubt", "note": "<ce que c'est, en 1 à 4 mots, sans phrase : « chat roux », « homme », « 2 merles », « renard » ; pour none, vide ; pour doubt, ce qu'on croit voir : « forme sombre »>"}}]
+[{{"id": "<id>", "kind": "person" | "bird" | "cat" | "animal" | "other" | "none" | "doubt", "note": "<ce que c'est, en 1 à 4 mots, sans phrase : « homme », « 2 merles », « chat roux », « renard », « drone » ; pour none, vide ; pour doubt, ce qu'on croit voir : « forme sombre »>"}}]
 """
 
 
@@ -208,24 +232,30 @@ def write_state(path, text):
     os.replace(path + '.tmp', path)
 
 
+def ready(event, now):
+    """Le clip est définitif : fini, copié, étiqueté par l'enregistreur, avec sa copie légère (ou elle tarde trop)."""
+    if not event.get('ended_at') or not event.get('clip') or event.get('labelled') is not True:
+        return False
+    return bool(event.get('clip_h264')) or now - event['ended_at'] >= LIVE_H264_WAIT_SECONDS
+
+
 def live_events(key, now, skipped):
     """Les clips définitifs pas encore regardés (mode --live), du plus ancien au plus récent."""
     try:
         with open(LIVE_STATE) as file:
-            since = float(file.read().strip())
+            since = float(file.read().strip()) - LIVE_MARGIN_SECONDS
     except (OSError, ValueError):
-        since = now - LIVE_FINAL_SECONDS - LIVE_FIRST_SECONDS
+        since = now - LIVE_FIRST_SECONDS
     checked = set(read_checked())
-    final = now - LIVE_FINAL_SECONDS
-    # Une heure de marge avant `since` : un clip fusionné garde l'identifiant (et le début) du plus ancien de sa chaîne.
-    events = [event for event in events_between(key, since - 3600, now)
-              if wanted(event) and not event.get('claude') and event['camera'] not in skipped and event['id'] not in checked
-              and event.get('ended_at') and event['ended_at'] <= final]
-    return sorted(events, key=lambda event: event['started_at']), final
+    # `wanted` après `ready` : l'étiquette (bleu, vert) n'est lue qu'une fois calculée.
+    events = [event for event in events_between(key, since, now)
+              if ready(event, now) and wanted(event) and not event.get('claude') and event['camera'] not in skipped and event['id'] not in checked]
+    return sorted(events, key=lambda event: event['started_at']), now
 
 
 def scan(args, key, events, work):
-    """Regarde les clips, marque ceux où il y a une personne ou un animal ; rend {kind: nombre} et le nombre de clips lus."""
+    """Regarde les clips, marque ceux où il voit quelque chose (`KINDS`), signale vides ceux où il est sûr de ne rien voir ;
+    rend {kind: nombre} et le nombre de clips lus."""
     items = []
     for event in events:
         try:
@@ -234,23 +264,52 @@ def scan(args, key, events, work):
             log(f"Clip {event['id']} illisible : {error}")
     seen = look(args.model, items, work) if items else {}
     model = args.model
+    # Les clips où un passage a vu quelque chose ou douté : jamais signalés vides, même si le second passage ne voit rien.
+    unsure = set()
     if args.confirm:
-        again = [item for item in items if seen.get(item[0]['id'], {}).get('kind', 'none') != 'none']
+        again = [item for item in items if seen.get(item[0]['id'], {}).get('kind') != 'none']
         if again:
             confirmed = look(args.confirm, again, work)
             for event, _ in again:
-                seen[event['id']] = confirmed.get(event['id'], {'kind': 'none', 'note': ''})
+                unsure.add(event['id'])
+                # Pas de réponse du second passage : rien (ni repéré, ni vide).
+                seen[event['id']] = confirmed.get(event['id'], {})
             model = f'{args.model} + {args.confirm}'
-    found = {'person': 0, 'animal': 0}
+    found = {kind: 0 for kind in KINDS + ('none',)}
+    checked = 0
     for event, _ in items:
-        answer = seen.get(event['id'], {})
-        kind, note = answer.get('kind', 'none'), str(answer.get('note', ''))[:200]
-        log(f"{event['id']} ({event['camera']}) : {kind}{' – ' + note if note else ''}")
-        if kind not in found:
+        answer = seen.get(event['id'])
+        if not answer:
+            # Le modèle n'a rien dit de ce clip : ni repéré ni vide (il sera revu à la main au besoin).
+            log(f"{event['id']} ({event['camera']}) : pas de réponse")
             continue
-        found[kind] += 1
-        if not args.dry_run:
-            api(f"/clips/{event['id']}/claude", 'PUT', {'kind': kind, 'note': note, 'model': model[:40]}, key)
+        kind, note = answer.get('kind'), str(answer.get('note', ''))[:200]
+        log(f"{event['id']} ({event['camera']}) : {kind}{' – ' + note if note else ''}")
+        if kind in KINDS:
+            found[kind] += 1
+            if not args.dry_run:
+                api(f"/clips/{event['id']}/claude", 'PUT', {'kind': kind, 'note': note, 'model': model[:40]}, key)
+        elif kind == 'none' and event['id'] not in unsure and event.get('label') in EMPTY_LABELS and not event.get('saved') and not event.get('claude'):
+            # Sûr de ne rien voir, sur un clip orange : signalé vide (House API range la décision si l'interrupteur est activé, House Sync supprime).
+            found['none'] += 1
+            if not args.dry_run:
+                # Un refus (clip parti entre-temps) ne fait pas rater le passage : le clip n'est simplement pas signalé.
+                try:
+                    reply = json.loads(api(f"/clips/{event['id']}/claude", 'PUT', {'kind': 'none', 'note': '', 'model': model[:40]}, key))
+                except urllib.error.HTTPError as error:
+                    log(f"{event['id']} : vide, non signalé (HTTP {error.code})")
+                    continue
+                if not reply.get('stored'):
+                    log(f"{event['id']} : vide, non rangé (interrupteur coupé ou clip protégé)")
+        if (kind in KINDS or kind in ('none', 'doubt')) and not args.dry_run:
+            # Regardé, quoi qu'il y ait vu : la WebApp peut le montrer (après le signalement vide : un clip qui va être supprimé n'est jamais montré).
+            # Un refus (clip parti entre-temps) ne fait pas rater le passage.
+            try:
+                api(f"/clips/{event['id']}/checked", 'PUT', {}, key)
+                checked += 1
+            except urllib.error.HTTPError as error:
+                log(f"{event['id']} : non marqué regardé (HTTP {error.code})")
+    found['checked'] = checked
     return found, len(items)
 
 
@@ -302,15 +361,16 @@ def main():
     try:
         found, seen_count = scan(args, key, events, work)
         if args.live and not args.dry_run:
-            # Tous les clips regardés (même « rien ») ne sont plus jamais repris ; l'état avance jusqu'au dernier clip définitif.
+            # Tous les clips regardés (même « rien », même sans réponse) ne sont plus jamais repris ; l'état note l'heure du passage (la marge reprend les clips pas encore prêts).
             checked = read_checked() + [event['id'] for event in events]
             write_state(LIVE_CHECKED, '\n'.join(checked[-LIVE_KEEP:]) + '\n')
             write_state(LIVE_STATE, str(int(final)))
         if USAGE:
             tokens = USAGE['input_tokens'] + USAGE['cache_creation_input_tokens'] + USAGE['cache_read_input_tokens']
             log(f"Consommé : {tokens} tokens lus ({USAGE['cache_read_input_tokens']} en cache), {USAGE['output_tokens']} écrits, {USAGE['turns']} tours, {USAGE['cost']:.3f} $ en prix API")
-        total = found['person'] + found['animal']
-        log(f"{seen_count} clips vus, {total} repérés ({found['animal']} animaux, {found['person']} personnes){' – rien marqué (essai)' if args.dry_run else ''}")
+        total = sum(found[kind] for kind in KINDS)
+        detail = ', '.join(f'{found[kind]} {KIND_NAMES[kind]}' for kind in KINDS)
+        log(f"{seen_count} clips vus, {total} repérés ({detail}), {found['none']} vides, {found['checked']} marqués regardés{' – rien marqué (essai)' if args.dry_run else ''}")
     finally:
         shutil.rmtree(work, ignore_errors=True)
         if lock:
