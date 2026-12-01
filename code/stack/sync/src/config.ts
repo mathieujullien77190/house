@@ -66,7 +66,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv): Config => ({
   apiCaFile: env.API_CA_FILE ?? '',
   apiServername: env.API_SERVERNAME ?? 'localhost',
   intervalMs: Number(env.POLL_INTERVAL_SECONDS ?? 30) * 1000,
-  snapshotIntervalSeconds: Number(env.SNAPSHOT_INTERVAL_SECONDS ?? 60),
+  snapshotIntervalSeconds: Number(env.SNAPSHOT_INTERVAL_SECONDS ?? 10),
   // Le soleil se calcule pour la maison (HOUSE_LATITUDE et HOUSE_LONGITUDE ; par défaut la Seine-et-Marne, à quelques minutes près).
   housePosition: { latitude: Number(env.HOUSE_LATITUDE ?? 48.52), longitude: Number(env.HOUSE_LONGITUDE ?? 2.64) },
   windThresholdKmh: Number(env.WIND_THRESHOLD_KMH ?? 20) || 20,

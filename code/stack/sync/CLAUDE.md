@@ -38,4 +38,4 @@ Script TypeScript Node 24 (`src/index.ts`, simple point d'entrée), sans dépend
 - Une seule ligne `node:coverage ignore` : garde `stopped` de `connect` dans `hueStream.ts`.
 - Vérifications : `npm run typecheck && npm run lint && npm run test:coverage`.
 - Déploiement : `../docs/deploiement.md` ; à la main `docker compose up -d --build --no-deps sync`.
-- Le log de chaque tour dit les caméras, événements copiés, clips récupérés, images gardées.
+- Le log de chaque tour dit les caméras, événements copiés, clips récupérés, images gardées, clips vides supprimés (plus une ligne par clip vide supprimé).

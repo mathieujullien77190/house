@@ -5,8 +5,6 @@ import { DEFAULT_ORIENTATION, ORIENTATIONS, type Orientation } from './database.
 import { cameraOrderSql } from './cameraOrder.ts'
 import { isNight } from './sun.ts'
 
-/** Les intervalles d'image proposés (secondes) : au-delà de 5 min, « l'image à cet instant » serait trop loin. Sous 30 s, un minuteur à part (1 s) s’en occupe : le tour de polling est de 30 s. */
-export const SNAPSHOT_CHOICES = [5, 10, 15, 30, 60, 120, 300]
 // Les clips : toujours, seulement la nuit (de 30 min avant le coucher du soleil à 30 min après son lever), ou jamais.
 export const CLIP_MODES = ['always', 'night', 'off']
 export type ClipMode = 'always' | 'night' | 'off'
@@ -55,7 +53,6 @@ export interface CameraSettings {
   motion_sensitivity: number
   /** Les secondes pendant lesquelles un mouvement doit durer pour ouvrir un événement (de 0 à 30). */
   motion_min_seconds: number
-  snapshot_seconds: number
   /** Paysage (le direct tel quel) ou portrait (caméra posée de côté : image tournée d'un quart de tour horaire). */
   orientation: Orientation
   /** Le mode pluie choisi : off ou on (on : il suit la météo). */
@@ -92,7 +89,6 @@ export interface CameraSettingsUpdate {
   sensitivity: number
   /** La durée minimale d'un mouvement, en secondes (sans elle, elle ne change pas). */
   minSeconds?: number
-  seconds: number
   orientation: string
   rain?: string
   eyes?: string
@@ -126,9 +122,9 @@ const rainNowOf = ({ rain, fog, wind, weather, windy, night }: RainInputs): Rain
 
 /** `now` : l'heure en millisecondes (le brouillard ne compte que la nuit). */
 export const createSettings = (db: DatabaseSync, config: Config, now: () => number = Date.now) => {
-  const settingsOf = db.prepare('SELECT clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, motion_min_seconds, snapshot_seconds, orientation, rain_mode, wind_mode, fog_mode, eyes_mode, link_mode, retention_days, guest_fps, foliage_zones, streak_zones, streak_height FROM settings WHERE camera = ?')
+  const settingsOf = db.prepare('SELECT clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, motion_min_seconds, orientation, rain_mode, wind_mode, fog_mode, eyes_mode, link_mode, retention_days, guest_fps, foliage_zones, streak_zones, streak_height FROM settings WHERE camera = ?')
   const saveSettings = db.prepare(
-    'INSERT INTO settings (camera, clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, snapshot_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(camera) DO UPDATE SET clips_enabled = excluded.clips_enabled, clips_mode = excluded.clips_mode, live_fps = excluded.live_fps, light_fps = excluded.light_fps, live_fps_mobile = excluded.live_fps_mobile, light_fps_mobile = excluded.light_fps_mobile, motion_sensitivity = excluded.motion_sensitivity, snapshot_seconds = excluded.snapshot_seconds',
+    'INSERT INTO settings (camera, clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, snapshot_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(camera) DO UPDATE SET clips_enabled = excluded.clips_enabled, clips_mode = excluded.clips_mode, live_fps = excluded.live_fps, light_fps = excluded.light_fps, live_fps_mobile = excluded.live_fps_mobile, light_fps_mobile = excluded.light_fps_mobile, motion_sensitivity = excluded.motion_sensitivity',
   )
   const setMinSeconds = db.prepare('UPDATE settings SET motion_min_seconds = ? WHERE camera = ?')
   const setOrientation = db.prepare('UPDATE settings SET orientation = ? WHERE camera = ?')
@@ -172,7 +168,7 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
 
   const cameraSettings = (camera: string): CameraSettings => {
     const row = settingsOf.get(camera) as
-      | { clips_enabled: number; clips_mode: string | null; live_fps: number | null; light_fps: number | null; live_fps_mobile: number | null; light_fps_mobile: number | null; motion_sensitivity: number | null; motion_min_seconds: number | null; snapshot_seconds: number; orientation: string | null; rain_mode: string | null; wind_mode: string | null; fog_mode: string | null; eyes_mode: string | null; link_mode: string | null; retention_days: number | null; guest_fps: number | null; foliage_zones: number | null; streak_zones: number | null; streak_height: number | null }
+      | { clips_enabled: number; clips_mode: string | null; live_fps: number | null; light_fps: number | null; live_fps_mobile: number | null; light_fps_mobile: number | null; motion_sensitivity: number | null; motion_min_seconds: number | null; orientation: string | null; rain_mode: string | null; wind_mode: string | null; fog_mode: string | null; eyes_mode: string | null; link_mode: string | null; retention_days: number | null; guest_fps: number | null; foliage_zones: number | null; streak_zones: number | null; streak_height: number | null }
       | undefined
     const mode = row?.clips_mode && CLIP_MODES.includes(row.clips_mode) ? (row.clips_mode as ClipMode) : row && row.clips_enabled !== 1 ? 'off' : 'always'
     return {
@@ -184,7 +180,6 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
       light_fps_mobile: row?.light_fps_mobile ?? MAX_LIVE_FPS,
       motion_sensitivity: row?.motion_sensitivity ?? DEFAULT_SENSITIVITY,
       motion_min_seconds: row?.motion_min_seconds ?? DEFAULT_MOTION_SECONDS,
-      snapshot_seconds: row?.snapshot_seconds ?? config.snapshotIntervalSeconds,
       orientation: row?.orientation && ORIENTATIONS.includes(row.orientation) ? (row.orientation as Orientation) : DEFAULT_ORIENTATION,
       rain_mode: rainModeOf(row?.rain_mode),
       rain_now: rainNowOf({
@@ -206,15 +201,21 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
       streak_height: row?.streak_height && row.streak_height >= MIN_STREAK_HEIGHT && row.streak_height <= MAX_STREAK_HEIGHT ? row.streak_height : DEFAULT_STREAK_HEIGHT,
     }
   }
-  /** Les réglages qui comptent vraiment : en mode pluie, pas de clips et une image toutes les 5 s, quoi que dise la page. */
+  /** Les réglages qui comptent vraiment : en mode pluie (ou brouillard, ou vent), pas de clips, quoi que dise la page. */
   const effectiveSettings = (camera: string): CameraSettings => {
     const own = cameraSettings(camera)
-    return own.rain_now === 'off' ? own : { ...own, clips_mode: 'off', snapshot_seconds: RAIN_SNAPSHOT_SECONDS }
+    return own.rain_now === 'off' ? own : { ...own, clips_mode: 'off' }
   }
+  /**
+   * L'écart entre deux images gardées (secondes) : le même pour toutes les caméras, `SNAPSHOT_INTERVAL_SECONDS` (10 s), et `RAIN_SNAPSHOT_SECONDS` (5 s) en mode pluie, brouillard ou vent.
+   * Plus de réglage par caméra depuis le 1er déc 2026 : la colonne `settings.snapshot_seconds` reste (NOT NULL des anciennes bases), plus lue.
+   */
+  const snapshotSeconds = (camera: string): number => (cameraSettings(camera).rain_now === 'off' ? config.snapshotIntervalSeconds : RAIN_SNAPSHOT_SECONDS)
 
   return {
     cameraSettings,
     effectiveSettings,
+    snapshotSeconds,
     /** La météo a changé (lue toutes les 10 min) : le niveau de chaque caméra suit (pluie, brouillard selon la nuit, vent), et se range en base pour l'API. */
     setWeatherRain: (level: 'none' | 'rain' | 'heavy' | 'fog'): void => {
       weatherRain = level
@@ -233,7 +234,7 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
     /** Les caméras connues (celles dont l'enregistreur a donné une image), par ordre alphabétique. */
     knownCameras: (): string[] => (knownCameras.all() as { camera: string }[]).map((row) => row.camera),
     saveCameraSettings: (update: CameraSettingsUpdate): void => {
-      saveSettings.run(update.camera, update.mode === 'off' ? 0 : 1, update.mode, update.fps, update.light, update.fpsMobile, update.lightMobile, update.sensitivity, update.seconds)
+      saveSettings.run(update.camera, update.mode === 'off' ? 0 : 1, update.mode, update.fps, update.light, update.fpsMobile, update.lightMobile, update.sensitivity, config.snapshotIntervalSeconds)
       setOrientation.run(update.orientation, update.camera)
       if (update.minSeconds !== undefined) setMinSeconds.run(update.minSeconds, update.camera)
       if (update.rain !== undefined) setRain.run(update.rain, update.camera)

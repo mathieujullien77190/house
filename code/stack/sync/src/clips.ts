@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises'
 import { messageOf, seconds, type Context } from './context.ts'
 import { CLIP_TIMEOUT_MS, type Recorder, type RecorderEvent } from './recorder.ts'
 import { purgeHueLog } from './hueLog.ts'
-import { readClaudePendingIds, readSavedIds } from './savedClips.ts'
+import { readClaudeEmptyIds, readClaudePendingIds, readClaudeSpottedIds, readSavedIds } from './savedClips.ts'
 import { purgeSnapshots } from './snapshots.ts'
 
 export type CopiedClip = { path: string; start: number | null }
@@ -267,7 +267,64 @@ export const createClips = (ctx: Context, rec: Recorder) => {
     return result
   }
 
-  return { copyClip, retryMissingClips, syncWebClips, syncAudioClips, syncShapesClips, purgeOldClips }
+  // ---- Les clips vides ----
+  // Le scan de Claude (`remote/scan/`) est sûr de ne rien voir dans un clip : House API range sa décision (document `claude-empty-clips`, seulement si
+  // l'interrupteur « Supprimer les clips vides » est activé) et House Sync, seul à écrire le disque backup, supprime au tour suivant le clip (original, copie
+  // légère, son, contours) et son événement (la frise ne le montre plus). Jamais : un clip sauvegardé (dont ceux enregistrés à la main), repéré par Claude
+  // (personne, animal) ou encore en cours ; toutes les étiquettes (orange, yeux violets, pluie bleue, feuillage vert). Une liste illisible : rien n'est supprimé.
+  const emptyCandidates = db.prepare(
+    'SELECT id, camera, ended_at, clip_path, clip_web_path, clip_audio_path, clip_shapes_path FROM events WHERE id IN (SELECT value FROM json_each(?))',
+  )
+  const deleteEvent = db.prepare('DELETE FROM events WHERE id = ?')
+  let emptyUnreadable = false
+  const purgeEmptyClips = async (): Promise<number> => {
+    const emptyIds = readClaudeEmptyIds(db)
+    // Seulement les clips signalés vides qui sont encore dans la base (les autres sont déjà partis).
+    const rows = emptyIds?.size
+      ? (emptyCandidates.all(JSON.stringify([...emptyIds])) as {
+          id: string
+          camera: string
+          ended_at: number | null
+          clip_path: string | null
+          clip_web_path: string | null
+          clip_audio_path: string | null
+          clip_shapes_path: string | null
+        }[])
+      : []
+    if (emptyIds && rows.length === 0) return 0
+    const saved = readSavedIds(db)
+    const spotted = readClaudeSpottedIds(db)
+    if (!emptyIds || !saved || !spotted) {
+      // Une ligne dans le journal, pas une à chaque tour.
+      if (!emptyUnreadable) ctx.log('Clips vides non supprimés : la liste des clips vides, sauvegardés ou repérés par Claude est illisible')
+      emptyUnreadable = true
+      return 0
+    }
+    emptyUnreadable = false
+    let removed = 0
+    for (const row of rows) {
+      // Toute couleur (orange, violet, bleu, vert) : le scan les regarde toutes depuis le 1er déc 2026 ; jamais un clip sauvegardé, repéré ou en cours.
+      if (saved.has(row.id) || spotted.has(row.id) || row.ended_at === null) continue
+      let failed = false
+      for (const path of [row.clip_path, row.clip_web_path, row.clip_audio_path, row.clip_shapes_path]) {
+        if (!path || !/^clips\/[\w-]+\/[\w.-]+\.(mp4|aac|json)$/.test(path)) continue
+        await unlink(`${dataDir}/${path}`).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') failed = true
+        })
+      }
+      // Un fichier qui ne s'efface pas garde la ligne : le tour suivant réessaie.
+      if (failed) {
+        ctx.log(`Clip vide ${row.id} (${row.camera}) : un fichier ne s'efface pas, nouvel essai au prochain tour`)
+        continue
+      }
+      deleteEvent.run(row.id)
+      ctx.log(`Clip vide supprimé (Claude n'y voit rien) : ${row.id} (${row.camera})`)
+      removed += 1
+    }
+    return removed
+  }
+
+  return { copyClip, retryMissingClips, syncWebClips, syncAudioClips, syncShapesClips, purgeOldClips, purgeEmptyClips }
 }
 
 export type Clips = ReturnType<typeof createClips>

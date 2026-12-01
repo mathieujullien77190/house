@@ -52,6 +52,7 @@ export const initDatabase = (db: DatabaseSync, dataDir: string, now: () => numbe
     light_fps INTEGER,
     snapshot_seconds INTEGER NOT NULL
   );
+  -- Ancienne fusion des clips (retirée le 1er déc 2026) : plus écrite ; ses lignes partent au ménage de la durée de garde.
   CREATE TABLE IF NOT EXISTS merges (
     absorbed_id TEXT PRIMARY KEY,
     kept_id TEXT NOT NULL,
@@ -104,6 +105,8 @@ export const initDatabase = (db: DatabaseSync, dataDir: string, now: () => numbe
   // Idem pour le son du clip (AAC, à part de la vidéo), pour les caméras à son.
   addColumn(db, 'events', 'clip_audio_path', 'TEXT')
   addColumn(db, 'events', 'clip_shapes_path', 'TEXT')
+  // L'instant où l'enregistreur a calculé l'étiquette (pluie, feuillage) : null pour les événements d'avant (1er déc 2026) et tant qu'il ne l'a pas fait.
+  addColumn(db, 'events', 'labelled_at', 'INTEGER')
 
   // L'orientation de la caméra : « paysage » (le direct tel que la caméra le donne) ou « portrait » (caméra posée de côté : l'image est tournée d'un quart de tour horaire pour être droite). Elle se règle
   // par caméra dans la page (colonne `settings.orientation`, paysage par défaut) et chaque événement garde celle qu'avait sa caméra quand il a commencé (colonne `events.orientation`, posée par le

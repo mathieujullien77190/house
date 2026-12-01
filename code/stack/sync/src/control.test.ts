@@ -36,7 +36,7 @@ test('syncDetection : envoie détection, sensibilité, durée minimale et zone, 
   await control.syncDetection(BASE, ['cam'])
   assert.equal(ctx.calls.length, sent + 8)
   // Un réglage qui change est renvoyé tout de suite.
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'off', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 5, minSeconds: 4, seconds: 60, orientation: 'landscape' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'off', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 5, minSeconds: 4, orientation: 'landscape' })
   putState(ctx.db, 'zones', '{}')
   await control.syncDetection(BASE, ['cam'])
   const last = ctx.calls.slice(sent + 8)
@@ -89,7 +89,7 @@ test('syncDetection : la recherche des yeux ne tourne que la nuit, réglage allu
   const failing = new Set<string>()
   const ctx = testContext((url) => (Array.from(failing).some((part) => url.includes(part)) ? new Response('', { status: 500 }) : new Response('ok')))
   const control = createControl(ctx)
-  const save = (extra: object) => ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', ...extra })
+  const save = (extra: object) => ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', ...extra })
   const urls = () => ctx.calls.map((c) => c.url.replace(BASE, ''))
   const eyesNow = () => ctx.db.prepare('SELECT eyes_now FROM settings WHERE camera = ?').get('cam')?.eyes_now
   // de jour, même allumée : pas de recherche
@@ -144,7 +144,7 @@ test('syncLiveFps : règle à chaud les six flux de chaque caméra, au plus une 
     if (url === streamUrl('cam_sub_mjpeg_m')) return new Response('["cam_sub"]')
     return new Response('["ffmpeg:cam_sub#video=mjpeg2"]')
   })
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 10, light: 25, fpsMobile: 25, lightMobile: 12, sensitivity: 3, seconds: 60, orientation: 'landscape' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 10, light: 25, fpsMobile: 25, lightMobile: 12, sensitivity: 3, orientation: 'landscape' })
   const control = createControl(ctx)
   await control.syncLiveFps(['cam'])
   const patches = ctx.calls.filter((c) => c.method === 'PATCH').map((c) => decodeURIComponent(c.url.replace('http://go2rtc:1984/api/streams?', '')))
@@ -167,7 +167,7 @@ test('syncLiveFps : une caméra déjà en portrait a ses flux 4K réduits à 204
     if (init?.method === 'PATCH') return new Response('', { status: 200 })
     return new Response(`["ffmpeg:x#video=mjpeg${url.includes('guest') ? 2 : 25}${capped && url.includes('_main_') ? '#height=2040' : ''}"]`)
   })
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'upright' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'upright' })
   const control = createControl(ctx)
   const patches = () => ctx.calls.filter((c) => c.method === 'PATCH').map((c) => decodeURIComponent(c.url.replace('http://go2rtc:1984/api/streams?', '')))
   // la bonne cadence mais pas la hauteur : les trois flux 4K sont repris, pas les légers
@@ -184,7 +184,7 @@ test('syncLiveFps : une caméra déjà en portrait a ses flux 4K réduits à 204
   await control.syncLiveFps(['cam'])
   assert.deepEqual(patches(), [])
   // redevenue paysage : la réduction est retirée
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape' })
   control.resetLiveFpsCheck()
   await control.syncLiveFps(['cam'])
   assert.deepEqual(patches(), [

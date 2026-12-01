@@ -5,8 +5,6 @@ import { messageOf, type Context } from './context.ts'
 export type RecorderConfig = { cameras: Record<string, { live?: { go2rtc?: string; streams?: Record<string, string> } }> }
 export type RecorderEvent = {
   id: string
-  merged_into?: string
-  merged_at?: number
   camera: string
   label: string
   start_time: number
@@ -14,6 +12,8 @@ export type RecorderEvent = {
   has_clip: boolean
   /** Lancé à la main (bouton « Enregistrer » de la WebApp) : son clip est toujours copié, quel que soit le réglage de la caméra. */
   manual?: boolean
+  /** Secondes depuis 1970 où l'enregistreur a calculé l'étiquette (pluie, feuillage, mouvement) ; absent tant qu'il ne l'a pas fait. */
+  labelled_at?: number
 }
 
 // Une requête qui ne finit pas (une caméra éteinte laisse l'image en attente) est coupée : sans ça, elle figerait le tour entier.

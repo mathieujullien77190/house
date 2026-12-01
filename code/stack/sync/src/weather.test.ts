@@ -39,7 +39,7 @@ test('weatherUrl : la position de la maison, le code météo et le cumul', () =>
 test('poll : le niveau va aux réglages, et un changement est noté une fois', async () => {
   let body: unknown = { current: { weather_code: 63, precipitation: 3 } }
   const ctx = testContext(() => Response.json(body))
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', rain: 'on' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', rain: 'on' })
   const weather = createWeather(ctx)
   assert.equal(await weather.poll(), 'rain')
   assert.match(ctx.calls[0].url, /^https:\/\/api\.open-meteo\.com\//)
@@ -60,7 +60,7 @@ test('poll : le niveau va aux réglages, et un changement est noté une fois', a
 test('poll : le vent va aux réglages, et le passage du seuil est noté une fois', async () => {
   let body: unknown = { current: { weather_code: 3, wind_speed_10m: 31.6 } }
   const ctx = testContext(() => Response.json(body))
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', wind: 'on' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', wind: 'on' })
   const weather = createWeather(ctx)
   await weather.poll()
   assert.equal(ctx.settings.cameraSettings('cam').rain_now, 'wind')

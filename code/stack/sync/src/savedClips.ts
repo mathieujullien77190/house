@@ -1,5 +1,6 @@
 // La liste des clips sauvegardés, écrite par House API (document `saved-clips` de la table `house_state`), et les clips repérés par Claude pas encore jugés
-// (document `claude-clips`, `readClaudePendingIds`) : le ménage n'efface ni les uns ni les autres.
+// (document `claude-clips`, `readClaudePendingIds`) : le ménage n'efface ni les uns ni les autres. Et les clips où le scan de Claude n'a rien vu (document
+// `claude-empty-clips`, `readClaudeEmptyIds`), que House Sync supprime au tour suivant (`purgeEmptyClips` de clips.ts), sauf les sauvegardés et les repérés (`readClaudeSpottedIds`).
 import type { DatabaseSync } from 'node:sqlite'
 import { readState } from './houseState.ts'
 
@@ -23,25 +24,45 @@ export const readSavedIds = (db: DatabaseSync): Set<string> | null => {
   }
 }
 
-/**
- * Les clips repérés par le Claude du mini PC que l'utilisateur n'a pas encore jugés (`decision` null) : ils sont à l'abri du ménage jusqu'à ce qu'il les garde ou les jette.
- * null quand on ne peut pas en être sûr (base illisible, document abîmé) : l'appelant n'efface alors rien. Un document absent veut dire « aucun ».
- */
-export const readClaudePendingIds = (db: DatabaseSync): Set<string> | null => {
+/** L'objet `clips` d'un document de `house_state` : {} s'il manque, null s'il est illisible ou mal formé. */
+const readClipsDocument = (db: DatabaseSync, key: string): Record<string, unknown> | null => {
   let text: string | null
   try {
-    text = readState(db, 'claude-clips')
+    text = readState(db, key)
   } catch {
     return null
   }
-  if (text === null) return new Set()
+  if (text === null) return {}
   try {
     const parsed = JSON.parse(text) as { clips?: unknown }
-    if (typeof parsed.clips !== 'object' || parsed.clips === null) return null
-    const pending = Object.entries(parsed.clips as Record<string, unknown>).filter(([, clip]) => typeof clip === 'object' && clip !== null && (clip as { decision?: unknown }).decision == null)
-    return new Set(pending.map(([id]) => id))
+    return typeof parsed.clips === 'object' && parsed.clips !== null && !Array.isArray(parsed.clips) ? (parsed.clips as Record<string, unknown>) : null
   } catch {
     return null
   }
 }
 
+/**
+ * Les clips repérés par le Claude du mini PC que l'utilisateur n'a pas encore jugés (`decision` null) : ils sont à l'abri du ménage jusqu'à ce qu'il les garde ou les jette.
+ * null quand on ne peut pas en être sûr (base illisible, document abîmé) : l'appelant n'efface alors rien. Un document absent veut dire « aucun ».
+ */
+export const readClaudePendingIds = (db: DatabaseSync): Set<string> | null => {
+  const clips = readClipsDocument(db, 'claude-clips')
+  if (!clips) return null
+  const pending = Object.entries(clips).filter(([, clip]) => typeof clip === 'object' && clip !== null && (clip as { decision?: unknown }).decision == null)
+  return new Set(pending.map(([id]) => id))
+}
+
+/** Tous les clips repérés par Claude (une personne ou un animal), jugés ou non : jamais supprimés comme « vides ». null si on ne peut pas en être sûr. */
+export const readClaudeSpottedIds = (db: DatabaseSync): Set<string> | null => {
+  const clips = readClipsDocument(db, 'claude-clips')
+  return clips && new Set(Object.keys(clips))
+}
+
+/**
+ * Les clips où le scan de Claude est sûr de ne rien voir (document `claude-empty-clips`, écrit par House API, `{clips: {<id>: {at, model}}}`) : House Sync les
+ * supprime (`purgeEmptyClips`) et ne les recopie plus de l'enregistreur. null si le document est illisible (rien n'est supprimé) ; absent : aucun.
+ */
+export const readClaudeEmptyIds = (db: DatabaseSync): Set<string> | null => {
+  const clips = readClipsDocument(db, 'claude-empty-clips')
+  return clips && new Set(Object.keys(clips).filter((id) => /^[\w.-]+$/.test(id)))
+}

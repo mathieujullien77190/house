@@ -1,11 +1,11 @@
-// Tests des événements : terminés avec clip, en cours, fusions.
+// Tests des événements : terminés avec clip, en cours, étiquettes.
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { createClips } from './clips.ts'
 import { createEvents } from './events.ts'
 import { createRecorder, type RecorderEvent } from './recorder.ts'
-import { testContext, type TestContext } from './testing.ts'
+import { putState, testContext, type TestContext } from './testing.ts'
 
 const BASE = 'http://rec1:8080'
 
@@ -39,7 +39,7 @@ test('syncEvents : copie les événements terminés, du plus ancien au plus réc
   const ref: { ctx?: TestContext } = {}
   const { ctx, events } = setup((path) => {
     if (path.includes('/clip.mp4')) return new Response('V', { headers: { 'X-Clip-Start': '5' } })
-    return Response.json([ev(ref.ctx as TestContext, 'b'), ev(ref.ctx as TestContext, 'fini'), ev(ref.ctx as TestContext, 'a', { end_time: null, has_clip: false })])
+    return Response.json([ev(ref.ctx as TestContext, 'b', { labelled_at: 77.4 }), ev(ref.ctx as TestContext, 'fini'), ev(ref.ctx as TestContext, 'a', { end_time: null, has_clip: false })])
   })
   ref.ctx = ctx
   seed(ctx, 'fini')
@@ -48,6 +48,8 @@ test('syncEvents : copie les événements terminés, du plus ancien au plus réc
   assert.equal(row(ctx, 'fini')?.clip_path, null)
   assert.equal(row(ctx, 'b')?.clip_path, 'clips/cam/b.mp4')
   assert.equal(row(ctx, 'b')?.clip_started_at, 5)
+  assert.equal(row(ctx, 'b')?.labelled_at, 77)
+  assert.equal(row(ctx, 'a')?.labelled_at, null)
   assert.equal(row(ctx, 'a')?.ended_at, null)
   assert.equal(row(ctx, 'a')?.clip_path, 'clips/cam/a.mp4')
   assert.equal(ctx.calls[0]?.url, `${BASE}/api/events?after=${now(ctx) - 4600}&has_clip=1&in_progress=0&limit=50`)
@@ -110,72 +112,15 @@ test('syncOngoingEvents : un refus de l\'enregistreur remonte', async () => {
   await assert.rejects(events.syncOngoingEvents(BASE, ['cam']), /events in progress : HTTP 500/)
 })
 
-test('syncMerges : l\'absorbé quitte la base et le disque, le survivant est recopié', async () => {
-  const ref: { ctx?: TestContext } = {}
-  const c = () => ref.ctx as TestContext
-  const { ctx, events } = setup((path) => {
-    if (path.startsWith('/api/events?merged_after=')) {
-      return Response.json([
-        ev(c(), 'absorbe', { merged_into: 'survivant', merged_at: 1234 }),
-        ev(c(), 'absorbe2', { merged_into: 'survivant', end_time: null }),
-        ev(c(), 'inconnu', { merged_into: 'survivant' }),
-        ev(c(), 'survivant', { end_time: now(c()) - 500 }),
-        ev(c(), 'complet', { end_time: now(c()) - 900 }),
-        ev(c(), 'sans-clip', { has_clip: false }),
-        ev(c(), 'en-cours', { end_time: null }),
-        ev(c(), 'nouveau-fichier', { end_time: now(c()) - 300 }),
-        ev(c(), 'indispo', { end_time: now(c()) - 300 }),
-        ev(c(), '../louche'),
-        ev(c(), 'ailleurs', { camera: 'autre', merged_into: 'x' }),
-        ev(c(), 'jamais-vu'),
-      ])
-    }
-    if (path.includes('/nouveau-fichier/clip.mp4')) return new Response('V', { headers: { 'X-Clip-Start': '9' } })
-    if (path.includes('/survivant/clip.mp4')) return new Response('V', { headers: { 'X-Clip-Start': '9' } })
-    return new Response('', { status: 503 })
-  })
-  ref.ctx = ctx
-  seed(ctx, 'absorbe')
-  seed(ctx, 'absorbe2')
-  for (const suffix of ['.mp4', '.h264.mp4', '.aac']) writeFileSync(`${ctx.dir}/clips/cam/absorbe${suffix}`, 'x')
-  seed(ctx, 'survivant')
-  seed(ctx, 'complet')
-  seed(ctx, 'sans-clip')
-  seed(ctx, 'en-cours')
-  seed(ctx, 'nouveau-fichier', { ended_at: null })
-  seed(ctx, 'indispo')
-  ctx.db.exec("UPDATE events SET clip_web_path = 'w', clip_audio_path = 'a', clip_shapes_path = 's' WHERE id = 'survivant'")
-  assert.equal(await events.syncMerges(BASE, ['cam']), 4)
-  assert.equal(row(ctx, 'absorbe'), undefined)
-  assert.equal(existsSync(`${ctx.dir}/clips/cam/absorbe.mp4`), false)
-  assert.equal(existsSync(`${ctx.dir}/clips/cam/absorbe.aac`), false)
-  const merges = ctx.db.prepare('SELECT absorbed_id, kept_id, merged_at, absorbed_ended_at FROM merges ORDER BY absorbed_id').all()
-  assert.deepEqual(merges.map((m) => [m.absorbed_id, m.kept_id, m.merged_at === 1234 || m.absorbed_id === 'absorbe2' ? 'ok' : 'x', m.absorbed_ended_at === null]), [
-    ['absorbe', 'survivant', 'ok', false],
-    ['absorbe2', 'survivant', 'ok', true],
-  ])
-  assert.equal(row(ctx, 'survivant')?.clip_path, 'clips/cam/survivant.mp4')
-  assert.equal(row(ctx, 'survivant')?.clip_web_path, null)
-  assert.equal(row(ctx, 'survivant')?.clip_audio_path, null)
-  assert.equal(row(ctx, 'survivant')?.clip_shapes_path, null)
-  assert.equal(row(ctx, 'complet')?.clip_path, null)
-  assert.equal(row(ctx, 'nouveau-fichier')?.clip_path, 'clips/cam/nouveau-fichier.mp4')
-  assert.equal(row(ctx, 'indispo')?.clip_path, null)
-  assert.equal(row(ctx, 'jamais-vu'), undefined)
-})
-
-test('syncMerges : un refus de l\'enregistreur remonte', async () => {
-  const { events } = setup(() => new Response('', { status: 500 }))
-  await assert.rejects(events.syncMerges(BASE, ['cam']), /events fusionnés : HTTP 500/)
-})
-
 test('syncLabels : recopie l\'étiquette calculée, efface le fichier des contours à recopier, ignore les inconnus et les noms louches', async () => {
   const ref: { ctx?: TestContext } = {}
   const c = () => ref.ctx as TestContext
   const { ctx, events } = setup(() =>
     Response.json([
-      ev(c(), 'change', { label: 'rain' }),
-      ev(c(), 'pareil', { label: 'foliage' }),
+      ev(c(), 'change', { label: 'rain', labelled_at: 1234.5 }),
+      ev(c(), 'pareil', { label: 'foliage', labelled_at: 1300 }),
+      ev(c(), 'deja', { label: 'x', labelled_at: 2000 }),
+      ev(c(), 'sans-instant', { label: 'x' }),
       ev(c(), 'ailleurs', { camera: 'autre', label: 'rain' }),
       ev(c(), '../louche', { label: 'rain' }),
       ev(c(), 'jamais-vu', { label: 'rain' }),
@@ -184,16 +129,45 @@ test('syncLabels : recopie l\'étiquette calculée, efface le fichier des contou
   ref.ctx = ctx
   seed(ctx, 'change')
   seed(ctx, 'pareil')
+  seed(ctx, 'deja')
+  seed(ctx, 'sans-instant')
   ctx.db.exec("UPDATE events SET label = 'foliage' WHERE id = 'pareil'")
+  ctx.db.exec("UPDATE events SET labelled_at = 999 WHERE id = 'deja'")
   ctx.db.exec("UPDATE events SET clip_shapes_path = 's' WHERE id IN ('change', 'pareil')")
   assert.equal(await events.syncLabels(BASE, ['cam']), 1)
   assert.equal(row(ctx, 'change')?.label, 'rain')
   assert.equal(row(ctx, 'change')?.clip_shapes_path, null)
   assert.equal(row(ctx, 'pareil')?.clip_shapes_path, 's')
+  // L'instant du calcul est noté une fois (l'étiquette a changé ou non), jamais remplacé.
+  assert.equal(row(ctx, 'change')?.labelled_at, 1234)
+  assert.equal(row(ctx, 'pareil')?.labelled_at, 1300)
+  assert.equal(row(ctx, 'deja')?.labelled_at, 999)
+  assert.equal(row(ctx, 'sans-instant')?.labelled_at, null)
   assert.match(ctx.calls[0]?.url ?? '', /\/api\/events\?labelled_after=\d+&limit=10000$/)
 })
 
 test('syncLabels : un refus de l\'enregistreur remonte', async () => {
   const { events } = setup(() => new Response('', { status: 500 }))
   await assert.rejects(events.syncLabels(BASE, ['cam']), /étiquettes : HTTP 500/)
+})
+
+test('syncEvents : un clip vide supprimé (document claude-empty-clips) n’est jamais recopié de l’enregistreur', async () => {
+  const ref: { ctx?: TestContext } = {}
+  const { ctx, events } = setup((path) => {
+    if (path.includes('/clip.mp4')) return new Response('V')
+    return Response.json([ev(ref.ctx as TestContext, 'vide'), ev(ref.ctx as TestContext, 'neuf')])
+  })
+  ref.ctx = ctx
+  putState(ctx.db, 'claude-empty-clips', JSON.stringify({ clips: { vide: { at: 1, model: 'sonnet' } } }))
+  assert.equal(await events.syncEvents(BASE, ['cam']), 1)
+  assert.equal(row(ctx, 'vide'), undefined)
+  assert.equal(row(ctx, 'neuf')?.clip_path, 'clips/cam/neuf.mp4')
+})
+
+test('syncEvents : liste des clips vides illisible : rien n’est sauté', async () => {
+  const ref: { ctx?: TestContext } = {}
+  const { ctx, events } = setup((path) => (path.includes('/clip.mp4') ? new Response('V') : Response.json([ev(ref.ctx as TestContext, 'vide')])))
+  ref.ctx = ctx
+  putState(ctx.db, 'claude-empty-clips', '{pas du json')
+  assert.equal(await events.syncEvents(BASE, ['cam']), 1)
 })

@@ -36,6 +36,7 @@ test('une base neuve : toutes les tables et colonnes, migration faite une seule 
   for (const table of ['events', 'last_images', 'live_streams', 'snapshots', 'settings', 'merges', 'app_settings']) assert.ok(columns(db, table).length > 0, table)
   assert.ok(columns(db, 'snapshots').includes('code'))
   assert.ok(columns(db, 'events').includes('clip_audio_path'))
+  assert.ok(columns(db, 'events').includes('labelled_at'))
   assert.ok(columns(db, 'settings').includes('motion_sensitivity'))
   assert.deepEqual(readdirSync(dir), ['events.db.pre-orientation-2026-11-09T12-00-00-000Z'])
   assert.deepEqual(quiet(() => initDatabase(db, dir, () => NOW)), [])

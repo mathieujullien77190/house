@@ -78,7 +78,7 @@ test('copyClip : identifiant ou caméra suspects, réglage « jamais », fin tro
   assert.equal(await clips.copyClip(event(ctx, { camera: 'a/b' })), null)
   assert.equal(await clips.copyClip(event(ctx, { end_time: seconds(ctx) - 5 })), null)
   assert.equal(ctx.calls.length, 0)
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'off', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'off', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape' })
   assert.equal(await clips.copyClip(event(ctx, { manual: false })), null)
   assert.equal(ctx.calls.length, 0)
 })
@@ -94,7 +94,7 @@ test('copyClip : un clip lancé à la main est copié même si la caméra ne gar
     },
     '/api/events/ev2/clip.mp4': video(),
   })
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'off', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'off', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape' })
   assert.ok(await clips.copyClip(event(ctx, { manual: true })))
   // Le champ vient de la base : on le demande une fois à l'enregistreur, puis on s'en souvient.
   assert.ok(await clips.copyClip(event(ctx, { id: 'ev2' })))
@@ -352,4 +352,68 @@ test('purgeOldClips : un clip repéré par Claude pas encore jugé reste ; docum
   assert.equal((await clips.purgeOldClips()).clips, 1)
   assert.equal(existsSync(clipFile(ctx, 'repere.mp4')), true)
   assert.equal(existsSync(clipFile(ctx, 'juge.mp4')), false)
+})
+
+const emptyDoc = (ids: string[]) => JSON.stringify({ clips: Object.fromEntries(ids.map((id) => [id, { at: 1, model: 'sonnet' }])) })
+const withFiles = (ctx: TestContext, id: string, patch: Record<string, unknown> = {}) => {
+  for (const suffix of ['.mp4', '.h264.mp4', '.aac', '.shapes.json']) writeFileSync(clipFile(ctx, `${id}${suffix}`), 'x')
+  insertEvent(ctx, { id, label: 'motion', clip_path: `clips/cam/${id}.mp4`, clip_web_path: `clips/cam/${id}.h264.mp4`, clip_audio_path: `clips/cam/${id}.aac`, clip_shapes_path: `clips/cam/${id}.shapes.json`, ...patch })
+}
+
+test('purgeEmptyClips : supprime les clips signalés vides (fichiers et événement), de toutes les couleurs, jamais les sauvegardés, repérés ou en cours', async () => {
+  const { ctx, clips } = setup()
+  assert.equal(await clips.purgeEmptyClips(), 0)
+  withFiles(ctx, 'vide')
+  withFiles(ctx, 'sauve')
+  withFiles(ctx, 'repere')
+  withFiles(ctx, 'yeux', { label: 'eyes' })
+  withFiles(ctx, 'pluie', { label: 'rain' })
+  withFiles(ctx, 'encours', { ended_at: null })
+  withFiles(ctx, 'louche', { clip_path: '../../etc/passwd', clip_web_path: null, clip_audio_path: null, clip_shapes_path: null })
+  withFiles(ctx, 'autre')
+  putState(ctx.db, 'saved-clips', JSON.stringify({ ids: ['sauve'] }))
+  putState(ctx.db, 'claude-clips', JSON.stringify({ clips: { repere: { decision: 'drop' } } }))
+  putState(ctx.db, 'claude-empty-clips', emptyDoc(['vide', 'sauve', 'repere', 'yeux', 'pluie', 'encours', 'louche', 'parti']))
+  assert.equal(await clips.purgeEmptyClips(), 4)
+  for (const suffix of ['.mp4', '.h264.mp4', '.aac', '.shapes.json']) assert.equal(existsSync(clipFile(ctx, `vide${suffix}`)), false)
+  assert.equal(eventRow(ctx, 'vide'), undefined)
+  for (const id of ['louche', 'yeux', 'pluie']) assert.equal(eventRow(ctx, id), undefined)
+  for (const id of ['sauve', 'repere', 'encours', 'autre']) {
+    assert.notEqual(eventRow(ctx, id), undefined)
+    assert.equal(existsSync(clipFile(ctx, `${id}.mp4`)), true)
+  }
+  assert.deepEqual([...ctx.logs].sort(), [
+    "Clip vide supprimé (Claude n'y voit rien) : louche (cam)",
+    "Clip vide supprimé (Claude n'y voit rien) : pluie (cam)",
+    "Clip vide supprimé (Claude n'y voit rien) : vide (cam)",
+    "Clip vide supprimé (Claude n'y voit rien) : yeux (cam)",
+  ])
+  // Plus rien à faire : les signalés restants sont protégés.
+  assert.equal(await clips.purgeEmptyClips(), 0)
+  // Les signalés déjà partis ne coûtent rien.
+  putState(ctx.db, 'claude-empty-clips', emptyDoc(['parti']))
+  assert.equal(await clips.purgeEmptyClips(), 0)
+})
+
+test('purgeEmptyClips : une liste illisible ne supprime rien (une seule ligne de journal) ; un fichier qui résiste garde la ligne', async () => {
+  const { ctx, clips } = setup()
+  withFiles(ctx, 'vide')
+  putState(ctx.db, 'claude-empty-clips', '{pas du json')
+  assert.equal(await clips.purgeEmptyClips(), 0)
+  putState(ctx.db, 'claude-empty-clips', emptyDoc(['vide']))
+  putState(ctx.db, 'saved-clips', '{pas du json')
+  assert.equal(await clips.purgeEmptyClips(), 0)
+  putState(ctx.db, 'saved-clips', JSON.stringify({ ids: [] }))
+  putState(ctx.db, 'claude-clips', '{pas du json')
+  assert.equal(await clips.purgeEmptyClips(), 0)
+  assert.deepEqual(ctx.logs, ['Clips vides non supprimés : la liste des clips vides, sauvegardés ou repérés par Claude est illisible'])
+  putState(ctx.db, 'claude-clips', JSON.stringify({ clips: {} }))
+  // Un « fichier » qui ne s'efface pas (un dossier) : l'événement reste, nouvel essai au tour suivant.
+  ctx.db.prepare('UPDATE events SET clip_audio_path = ? WHERE id = ?').run('clips/cam/vide.d.aac', 'vide')
+  mkdirSync(clipFile(ctx, 'vide.d.aac'))
+  assert.equal(await clips.purgeEmptyClips(), 0)
+  assert.notEqual(eventRow(ctx, 'vide'), undefined)
+  assert.equal(ctx.logs.at(-1), 'Clip vide vide (cam) : un fichier ne s\'efface pas, nouvel essai au prochain tour')
+  ctx.db.prepare('UPDATE events SET clip_audio_path = NULL WHERE id = ?').run('vide')
+  assert.equal(await clips.purgeEmptyClips(), 1)
 })

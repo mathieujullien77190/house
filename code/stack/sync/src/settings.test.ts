@@ -16,7 +16,6 @@ test('une caméra sans réglage : tout par défaut', () => {
     light_fps_mobile: 25,
     motion_sensitivity: 3,
     motion_min_seconds: 1,
-    snapshot_seconds: 60,
     orientation: 'landscape',
     rain_mode: 'off',
     rain_now: 'off',
@@ -34,7 +33,7 @@ test('une caméra sans réglage : tout par défaut', () => {
 
 test('les réglages enregistrés, dont l\'orientation, sont relus', () => {
   const { settings } = testContext()
-  settings.saveCameraSettings({ camera: 'cam', mode: 'night', fps: 10, light: 5, fpsMobile: 4, lightMobile: 3, sensitivity: 5, minSeconds: 7, seconds: 120, orientation: 'portrait' })
+  settings.saveCameraSettings({ camera: 'cam', mode: 'night', fps: 10, light: 5, fpsMobile: 4, lightMobile: 3, sensitivity: 5, minSeconds: 7, orientation: 'portrait' })
   assert.deepEqual(settings.cameraSettings('cam'), {
     camera: 'cam',
     clips_mode: 'night',
@@ -44,7 +43,6 @@ test('les réglages enregistrés, dont l\'orientation, sont relus', () => {
     light_fps_mobile: 3,
     motion_sensitivity: 5,
     motion_min_seconds: 7,
-    snapshot_seconds: 120,
     orientation: 'portrait',
     rain_mode: 'off',
     rain_now: 'off',
@@ -58,7 +56,7 @@ test('les réglages enregistrés, dont l\'orientation, sont relus', () => {
     streak_zones: 0,
     streak_height: 10,
   })
-  settings.saveCameraSettings({ camera: 'cam', mode: 'off', fps: 10, light: 5, fpsMobile: 4, lightMobile: 3, sensitivity: 5, seconds: 120, orientation: 'landscape' })
+  settings.saveCameraSettings({ camera: 'cam', mode: 'off', fps: 10, light: 5, fpsMobile: 4, lightMobile: 3, sensitivity: 5, orientation: 'landscape' })
   assert.equal(settings.cameraSettings('cam').clips_mode, 'off')
 })
 
@@ -74,7 +72,7 @@ test('une ancienne base : clips_enabled à zéro veut dire jamais ; un mode inco
 
 test('keepsClip : toujours, jamais, ou seulement la nuit', () => {
   const { settings } = testContext()
-  const update = (mode: string) => settings.saveCameraSettings({ camera: 'cam', mode, fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape' })
+  const update = (mode: string) => settings.saveCameraSettings({ camera: 'cam', mode, fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape' })
   assert.equal(settings.keepsClip('cam', at('2026-11-05T12:00:00Z')), true)
   update('off')
   assert.equal(settings.keepsClip('cam', at('2026-11-05T22:00:00Z')), false)
@@ -123,20 +121,20 @@ test('cadence de départ de la page invité : 2, sinon le réglage commun d’av
 
 test('mode pluie : allumé, il suit la météo (pas de clips, une image toutes les 5 s) ; les anciens modes valent « on »', () => {
   const { settings, db } = testContext()
-  const save = (camera: string, rain?: string) => settings.saveCameraSettings({ camera, mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', rain })
+  const save = (camera: string, rain?: string) => settings.saveCameraSettings({ camera, mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', rain })
   const now = (camera: string) => db.prepare('SELECT rain_now FROM settings WHERE camera = ?').get(camera)?.rain_now
   save('cam')
   save('autre', 'on')
   assert.deepEqual([settings.cameraSettings('cam').rain_mode, settings.cameraSettings('autre').rain_mode], ['off', 'on'])
   // allumé mais sans pluie : rien ne change
-  assert.equal(settings.effectiveSettings('autre').snapshot_seconds, 60)
+  assert.equal(settings.snapshotSeconds('autre'), 10)
   assert.equal(settings.effectiveSettings('autre').clips_mode, 'always')
   settings.setWeatherRain('rain')
   assert.deepEqual([now('cam'), now('autre')], ['off', 'rain'])
   assert.equal(settings.cameraSettings('autre').rain_now, 'rain')
   // les réglages gardés ne bougent pas, les réglages qui comptent oui
-  assert.deepEqual([settings.cameraSettings('autre').clips_mode, settings.cameraSettings('autre').snapshot_seconds], ['always', 60])
-  assert.deepEqual([settings.effectiveSettings('autre').clips_mode, settings.effectiveSettings('autre').snapshot_seconds], ['off', 5])
+  assert.equal(settings.cameraSettings('autre').clips_mode, 'always')
+  assert.deepEqual([settings.effectiveSettings('autre').clips_mode, settings.snapshotSeconds('autre'), settings.snapshotSeconds('cam')], ['off', 5, 10])
   assert.deepEqual(settings.effectiveSettings('cam'), settings.cameraSettings('cam'))
   assert.equal(settings.keepsClip('autre', at('2026-11-05T12:00:00Z')), false)
   assert.equal(settings.keepsClip('cam', at('2026-11-05T12:00:00Z')), true)
@@ -161,7 +159,7 @@ test('mode pluie : allumé, il suit la météo (pas de clips, une image toutes l
 
 test('mode vent : allumé, il suit le vent de la météo au-delà du seuil ; la pluie l’emporte sur lui', () => {
   const { settings, db } = testContext()
-  const save = (camera: string, wind?: string, rain?: string) => settings.saveCameraSettings({ camera, mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', wind, rain })
+  const save = (camera: string, wind?: string, rain?: string) => settings.saveCameraSettings({ camera, mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', wind, rain })
   const now = (camera: string) => db.prepare('SELECT rain_now FROM settings WHERE camera = ?').get(camera)?.rain_now
   save('calme')
   save('venteuse', 'on')
@@ -172,7 +170,7 @@ test('mode vent : allumé, il suit le vent de la météo au-delà du seuil ; la 
   settings.setWeatherWind(20)
   assert.deepEqual([now('calme'), now('venteuse'), now('mouillee')], ['off', 'wind', 'wind'])
   // un niveau « wind » agit comme la pluie : pas de clips, une image toutes les 5 s
-  assert.deepEqual([settings.effectiveSettings('venteuse').clips_mode, settings.effectiveSettings('venteuse').snapshot_seconds], ['off', 5])
+  assert.deepEqual([settings.effectiveSettings('venteuse').clips_mode, settings.snapshotSeconds('venteuse')], ['off', 5])
   settings.setWeatherRain('rain')
   assert.deepEqual([now('venteuse'), now('mouillee')], ['wind', 'rain'])
   settings.setWeatherRain('none')
@@ -183,7 +181,7 @@ test('mode vent : allumé, il suit le vent de la météo au-delà du seuil ; la 
 test('mode brouillard : allumé, il suit le brouillard de la météo la nuit seulement ; la pluie l’emporte, puis lui sur le vent', () => {
   const ctx = testContext()
   const { settings, db, time } = ctx
-  const save = (camera: string, extra: object) => settings.saveCameraSettings({ camera, mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', ...extra })
+  const save = (camera: string, extra: object) => settings.saveCameraSettings({ camera, mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', ...extra })
   const now = (camera: string) => db.prepare('SELECT rain_now FROM settings WHERE camera = ?').get(camera)?.rain_now
   save('claire', {})
   save('brumeuse', { fog: 'on' })
@@ -200,7 +198,7 @@ test('mode brouillard : allumé, il suit le brouillard de la météo la nuit seu
   assert.deepEqual([now('claire'), now('brumeuse'), now('pluvieuse')], ['off', 'fog', 'fog'])
   save('seule-pluie', { rain: 'on' })
   assert.equal(settings.cameraSettings('seule-pluie').rain_now, 'off')
-  assert.deepEqual([settings.effectiveSettings('brumeuse').clips_mode, settings.effectiveSettings('brumeuse').snapshot_seconds], ['off', 5])
+  assert.deepEqual([settings.effectiveSettings('brumeuse').clips_mode, settings.snapshotSeconds('brumeuse')], ['off', 5])
   // brouillard et vent : le brouillard d'abord
   settings.setWeatherWind(30)
   assert.equal(now('venteuse'), 'fog')
@@ -213,7 +211,7 @@ test('mode brouillard : allumé, il suit le brouillard de la météo la nuit seu
 
 test('détection en route : l’état envoyé à l’enregistreur est rangé pour l’API', () => {
   const { settings, db } = testContext()
-  settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape' })
+  settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape' })
   const motionNow = () => db.prepare('SELECT motion_now FROM settings WHERE camera = ?').get('cam')?.motion_now
   settings.saveMotionNow('cam', true)
   assert.equal(motionNow(), 1)
@@ -223,7 +221,7 @@ test('détection en route : l’état envoyé à l’enregistreur est rangé pou
 
 test('clip lié : réglage de la caméra, éteint par défaut', () => {
   const { settings } = testContext()
-  const save = (link?: string) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', link })
+  const save = (link?: string) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', link })
   assert.equal(settings.cameraSettings('cam').link_mode, 'off')
   save('on')
   assert.equal(settings.cameraSettings('cam').link_mode, 'on')
@@ -233,7 +231,7 @@ test('clip lié : réglage de la caméra, éteint par défaut', () => {
 
 test('recherche des yeux : réglage de la caméra, éteint par défaut ; la nuit rétrécie ; l’état est rangé pour l’API', () => {
   const { settings, db } = testContext()
-  const save = (eyes?: string) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', eyes })
+  const save = (eyes?: string) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', eyes })
   const eyesNow = () => db.prepare('SELECT eyes_now FROM settings WHERE camera = ?').get('cam')?.eyes_now
   assert.equal(settings.eyesDetectionEnabled('cam'), false)
   save('on')
@@ -250,7 +248,7 @@ test('recherche des yeux : réglage de la caméra, éteint par défaut ; la nuit
 
 test('réglages propres à la caméra : durée de garde, images par seconde invité, feuillage ; sinon la valeur de départ', () => {
   const { settings, db } = testContext()
-  const save = (extra: object) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', ...extra })
+  const save = (extra: object) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', ...extra })
   save({ retention: 30, guestFps: 6, foliage: 12 })
   assert.deepEqual([settings.cameraSettings('cam').clip_retention_days, settings.cameraSettings('cam').guest_fps, settings.cameraSettings('cam').foliage_zones], [30, 6, 12])
   // la valeur de départ sert aux caméras sans la leur, et aux valeurs absurdes
@@ -268,7 +266,7 @@ test('réglages propres à la caméra : durée de garde, images par seconde invi
 
 test('réglage pluie : zones et hauteur propres à la caméra, défauts et valeurs absurdes remplacés', () => {
   const { settings, db } = testContext()
-  const save = (extra: object) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', ...extra })
+  const save = (extra: object) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', ...extra })
   save({ streakZones: 12, streakHeight: 30 })
   assert.deepEqual([settings.cameraSettings('cam').streak_zones, settings.cameraSettings('cam').streak_height], [12, 30])
   for (const [zones, height] of [[0, 0], [61, 101], [-1, -1]]) {

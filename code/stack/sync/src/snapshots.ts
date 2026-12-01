@@ -1,7 +1,7 @@
 // Une image par caméra toutes les SNAPSHOT_INTERVAL_SECONDS, dans snapshots/<caméra>/<horodatage>.jpg,
 // puis (`purgeSnapshots`, appelé par le ménage quotidien de clips.ts) le ménage des images plus vieilles que la durée de garde (fichiers et lignes).
 // L'enregistreur n'enregistre que sur mouvement : entre deux événements, il ne reste rien. House Sync garde donc
-// une image par minute et par caméra (image du flux principal, 720 px de haut) pendant la durée de garde.
+// une image toutes les 10 s par caméra (5 s en mode pluie, brouillard ou vent ; image du flux principal, 720 px de haut) pendant la durée de garde.
 import { mkdirSync } from 'node:fs'
 import { unlink, writeFile } from 'node:fs/promises'
 import { seconds, type Context } from './context.ts'
@@ -27,16 +27,16 @@ export const purgeSnapshots = async (ctx: Context, limit: number, camera?: strin
 export const createSnapshots = (ctx: Context, rec: Recorder) => {
   const { db, config, settings } = ctx
   const lastSnapshotAt = new Map<string, number>()
-  // Les caméras du dernier tour de polling, pour le minuteur rapide (`again`) qui prend les images toutes les 5, 10 ou 15 s entre deux tours (30 s).
+  // Les caméras du dernier tour de polling, pour le minuteur rapide (`again`) qui prend les images toutes les 5 ou 10 s entre deux tours.
   let known: string[] = []
   let running = false
 
   const take = async (cameras: string[]): Promise<number> => {
     known = cameras
     const now = seconds(ctx)
-    // Chaque caméra a son rythme (réglé depuis la page). L'image est la **prochaine image clé** du flux (go2rtc l'attend : environ 2 s) : les caméras sont prises
+    // Le même rythme pour toutes les caméras (`settings.snapshotSeconds` : 10 s, 5 s en mode pluie). L'image est la **prochaine image clé** du flux (go2rtc l'attend : environ 2 s) : les caméras sont prises
     // en parallèle (sinon trois caméras feraient 6 s par tour), et l'image est datée de son arrivée, pas de la demande.
-    const due = cameras.filter((camera) => now - (lastSnapshotAt.get(camera) ?? 0) >= settings.effectiveSettings(camera).snapshot_seconds)
+    const due = cameras.filter((camera) => now - (lastSnapshotAt.get(camera) ?? 0) >= settings.snapshotSeconds(camera))
     for (const camera of due) lastSnapshotAt.set(camera, now)
     const results = await Promise.all(
       due.map(async (camera): Promise<number> => {

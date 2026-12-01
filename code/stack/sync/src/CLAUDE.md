@@ -10,12 +10,11 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 3. **Événements en cours** (`in_progress=1`) : insérés sans fin ni clip pour la frise ; complétés à la fin, effacés si l'enregistreur répond 404.
 4. **Copie légère** H.264 720p (`clips/<caméra>/<id>.h264.mp4`, colonne `clip_web_path`) : retentée tant que l'enregistreur garde le clip (6 h). Les clips plus anciens n'en ont que convertis à la main.
 5. **Son** (`syncAudioClips`, `clip_audio_path`, `<id>.aac`) : demandé après la copie légère ; un 404 n'est plus redemandé jusqu'au redémarrage.
-6. **Fusions** : l'enregistreur réunit les clips qui se recouvrent, 30 min après (`../../motion/src/CLAUDE.md`).
-   - `syncMerges` relit les 6 dernières heures : l'événement absorbé va dans la table `merges`, puis disparaît de `events` avec ses fichiers.
-   - Le survivant est recopié (clip, début réel), copie légère redemandée. La fusion efface aussi le son (recopié avec lui).
-   - `syncLabels` : l'enregistreur calcule l'étiquette (pluie bleue, feuillage vert) 30 min après la fin du mouvement, après la fusion ; House Sync relit les 6 dernières heures (`labelled_after`) et met à jour `events.label`.
+6. **Étiquettes** (`syncLabels`) : l'enregistreur calcule l'étiquette (pluie bleue, feuillage vert) 1 min environ après la fin du mouvement (`LABEL_DELAY_SECONDS`, `../../motion/src/CLAUDE.md` § 10) ; House Sync relit les 6 dernières heures (`labelled_after`), met à jour `events.label` (et redemande les contours, qui portent alors le type des zones) et note `events.labelled_at` (l'instant du calcul, posé une seule fois, aussi à la première copie si l'étiquette est déjà là). House API en tire `labelled`, que le scan par Claude attend.
+   - **Fusion retirée** (1er déc 2026) : plus de `syncMerges`. La table `merges` (absorbés d'avant) reste, plus écrite ; ses lignes partent au ménage. Les absorbés d'avant avaient déjà quitté `events`, et l'enregistreur ne les liste plus. Les événements d'avant ont `labelled_at` NULL (ceux des 6 dernières heures le reçoivent au premier tour).
 7. **Réglages** (`control.ts`), surveillance de la box (`boxWatcher.ts`), puis ménage quotidien.
-8. **Images** toutes les `SNAPSHOT_INTERVAL_SECONDS` (60 s, réglable par caméra, minuteur d'1 s) : dernière image de chaque caméra (720 px) dans `snapshots`.
+8. **Clips vides** (`purgeEmptyClips`, à chaque tour) : voir « Clips où Claude ne voit rien » plus bas.
+9. **Images** toutes les `SNAPSHOT_INTERVAL_SECONDS` (10 s, la même cadence pour toutes les caméras, 5 s en mode pluie, brouillard ou vent : `settings.snapshotSeconds` ; minuteur d'1 s) : dernière image de chaque caméra (720 px) dans `snapshots`. Plus de réglage par caméra depuis le 1er déc 2026 (~110 Ko l'image, ~1 Go par caméra et par jour).
 
 **Code permanent des images** (`snapshots.code`, `snapshotCodes.ts`) :
 
@@ -27,7 +26,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 
 ## Réglages par caméra (table `settings`)
 
-`GET`/`PUT /api/settings` avec `{camera, clips_mode?, snapshot_seconds?, live_fps?, light_fps?, live_fps_mobile?, light_fps_mobile?, motion_sensitivity?, motion_min_seconds?, rain_mode?, orientation?}`. Interface : `../web/src/components/SettingsSection/CLAUDE.md`.
+`GET`/`PUT /api/settings` avec `{camera, clips_mode?, live_fps?, light_fps?, live_fps_mobile?, light_fps_mobile?, motion_sensitivity?, motion_min_seconds?, rain_mode?, orientation?}`. Interface : `../web/src/components/SettingsSection/CLAUDE.md`.
 
 - **Clips** `clips_mode` : `always` (défaut), `night` ou `off` (`clips_enabled` pour les anciennes bases).
   - `night` : seuls les événements commençant entre 30 min avant le coucher et 30 min après le lever ont leur clip (`sun.ts`, copie de `api/src/lib/sun.ts` ; `HOUSE_LATITUDE` / `HOUSE_LONGITUDE`, 48,52 et 2,64).
@@ -38,7 +37,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 - **Sensibilité** `motion_sensitivity` (1 à 5, défaut 3) : `PUT …/sensitivity?level=N`, à chaque changement et chaque minute (l'enregistreur la perd s'il redémarre). Détail : `../../motion/src/CLAUDE.md`.
 - **Durée minimale** `motion_min_seconds` (0 à 30 s, défaut 1) : `PUT …/min-seconds?seconds=N`, même rythme. Un mouvement plus court n'ouvre aucun événement ; 0 = le premier compte.
 - **Zone** : lit le document `zones` de `house_state` (écrit par l'API) et envoie `PUT …/zone` `{"points": ...}` au changement et chaque minute (`null` = toute l'image). Dossier non monté ou fichier abîmé : rien n'est envoyé.
-- **Images** `snapshot_seconds` : 5, 10, 15, 30, 60, 120 ou 300 (`SNAPSHOT_CHOICES` ; l'API cherche à 5 min près) ; défaut `SNAPSHOT_INTERVAL_SECONDS`.
+- **Images** : plus de réglage (`snapshot_seconds` retiré le 1er déc 2026, toutes les caméras à `SNAPSHOT_INTERVAL_SECONDS`, 10 s). Un `snapshot_seconds` encore envoyé au `PUT` est ignoré ; la colonne `settings.snapshot_seconds` reste (NOT NULL des anciennes bases, remplie avec `SNAPSHOT_INTERVAL_SECONDS` pour une nouvelle caméra), plus lue.
 - **Directs** `live_fps` (4K) et `light_fps` (léger), de 1 à 25 (défaut 25), plus `*_mobile` pour les écrans de moins de 1024 px (flux `_m`).
   - Changés à chaud par `PATCH /api/streams` de go2rtc (`GO2RTC_URL`, défaut `http://go2rtc:1984`) : source `ffmpeg:<caméra>_main#video=mjpegN` (ou `_sub`), modèle déclaré dans `go2rtc/go2rtc.yaml`.
   - Caméra `upright` (flux déjà en portrait, 2160 x 3840) : les sources 4K (`_main_mjpeg`, `_main_mjpeg_m`, `_guest_main_mjpeg`) reçoivent en plus `#height=2040` (le tuyau RTP/JPEG interne de go2rtc ne porte pas plus de 2040 points : l'image sortait rognée, 112 x 1792). La source est reprise si la cadence diffère ou si la présence de `height=2040` ne correspond pas à l'orientation.
@@ -59,7 +58,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 - Ordre : pluie (`rain`, `heavy`) > brouillard > vent.
 - `settings.setWeatherRain` range le niveau applicable (`rain_now`, `off` si aucun mode ne s'applique) ; l'API le rend dans `GET /direct`.
 - **Détection en route** : `control.ts` range dans `settings.motion_now` (0 ou 1) l'état qu'il a envoyé à l'enregistreur (`keepsClip` : clips gardés maintenant, mode pluie, brouillard ou vent compris) ; l'API en tire le champ `motion` de `GET /direct` (symbole 🏃 du direct), en y ajoutant la pause du zoom.
-- `effectiveSettings` : en mode actif, **pas de clips** (détection coupée) et **une image toutes les 5 s**. Les réglages gardés ne changent jamais.
+- `effectiveSettings` : en mode actif, **pas de clips** (détection coupée) ; `snapshotSeconds` : **une image toutes les 5 s**. Les réglages gardés ne changent jamais.
 
 ### Yeux qui brillent : retirés
 
@@ -69,18 +68,26 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 
 ### Durée de garde
 
-- **Une durée par caméra** : réglage `clip_retention_days` de la caméra (`PUT /api/settings`, de 1 à 3650 ; la page propose 7, 15, 30, 60, 90, 180). Sans valeur propre, la caméra prend la durée de départ : la valeur gardée en base (`app_settings`, plus de route pour la changer), sinon `CLIP_RETENTION_DAYS` (15 par défaut). Le ménage applique à chaque caméra sa durée à ses clips, ses images et ses événements sans clip ; le journal des lampes et les fusions suivent la **plus longue** durée.
+- **Une durée par caméra** : réglage `clip_retention_days` de la caméra (`PUT /api/settings`, de 1 à 3650 ; la page propose 7, 15, 30, 60, 90, 180). Sans valeur propre, la caméra prend la durée de départ : la valeur gardée en base (`app_settings`, plus de route pour la changer), sinon `CLIP_RETENTION_DAYS` (15 par défaut). Le ménage applique à chaque caméra sa durée à ses clips, ses images et ses événements sans clip ; le journal des lampes et les anciennes fusions suivent la **plus longue** durée.
 - **Ménage une fois par jour à 04:00 Paris** (`purgeOldClips`, `PURGE_AT`), ou dès que possible si House Sync était arrêté ; jour fait noté dans `app_settings.clips_purged_on`. Un élément vit donc N jours plus presque 24 h : voulu.
 - Il efface, au-delà de maintenant − N jours :
   - **clips non sauvegardés** (original, copie légère, son) dont `ended_at` est dépassé ; un fichier qui ne s'efface pas garde sa ligne (réessayé) ;
   - **images** (`purgeSnapshots`, fichiers et lignes, `taken_at`) ;
   - **journal Hue** (`hue_events`, `purgeHueLog`) ;
   - **événements sans clip** (`started_at`), y compris ceux dont le clip vient de partir ; un événement dont le clip est sauvegardé reste ;
-  - lignes de `merges` (`merged_at`).
+  - lignes de `merges` (`merged_at`, anciennes fusions).
 - Un clip **sauvegardé** n'est jamais effacé : document `saved-clips` de `house_state` (écrit par l'API, `savedClips.ts`).
 - Un clip **repéré par Claude** pas encore jugé (document `claude-clips`, entrée à `decision` null, `readClaudePendingIds`) n'est pas effacé non plus, jusqu'à ce que l'utilisateur le garde (il devient sauvegardé) ou le jette (il retourne au ménage habituel). Document abîmé : rien n'est effacé, comme pour les sauvegardés.
+- Un clip **que le scan de Claude dit vide** part bien plus tôt : section suivante.
 - **Garde-fou** : dossier non monté ou fichier abîmé (`readSavedIds` rend null) : **rien n'est effacé**, jour non marqué, nouvel essai dans 10 min. Fichier absent dans un dossier existant = aucun clip sauvegardé.
 - Anciennes variables supprimées : `SNAPSHOT_RETENTION_DAYS`, `HUE_LOG_DAYS`.
+
+### Clips où Claude ne voit rien (essai depuis le 1er déc 2026)
+
+- Le scan du mini PC (`../../remote/README.md`, « Scan des clips ») dit **vide** un clip (de toute couleur : orange, violet, bleu ou vert) où il est sûr de ne voir ni personne ni animal (jamais pour un doute, une réponse manquante ou une erreur) : `PUT /clips/:id/claude` `{kind: "none"}`. House API range la décision dans le document `claude-empty-clips` de `house_state` (`{clips: {<id>: {at, model}}}`, 2000 au plus), **seulement si** l'interrupteur « Supprimer les clips vides » (`emptyClips` de `claude-automations`, onglet Automatisations de la WebApp, activé par défaut) est activé : coupé, le scan continue mais rien n'est rangé, donc rien n'est supprimé (rien de rattrapé à la réactivation).
+- **House Sync** (`purgeEmptyClips` de `clips.ts`, chaque tour) supprime ses fichiers du disque backup (original H.265, copie légère H.264, son, contours ; un chemin inattendu est sauté) puis **l'événement** (la frise ne le montre plus) ; une ligne de journal par clip : « Clip vide supprimé (Claude n'y voit rien) : <id> (<caméra>) ». Un fichier qui résiste garde la ligne, nouvel essai au tour suivant.
+- **Jamais supprimés** : un clip sauvegardé (`saved-clips`, dont ceux enregistrés à la main, sauvegardés d'office par l'API), repéré par Claude (toute entrée de `claude-clips`, jugée ou non : `readClaudeSpottedIds`), encore en cours (`ended_at` NULL). L'étiquette ne compte plus (`purgeEmptyClips` ne la teste pas : orange, violet, bleu ou vert). Les clips jamais regardés (caméras de la volière) ne sont jamais signalés. Une liste illisible (`claude-empty-clips`, `saved-clips` ou `claude-clips`) : rien n'est supprimé (une ligne de journal).
+- **L'original de l'enregistreur** (`data/clips/<id>.mp4` de `motion`, et ses `.h264.mp4`, `.aac`, `.shapes.json`) reste jusqu'à sa propre garde (6 h, `RETENTION_HOURS`), comme tout clip : rien à ajouter côté enregistreur. Pour qu'il ne soit pas recopié, `syncEvents` saute un événement inconnu de la base dont l'identifiant est dans `claude-empty-clips` (`readClaudeEmptyIds`).
 
 ### Page invité
 
@@ -100,8 +107,8 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
 - État : `app_settings` `sunset_lights_enabled` (`1` par défaut ; `0` coupe) et `sunset_lights_last_day` (jour UTC de la dernière exécution : un redémarrage ne répète pas l'allumage). C'est ici qu'on écrit : aucune table d'observations.
 - **Mode vent** : réglage **par caméra** `wind_mode` (`off` par défaut, `on`), à côté du mode pluie dans `PUT /api/settings`. `weather.ts` lit aussi `wind_speed_10m` (km/h, Open-Meteo, toutes les 10 min) ; au-dessus de `WIND_THRESHOLD_KMH` (20 par défaut) une caméra en mode vent prend `rain_now = wind` et agit **comme en mode pluie** (pas de clips, détection coupée, une image toutes les 5 s) ; l'API en tire le symbole 💨 du direct. La pluie l'emporte sur le vent quand les deux s'appliquent. Le vent du moment seul décide : pas d'hystérésis, il peut basculer d'une lecture à l'autre autour du seuil.
 - **Clip sur la caméra liée** : réglage **par caméra** `link_mode` (`off` par défaut, `on`) dans `PUT /api/settings` ; `control.ts` envoie `PUT /api/cameras/<caméra>/link?enabled=` à l'enregistreur (changement et chaque minute). ON = la caméra est liée aux autres caméras ON de son groupe : quand elle voit un mouvement ou des yeux, elle lance un clip sur elles, et elles sur elle. OFF = indépendante (ne déclenche ni ne reçoit). Les groupes (`LINKS`, `voliere-toit+voliere-interieur`) sont dans le compose : `../../motion/src/CLAUDE.md` § 5. Sans groupe pour la caméra, le réglage ne fait rien.
-- **Feuillage** : réglage **par caméra** `foliage_zones` (0 = coupé par défaut, jusqu'à 60) dans `PUT /api/settings` ; `control.ts` l'envoie à l'enregistreur (`PUT /api/cameras/<caméra>/foliage?zones=`, changement et chaque minute). Règle côté enregistreur (calculée après la fusion) : `motion/src/CLAUDE.md` § 10.
-- **Pluie (étiquette bleue)** : réglages **par caméra** `streak_zones` (0 = coupé par défaut, jusqu'à 60) et `streak_height` (1 à 100 %, 10 par défaut) dans `PUT /api/settings` ; `control.ts` les envoie à l'enregistreur (`PUT /api/cameras/<caméra>/rain?zones=&height=`, changement et chaque minute). À ne pas confondre avec le mode pluie météo (`rain_mode`). Moyenne de zones hautes par minute, calculée après la fusion : `motion/src/CLAUDE.md` § 10 ter.
+- **Feuillage** : réglage **par caméra** `foliage_zones` (0 = coupé par défaut, jusqu'à 60) dans `PUT /api/settings` ; `control.ts` l'envoie à l'enregistreur (`PUT /api/cameras/<caméra>/foliage?zones=`, changement et chaque minute). Règle côté enregistreur (calculée 1 min après la fin) : `motion/src/CLAUDE.md` § 10.
+- **Pluie (étiquette bleue)** : réglages **par caméra** `streak_zones` (0 = coupé par défaut, jusqu'à 60) et `streak_height` (1 à 100 %, 10 par défaut) dans `PUT /api/settings` ; `control.ts` les envoie à l'enregistreur (`PUT /api/cameras/<caméra>/rain?zones=&height=`, changement et chaque minute). À ne pas confondre avec le mode pluie météo (`rain_mode`). Moyenne de zones hautes par minute, calculée 1 min après la fin : `motion/src/CLAUDE.md` § 10 ter.
 - **Recherche des yeux** : réglage **par caméra** `eyes_mode` (`off` par défaut, `on`), à côté du mode pluie dans `GET`/`PUT /api/settings` (page Réglages, bloc de la caméra). `control.ts` envoie `PUT /api/cameras/<caméra>/eyes?enabled=` à l'enregistreur (changement et chaque minute) quand le réglage est `on`, que la détection de la caméra tourne et qu'on est dans la nuit (`eyesNight` : de 30 min après le coucher à 30 min avant le lever), et range le résultat dans `settings.eyes_now` (lu par l'API pour l'œil du direct).
 - `GET`/`PUT /api/sunset-lights` : `{enabled, lights, offset_minutes, next_run (ISO UTC ou null), catch_up_minutes}` ; le `PUT` n'accepte que `{enabled: bool}` (400 sinon). Interface : `../web/src/components/SunsetLights/CLAUDE.md`.
 

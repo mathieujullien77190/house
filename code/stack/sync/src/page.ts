@@ -32,7 +32,7 @@ import type { ApiTarget } from './power.ts'
 import { parseRange } from './range.ts'
 import { readSavedIds } from './savedClips.ts'
 import { createToken, isValidToken, sessionCookie } from './session.ts'
-import { CLIP_MODES, MAX_LIVE_FPS, MAX_RETENTION_DAYS, MAX_MOTION_SECONDS, MAX_FOLIAGE_ZONES, MAX_SENSITIVITY, MAX_STREAK_HEIGHT, MAX_STREAK_ZONES, MIN_STREAK_HEIGHT, MIN_MOTION_SECONDS, MIN_RETENTION_DAYS, MIN_SENSITIVITY, RAIN_MODES, SNAPSHOT_CHOICES } from './settings.ts'
+import { CLIP_MODES, MAX_LIVE_FPS, MAX_RETENTION_DAYS, MAX_MOTION_SECONDS, MAX_FOLIAGE_ZONES, MAX_SENSITIVITY, MAX_STREAK_HEIGHT, MAX_STREAK_ZONES, MIN_STREAK_HEIGHT, MIN_MOTION_SECONDS, MIN_RETENTION_DAYS, MIN_SENSITIVITY, RAIN_MODES } from './settings.ts'
 import { readSpecs } from './specs.ts'
 import { readSystem } from './system.ts'
 
@@ -140,7 +140,7 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
     return files
   }
 
-  // Ce que la page affiche : la base (tables, nombre de lignes, taille) et le disque backup (clips, images par minute). Sans `full`, le disque backup
+  // Ce que la page affiche : la base (tables, nombre de lignes, taille) et le disque backup (clips, images toutes les 10 s). Sans `full`, le disque backup
   // n'est pas parcouru (des milliers de fichiers) : seuls le chemin et la base sont rendus, les chiffres du disque sont à zéro.
   const overview = async (full = true) => {
     const clips = full ? await listing('clips', CLIPS_LISTING_MS) : []
@@ -236,7 +236,8 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       const stored = pathname.endsWith('/heating') ? recordHeating(db, body) : recordShutter(db, body)
       return sendJson(res, 200, { stored })
     }
-    // PUT /api/settings : { camera, clips_mode?, orientation?, live_fps?, light_fps?, live_fps_mobile?, light_fps_mobile?, motion_sensitivity?, motion_min_seconds?, snapshot_seconds?, rain_mode?, wind_mode?, fog_mode?, … }, derrière la session.
+    // PUT /api/settings : { camera, clips_mode?, orientation?, live_fps?, light_fps?, live_fps_mobile?, light_fps_mobile?, motion_sensitivity?, motion_min_seconds?, rain_mode?, wind_mode?, fog_mode?, … }, derrière la session.
+    // Plus de `snapshot_seconds` (1er déc 2026 : une image toutes les 10 s pour toutes les caméras) : une ancienne page qui l'envoie encore n'est pas refusée, il est ignoré.
     if (req.method === 'PUT' && pathname === '/api/settings') {
       if (!hasSession(sessionOf(req))) return sendJson(res, 401, { error: 'login required' })
       const body = await readJsonObject(req)
@@ -246,8 +247,6 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       const current = settings.cameraSettings(camera)
       const mode = body.clips_mode === undefined ? current.clips_mode : body.clips_mode
       if (typeof mode !== 'string' || !CLIP_MODES.includes(mode)) return sendJson(res, 400, { error: `clips_mode must be one of ${CLIP_MODES.join(', ')}` })
-      const secs = body.snapshot_seconds === undefined ? current.snapshot_seconds : body.snapshot_seconds
-      if (typeof secs !== 'number' || !SNAPSHOT_CHOICES.includes(secs)) return sendJson(res, 400, { error: `snapshot_seconds must be one of ${SNAPSHOT_CHOICES.join(', ')}` })
       const fps = intSetting(body.live_fps, current.live_fps, 1, MAX_LIVE_FPS)
       if (fps === null) return sendJson(res, 400, { error: `live_fps must be an integer from 1 to ${MAX_LIVE_FPS}` })
       const light = intSetting(body.light_fps, current.light_fps, 1, MAX_LIVE_FPS)
@@ -283,8 +282,8 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       const streakHeight = intSetting(body.streak_height, current.streak_height, MIN_STREAK_HEIGHT, MAX_STREAK_HEIGHT)
       if (streakHeight === null) return sendJson(res, 400, { error: `streak_height must be an integer from ${MIN_STREAK_HEIGHT} to ${MAX_STREAK_HEIGHT}` })
       // « night », l'ancienne valeur, vaut « on ».
-      settings.saveCameraSettings({ camera, mode, fps, light, fpsMobile, lightMobile, sensitivity, minSeconds, seconds: secs, orientation, rain, wind, fog, eyes, link, retention, guestFps, foliage, streakZones, streakHeight })
-      ctx.log(`Réglages de ${camera} : clips ${mode}, direct 4K à ${fps} images/s (téléphone ${fpsMobile}), léger à ${light} (téléphone ${lightMobile}), sensibilité du mouvement ${sensitivity}, un mouvement compte après ${minSeconds} s, une image toutes les ${secs} s`)
+      settings.saveCameraSettings({ camera, mode, fps, light, fpsMobile, lightMobile, sensitivity, minSeconds, orientation, rain, wind, fog, eyes, link, retention, guestFps, foliage, streakZones, streakHeight })
+      ctx.log(`Réglages de ${camera} : clips ${mode}, direct 4K à ${fps} images/s (téléphone ${fpsMobile}), léger à ${light} (téléphone ${lightMobile}), sensibilité du mouvement ${sensitivity}, un mouvement compte après ${minSeconds} s`)
       resetLiveFpsCheck()
       return sendJson(res, 200, settings.cameraSettings(camera))
     }

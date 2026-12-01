@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { createHouseStateTable } from './houseState.ts'
-import { readClaudePendingIds, readSavedIds } from './savedClips.ts'
+import { readClaudeEmptyIds, readClaudePendingIds, readClaudeSpottedIds, readSavedIds } from './savedClips.ts'
 import { putState } from './testing.ts'
 
 const memory = () => {
@@ -48,4 +48,22 @@ test('clips repérés par Claude : seulement ceux pas encore jugés', () => {
   const db = memory()
   putState(db, 'claude-clips', JSON.stringify({ clips: { attente: { decision: null }, sansDecision: {}, garde: { decision: 'keep' }, jete: { decision: 'drop' }, nul: null, texte: 'x' } }))
   assert.deepEqual(readClaudePendingIds(db), new Set(['attente', 'sansDecision']))
+})
+
+test('clips repérés par Claude (tous) et clips vides : absent = aucun, abîmé = null', () => {
+  assert.equal(readClaudeSpottedIds(new DatabaseSync(':memory:')), null)
+  assert.equal(readClaudeEmptyIds(new DatabaseSync(':memory:')), null)
+  const db = memory()
+  assert.deepEqual(readClaudeSpottedIds(db), new Set())
+  assert.deepEqual(readClaudeEmptyIds(db), new Set())
+  putState(db, 'claude-clips', JSON.stringify({ clips: { a: { decision: 'keep' }, b: {} } }))
+  assert.deepEqual(readClaudeSpottedIds(db), new Set(['a', 'b']))
+  putState(db, 'claude-empty-clips', JSON.stringify({ clips: { 'c.1': {}, 'pas/bon': {} } }))
+  assert.deepEqual(readClaudeEmptyIds(db), new Set(['c.1']))
+  putState(db, 'claude-empty-clips', JSON.stringify({ clips: ['x'] }))
+  assert.equal(readClaudeEmptyIds(db), null)
+  putState(db, 'claude-empty-clips', '{pas du json')
+  assert.equal(readClaudeEmptyIds(db), null)
+  putState(db, 'claude-clips', '{"clips": 3}')
+  assert.equal(readClaudeSpottedIds(db), null)
 })

@@ -233,8 +233,6 @@ test('PUT /api/settings : la session, le JSON, la caméra et chaque réglage son
   const refused: Record<string, unknown>[] = [
     { clips_mode: 'souvent' },
     { clips_mode: 3 },
-    { snapshot_seconds: 45 },
-    { snapshot_seconds: '60' },
     { live_fps: 0 },
     { light_fps: 26 },
     { live_fps_mobile: 'x' },
@@ -270,7 +268,7 @@ test('PUT /api/settings : la session, le JSON, la caméra et chaque réglage son
   assert.equal(resets.length, 0)
   const res = await call({ ...putSettings({ camera: 'cam', clips_mode: 'night', snapshot_seconds: 120, live_fps: 10, light_fps: 5, live_fps_mobile: 4, light_fps_mobile: 3, motion_sensitivity: 5, motion_min_seconds: 6, orientation: 'portrait' }), cookie })
   assert.equal(res.status, 200)
-  assert.deepEqual(json(res), { camera: 'cam', clips_mode: 'night', live_fps: 10, light_fps: 5, live_fps_mobile: 4, light_fps_mobile: 3, motion_sensitivity: 5, motion_min_seconds: 6, snapshot_seconds: 120, orientation: 'portrait', rain_mode: 'off', rain_now: 'off', wind_mode: 'off', fog_mode: 'off', eyes_mode: 'off', link_mode: 'off', clip_retention_days: 15, guest_fps: 2, foliage_zones: 0, streak_zones: 0, streak_height: 10 })
+  assert.deepEqual(json(res), { camera: 'cam', clips_mode: 'night', live_fps: 10, light_fps: 5, live_fps_mobile: 4, light_fps_mobile: 3, motion_sensitivity: 5, motion_min_seconds: 6, orientation: 'portrait', rain_mode: 'off', rain_now: 'off', wind_mode: 'off', fog_mode: 'off', eyes_mode: 'off', link_mode: 'off', clip_retention_days: 15, guest_fps: 2, foliage_zones: 0, streak_zones: 0, streak_height: 10 })
   assert.equal(resets.length, 1)
   assert.match(ctx.logs.at(-1) ?? '', /Réglages de cam : clips night, direct 4K à 10 images\/s/)
   // Un second envoi partiel garde le reste.

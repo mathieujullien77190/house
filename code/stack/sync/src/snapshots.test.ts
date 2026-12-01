@@ -1,4 +1,4 @@
-// Tests des images gardées toutes les minutes et de leur ménage.
+// Tests des images gardées toutes les 10 s et de leur ménage.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -14,16 +14,16 @@ const setup = (answer: (path: string) => Response | Promise<Response>, cameras =
 }
 const sec = (ms: number) => Math.floor(ms / 1000)
 
-test('une image par caméra, au rythme de son réglage', async () => {
+test('une image par caméra toutes les 10 s (SNAPSHOT_INTERVAL_SECONDS)', async () => {
   const { ctx, snapshot } = setup(() => new Response('JPEG'))
   assert.equal(await snapshot(['cam']), 1)
   const at = sec(ctx.now())
   assert.equal(readFileSync(`${ctx.dir}/snapshots/cam/${at}.jpg`, 'utf8'), 'JPEG')
   assert.equal(ctx.calls[0]?.url, 'http://rec1:8080/api/cam/latest.jpg?h=720')
   assert.deepEqual(ctx.db.prepare('SELECT camera, taken_at, path, code FROM snapshots').all().map((r) => ({ ...r })), [{ camera: 'cam', taken_at: at, path: `snapshots/cam/${at}.jpg`, code: 'ia' }])
-  ctx.time.advance(30_000)
+  ctx.time.advance(9_000)
   assert.equal(await snapshot(['cam']), 0)
-  ctx.time.advance(30_000)
+  ctx.time.advance(1_000)
   assert.equal(await snapshot(['cam']), 1)
   assert.deepEqual(ctx.db.prepare('SELECT code FROM snapshots ORDER BY taken_at').all().map((r) => r.code), ['ia', 'ib'])
 })
@@ -79,21 +79,21 @@ test('again : rien sans caméra connue, jamais deux à la fois, et seulement les
   const { ctx, snapshot } = setup(() => new Response('JPEG'))
   assert.equal(await snapshot.again(), 0)
   assert.equal(await snapshot(['cam']), 1)
-  // pas encore dû (60 s)
-  ctx.time.advance(10_000)
+  // pas encore dû (10 s)
+  ctx.time.advance(5_000)
   assert.equal(await snapshot.again(), 0)
-  ctx.time.advance(50_000)
+  ctx.time.advance(5_000)
   const first = snapshot.again()
   assert.equal(await snapshot.again(), 0)
   assert.equal(await first, 1)
   // le garde est relâché
-  ctx.time.advance(60_000)
+  ctx.time.advance(10_000)
   assert.equal(await snapshot.again(), 1)
 })
 
 test('en mode pluie, une image toutes les 5 s', async () => {
   const { ctx, snapshot } = setup(() => new Response('JPEG'))
-  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, seconds: 60, orientation: 'landscape', rain: 'on' })
+  ctx.settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', rain: 'on' })
   assert.equal(await snapshot(['cam']), 1)
   ctx.settings.setWeatherRain('rain')
   ctx.time.advance(4_000)
