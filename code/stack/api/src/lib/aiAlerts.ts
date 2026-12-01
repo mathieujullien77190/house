@@ -1,10 +1,23 @@
-// Les alertes du chat IA : un clip où le scan du mini PC (`remote/scan/`) voit une personne ou un animal qui n'est pas un chat devient un
-// message de la conversation (`aiChatStore.notify`), avec un lien vers le clip. Les chats passent tous les jours : ils restent dans
-// « Repérés par Claude » (onglet Caméras), sans alerte.
+// Les alertes du chat IA : un clip où le scan du mini PC (`remote/scan/`) voit un humain, un autre animal (renard, hérisson, chien…) ou quelque chose
+// d'inhabituel (`other`) devient un message de la conversation (`aiChatStore.notify`), avec un lien vers le clip. Les chats et les oiseaux passent
+// tous les jours : ils restent dans « Repérés par Claude » (onglet Caméras), sans alerte.
 import type { ClaudeKind } from './claudeClipsStore.ts'
 
 /** Un chat (ou un chaton), d'après la note courte du scan (« chat roux », « deux chats »). */
 export const isCatNote = (note: string): boolean => /\b(chat|chats|chatte|chattes|chaton|chatons)\b/i.test(note)
+
+// Les oiseaux qu'on voit au jardin (et le mot « oiseau ») ; mots entiers, accents compris (`\p{L}` : `\b` ne connaît pas les lettres accentuées).
+const BIRDS =
+  /(?<!\p{L})(oiseaux?|pies?|merles?|pigeons?|moineaux?|mésanges?|rouges?-gorges?|corneilles?|corbeaux?|choucas|tourterelles?|étourneaux?|geais?|perruches?|pinsons?|grives?|fauvettes?|rouges?-queues?|bergeronnettes?|sittelles?|verdiers?|chardonnerets?|pics?|hérons?|canards?|poules?|coqs?|faisans?|buses?|rapaces?|faucons?|chouettes?|hiboux?|mouettes?|goélands?)(?!\p{L})/iu
+
+/** Un oiseau, d'après la note courte du scan (« 2 merles », « pie », « oiseau »). */
+export const isBirdNote = (note: string): boolean => BIRDS.test(note)
+
+/**
+ * La catégorie d'un clip repéré : un « animal » dont la note dit un chat devient `cat`, un oiseau `bird` (les repérés d'avant les catégories,
+ * 1er déc 2026, et l'ancien scan qui n'envoie que `person` ou `animal`) ; les autres catégories ne changent pas.
+ */
+export const kindOfNote = (kind: ClaudeKind, note: string): ClaudeKind => (kind !== 'animal' ? kind : isCatNote(note) ? 'cat' : isBirdNote(note) ? 'bird' : 'animal')
 
 /** L'instant et la caméra d'un clip, tirés de son identifiant (`1796114472.615-potager`) ; null s'il n'a pas cette forme. */
 export const clipOfId = (id: string): { at: number; camera: string } | null => {
@@ -12,13 +25,18 @@ export const clipOfId = (id: string): { at: number; camera: string } | null => {
   return match ? { at: Number(match[1]), camera: match[2] } : null
 }
 
-const KIND_TEXT: Record<ClaudeKind, string> = { person: '👤 Personne', animal: '🐾 Animal' }
+/** L'icône et le nom de chaque catégorie dans l'alerte (les mêmes que la WebApp). */
+export const KIND_TEXT: Record<ClaudeKind, string> = { person: '👤 Humain', bird: '🐦 Oiseau', cat: '🐈 Chat', animal: '🦊 Autre animal', other: '❓ Autre' }
+const KIND_DEFAULT: Record<ClaudeKind, string> = { person: 'une personne', bird: 'un oiseau', cat: 'un chat', animal: 'un animal', other: 'quelque chose d’inhabituel' }
+/** Pas d'alerte pour ces catégories : ils passent tous les jours. */
+const QUIET: ReadonlySet<ClaudeKind> = new Set<ClaudeKind>(['cat', 'bird'])
 
-/** Le message d'alerte, ou null pour un chat (ou un identifiant inattendu). */
+/** Le message d'alerte, ou null pour un chat, un oiseau (ou un identifiant inattendu). */
 export const alertOf = (id: string, kind: ClaudeKind, note: string, timeZone = 'Europe/Paris'): string | null => {
   const clip = clipOfId(id)
-  if (!clip || (kind === 'animal' && isCatNote(note))) return null
+  const category = kindOfNote(kind, note)
+  if (!clip || QUIET.has(category)) return null
   const time = new Date(clip.at * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone })
-  const seen = note.trim() || (kind === 'person' ? 'une personne' : 'un animal')
-  return `🚨 **${KIND_TEXT[kind]} · ${clip.camera} · ${time}** : ${seen}. [Voir le clip](house:clip/${clip.camera}/${id}?at=${clip.at})`
+  const seen = note.trim() || KIND_DEFAULT[category]
+  return `🚨 **${KIND_TEXT[category]} · ${clip.camera} · ${time}** : ${seen}. [Voir le clip](house:clip/${clip.camera}/${id}?at=${clip.at})`
 }

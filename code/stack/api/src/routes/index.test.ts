@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import type { AiChatStore } from '../lib/aiChatStore.ts'
+import { createClaudeAutomations } from '../lib/claudeAutomations.ts'
 import type { BackupFiles } from '../lib/backupFiles.ts'
 import type { SavedClipsStore } from '../lib/savedClipsStore.ts'
 import type { MarkersStore } from '../lib/markersStore.ts'
@@ -9,7 +10,7 @@ import type { CamerasService } from '../services/camerasService.ts'
 import type { EventsService } from '../services/eventsService.ts'
 import type { LiveService } from '../services/liveService.ts'
 import type { SnapshotsService } from '../services/snapshotsService.ts'
-import { call, routerApp, withServer } from '../testing/helpers.ts'
+import { call, memoryDoc, routerApp, withServer } from '../testing/helpers.ts'
 import { createRoutes, NO_LAN, SECURED_PATHS, type Services } from './index.ts'
 
 const KEY = 'une-cle-assez-longue'
@@ -72,6 +73,7 @@ test('un clip repéré par Claude : une alerte dans le chat IA, qui ne gêne jam
   await withServer(routerApp(createRoutes(KEY, { ...services, events, aiChat })), async (url) => {
     assert.equal((await mark(url, 'renard')).status, 200)
     assert.equal((await mark(url, 'chat roux')).status, 200)
+    assert.equal((await mark(url, 'pie')).status, 200)
     assert.equal(notes.length, 1)
     assert.match(notes[0], /renard/)
     state.fail = true
@@ -81,4 +83,27 @@ test('un clip repéré par Claude : une alerte dans le chat IA, qui ne gêne jam
     assert.equal((await mark(url, 'renard')).status, 200)
   })
   assert.equal(notes.length, 1)
+})
+
+test('les interrupteurs de Claude : alertes coupées, pas de message ; clips vides coupés, rien de rangé', async () => {
+  const notes: string[] = []
+  const aiChat = { notify: (text: string) => void notes.push(text) } as unknown as AiChatStore
+  const stored: string[] = []
+  const events = {
+    clipPath: () => 'clips/a.mp4',
+    markClaude: (_id: string, kind: string, note: string) => ({ kind, note, model: 'm', at: 1, decision: null }),
+    markClaudeEmpty: (id: string) => stored.push(id) > 0,
+  } as unknown as EventsService
+  const headers = { 'X-House-Key': KEY }
+  const id = '1796114472.6-potager'
+  const claudeAutomations = createClaudeAutomations(memoryDoc(JSON.stringify({ alerts: false, emptyClips: false })))
+  await withServer(routerApp(createRoutes(KEY, { ...services, events, aiChat, claudeAutomations })), async (url) => {
+    assert.equal((await call(`${url}/clips/${id}/claude`, 'PUT', { kind: 'animal', note: 'renard', model: 'm' }, headers)).status, 200)
+    assert.deepEqual((await call(`${url}/clips/${id}/claude`, 'PUT', { kind: 'none', note: '', model: 'm' }, headers)).body, { id, kind: 'none', stored: false })
+  })
+  assert.deepEqual([notes, stored], [[], []])
+  await withServer(routerApp(createRoutes(KEY, { ...services, events, aiChat })), async (url) => {
+    assert.deepEqual((await call(`${url}/clips/${id}/claude`, 'PUT', { kind: 'none', note: '', model: 'm' }, headers)).body, { id, kind: 'none', stored: true })
+  })
+  assert.deepEqual(stored, [id])
 })

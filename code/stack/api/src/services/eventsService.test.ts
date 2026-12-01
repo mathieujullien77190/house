@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createClaudeClipsStore } from '../lib/claudeClipsStore.ts'
+import { createClaudeEmptyClips } from '../lib/claudeEmptyClips.ts'
+import { createClaudeCheckedStore } from '../lib/claudeCheckedStore.ts'
 import { createClipEmojisStore } from '../lib/clipEmojisStore.ts'
 import { createClipNotesStore } from '../lib/clipNotesStore.ts'
 import { createClipReadStore } from '../lib/clipReadStore.ts'
@@ -60,9 +62,11 @@ test('un événement devient une réponse avec les adresses de ses clips', async
       read: true,
       claude: null,
       orientation: 'portrait',
+      labelled: true,
+      checked: false,
     })
     // pas de clip, orientation inconnue : paysage
-    assert.deepEqual([e2.clip, e2.clip_h264, e2.clip_audio, e2.clip_shapes, e2.saved, e2.note, e2.read, e2.orientation], [null, null, null, null, false, '', false, 'landscape'])
+    assert.deepEqual([e2.clip, e2.clip_h264, e2.clip_audio, e2.clip_shapes, e2.saved, e2.note, e2.read, e2.orientation, e2.labelled], [null, null, null, null, false, '', false, 'landscape', false])
     assert.deepEqual([e3.clip, e3.clip_h264, e3.clip_audio, e3.orientation], ['/clips/e3', null, null, 'landscape'])
   })
 })
@@ -172,5 +176,62 @@ test('sans document des clips repérés : rien de repéré', async () => {
     } finally {
       db.close()
     }
+  })
+})
+
+test('un clip que le scan dit vide : rangé pour House Sync, sauf sans clip, sauvegardé ou déjà repéré', async () => {
+  await withTempDir((dir) => {
+    const db = openFixture(dir)
+    try {
+      const saved = createSavedClipsStore(memoryDoc())
+      const claude = createClaudeClipsStore(memoryDoc(), () => 7)
+      const empty = createClaudeEmptyClips(memoryDoc(), () => 8)
+      const service = createEventsService(createEventsRepository(db), saved, createClipNotesStore(memoryDoc()), createClipEmojisStore(memoryDoc()), createClipReadStore(memoryDoc()), claude, empty)
+      assert.equal(service.markClaudeEmpty('e2', 'sonnet'), null)
+      saved.set('e1', true)
+      assert.equal(service.markClaudeEmpty('e1', 'sonnet'), false)
+      saved.set('e1', false)
+      claude.mark('e3', 'animal', 'chat', 'sonnet')
+      assert.equal(service.markClaudeEmpty('e3', 'sonnet'), false)
+      assert.equal(service.markClaudeEmpty('e1', 'sonnet'), true)
+      assert.deepEqual(empty.ids(), ['e1'])
+    } finally {
+      db.close()
+    }
+  })
+})
+
+test('un clip regardé par le scan : marqué, sauf sans clip ; repéré compte comme regardé, dit vide jamais', async () => {
+  await withTempDir((dir) => {
+    const db = openFixture(dir)
+    try {
+      const claude = createClaudeClipsStore(memoryDoc(), () => 7)
+      const empty = createClaudeEmptyClips(memoryDoc(), () => 8)
+      const checked = createClaudeCheckedStore(memoryDoc())
+      const service = createEventsService(createEventsRepository(db), createSavedClipsStore(memoryDoc()), createClipNotesStore(memoryDoc()), createClipEmojisStore(memoryDoc()), createClipReadStore(memoryDoc()), claude, empty, checked)
+      const flags = () => Object.fromEntries(service.list({ lastOnly: false }).map((event) => [event.id, event.checked]))
+      assert.deepEqual(flags(), { e1: false, e2: false, e3: false })
+      assert.equal(service.markChecked('e2'), false)
+      assert.equal(service.markChecked('e1'), true)
+      claude.mark('e3', 'animal', 'chat', 'sonnet')
+      assert.deepEqual(flags(), { e1: true, e2: false, e3: true })
+      empty.add('e1', 'sonnet')
+      assert.deepEqual(flags(), { e1: false, e2: false, e3: true })
+      assert.deepEqual([...checked.ids()], ['e1'])
+    } finally {
+      db.close()
+    }
+  })
+})
+
+test('sans document des clips regardés : rien n’est rangé', async () => {
+  await setup((service) => {
+    assert.throws(() => service.markChecked('e1'), /non configurés/)
+  })
+})
+
+test('sans document des clips vides : rien n’est rangé', async () => {
+  await setup((service) => {
+    assert.throws(() => service.markClaudeEmpty('e1', 'sonnet'), /non configurés/)
   })
 })

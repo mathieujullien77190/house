@@ -125,6 +125,7 @@ const fakeHue = (): Fake => {
   }
   fake.hue = {
     v2: async <T>(path: string) => fake.v2[path] as T[],
+    v2Put: async (path, body) => void fake.calls.push(`v2 ${path} ${JSON.stringify(body)}`),
     sensors: async () => fake.sensors,
     lights: async () => fake.lights,
     groups: async () => fake.groups,
@@ -202,6 +203,8 @@ test('règles, détecteurs et positions', async () => {
   fake.sensors = { '1': sensor('ZLLPresence', undefined, { presence: false }) }
   const service = createHueService(fake.hue, fakePositions())
   assert.equal((await service.automations())[0].lines[0], 'Pièces : Cuisine')
+  await service.setAutomation('b', false)
+  assert.deepEqual(fake.calls, ['v2 behavior_instance/b {"enabled":false}'])
   assert.equal((await service.sensors())[0].presence, false)
   assert.deepEqual(service.positions(), {})
   assert.deepEqual(service.setPositions({ '1': { x: 1, y: 2 } }), { '1': { x: 1, y: 2 } })

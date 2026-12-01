@@ -23,6 +23,19 @@ export const hueRouter = (hue: HueService | null): Router => {
       next(error)
     }
   })
+  // Une règle du pont activée ou coupée (onglet Automatisations) : {"enabled": bool} ; 400 sinon, 502 si le pont refuse.
+  router.put('/hue/automations/:id', express.json({ limit: '1kb' }), async (req, res) => {
+    if (!hue) return void res.status(503).json({ error: 'hue bridge not configured' })
+    const id = String(req.params.id)
+    const enabled = (req.body as { enabled?: unknown } | undefined)?.enabled
+    if (!/^[\w-]{1,64}$/.test(id) || typeof enabled !== 'boolean') return void res.status(400).json({ error: 'body must be {"enabled": bool}' })
+    try {
+      await hue.setAutomation(id, enabled)
+      res.json({ id, enabled })
+    } catch {
+      res.status(502).json({ error: 'bridge refused' })
+    }
+  })
   router.get('/hue/sensors', async (_req, res, next) => {
     if (!hue) return void res.status(503).json({ error: 'hue bridge not configured' })
     try {

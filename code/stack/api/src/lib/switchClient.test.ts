@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { test, type TestContext } from 'node:test'
 import tls from 'node:tls'
 import { createSwitchClient, parsePorts, unchunk } from './switchClient.ts'
-import { generateIdentity } from './tvCert.ts'
+import { selfSignedIdentity } from '../testing/certificate.ts'
 
 interface Call {
   method: string
@@ -221,7 +221,7 @@ interface SecureCall {
 
 /** Un vrai serveur TLS (certificat auto-signé créé pour le test) : `answer` écrit la réponse brute à chaque demande. */
 const secureSwitch = async (answer: (call: SecureCall) => string | Buffer) => {
-  const identity = generateIdentity()
+  const identity = selfSignedIdentity()
   const calls: SecureCall[] = []
   let received = 0
   const server = tls.createServer({ key: identity.key, cert: identity.cert }, (socket) => {

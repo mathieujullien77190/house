@@ -1,5 +1,7 @@
 // Les événements : les lignes de la base deviennent des réponses (le chemin du clip devient un service).
 import { NO_CLAUDE_CLIPS, type ClaudeClip, type ClaudeClipsStore, type ClaudeDecision, type ClaudeKind } from '../lib/claudeClipsStore.ts'
+import { NO_CLAUDE_EMPTY_CLIPS, type ClaudeEmptyClipsStore } from '../lib/claudeEmptyClips.ts'
+import { NO_CLAUDE_CHECKED, type ClaudeCheckedStore } from '../lib/claudeCheckedStore.ts'
 import type { ClipEmojisStore } from '../lib/clipEmojisStore.ts'
 import type { ClipNotesStore } from '../lib/clipNotesStore.ts'
 import type { ClipReadStore } from '../lib/clipReadStore.ts'
@@ -30,9 +32,13 @@ interface Extras {
   emojis: Readonly<Record<string, string>>
   read: ReadonlySet<string>
   claude: Readonly<Record<string, ClaudeClip>>
+  /** Les clips regardés par le scan de Claude (`claude-checked`). */
+  checked: ReadonlySet<string>
+  /** Les clips qu'il dit vides et qui vont être supprimés (`claude-empty-clips`). */
+  empty: ReadonlySet<string>
 }
 
-const toDto = (row: EventRow, { saved, notes, emojis, read, claude }: Extras): EventDto => ({
+const toDto = (row: EventRow, { saved, notes, emojis, read, claude, checked, empty }: Extras): EventDto => ({
   id: row.id,
   camera: row.camera,
   label: row.label,
@@ -49,9 +55,12 @@ const toDto = (row: EventRow, { saved, notes, emojis, read, claude }: Extras): E
   read: read.has(row.id),
   claude: claude[row.id] ?? null,
   orientation: row.orientation === 'portrait' || row.orientation === 'upright' ? row.orientation : 'landscape',
+  labelled: typeof row.labelled_at === 'number',
+  // Regardé (ou repéré) par Claude ; un clip qu'il dit vide ne l'est pas : House Sync va le supprimer, la WebApp ne le montre jamais.
+  checked: (checked.has(row.id) || claude[row.id] !== undefined) && !empty.has(row.id),
 })
 
-export const createEventsService = (events: EventsRepository, savedClips: SavedClipsStore, clipNotes: ClipNotesStore, clipEmojis: ClipEmojisStore, clipRead: ClipReadStore, claudeClips: ClaudeClipsStore = NO_CLAUDE_CLIPS) => ({
+export const createEventsService = (events: EventsRepository, savedClips: SavedClipsStore, clipNotes: ClipNotesStore, clipEmojis: ClipEmojisStore, clipRead: ClipReadStore, claudeClips: ClaudeClipsStore = NO_CLAUDE_CLIPS, claudeEmpty: ClaudeEmptyClipsStore = NO_CLAUDE_EMPTY_CLIPS, claudeChecked: ClaudeCheckedStore = NO_CLAUDE_CHECKED) => ({
   /**
    * Le dernier de chaque caméra (lastOnly) ; sinon, avec from, to ou camera, les événements qui touchent la fenêtre
    * (au plus 1000, `limit` pour moins) ; sinon les 200 derniers.
@@ -59,7 +68,7 @@ export const createEventsService = (events: EventsRepository, savedClips: SavedC
   list: (query: EventsQuery): EventDto[] => {
     const saved = savedClips.ids()
     const claude = claudeClips.all()
-    const extras: Extras = { saved, notes: clipNotes.all(), emojis: clipEmojis.all(), read: clipRead.ids(), claude }
+    const extras: Extras = { saved, notes: clipNotes.all(), emojis: clipEmojis.all(), read: clipRead.ids(), claude, checked: claudeChecked.ids(), empty: new Set(claudeEmpty.ids()) }
     const dto = (row: EventRow): EventDto => toDto(row, extras)
     if (query.savedOnly) return events.byIds([...saved]).slice(0, MAX_WINDOW_EVENTS).map(dto)
     if (query.claudeOnly) return events.byIds(claudeClips.pending()).slice(0, MAX_WINDOW_EVENTS).map(dto)
@@ -93,6 +102,22 @@ export const createEventsService = (events: EventsRepository, savedClips: SavedC
   },
   /** Claude repère le clip d'un événement (une personne ou un animal) ; null s'il n'a pas de clip. */
   markClaude: (id: string, kind: ClaudeKind, note: string, model: string): ClaudeClip | null => (events.clipPath(id) ? claudeClips.mark(id, kind, note, model) : null),
+  /**
+   * Le scan dit le clip vide (il est sûr de n'y voir personne ni aucun animal) : la décision est rangée pour House Sync, qui supprime le clip et son événement
+   * au tour suivant. null s'il n'a pas de clip ; false (rien de rangé) s'il est sauvegardé ou déjà repéré par Claude : il n'est jamais supprimé.
+   */
+  markClaudeEmpty: (id: string, model: string): boolean | null => {
+    if (!events.clipPath(id)) return null
+    if (savedClips.ids().has(id) || claudeClips.all()[id]) return false
+    claudeEmpty.add(id, model)
+    return true
+  },
+  /** Le scan a regardé le clip (quoi qu'il y ait vu) : la WebApp peut le montrer ; false s'il n'a pas de clip. */
+  markChecked: (id: string): boolean => {
+    if (!events.clipPath(id)) return false
+    claudeChecked.add(id)
+    return true
+  },
   /** L'utilisateur juge un clip repéré : `keep` le sauvegarde aussi ; false s'il n'a pas été repéré. */
   decideClaude: (id: string, decision: ClaudeDecision): boolean => {
     if (!events.clipPath(id) || !claudeClips.decide(id, decision)) return false

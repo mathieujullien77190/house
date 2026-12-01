@@ -22,6 +22,7 @@ test('les routes permises à la clé de Claude', () => {
   assert.equal(isClaudeAllowed('GET', '/clips/e1/h264'), true)
   assert.equal(isClaudeAllowed('PUT', '/clips/e1/claude'), true)
   assert.equal(isClaudeAllowed('PUT', '/clips/e1/claude/decision'), false)
+  assert.equal(isClaudeAllowed('PUT', '/clips/e1/checked'), true)
   assert.equal(isClaudeAllowed('PUT', '/clips/e1/saved'), false)
   assert.equal(isClaudeAllowed('DELETE', '/events'), false)
   assert.equal(isClaudeAllowed('GET', '/ai/next'), true)

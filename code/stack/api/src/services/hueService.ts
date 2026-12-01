@@ -182,6 +182,8 @@ export const createHueService = (hue: HueClient, positions: PositionsStore) => {
       ])
       return describeAutomations(instances, rooms, lights, scenes)
     },
+    /** Active ou coupe une règle du pont (onglet Automatisations). */
+    setAutomation: async (id: string, enabled: boolean): Promise<void> => hue.v2Put(`behavior_instance/${id}`, { enabled }),
     /** Les détecteurs de mouvement, avec leur température et leur luminosité. */
     sensors: async (): Promise<SensorDto[]> => toSensors(await hue.sensors()),
     /** Les positions des ampoules sur le plan que l'utilisateur a posées. */

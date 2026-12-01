@@ -15,6 +15,7 @@ const setup = () => {
   const hue = {
     list: () => run('list', [{ id: '1' }]),
     automations: () => run('automations', [{ id: 'a' }]),
+    setAutomation: (id: string, enabled: boolean) => run(`automation ${id} ${enabled}`, undefined),
     sensors: () => run('sensors', [{ id: 's' }]),
     positions: () => ({ '1': { x: 1, y: 2 } }),
     setPositions: (changes: unknown) => {
@@ -37,6 +38,7 @@ test('sans pont Hue, tout répond 503', async () => {
     for (const [method, path, body] of [
       ['GET', '/hue'],
       ['GET', '/hue/automations'],
+      ['PUT', '/hue/automations/a', { enabled: true }],
       ['GET', '/hue/sensors'],
       ['GET', '/hue/positions'],
       ['PUT', '/hue/positions', { '1': { x: 1, y: 1 } }],
@@ -56,6 +58,21 @@ test('les lectures : pièces, règles, détecteurs, positions', async () => {
     assert.deepEqual((await call(`${url}/hue/automations`)).body, [{ id: 'a' }])
     assert.deepEqual((await call(`${url}/hue/sensors`)).body, [{ id: 's' }])
     assert.deepEqual((await call(`${url}/hue/positions`)).body, { '1': { x: 1, y: 2 } })
+  })
+})
+
+test('PUT /hue/automations/:id : règle activée ou coupée, 400 si mal formé, 502 si le pont refuse', async () => {
+  const { app, state, calls } = setup()
+  await withServer(app, async (url) => {
+    const ok = await call(`${url}/hue/automations/r-1`, 'PUT', { enabled: false })
+    assert.equal(ok.status, 200)
+    assert.deepEqual(ok.body, { id: 'r-1', enabled: false })
+    assert.deepEqual(calls, ['automation r-1 false'])
+    assert.equal((await call(`${url}/hue/automations/r-1`, 'PUT', { enabled: 'oui' })).status, 400)
+    assert.equal((await call(`${url}/hue/automations/r!1`, 'PUT', { enabled: true })).status, 400)
+    assert.equal((await call(`${url}/hue/automations/r-1`, 'PUT')).status, 400)
+    state.error = new Error('refus')
+    assert.equal((await call(`${url}/hue/automations/r-1`, 'PUT', { enabled: true })).status, 502)
   })
 })
 

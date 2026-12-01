@@ -19,6 +19,24 @@ test('repérer un clip, puis le juger ; une décision prise est gardée', () => 
   assert.equal(store.all().e1.at, 20)
 })
 
+test('un « animal » de l’ancien scan est rangé chat ou oiseau d’après sa note ; les autres catégories gardées', () => {
+  const store = createClaudeClipsStore(memoryDoc(), () => 1)
+  assert.equal(store.mark('e1', 'animal', ' chat roux ', 'm').kind, 'cat')
+  assert.equal(store.mark('e2', 'animal', 'pie', 'm').kind, 'bird')
+  assert.equal(store.mark('e3', 'animal', 'renard', 'm').kind, 'animal')
+  assert.equal(store.mark('e4', 'other', 'drone', 'm').kind, 'other')
+  assert.equal(store.mark('e5', 'person', 'homme', 'm').kind, 'person')
+})
+
+test('les anciens repérés « animal » sont relus chat ou oiseau, sans réécrire le document', () => {
+  const old = { model: 'm', at: 1, decision: null }
+  const text = JSON.stringify({ clips: { a: { ...old, kind: 'animal', note: 'chat noir' }, b: { ...old, kind: 'animal', note: 'merle' }, c: { ...old, kind: 'animal', note: 'hérisson' } } })
+  const doc = memoryDoc(text)
+  const all = createClaudeClipsStore(doc).all()
+  assert.deepEqual([all.a.kind, all.b.kind, all.c.kind], ['cat', 'bird', 'animal'])
+  assert.equal(doc.text(), text)
+})
+
 test('l’horloge par défaut donne des secondes', () => {
   const at = createClaudeClipsStore(memoryDoc()).mark('e1', 'animal', 'renard', 'sonnet').at
   assert.equal(Number.isInteger(at), true)
@@ -63,7 +81,7 @@ test('une erreur de lecture rend un document illisible', () => {
 })
 
 test('les gardes de forme et l’absence de document', () => {
-  assert.deepEqual([isClaudeKind('person'), isClaudeKind('animal'), isClaudeKind('chat')], [true, true, false])
+  assert.deepEqual(['person', 'bird', 'cat', 'animal', 'other', 'chat', 'none', 3].map(isClaudeKind), [true, true, true, true, true, false, false, false])
   assert.deepEqual([isClaudeDecision('keep'), isClaudeDecision('drop'), isClaudeDecision(null)], [true, true, false])
   assert.deepEqual(NO_CLAUDE_CLIPS.all(), {})
   assert.deepEqual(NO_CLAUDE_CLIPS.pending(), [])

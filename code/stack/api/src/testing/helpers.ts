@@ -60,7 +60,7 @@ export const SCHEMA = `
   CREATE TABLE last_images (camera TEXT, url TEXT);
   CREATE TABLE events (
     id TEXT, camera TEXT, label TEXT, started_at INTEGER, ended_at INTEGER, clip_path TEXT,
-    clip_started_at INTEGER, clip_web_path TEXT, clip_audio_path TEXT, clip_shapes_path TEXT, orientation TEXT
+    clip_started_at INTEGER, clip_web_path TEXT, clip_audio_path TEXT, clip_shapes_path TEXT, orientation TEXT, labelled_at INTEGER
   );
   CREATE TABLE snapshots (camera TEXT, taken_at INTEGER, path TEXT, code TEXT);
   CREATE TABLE house_state (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
@@ -83,9 +83,9 @@ export const FIXTURE_ROWS = `
   INSERT INTO live_streams VALUES ('cam-a', 'http://go2rtc:1984/stream.html?src=cam-a_sub'), ('cam-b', 'pas une adresse');
   INSERT INTO settings VALUES ('cam-a', 'portrait', 'heavy', 1, 1), ('cam-b', 'landscape', NULL, NULL, 1);
   INSERT INTO last_images VALUES ('cam-b', 'http://x/b.jpg'), ('cam-a', 'http://x/a.jpg');
-  INSERT INTO events VALUES ('e1', 'cam-a', 'mouvement', 100, 200, 'clips/e1.mp4', 90, 'clips/e1.h264.mp4', 'clips/e1.aac', 'clips/e1.shapes.json', 'portrait');
-  INSERT INTO events VALUES ('e2', 'cam-a', 'mouvement', 300, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
-  INSERT INTO events VALUES ('e3', 'cam-b', 'mouvement', 150, 160, 'clips/e3.mp4', 140, NULL, NULL, NULL, 'landscape');
+  INSERT INTO events VALUES ('e1', 'cam-a', 'mouvement', 100, 200, 'clips/e1.mp4', 90, 'clips/e1.h264.mp4', 'clips/e1.aac', 'clips/e1.shapes.json', 'portrait', 210);
+  INSERT INTO events VALUES ('e2', 'cam-a', 'mouvement', 300, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+  INSERT INTO events VALUES ('e3', 'cam-b', 'mouvement', 150, 160, 'clips/e3.mp4', 140, NULL, NULL, NULL, 'landscape', NULL);
   INSERT INTO snapshots VALUES ('cam-a', 1000, 'snaps/1000.jpg', 'aa'), ('cam-a', 1060, 'snaps/1060.jpg', 'ab'), ('cam-b', 1000, 'snaps/b1000.jpg', 'ba');
 `
 

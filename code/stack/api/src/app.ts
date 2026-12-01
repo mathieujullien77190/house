@@ -20,8 +20,12 @@ import { createClipEmojisStore } from './lib/clipEmojisStore.ts'
 import { createClipReadStore } from './lib/clipReadStore.ts'
 import { createClipNotesStore } from './lib/clipNotesStore.ts'
 import { createClaudeClipsStore } from './lib/claudeClipsStore.ts'
+import { createClaudeEmptyClips } from './lib/claudeEmptyClips.ts'
+import { createClaudeCheckedStore } from './lib/claudeCheckedStore.ts'
 import { createAiChatStore } from './lib/aiChatStore.ts'
 import { createRecapStore } from './lib/recapStore.ts'
+import { createClaudeAutomations } from './lib/claudeAutomations.ts'
+import { createAcSchedule } from './services/acScheduleService.ts'
 import { createSavedClipsStore } from './lib/savedClipsStore.ts'
 import { createKasaClient } from './lib/kasaClient.ts'
 import { createSwitchClient } from './lib/switchClient.ts'
@@ -49,8 +53,6 @@ import { createShuttersAuto } from './services/shuttersAutoService.ts'
 import { createBoxService } from './services/boxService.ts'
 import { createBoxRepository } from './repositories/boxRepository.ts'
 import { createFreeboxClient } from './lib/freebox.ts'
-import { connectTls, createTvRemote } from './lib/tvRemote.ts'
-import { createTvStore } from './lib/tvStore.ts'
 import { createPoeService } from './services/poeService.ts'
 import { CAMERA_ORDER } from './lib/cameraOrder.ts'
 import { createLiveService } from './services/liveService.ts'
@@ -131,9 +133,12 @@ export const createApp = (config: Config): Express => {
   const zoom = config.cameraZooms.length > 0 ? createZoomService({ cameras: config.cameraZooms, client: reolink, pause: zoomPause, onSet: (camera) => zoomIdle?.onSet(camera) }) : null
   const zoomIdle = zoom ? createZoomIdle({ cameras: config.cameraZooms.map(({ camera }) => camera), zoom, viewers }) : null
   zoomIdle?.start()
+  // Les clims programmées (les chambres de 8 h à 10 h par défaut, onglet Automatisations) : un tour toutes les 30 s.
+  const acSchedule = ac ? createAcSchedule({ ac, store: createDocStore(db, 'ac-schedule') }) : null
+  acSchedule?.start()
   const services = {
     cameras: createCamerasService(cameras, (camera) => zoomPause?.paused(camera) ?? false),
-    events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipEmojis, createClipReadStore(createDocStore(db, 'clip-read')), createClaudeClipsStore(createDocStore(db, 'claude-clips'))),
+    events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipEmojis, createClipReadStore(createDocStore(db, 'clip-read')), createClaudeClipsStore(createDocStore(db, 'claude-clips')), createClaudeEmptyClips(createDocStore(db, 'claude-empty-clips')), createClaudeCheckedStore(createDocStore(db, 'claude-checked'))),
     snapshots: createSnapshotsService(createSnapshotsRepository(db)),
     live,
     viewers,
@@ -144,6 +149,8 @@ export const createApp = (config: Config): Express => {
     savedClips,
     aiChat: createAiChatStore(createDocStore(db, 'ai-chat')),
     recaps: createRecapStore(createDocStore(db, 'ai-recaps')),
+    acSchedule,
+    claudeAutomations: createClaudeAutomations(createDocStore(db, 'claude-automations')),
     hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions'))) : null,
     plug,
     ac,
@@ -162,7 +169,6 @@ export const createApp = (config: Config): Express => {
       : null,
     box,
     boxRepository,
-    tv: createTvRemote({ store: createTvStore(`${config.stateDir}/tv`), connect: connectTls(config.tv.host) }),
     poe: config.switchPoe
       ? createPoeService(
           createSwitchClient(config.switchPoe),

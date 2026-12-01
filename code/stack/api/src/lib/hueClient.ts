@@ -53,6 +53,8 @@ export interface HueSchedule {
 export interface HueClient {
   /** Une ressource de l'API v2 du pont (en HTTPS, avec le certificat du pont, que l'on n'authentifie pas : c'est un équipement du réseau de la maison). */
   v2: <T>(path: string) => Promise<T[]>
+  /** Change une ressource de l'API v2 (`PUT /clip/v2/resource/<path>`), par exemple `{enabled}` d'une règle. */
+  v2Put: (path: string, body: unknown) => Promise<void>
   sensors: () => Promise<Record<string, HueSensor>>
   lights: () => Promise<Record<string, HueLight>>
   groups: () => Promise<Record<string, HueGroup>>
@@ -111,8 +113,30 @@ export const createHueClient = (config: HueConfig): HueClient => {
       request.on('timeout', () => request.destroy(new Error('pont Hue v2 : délai dépassé')))
       request.on('error', reject)
     })
+  const v2Put = (path: string, body: unknown): Promise<void> =>
+    new Promise((resolve, reject) => {
+      const data = JSON.stringify(body)
+      const request = https.request(
+        {
+          host,
+          path: `/clip/v2/resource/${path}`,
+          method: 'PUT',
+          headers: { 'hue-application-key': config.key, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+          rejectUnauthorized: false,
+          timeout: TIMEOUT_MS,
+        },
+        (res) => {
+          res.resume()
+          res.on('end', () => (res.statusCode === 200 ? resolve() : reject(new Error(`pont Hue v2 : HTTP ${res.statusCode}`))))
+        },
+      )
+      request.on('timeout', () => request.destroy(new Error('pont Hue v2 : délai dépassé')))
+      request.on('error', reject)
+      request.end(data)
+    })
   return {
     v2,
+    v2Put,
     sensors: () => call<Record<string, HueSensor>>('GET', '/sensors'),
     lights: () => call<Record<string, HueLight>>('GET', '/lights'),
     groups: () => call<Record<string, HueGroup>>('GET', '/groups'),

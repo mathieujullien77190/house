@@ -10,10 +10,10 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 
 - Lit `events.db` et le disque backup. **N'écrit dans la base que pour une action de l'utilisateur** (tables d'actions, `Database.run`) ; jamais le disque backup, jamais une observation (c'est House Sync).
 - Relaie go2rtc pour le direct : `GO2RTC_URLS` (un par enregistreur, le premier par défaut, `http://go2rtc:1984`, réseau `sync_net`).
-- Pilote le PoE du switch, le zoom optique des caméras qui en ont un, le pont Hue, la prise Kasa, les climatisations, les volets, la Freebox (WiFi, appareils) et la télécommande du Player ; relaie l'enregistreur pour les clips à la main.
-- Ses seules écritures : les ordres aux équipements (dont ceux de la page « Chez Matou », qui n'écrit jamais la base), la table `house_state` (les documents de l'utilisateur, `lib/docStore.ts`), l'ajout d'un appareil à la maison et le dossier `STATE_DIR` (`/state`, volume `data/house`) pour `tv/`.
+- Pilote le PoE du switch, le zoom optique des caméras qui en ont un, le pont Hue, la prise Kasa, les climatisations, les volets, la Freebox (WiFi, appareils) ; relaie l'enregistreur pour les clips à la main.
+- Ses seules écritures : les ordres aux équipements (dont ceux de la page « Chez Matou », qui n'écrit jamais la base), la table `house_state` (les documents de l'utilisateur, `lib/docStore.ts`), l'ajout d'un appareil à la maison.
 - `data/house` est à créer avec l'utilisateur qui lance Docker : le conteneur écrit en `node` (uid 1000).
-- Contenu de `STATE_DIR` : seulement `tv/` (certificat client et clé privée du Player appairé, **secret**, droits `0700` / `0600`). Tous les autres documents sont dans `house_state` (positions des ampoules, clips sauvegardés, notes et emoji des clips, clips lus (`clip-read`), clips repérés par Claude (`claude-clips`), conversation du chat de Claude (`ai-chat`) et récaps (`ai-recaps`), zones, repères, garde de la prise, `heating`, volets automatiques, `servos`).
+- `STATE_DIR` (`/state`, volume `data/house`) n'est plus écrit : la télécommande du Player (son seul contenu, `tv/`, certificat client **secret**) a été retirée le 1er déc 2026 ; le dossier reste sur le mini PC. Tous les documents sont dans `house_state` (positions des ampoules, clips sauvegardés, notes et emoji des clips, clips lus (`clip-read`), clips repérés par Claude (`claude-clips`), dits vides par son scan (`claude-empty-clips`) et regardés par lui (`claude-checked`), conversation du chat de Claude (`ai-chat`) et récaps (`ai-recaps`), zones, repères, garde de la prise, `heating`, volets automatiques, `servos`).
 
 ## Fichiers clés
 
@@ -23,14 +23,13 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - `openapi/` : `routes.ts` (liste de toutes les routes, source), `spec.ts` (document OpenAPI 3), `docs.ts` (`GET /openapi.json` et Swagger UI sur `GET /docs`, fichiers du paquet `swagger-ui-dist` servis par l'API, aucun CDN).
 - `routes/lan.ts`, `routes/guestLan.ts`, `middleware/lanGuard.ts`, `lib/lanNetwork.ts`, `lib/lanAccess.ts`, `lib/lanToken.ts` : la page invité du réseau (`/lan/*`, réseau local **et** `LAN_KEY`, interrupteurs `lan-access` lus à chaque demande) ; `LAN_KEY`, `LAN_HOST`, `LAN_IPV6_PREFIXES` dans `config.ts`. Détail : `src/routes/CLAUDE.md`.
 - `middleware/requireKey` : `X-House-Key` en temps constant, ou la session ; 10 clés fausses par adresse en 15 min, puis 429.
-- `middleware/claudeKey.ts`, `lib/claudeClipsStore.ts` : la clé du Claude du mini PC (`CLAUDE_KEY`, `X-Claude-Key`, une liste blanche de routes : scan des clips, chat de Claude, récaps) et les clips qu'il a repérés (document `claude-clips`). Détail : `src/routes/CLAUDE.md` (« Repérés par Claude »).
+- `middleware/claudeKey.ts`, `lib/claudeClipsStore.ts`, `lib/claudeEmptyClips.ts`, `lib/claudeCheckedStore.ts` : la clé du Claude du mini PC (`CLAUDE_KEY`, `X-Claude-Key`, une liste blanche de routes : scan des clips, chat de Claude, récaps), les clips qu'il a repérés (document `claude-clips`), ceux où il ne voit rien (document `claude-empty-clips`, que House Sync supprime) et tous ceux qu'il a regardés (document `claude-checked`, champ `checked` des événements). Détail : `src/routes/CLAUDE.md` (« Repérés par Claude »).
 - `routes/ai.ts`, `routes/recaps.ts`, `lib/aiChatStore.ts`, `lib/recapStore.ts`, `lib/aiAlerts.ts` : le chat de Claude de la WebApp (une seule conversation, une question à la fois, posée au Claude du mini PC, document `ai-chat` ; les alertes des caméras s'y ajoutent) et les récaps de la nuit et de la journée (points notés par l'utilisateur, mémoire `focus` de Claude, document `ai-recaps`). Détail : `src/routes/CLAUDE.md` (« Chat de Claude et récaps »).
 - `db/database.ts` : SQLite (lecture, et écriture des actions de l'utilisateur, `run`) ; base pas prête : 503.
 - `services/poe` : caméra vers port du switch, état en cache 3 s.
 - `lib/freebox.ts` : client de la Freebox (session HMAC en cache, renouvelée) ; secret `FREEBOX_APP_TOKEN`.
 - `lib/journalClient.ts` : envoie à House Sync (`POST /api/journal/heating|shutters`, `SYNC_URL`) chaque activation du chauffage et chaque ordre de volet ; `lib/heatingLog.ts` et `lib/shutterLog.ts` les relisent dans les tables `heating_log` et `shutter_log`.
 - `repositories/boxRepository.ts` : les appareils de la box (maison, invités, connexions), lus dans les tables que House Sync remplit ; écrit seulement l'ajout ou le retrait d'un appareil de la maison (action de l'utilisateur). Détail : `src/routes/CLAUDE.md` (« Invités de la box »).
-- `lib/tvRemote.ts` (+ `tvWire.ts`, `tvMessages.ts`, `tvKeys.ts`, `tvCert.ts`, `tvStore.ts`) : télécommande du Freebox Player (Android TV Remote v2) ; secret : le certificat client dans `STATE_DIR/tv` (voir `src/routes/CLAUDE.md`, « Télécommande TV »).
 - `lib/*Client.ts` : clients des équipements (Hue, Kasa, switch ES208GP, climatisations Mitsubishi, zoom optique des caméras Reolink).
 - `services/zoomService.ts`, `routes/zoom.ts` : le zoom optique des caméras à objectif motorisé (`CAMERA_ZOOMS`, `pommier:7` en production ; `none` le coupe) ; le mot de passe de la caméra n'est jamais journalisé ni rendu.
 - `services/zoomPauseService.ts` : tant qu'une caméra n'est pas au grand angle, l'enregistreur (`RECORDER_URL`) met ses analyses en pause ; un tour au démarrage puis chaque minute (minuteur `unref`, comme les autres). Détail : `src/routes/CLAUDE.md` (« Zoom optique »).
@@ -55,7 +54,7 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - Requête dans `repositories/`, règle dans `services/`, fichier dans `routes/` monté dans `routes/index.ts`.
 - Son chemin dans `SECURED_PATHS` s'il exige la clé.
 - Sa ligne dans `openapi/routes.ts` (chemin au format `/x/{id}`, méthode, groupe, `secured`, paramètres, corps, codes d'erreur) : `openapi/docs.test.ts` échoue si une route montée n'est pas décrite, si une route décrite n'existe pas ou si `secured` contredit `SECURED_PATHS`.
-- Son explication dans la vue « Code » du site (règle de `../../../CLAUDE.md`).
+- Ce qu'il change pour l'utilisateur dans la page concernée de la Documentation (`../sync/web/src/docs/pages/`, règle de `../../../CLAUDE.md`).
 
 ## Tests
 

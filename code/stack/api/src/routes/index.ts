@@ -18,7 +18,6 @@ import type { ShuttersService } from '../services/shuttersService.ts'
 import type { ShuttersAuto } from '../services/shuttersAutoService.ts'
 import type { BoxService } from '../services/boxService.ts'
 import type { BoxRepository } from '../repositories/boxRepository.ts'
-import type { TvRemote } from '../lib/tvRemote.ts'
 import type { PoeService } from '../services/poeService.ts'
 import type { LiveService } from '../services/liveService.ts'
 import type { SnapshotsService } from '../services/snapshotsService.ts'
@@ -30,7 +29,6 @@ import { hueRouter } from './hue.ts'
 import { liveRouter } from './live.ts'
 import type { LiveViewers } from '../services/liveViewersService.ts'
 import { boxRouter } from './box.ts'
-import { tvRouter } from './tv.ts'
 import { plugRouter } from './plug.ts'
 import { acRouter } from './ac.ts'
 import { zoomRouter } from './zoom.ts'
@@ -42,6 +40,9 @@ import { recordRouter } from './record.ts'
 import { markersRouter } from './markers.ts'
 import { zonesRouter } from './zones.ts'
 import { aiRouter } from './ai.ts'
+import { automationsRouter } from './automations.ts'
+import type { AcScheduleService } from '../services/acScheduleService.ts'
+import type { ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
 import { alertOf } from '../lib/aiAlerts.ts'
 import { recapsRouter } from './recaps.ts'
 import type { RecapStore } from '../lib/recapStore.ts'
@@ -73,8 +74,6 @@ export interface Services {
   box: BoxService | null
   /** Le surveillant des appareils inconnus de la box ; null sans FREEBOX_APP_TOKEN. */
   boxRepository: BoxRepository | null
-  /** La télécommande du Freebox Player ; null dans les tests (les routes répondent 503). */
-  tv?: TvRemote | null
   /** Le chauffage automatique de la prise et son journal ; null sans prise. */
   heating: HeatingService | null
   /** Null quand aucun switch n'est configuré. */
@@ -92,6 +91,10 @@ export interface Services {
   aiChat?: AiChatStore | null
   /** Les récaps de la nuit et de la journée (document `ai-recaps`) ; absents : `/recaps` répond 503. */
   recaps?: RecapStore | null
+  /** Les clims programmées (`ac-schedule`) ; absentes : `/ac/schedule` répond 503. */
+  acSchedule?: AcScheduleService | null
+  /** Les interrupteurs des récaps et des alertes de Claude (`claude-automations`). */
+  claudeAutomations?: ClaudeAutomationsStore | null
 }
 
 /** Les chemins derrière la clé ; tout le reste (welcome, logout, le certificat public, les fichiers de la WebApp) est public. */
@@ -112,7 +115,6 @@ export const SECURED_PATHS = [
   '/shutters',
   '/ac',
   '/box',
-  '/tv',
   '/hue',
   '/zones',
   '/markers',
@@ -148,28 +150,28 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(authRouter(sessions))
   router.use(docsRouter())
   router.use(camerasRouter(services.cameras))
-  // Un clip où le scan voit une personne ou un animal autre qu'un chat : une alerte dans le chat IA (une alerte ratée ne gêne jamais le marquage).
+  // Un clip où le scan voit un humain, un autre animal ou quelque chose d'inhabituel (pas un chat ni un oiseau) : une alerte dans le chat IA (une alerte ratée ne gêne jamais le marquage).
   const aiChat = services.aiChat ?? null
   router.use(
     eventsRouter(services.events, services.files, (id, kind, note) => {
       const text = alertOf(id, kind, note)
-      if (!aiChat || !text) return
+      if (!aiChat || !text || services.claudeAutomations?.get().alerts === false) return
       try {
         aiChat.notify(text)
       } catch {
         // Conversation illisible : pas d'alerte, le clip reste repéré.
       }
-    }),
+    }, () => services.claudeAutomations?.get().emptyClips !== false),
   )
   router.use(snapshotsRouter(services.snapshots, services.files))
   router.use(liveRouter(services.live, services.viewers))
   router.use(poeRouter(services.poe))
   router.use(zoomRouter(services.zoom))
   router.use(plugRouter(services.plug, services.heating))
+  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))
   router.use(boxRouter(services.box, services.boxRepository))
-  router.use(tvRouter(services.tv ?? null, services.box))
   router.use(hueRouter(services.hue))
   router.use(zonesRouter(services.zones))
   router.use(markersRouter(services.markers))

@@ -17,8 +17,11 @@ const numberOf = (value: unknown): number | undefined | null => {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/** `onSpotted` : appelé après chaque clip repéré par Claude (les alertes du chat IA, `lib/aiAlerts.ts`). */
-export const eventsRouter = (events: EventsService, files: BackupFiles, onSpotted?: (id: string, kind: ClaudeKind, note: string) => void): Router => {
+/**
+ * `onSpotted` : appelé après chaque clip repéré par Claude (les alertes du chat IA, `lib/aiAlerts.ts`). `emptyClips` : l'interrupteur « Supprimer les clips vides »
+ * (`claude-automations`) ; coupé, un clip que le scan dit vide n'est pas rangé (rien ne sera supprimé).
+ */
+export const eventsRouter = (events: EventsService, files: BackupFiles, onSpotted?: (id: string, kind: ClaudeKind, note: string) => void, emptyClips: () => boolean = () => true): Router => {
   const router = Router()
   router.get('/events', (req, res) => {
     const from = numberOf(req.query.from)
@@ -90,17 +93,35 @@ export const eventsRouter = (events: EventsService, files: BackupFiles, onSpotte
       next(error)
     }
   })
-  // Claude (le scan du mini PC, `remote/scan/`) repère un clip : { kind: "person"|"animal", note, model }. Une décision déjà prise est gardée.
+  // Claude (le scan du mini PC, `remote/scan/`) repère un clip : { kind: "person"|"bird"|"cat"|"animal"|"other", note, model } (humain, oiseau, chat, autre animal, autre ; l'ancien scan n'envoie que person ou animal : un animal est relu chat ou oiseau d'après sa note). Une décision déjà prise est gardée.
+  // { kind: "none", model } : le scan est sûr de ne rien voir ; la décision est rangée (`claude-empty-clips`) et House Sync supprime le clip au tour suivant.
   router.put('/clips/:id/claude', express.json({ limit: '2kb' }), (req, res, next) => {
     const id = String(req.params.id)
     const { kind, note, model } = (req.body ?? {}) as { kind?: unknown; note?: unknown; model?: unknown }
-    if (!EVENT_ID.test(id) || !isClaudeKind(kind) || typeof note !== 'string' || note.length > MAX_CLAUDE_NOTE * 2 || typeof model !== 'string' || model.length > MAX_CLAUDE_MODEL)
-      return void res.status(400).json({ error: 'body must be {"kind": "person"|"animal", "note": "text", "model": "name"}' })
+    const empty = kind === 'none'
+    if (!EVENT_ID.test(id) || !(isClaudeKind(kind) || empty) || typeof note !== 'string' || note.length > MAX_CLAUDE_NOTE * 2 || typeof model !== 'string' || model.length > MAX_CLAUDE_MODEL)
+      return void res.status(400).json({ error: 'body must be {"kind": "person"|"bird"|"cat"|"animal"|"other"|"none", "note": "text", "model": "name"}' })
     try {
+      if (empty) {
+        // Interrupteur coupé : le scan continue, rien n'est rangé, donc rien n'est supprimé.
+        if (!events.clipPath(id)) return void res.status(404).json({ error: 'clip not found' })
+        return void res.json({ id, kind, stored: emptyClips() && events.markClaudeEmpty(id, model) === true })
+      }
       const clip = events.markClaude(id, kind, note, model)
       if (!clip) return void res.status(404).json({ error: 'clip not found' })
-      onSpotted?.(id, kind, clip.note)
+      onSpotted?.(id, clip.kind, clip.note)
       res.json({ id, ...clip })
+    } catch (error) {
+      next(error)
+    }
+  })
+  // Le scan a regardé le clip, quoi qu'il y ait vu (personne, animal, rien, doute) : la WebApp peut le montrer. Pas de corps.
+  router.put('/clips/:id/checked', (req, res, next) => {
+    const id = String(req.params.id)
+    if (!EVENT_ID.test(id)) return void res.status(400).json({ error: 'bad clip id' })
+    try {
+      if (!events.markChecked(id)) return void res.status(404).json({ error: 'clip not found' })
+      res.json({ id, checked: true })
     } catch (error) {
       next(error)
     }

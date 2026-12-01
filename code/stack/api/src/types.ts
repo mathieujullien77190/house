@@ -17,6 +17,8 @@ export interface EventRow {
   clip_shapes_path: string | null
   /** Paysage ou portrait (caméra posée de côté) : celui qu'avait la caméra au début de l'événement ; null pour une base d'avant. */
   orientation: string | null
+  /** L'instant où l'enregistreur a calculé l'étiquette (pluie, feuillage), recopié par House Sync ; null avant le calcul, et pour les événements d'avant le 1er déc 2026 (ou absent d'une base d'avant). */
+  labelled_at?: number | null
 }
 
 export type Orientation = 'landscape' | 'portrait' | 'upright'
@@ -65,4 +67,14 @@ export interface EventDto {
   claude: ClaudeClip | null
   /** Paysage ou portrait (caméra posée de côté) au début de l'événement : en portrait, la vidéo se lit tournée d'un quart de tour horaire. */
   orientation: Orientation
+  /**
+   * L'étiquette est calculée (pluie, feuillage ou mouvement, 1 à 2 min après la fin) : `label` ne changera plus. Faux avant, et pour les événements
+   * d'avant le 1er déc 2026. Le scan par Claude n'attend que cela pour regarder un clip (jamais un orange qui deviendrait bleu ou vert).
+   */
+  labelled: boolean
+  /**
+   * Le scan de Claude a regardé le clip (personne, animal, rien ou doute ; document `claude-checked`), ou l'a repéré ; faux pour un clip qu'il dit vide (House Sync va le
+   * supprimer), pas encore regardé, ou qu'il ne regardera jamais. La WebApp ne montre un clip qu'une fois regardé (`web/src/lib/clipShown.ts`).
+   */
+  checked: boolean
 }

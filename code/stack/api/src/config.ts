@@ -24,8 +24,6 @@ export interface Config {
   plug: { host: string; port: number } | null
   /** La Freebox (API locale v16) : adresse, application autorisée et son jeton ; null sans FREEBOX_APP_TOKEN. */
   freebox: { url: string; appId: string; appToken: string } | null
-  /** La télécommande du Freebox Player (Android TV Remote v2) : hôte (TV_HOST, 192.168.1.47 par défaut). Le certificat client est gardé dans STATE_DIR/tv, pas dans l'environnement. */
-  tv: { host: string }
   /** Les climatisations Mitsubishi (AC_UNITS="salon:Salon:192.168.1.130" : identifiant, nom, adresse du module Wi-Fi de l'unité, séparés par des virgules) ; vide : ac répond 503. */
   acUnits: { id: string; name: string; host: string }[]
   /** Les caméras à zoom optique motorisé (CAMERA_ZOOMS="pommier:7,portail:8" : le nom de la caméra puis le numéro de ses variables CAMERA<n>_IP, CAMERA<n>_USER et CAMERA<n>_PASSWORD) ; une caméra sans adresse ou sans mot de passe est ignorée ; aucune : le zoom répond 404. */
@@ -149,7 +147,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
     freebox: env.FREEBOX_APP_TOKEN
       ? { url: env.FREEBOX_URL || 'http://mafreebox.freebox.fr', appId: env.FREEBOX_APP_ID || 'fr.house.home', appToken: env.FREEBOX_APP_TOKEN.trim() }
       : null,
-    tv: { host: env.TV_HOST?.trim() || '192.168.1.47' },
     acUnits: parseAcUnits(env.AC_UNITS ?? ''),
     cameraZooms: parseCameraZooms(env.CAMERA_ZOOMS ?? DEFAULT_CAMERA_ZOOMS, env),
     shutters: parseShutters(env.SHUTTERS ?? DEFAULT_SHUTTERS),

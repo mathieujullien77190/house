@@ -13,7 +13,7 @@ const setup = () => {
   const reads: [string, boolean][] = []
   const marks: string[][] = []
   const decisions: string[][] = []
-  const state = { clip: 'clips/a.mp4' as string | null, audio: 'clips/a.aac' as string | null, shapes: 'clips/a.shapes.json' as string | null, saved: true, fail: false }
+  const state = { clip: 'clips/a.mp4' as string | null, audio: 'clips/a.aac' as string | null, shapes: 'clips/a.shapes.json' as string | null, saved: true, fail: false, empty: true as boolean | null, emptyOn: true }
   const events = {
     list: (query: EventsQuery) => {
       queries.push(query)
@@ -47,6 +47,16 @@ const setup = () => {
       marks.push([id, kind, note, model])
       return state.saved ? { kind, note, model, at: 5, decision: null } : null
     },
+    markClaudeEmpty: (id: string, model: string) => {
+      if (state.fail) throw new Error('disque plein')
+      marks.push([id, 'none', model])
+      return state.empty
+    },
+    markChecked: (id: string) => {
+      if (state.fail) throw new Error('disque plein')
+      marks.push([id, 'checked'])
+      return state.saved
+    },
     decideClaude: (id: string, decision: string) => {
       if (state.fail) throw new Error('disque plein')
       decisions.push([id, decision])
@@ -54,7 +64,7 @@ const setup = () => {
     },
   } as unknown as EventsService
   const files = { send: (res, path, type) => void res.send(`${path}|${type}`) } as BackupFiles
-  return { app: routerApp(eventsRouter(events, files)), queries, saves, notes, emojis, reads, marks, decisions, state }
+  return { app: routerApp(eventsRouter(events, files, undefined, () => state.emptyOn)), queries, saves, notes, emojis, reads, marks, decisions, state }
 }
 
 test('GET /events : les paramètres sont lus et la limite arrondie vers le bas', async () => {
@@ -197,6 +207,7 @@ test('PUT /clips/:id/claude : Claude repère un clip', async () => {
     const body = { kind: 'animal', note: 'renard', model: 'sonnet' }
     assert.deepEqual((await call(`${url}/clips/e1/claude`, 'PUT', body)).body, { id: 'e1', kind: 'animal', note: 'renard', model: 'sonnet', at: 5, decision: null })
     assert.deepEqual(marks, [['e1', 'animal', 'renard', 'sonnet']])
+    for (const kind of ['person', 'bird', 'cat', 'other']) assert.equal((await call(`${url}/clips/e1/claude`, 'PUT', { ...body, kind })).status, 200)
     for (const bad of [{ ...body, kind: 'chat' }, { ...body, note: 3 }, { ...body, note: 'x'.repeat(401) }, { ...body, model: 3 }, { ...body, model: 'x'.repeat(41) }, {}])
       assert.equal((await call(`${url}/clips/e1/claude`, 'PUT', bad)).status, 400)
     assert.equal((await call(`${url}/clips/e1/claude`, 'PUT')).status, 400)
@@ -207,6 +218,24 @@ test('PUT /clips/:id/claude : Claude repère un clip', async () => {
     const log = mock.method(console, 'error', () => undefined)
     try {
       assert.equal((await call(`${url}/clips/e1/claude`, 'PUT', body)).status, 500)
+    } finally {
+      log.mock.restore()
+    }
+  })
+})
+
+test('PUT /clips/:id/checked : le scan a regardé le clip', async () => {
+  const { app, marks, state } = setup()
+  await withServer(app, async (url) => {
+    assert.deepEqual((await call(`${url}/clips/e1/checked`, 'PUT')).body, { id: 'e1', checked: true })
+    assert.deepEqual(marks, [['e1', 'checked']])
+    assert.equal((await call(`${url}/clips/a%20b/checked`, 'PUT')).status, 400)
+    state.saved = false
+    assert.deepEqual((await call(`${url}/clips/e1/checked`, 'PUT')).body, { error: 'clip not found' })
+    state.fail = true
+    const log = mock.method(console, 'error', () => undefined)
+    try {
+      assert.equal((await call(`${url}/clips/e1/checked`, 'PUT')).status, 500)
     } finally {
       log.mock.restore()
     }
@@ -231,5 +260,40 @@ test('PUT /clips/:id/claude/decision : garder ou jeter un clip repéré', async 
     } finally {
       log.mock.restore()
     }
+  })
+})
+
+test('PUT /clips/:id/claude avec kind none : le clip vide est rangé, sauf interrupteur coupé ; jamais d’alerte', async () => {
+  const { app, marks, state } = setup()
+  await withServer(app, async (url) => {
+    const body = { kind: 'none', note: '', model: 'sonnet' }
+    assert.deepEqual((await call(`${url}/clips/e1/claude`, 'PUT', body)).body, { id: 'e1', kind: 'none', stored: true })
+    assert.deepEqual(marks, [['e1', 'none', 'sonnet']])
+    state.empty = false
+    assert.deepEqual((await call(`${url}/clips/e1/claude`, 'PUT', body)).body, { id: 'e1', kind: 'none', stored: false })
+    state.empty = true
+    state.emptyOn = false
+    assert.deepEqual((await call(`${url}/clips/e1/claude`, 'PUT', body)).body, { id: 'e1', kind: 'none', stored: false })
+    assert.equal(marks.length, 2)
+    state.clip = null
+    assert.equal((await call(`${url}/clips/e1/claude`, 'PUT', body)).status, 404)
+    state.clip = 'clips/a.mp4'
+    state.emptyOn = true
+    state.fail = true
+    const log = mock.method(console, 'error', () => undefined)
+    try {
+      assert.equal((await call(`${url}/clips/e1/claude`, 'PUT', body)).status, 500)
+    } finally {
+      log.mock.restore()
+    }
+  })
+})
+
+test('PUT /clips/:id/claude avec kind none : sans interrupteur donné, activé', async () => {
+  const marks: string[] = []
+  const events = { clipPath: () => 'clips/a.mp4', markClaudeEmpty: (id: string) => marks.push(id) > 0 } as unknown as EventsService
+  await withServer(routerApp(eventsRouter(events, {} as BackupFiles)), async (url) => {
+    assert.deepEqual((await call(`${url}/clips/e1/claude`, 'PUT', { kind: 'none', note: '', model: 'sonnet' })).body, { id: 'e1', kind: 'none', stored: true })
+    assert.deepEqual(marks, ['e1'])
   })
 })

@@ -1,7 +1,6 @@
 // La liste de toutes les routes montées de l'API, source du document OpenAPI (spec.ts) et de Swagger UI (/docs).
 // Ajouter ou changer une route de src/routes/*.ts, c'est ajouter ou changer une ligne ici ; le test de ce dossier
 // compare cette liste aux routes réellement montées et échoue si l'une manque ou n'existe plus.
-import { TV_KEYS } from '../lib/tvKeys.ts'
 import type { BodyDoc, QueryParam, RouteDoc, Schema } from './types.ts'
 
 const text: Schema = { type: 'string' }
@@ -44,7 +43,7 @@ export const ROUTES: RouteDoc[] = [
     path: '/events',
     group: 'Caméra',
     summary: 'Les événements de mouvement',
-    description: 'Sans paramètre : les 200 derniers, du plus récent au plus ancien. Un événement porte saved, clip, clip_h264, clip_audio, clip_shapes, note, emoji, read (clip lu, sur n’importe quel appareil), orientation.',
+    description: 'Sans paramètre : les 200 derniers, du plus récent au plus ancien. Un événement porte saved, clip, clip_h264, clip_audio, clip_shapes, note, emoji, read (clip lu, sur n’importe quel appareil), orientation, labelled (étiquette pluie, feuillage ou mouvement calculée par l’enregistreur : label ne changera plus), checked (le scan de Claude a regardé le clip ou l’a repéré ; faux pour un clip qu’il dit vide, qui va être supprimé).',
     secured: true,
     query: [
       { name: 'last', description: '1 : le dernier événement de chaque caméra', schema: { type: 'string', enum: ['1'] } },
@@ -115,11 +114,22 @@ export const ROUTES: RouteDoc[] = [
     path: '/clips/{id}/claude',
     group: 'Caméra',
     summary: 'Clip repéré par Claude',
-    description: 'Le scan du mini PC (clé X-Claude-Key, ou la clé de la WebApp) marque un clip où il voit une personne ou un animal. Une décision déjà prise est gardée. Document claude-clips de house_state.',
+    description: 'Le scan du mini PC (clé X-Claude-Key, ou la clé de la WebApp) marque un clip où il voit quelque chose, avec sa catégorie : person (humain), bird (oiseau), cat (chat), animal (autre animal), other (autre, inhabituel) ; un animal dont la note dit un chat ou un oiseau est rangé cat ou bird (ancien scan) (document claude-clips de house_state ; une décision déjà prise est gardée). Avec kind none, il est sûr de ne rien voir : la décision est rangée (document claude-empty-clips) et House Sync supprime le clip et son événement au tour suivant ; rien n’est rangé (stored false) si l’interrupteur emptyClips de /ai/automations est coupé, ou si le clip est sauvegardé ou déjà repéré.',
     secured: true,
     params: CLIP,
-    body: { description: 'Ce que Claude a vu.', schema: { type: 'object', properties: { kind: { type: 'string', enum: ['person', 'animal'] }, note: { type: 'string', maxLength: 200 }, model: { type: 'string', maxLength: 40 } }, required: ['kind', 'note', 'model'] }, example: { kind: 'animal', note: 'renard qui traverse de gauche à droite', model: 'haiku' } },
-    ok: { description: 'Le clip repéré.', example: { id: 'e1', kind: 'animal', note: 'renard', model: 'haiku', at: 1796064125, decision: null } },
+    body: { description: 'Ce que Claude a vu.', schema: { type: 'object', properties: { kind: { type: 'string', enum: ['person', 'bird', 'cat', 'animal', 'other', 'none'] }, note: { type: 'string', maxLength: 200 }, model: { type: 'string', maxLength: 40 } }, required: ['kind', 'note', 'model'] }, example: { kind: 'animal', note: 'renard qui traverse de gauche à droite', model: 'sonnet' } },
+    ok: { description: 'Le clip repéré ; pour none : {id, kind, stored}.', example: { id: 'e1', kind: 'animal', note: 'renard', model: 'sonnet', at: 1796064125, decision: null } },
+    errors: [400, 404],
+  },
+  {
+    method: 'put',
+    path: '/clips/{id}/checked',
+    group: 'Caméra',
+    summary: 'Clip regardé par Claude',
+    description: 'Le scan du mini PC (clé X-Claude-Key, ou la clé de la WebApp) a regardé le clip, quoi qu’il y ait vu (personne, animal, rien, doute) : document claude-checked de house_state (les 5000 plus récents). Les événements portent alors checked, et la WebApp montre le clip. Pas de corps.',
+    secured: true,
+    params: CLIP,
+    ok: { description: 'Le clip marqué.', example: { id: 'e1', checked: true } },
     errors: [400, 404],
   },
   {
@@ -175,6 +185,7 @@ export const ROUTES: RouteDoc[] = [
   // Lumière
   { method: 'get', path: '/hue', group: 'Lumière', summary: 'Les pièces et leurs lampes', description: 'Chaque lampe : id, name, on, bri, reachable, color, watts (estimés).', secured: true, ok: { description: 'Les pièces.' }, errors: [503] },
   { method: 'get', path: '/hue/automations', group: 'Lumière', summary: 'Les règles du pont en phrases', secured: true, ok: { description: 'Les automatisations.' }, errors: [503] },
+  { method: 'put', path: '/hue/automations/{id}', group: 'Lumière', summary: 'Activer ou couper une règle du pont', description: 'Onglet Automatisations : enabled de la behavior_instance (API v2 du pont).', secured: true, params: { id: 'Identifiant de la règle (behavior_instance)' }, body: { description: 'L’état voulu.', schema: { type: 'object', properties: { enabled: flag }, required: ['enabled'] }, example: { enabled: false } }, ok: { description: 'La règle.' }, errors: [400, 502, 503] },
   { method: 'get', path: '/hue/sensors', group: 'Lumière', summary: 'Les détecteurs avec température et luminosité', secured: true, ok: { description: 'Les détecteurs.' }, errors: [503] },
   { method: 'get', path: '/hue/positions', group: 'Lumière', summary: 'La position des ampoules sur le plan', secured: true, ok: { description: 'Les positions par lampe.' }, errors: [503] },
   { method: 'put', path: '/hue/positions', group: 'Lumière', summary: 'Garder la position des ampoules', description: 'Fusionnée avec celles déjà gardées.', secured: true, body: { description: 'Une position par id de lampe.', schema: { type: 'object', additionalProperties: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } }, required: ['x', 'y'] } }, example: { '26': { x: 120, y: 80 } } }, ok: { description: 'Les positions gardées.' }, errors: [400, 503] },
@@ -224,6 +235,8 @@ export const ROUTES: RouteDoc[] = [
 
   // Clim
   { method: 'get', path: '/ac', group: 'Clim', summary: 'Les climatisations Mitsubishi', description: 'Par unité : id, name, reachable, power, mode, targetTemp, roomTemp, fan, vane, wideVane, rssi (signal WiFi du module en dBm, null inconnu). Injoignable : reachable false.', secured: true, ok: { description: 'Les unités.' }, errors: [503] },
+  { method: 'get', path: '/ac/schedule', group: 'Clim', summary: 'Les clims programmées', description: 'enabled, units, on et off (HH:MM, heure de Paris) ; par défaut les chambres de 8 h à 10 h. Document ac-schedule de house_state.', secured: true, ok: { description: 'Le réglage.', example: { enabled: true, units: ['chambre-invite', 'chambre-matou'], on: '08:00', off: '10:00' } }, errors: [503] },
+  { method: 'put', path: '/ac/schedule', group: 'Clim', summary: 'Activer ou couper les clims programmées', secured: true, body: { description: 'L’état voulu.', schema: { type: 'object', properties: { enabled: flag }, required: ['enabled'] }, example: { enabled: false } }, ok: { description: 'Le réglage.' }, errors: [400, 503] },
   {
     method: 'post',
     path: '/ac/{id}',
@@ -268,11 +281,6 @@ export const ROUTES: RouteDoc[] = [
   { method: 'put', path: '/box/wifi', group: 'Box', summary: 'Allumer ou éteindre le WiFi', secured: true, body: { description: 'Le WiFi voulu.', schema: { type: 'object', properties: { enabled: bool('true : allumé') }, required: ['enabled'] }, example: { enabled: true } }, ok: { description: 'L’état du WiFi.', example: { enabled: true } }, errors: [400, 502, 503] },
 
   // TV
-  { method: 'get', path: '/tv', group: 'TV', summary: 'La télécommande du Player', description: 'configured, paired (le Player est appairé : certificat client gardé par l’API), online (le Player est actif dans la box, null si inconnu) et name (nom du Player dans la box, si connu). Rien d’autre n’est lu.', secured: true, ok: { description: 'L’état.', example: { configured: true, paired: true, online: true, name: 'Freebox Player POP' } } },
-  { method: 'post', path: '/tv/pair/start', group: 'TV', summary: 'Ouvrir l’appairage', description: 'Se connecte au Player (port 6467) : il affiche un code de 6 caractères hexadécimaux sur la TV. 502 Player éteint ou injoignable, 504 pas de réponse.', secured: true, ok: { description: 'L’appairage est ouvert.', example: { started: true } }, errors: [502, 503, 504] },
-  { method: 'post', path: '/tv/pair/code', group: 'TV', summary: 'Terminer l’appairage', description: 'Envoie le code lu sur la TV et garde le certificat client. 400 code mal formé, 409 aucun appairage ouvert (ou délai de 5 min dépassé), 422 code faux (on peut le ressaisir), 502 Player éteint.', secured: true, body: { description: 'Le code.', schema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] }, example: { code: '1A2B3C' } }, ok: { description: 'Appairé.', example: { paired: true } }, errors: [400, 409, 422, 502, 503, 504] },
-  { method: 'delete', path: '/tv/pair', group: 'TV', summary: 'Oublier l’appairage', description: 'Supprime le certificat client et sa clé de l’API.', secured: true, ok: { description: 'Dissocié.', example: { paired: false } }, errors: [503] },
-  { method: 'post', path: '/tv/key', group: 'TV', summary: 'Envoyer une touche au Player', description: 'Liste blanche de touches nommées, envoyées en KeyCode Android. long : appui long. 409 Player non appairé, 502 Player éteint ou injoignable, 504 pas de réponse.', secured: true, body: { description: 'La touche.', schema: { type: 'object', properties: { key: { type: 'string', enum: [...TV_KEYS] }, long: { type: 'boolean' } }, required: ['key'] }, example: { key: 'vol_inc' } }, ok: { description: 'La touche envoyée.', example: { key: 'vol_inc', long: false } }, errors: [400, 409, 502, 503, 504] },
 
   // IA
   { method: 'get', path: '/ai', group: 'IA', summary: 'La conversation', description: 'Tous les messages (question, réponse, séparateur de nouvelle conversation), les 30 derniers récaps (recaps) et ce que Claude fait pour la question en cours (progress : id, startedAt, steps ; null sans question). Pas avec la clé de Claude. Document ai-chat de house_state.', secured: true, ok: { description: 'messages et progress.', example: { messages: [{ id: 'q1', role: 'user', text: 'Combien de clips cette nuit ?', at: 1796064125, status: 'done' }, { id: 'a1', role: 'assistant', text: '12 clips.', at: 1796064140, status: 'done' }], progress: null } }, errors: [403, 503] },
@@ -283,6 +291,8 @@ export const ROUTES: RouteDoc[] = [
   { method: 'put', path: '/ai/{id}/progress', group: 'IA', summary: 'Une étape du travail de Claude', description: 'Gardée en mémoire (30 dernières), montrée sous la question. 409 : la question n’est plus à traiter (annulée).', secured: true, params: { id: 'Identifiant de la question' }, body: { description: 'L’étape.', schema: { type: 'object', properties: { step: { type: 'string', maxLength: 200 } }, required: ['step'] }, example: { step: 'Lance un script Python' } }, ok: { description: 'Le nombre d’étapes.' }, errors: [400, 409, 503] },
   { method: 'put', path: '/ai/{id}/answer', group: 'IA', summary: 'La réponse de Claude', description: 'La réponse (ou l’erreur), et la session à reprendre pour la question suivante. 409 : la question n’est plus à traiter.', secured: true, params: { id: 'Identifiant de la question' }, body: { description: 'La réponse.', schema: { type: 'object', properties: { text: text, session: { type: 'string', nullable: true }, error: flag }, required: ['text'] }, example: { text: '12 clips.', session: '3f1c…', error: false } }, ok: { description: 'La question est répondue.' }, errors: [400, 409, 503] },
 
+  { method: 'get', path: '/ai/automations', group: 'IA', summary: 'Les automatismes de Claude', description: 'recaps (les récaps de 8 h et 20 h), alerts (les alertes des caméras dans le chat) et emptyClips (la suppression des clips où le scan ne voit rien), activés par défaut. Aussi avec la clé de Claude. Document claude-automations de house_state.', secured: true, ok: { description: 'recaps, alerts et emptyClips.', example: { recaps: true, alerts: true, emptyClips: true } }, errors: [503] },
+  { method: 'put', path: '/ai/automations', group: 'IA', summary: 'Activer ou couper un automatisme de Claude', description: 'Onglet Automatisations. Pas avec la clé de Claude.', secured: true, body: { description: 'Un ou plusieurs interrupteurs.', schema: { type: 'object', properties: { recaps: flag, alerts: flag, emptyClips: flag } }, example: { emptyClips: false } }, ok: { description: 'Les trois interrupteurs.' }, errors: [400, 403, 503] },
   { method: 'get', path: '/recaps', group: 'IA', summary: 'Les récaps', description: 'Les récaps de la nuit (à 8 h) et de la journée (à 20 h) écrits par le Claude du mini PC, le plus récent d’abord, avec la note de chaque point. Aussi dans GET /ai. Pas avec la clé de Claude. Document ai-recaps de house_state.', secured: true, ok: { description: 'recaps.' }, errors: [403, 503] },
   { method: 'post', path: '/recaps', group: 'IA', summary: 'Écrire un récap', description: 'Pour house-recap (clé X-Claude-Key). Un point est un texte (montré) ou {text, more} (more : rangé sous « Voir plus », pas intéressant pour l’utilisateur selon Claude). Un récap de même sorte et même période remplace l’ancien.', secured: true, body: { description: 'Le récap.', schema: { type: 'object', properties: { kind: { type: 'string', enum: ['night', 'day'] }, from: { type: 'number' }, to: { type: 'number' }, title: text, summary: text, points: { type: 'array', maxItems: 80, items: { oneOf: [text, { type: 'object', properties: { text, more: flag }, required: ['text'] }] } }, focus: { type: 'string', maxLength: 6000 } }, required: ['kind', 'from', 'to', 'title', 'summary', 'points'] }, example: { kind: 'night', from: 1796065200, to: 1796108400, title: 'Nuit calme', summary: 'Peu de passages.', points: ['🦊 Un renard au potager à 3 h 12'] } }, ok: { description: 'Le récap gardé.' }, errors: [400, 503] },
   { method: 'get', path: '/recaps/feedback', group: 'IA', summary: 'Les points notés', description: 'Pour house-recap (clé X-Claude-Key) : les 80 derniers points notés par l’utilisateur et la mémoire de Claude (focus : ce qu’il a appris de ce qui compte), pour garder ce qui l’intéresse.', secured: true, ok: { description: 'points (at, kind, text, rating) et focus.' }, errors: [503] },

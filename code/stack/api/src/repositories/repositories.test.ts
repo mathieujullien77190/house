@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FIXTURE_ROWS, openFixture, withTempDir } from '../testing/helpers.ts'
+import { FIXTURE_ROWS, memoryDatabase, openFixture, withTempDir } from '../testing/helpers.ts'
 import { createCamerasRepository } from './camerasRepository.ts'
 import { createEventsRepository } from './eventsRepository.ts'
 import { createSnapshotsRepository } from './snapshotsRepository.ts'
@@ -32,7 +32,7 @@ test('les caméras : rangées dans l’ordre d’arrivée, les inconnues après 
   await withTempDir((dir) => {
     const rows = `INSERT INTO live_streams VALUES ('zebre', 'z'), ('voliere-toit', 't'), ('abeille', 'a'), ('voliere-exterieur', 'e'), ('voliere-interieur', 'i'), ('salon-de-jardin', 's');
       INSERT INTO last_images VALUES ('zebre', 'z'), ('voliere-toit', 't'), ('abeille', 'a'), ('voliere-exterieur', 'e'), ('voliere-interieur', 'i'), ('salon-de-jardin', 's');
-      INSERT INTO events VALUES ('x1', 'zebre', 'mouvement', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL), ('x2', 'voliere-toit', 'mouvement', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL), ('x3', 'abeille', 'mouvement', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL), ('x4', 'voliere-interieur', 'mouvement', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL);`
+      INSERT INTO events VALUES ('x1', 'zebre', 'mouvement', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL), ('x2', 'voliere-toit', 'mouvement', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL), ('x3', 'abeille', 'mouvement', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL), ('x4', 'voliere-interieur', 'mouvement', 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);`
     const db = openFixture(dir, rows)
     try {
       const order = ['voliere-interieur', 'voliere-exterieur', 'salon-de-jardin', 'voliere-toit', 'abeille', 'zebre']
@@ -108,4 +108,19 @@ test('les images : instants couverts et la plus proche dans la tolérance', asyn
       db.close()
     }
   })
+})
+
+test('les images d’une longue fenêtre : une par tranche, sur toute la fenêtre, au plus la limite', () => {
+  const db = memoryDatabase()
+  try {
+    // Une image toutes les 10 s pendant une heure (360 images).
+    for (let at = 0; at < 3600; at += 10) db.run('INSERT INTO snapshots VALUES (?, ?, ?, ?)', 'cam-z', at, `s/${at}.jpg`, 'x')
+    const snapshots = createSnapshotsRepository(db)
+    assert.equal(snapshots.times('cam-z', 0, 3599, 1000).length, 360)
+    const thinned = snapshots.times('cam-z', 0, 3599, 36)
+    assert.equal(thinned.length, 36)
+    assert.deepEqual([thinned[0], thinned[1], thinned.at(-1)], [0, 100, 3500])
+  } finally {
+    db.close()
+  }
 })

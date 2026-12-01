@@ -1,8 +1,7 @@
-// L'identité du client Android TV Remote : une paire de clés RSA 2048 et un certificat X.509 auto-signé, écrits en DER à la main (pas de bibliothèque, node:crypto signe).
-// La TV retient ce certificat à l'appairage ; la clé privée ne sort jamais de l'API (voir tvStore.ts).
+// Un certificat X.509 auto-signé pour les tests (serveurs TLS de test) : une paire de clés RSA 2048, le certificat écrit en DER à la main, node:crypto signe.
 import { createSign, generateKeyPairSync, randomBytes } from 'node:crypto'
 
-export interface TvIdentity {
+export interface TestIdentity {
   /** Certificat PEM (public). */
   cert: string
   /** Clé privée PEM : un secret. */
@@ -28,8 +27,8 @@ const utcTime = (date: Date): Buffer => der(0x17, Buffer.from(`${date.toISOStrin
 
 const pem = (label: string, data: Buffer): string => `-----BEGIN ${label}-----\n${(data.toString('base64').match(/.{1,64}/g) as string[]).join('\n')}\n-----END ${label}-----\n`
 
-/** Une identité neuve, valable dix ans (la TV ne regarde pas les dates). */
-export const generateIdentity = (now: Date = new Date()): TvIdentity => {
+/** Une identité neuve, valable dix ans. */
+export const selfSignedIdentity = (now: Date = new Date()): TestIdentity => {
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
   const serial = randomBytes(16)
   serial[0] &= 0x7f

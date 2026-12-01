@@ -1,5 +1,5 @@
 // La clé du Claude du mini PC (CLAUDE_KEY, en-tête X-Claude-Key, comparée en temps constant) : elle ne vaut que pour lister les
-// événements, lire un clip et marquer un clip repéré (`remote/scan/`). Toute autre route avec cette clé : 403. Sans en-tête, la
+// événements, lire un clip, marquer un clip repéré (ou vide) et regardé (`remote/scan/`). Toute autre route avec cette clé : 403. Sans en-tête, la
 // demande passe à la clé de la WebApp (`requireKey`). Sans CLAUDE_KEY (ou trop courte), l'en-tête est ignoré.
 import { timingSafeEqual } from 'node:crypto'
 import type { RequestHandler } from 'express'
@@ -13,12 +13,16 @@ const ALLOWED: [string, RegExp][] = [
   ['GET', /^\/clips\/[\w.-]+$/],
   ['GET', /^\/clips\/[\w.-]+\/h264$/],
   ['PUT', /^\/clips\/[\w.-]+\/claude$/],
+  // Le clip a été regardé (quoi que le scan y ait vu) : la WebApp le montre.
+  ['PUT', /^\/clips\/[\w.-]+\/checked$/],
   // Le service de l'onglet IA (`remote/ai/`) : prendre la question, dire où il en est, rendre la réponse.
   ['GET', /^\/ai\/next$/],
   ['PUT', /^\/ai\/[\w-]+\/(start|progress|answer)$/],
   // Les récaps de la nuit et de la journée (`house-recap.timer`) : en écrire un, lire les points notés par l'utilisateur.
   ['POST', /^\/recaps$/],
   ['GET', /^\/recaps\/feedback$/],
+  // L'interrupteur des récaps (onglet Automatisations), lu avant chaque récap.
+  ['GET', /^\/ai\/automations$/],
 ]
 
 export const isClaudeAllowed = (method: string, path: string): boolean => ALLOWED.some(([verb, pattern]) => verb === method && pattern.test(path))

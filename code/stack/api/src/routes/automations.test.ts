@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict'
+import { Router } from 'express'
+import { mock, test } from 'node:test'
+import { createClaudeAutomations } from '../lib/claudeAutomations.ts'
+import type { AcScheduleService } from '../services/acScheduleService.ts'
+import { call, memoryDoc, routerApp, withServer } from '../testing/helpers.ts'
+import { automationsRouter } from './automations.ts'
+
+test('sans clims ni document : 503', async () => {
+  await withServer(routerApp(automationsRouter(null, null)), async (url) => {
+    assert.equal((await call(`${url}/ac/schedule`)).status, 503)
+    assert.equal((await call(`${url}/ac/schedule`, 'PUT', { enabled: true })).status, 503)
+    assert.equal((await call(`${url}/ai/automations`)).status, 503)
+    assert.equal((await call(`${url}/ai/automations`, 'PUT', { recaps: true })).status, 503)
+  })
+})
+
+test('les clims programmées : lire, activer ou couper ; corps faux 400 ; erreur 500', async () => {
+  const state = { enabled: true, fail: false }
+  const schedule = {
+    get: () => ({ enabled: state.enabled }),
+    setEnabled: (enabled: boolean) => {
+      if (state.fail) throw new Error('illisible')
+      state.enabled = enabled
+      return { enabled }
+    },
+  } as unknown as AcScheduleService
+  await withServer(routerApp(automationsRouter(schedule, null)), async (url) => {
+    assert.deepEqual((await call(`${url}/ac/schedule`)).body, { enabled: true })
+    assert.deepEqual((await call(`${url}/ac/schedule`, 'PUT', { enabled: false })).body, { enabled: false })
+    assert.equal((await call(`${url}/ac/schedule`, 'PUT', { enabled: 'non' })).status, 400)
+    assert.equal((await call(`${url}/ac/schedule`, 'PUT')).status, 400)
+    state.fail = true
+    const log = mock.method(console, 'error', () => undefined)
+    try {
+      assert.equal((await call(`${url}/ac/schedule`, 'PUT', { enabled: true })).status, 500)
+    } finally {
+      log.mock.restore()
+    }
+  })
+})
+
+test('les automatismes de Claude : récaps, alertes et clips vides ; pas avec la clé de Claude', async () => {
+  const store = createClaudeAutomations(memoryDoc())
+  await withServer(routerApp(automationsRouter(null, store)), async (url) => {
+    assert.deepEqual((await call(`${url}/ai/automations`)).body, { recaps: true, alerts: true, emptyClips: true })
+    assert.deepEqual((await call(`${url}/ai/automations`, 'PUT', { emptyClips: false })).body, { recaps: true, alerts: true, emptyClips: false })
+    assert.deepEqual((await call(`${url}/ai/automations`, 'PUT', { recaps: false, alerts: false })).body, { recaps: false, alerts: false, emptyClips: false })
+    for (const bad of [{}, { recaps: 'oui' }, { emptyClips: 1 }, { autre: true }]) assert.equal((await call(`${url}/ai/automations`, 'PUT', bad)).status, 400, JSON.stringify(bad))
+    assert.equal((await call(`${url}/ai/automations`, 'PUT')).status, 400)
+  })
+  const broken = { get: () => ({ recaps: true, alerts: true, emptyClips: true }), set: () => { throw new Error('illisible') } }
+  const log = mock.method(console, 'error', () => undefined)
+  try {
+    await withServer(routerApp(automationsRouter(null, broken)), async (url) => {
+      assert.equal((await call(`${url}/ai/automations`, 'PUT', { recaps: true })).status, 500)
+    })
+  } finally {
+    log.mock.restore()
+  }
+})
+
+test('PUT /ai/automations avec la clé de Claude : 403', async () => {
+  const claudeKey = Router()
+  claudeKey.use((_req, res, next) => {
+    res.locals.claude = true
+    next()
+  })
+  await withServer(routerApp(claudeKey, automationsRouter(null, createClaudeAutomations(memoryDoc()))), async (url) => {
+    assert.equal((await call(`${url}/ai/automations`)).status, 200)
+    assert.equal((await call(`${url}/ai/automations`, 'PUT', { recaps: false })).status, 403)
+  })
+})

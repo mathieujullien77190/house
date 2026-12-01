@@ -21,7 +21,6 @@ test('les valeurs par défaut', () => {
   assert.equal(config.hue, null)
   assert.equal(config.plug, null)
   assert.equal(config.freebox, null)
-  assert.deepEqual(config.tv, { host: '192.168.1.47' })
   assert.deepEqual(
     config.shutters.map((shutter) => shutter.id),
     ['1', '2', '3', '4'],
@@ -65,7 +64,6 @@ test('toutes les variables renseignées', async () => {
       HUE_BRIDGE_IP: '1.2.3.4',
       HUE_APP_KEY: 'abc',
       FREEBOX_APP_TOKEN: 'jeton',
-      TV_HOST: ' 192.168.1.60 ',
       PLUG_MOTION_SENSOR: 'autre',
       SHUTTERS: '5:Cave, 6 : Grenier ,mal',
       SHUTTERS_AUTO: ' 6, ,5',
@@ -84,7 +82,6 @@ test('toutes les variables renseignées', async () => {
     assert.deepEqual(config.switchPoe2, { url: 'http://sw2', user: 'root2', password: 'pw2', ports: { cam3: 1 }, fingerprint: 'AB:CD' })
     assert.deepEqual(config.hue, { url: 'http://1.2.3.4', key: 'abc' })
     assert.deepEqual(config.freebox, { url: 'http://mafreebox.freebox.fr', appId: 'fr.house.home', appToken: 'jeton' })
-    assert.deepEqual(config.tv, { host: '192.168.1.60' })
     const custom = loadConfig({ API_KEY: '12345678', FREEBOX_APP_TOKEN: ' t ', FREEBOX_URL: 'http://box', FREEBOX_APP_ID: 'mon.app' })
     assert.deepEqual(custom.freebox, { url: 'http://box', appId: 'mon.app', appToken: 't' })
     assert.deepEqual(config.shutters, [
@@ -189,7 +186,3 @@ test('CAMERA_ZOOMS : nom:numéro, adresse et compte pris dans CAMERA<n>_*, entr�
   assert.deepEqual(loadConfig({ API_KEY: '12345678', ...env, CAMERA_ZOOMS: '' }).cameraZooms, [])
 })
 
-test('TV_HOST : l\'IP du Player par défaut', () => {
-  assert.deepEqual(loadConfig({ API_KEY: '12345678' }).tv, { host: '192.168.1.47' })
-  assert.deepEqual(loadConfig({ API_KEY: '12345678', TV_HOST: ' 10.0.0.9 ' }).tv, { host: '10.0.0.9' })
-})

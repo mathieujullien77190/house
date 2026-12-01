@@ -47,7 +47,6 @@ const baseConfig = (dir: string): Config => ({
   acUnits: [],
   cameraZooms: [],
   freebox: null,
-  tv: { host: '127.0.0.1' },
   shutters: [],
   shuttersAuto: [],
   shuttersEspUrl: null,

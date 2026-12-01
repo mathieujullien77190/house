@@ -195,3 +195,74 @@ test('API v2 : statut, JSON illisible, réponse coupée, délai, erreur réseau'
     }
   }
 })
+
+/** Une fausse demande HTTPS (PUT) : on note les options et le corps, on choisit la réponse. */
+const fakeHttpsRequest = (behavior: (req: EventEmitter & { destroy: (error?: Error) => void }, answer: (res: EventEmitter) => void) => void) => {
+  const calls: { options: unknown; body: string }[] = []
+  const original = https.request
+  https.request = ((options: unknown, callback: (res: EventEmitter) => void) => {
+    const call = { options, body: '' }
+    calls.push(call)
+    const req = Object.assign(new EventEmitter(), {
+      destroy: (error?: Error) => void (error && req.emit('error', error)),
+      end: (data: string) => {
+        call.body = data
+        setImmediate(() => behavior(req, (res) => callback(res)))
+      },
+    })
+    return req
+  }) as unknown as typeof https.request
+  return { calls, restore: () => void (https.request = original) }
+}
+
+const putResponse = (statusCode: number) => Object.assign(new EventEmitter(), { statusCode, resume: () => undefined })
+
+test('API v2 : une ressource modifiée en PUT JSON, sans vérifier le certificat', async () => {
+  const fake = fakeHttpsRequest((_req, answer) => {
+    const res = putResponse(200)
+    answer(res)
+    res.emit('end')
+  })
+  try {
+    const hue = createHueClient({ url: 'http://192.168.1.81', key: 'cle' })
+    await hue.v2Put('behavior_instance/r1', { enabled: false })
+    assert.deepEqual(fake.calls[0], {
+      options: {
+        host: '192.168.1.81',
+        path: '/clip/v2/resource/behavior_instance/r1',
+        method: 'PUT',
+        headers: { 'hue-application-key': 'cle', 'Content-Type': 'application/json', 'Content-Length': 17 },
+        rejectUnauthorized: false,
+        timeout: 5000,
+      },
+      body: '{"enabled":false}',
+    })
+  } finally {
+    fake.restore()
+  }
+})
+
+test('API v2 : PUT refusé, délai, erreur réseau', async () => {
+  const hue = createHueClient({ url: 'http://192.168.1.81', key: 'cle' })
+  const scenarios: [string, RegExp, Parameters<typeof fakeHttpsRequest>[0]][] = [
+    [
+      'statut',
+      /HTTP 403/,
+      (_req, answer) => {
+        const res = putResponse(403)
+        answer(res)
+        res.emit('end')
+      },
+    ],
+    ['délai', /délai dépassé/, (req) => void req.emit('timeout')],
+    ['réseau', /ECONNRESET/, (req) => void req.emit('error', new Error('ECONNRESET'))],
+  ]
+  for (const [name, expected, behavior] of scenarios) {
+    const fake = fakeHttpsRequest(behavior)
+    try {
+      await assert.rejects(() => hue.v2Put('behavior_instance/r1', { enabled: true }), expected, name)
+    } finally {
+      fake.restore()
+    }
+  }
+})
