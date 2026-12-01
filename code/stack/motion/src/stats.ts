@@ -1,4 +1,4 @@
-// Les hauteurs des zones de chaque image en mouvement, pour calculer l'étiquette d'un événement (pluie, feuillage) une fois le mouvement fini et fusionné.
+// Les hauteurs des zones de chaque image en mouvement, pour calculer l'étiquette d'un événement (pluie, feuillage) une fois le mouvement fini (LABEL_DELAY_SECONDS).
 // Un journal par caméra (`<RECORDINGS_DIR>/<caméra>/stats/<tranche de 10 min>.jsonl`, une ligne par image : l'instant et la hauteur, en % de l'image, de CHAQUE zone cherchée,
 // jusqu'à 60 : le journal des contours (shapes.ts) n'en garde que 8). Gardé comme les segments.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'

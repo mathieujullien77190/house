@@ -1,6 +1,6 @@
 // Tests du magasin d'événements et du choix des segments : node --test (npm test).
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 import { createEventStore, eventId } from './events.ts'
@@ -67,20 +67,14 @@ test('closeOrphans ferme au démarrage les événements restés ouverts, et eux 
   assert.equal(second.closeOrphans().length, 0)
 })
 
-test('markAudio note le son d’un clip, et la fusion l’efface (il sera refait avec le clip)', () => {
+test('markAudio note le son d’un clip', () => {
   const events = store()
   const a = events.open('cam', 100)
   events.close(a.id, 120)
   events.markClip(a.id, 95)
   events.markAudio(a.id)
+  events.markAudio('inconnu')
   assert.equal(events.get(a.id)?.has_audio, true)
-  const b = events.open('cam', 130)
-  events.close(b.id, 140)
-  events.markClip(b.id, 125)
-  events.markAudio(b.id)
-  events.merge([a.id, b.id], 500)
-  assert.equal(events.get(a.id)?.has_audio, undefined)
-  assert.equal(events.get(b.id)?.has_audio, undefined)
 })
 
 test('un événement lancé à la main porte manual et se ferme comme les autres', () => {
@@ -93,7 +87,7 @@ test('un événement lancé à la main porte manual et se ferme comme les autres
   assert.equal(events.withoutClip().some((e) => e.id === record.id), true)
 })
 
-test('markShapes note les contours d’un clip, et la fusion les efface', () => {
+test('markShapes note les contours d’un clip', () => {
   const events = store()
   const a = events.open('cam', 100)
   events.close(a.id, 120)
@@ -101,13 +95,6 @@ test('markShapes note les contours d’un clip, et la fusion les efface', () => 
   events.markShapes(a.id)
   events.markShapes('inconnu')
   assert.equal(events.get(a.id)?.has_shapes, true)
-  const b = events.open('cam', 130)
-  events.close(b.id, 140)
-  events.markClip(b.id, 125)
-  events.markShapes(b.id)
-  events.merge([a.id, b.id], 500)
-  assert.equal(events.get(a.id)?.has_shapes, undefined)
-  assert.equal(events.get(b.id)?.has_shapes, undefined)
 })
 
 test('classify note l’étiquette (les yeux gardent la leur), unlabelled liste les événements finis sans étiquette, labelledAfter les relit', () => {
@@ -133,14 +120,15 @@ test('classify note l’étiquette (les yeux gardent la leur), unlabelled liste 
   assert.equal(c.labelled_at, undefined)
 })
 
-test('merge efface l’étiquette calculée du survivant', () => {
-  const events = store()
-  const a = events.open('voliere-exterieur', 100)
-  const b = events.open('voliere-exterieur', 120)
-  events.close(a.id, 110)
-  events.close(b.id, 130)
-  events.classify(a.id, 'rain', 500, 'stats')
-  events.merge([a.id, b.id], 700)
-  assert.equal(events.get(a.id)?.labelled_at, undefined)
-  assert.equal(events.get(a.id)?.labelled_from, undefined)
+test('un événement absorbé par l’ancienne fusion (merged_into) reste caché : ni listé, ni clip, ni étiquette', () => {
+  const file = `${mkdtempSync(`${tmpdir()}/events-`)}/events.json`
+  const kept = { id: '100.000-cam', camera: 'cam', label: 'motion', start_time: 100, end_time: 130, has_clip: true, merged_at: 500 }
+  const absorbed = { id: '120.000-cam', camera: 'cam', label: 'motion', start_time: 120, end_time: 130, has_clip: false, merged_into: kept.id, merged_at: 500 }
+  writeFileSync(file, JSON.stringify([kept, absorbed]))
+  const events = createEventStore(file)
+  assert.deepEqual(events.list().map((e) => e.id), [kept.id])
+  assert.deepEqual(events.list({ labelledAfter: 0 }), [])
+  assert.deepEqual(events.withoutClip(), [])
+  assert.deepEqual(events.unlabelled(1000).map((e) => e.id), [kept.id])
+  assert.equal(events.get(absorbed.id)?.merged_into, kept.id)
 })

@@ -9,7 +9,6 @@ import { audioClipPath, buildAudioClip, pruneAudio, recordAudio } from './audio.
 import { buildClip, buildWebClip, webClipPath } from './clips.ts'
 import { loadConfig } from './config.ts'
 import { createEventStore } from './events.ts'
-import { findMergeGroups } from './merge.ts'
 import { pruneSegments, recordSegments } from './segments.ts'
 import { detectorForLevel, DEFAULT_SENSITIVITY, isSensitivity } from './sensitivity.ts'
 import { clipToZone, parsePolygon, polygonMask, type Point } from './zone.ts'
@@ -48,7 +47,7 @@ const EYES_HEIGHT = 720
 // Des yeux vus comptent comme un mouvement, et leur cadre reste dessiné, pendant ce temps (les images clés arrivent toutes les 2 s).
 const EYES_HOLD_SECONDS = 1.5
 const eyesOn = new Map<string, boolean>()
-// Le feuillage et la pluie : l'étiquette d'un mouvement est calculée une fois le mouvement fini et fusionné (classifyEvents), d'après les hauteurs de toutes ses zones (stats.ts).
+// Le feuillage et la pluie : l'étiquette d'un mouvement est calculée une fois le mouvement fini et son clip fait (classifyEvents), d'après les hauteurs de toutes ses zones (stats.ts).
 const foliageZones = new Map<string, number>()
 // Pluie : le nombre total de zones d'au moins `height` % de la hauteur de l'image (la pluie fait des zones allongées à la verticale) ; zones 0 : jamais.
 const rainSettings = new Map<string, { zones: number; height: number }>()
@@ -109,7 +108,7 @@ try {
 // Les ouvertures d'événements, par caméra (un seul événement ouvert à la fois par caméra).
 const open = new Map<string, string>()
 // Les caméras liées (LINKS, des groupes) : l'événement d'une caméra liée (interrupteur allumé) ouvre un événement sur chaque autre caméra liée de son groupe, fermé quand la dernière source qui l'a demandé a fini.
-// Il est à part de `open` (celui de la cible elle-même) : si la cible bouge aussi, les deux clips se recouvrent et la fusion les réunit. Les segments sont toujours enregistrés,
+// Il est à part de `open` (celui de la cible elle-même) : si la cible bouge aussi, elle a deux clips qui se recouvrent. Les segments sont toujours enregistrés,
 // le clip se fait donc comme pour un mouvement. Un événement lié n'en déclenche jamais un autre (il ne passe pas par le détecteur).
 const linkedOpen = new Map<string, { id: string; sources: Set<string> }>()
 // L'interrupteur de House Sync, par caméra source : éteint tant qu'il n'a rien dit (il répète son état chaque minute).
@@ -377,6 +376,8 @@ const CLIP_RETRY_MS = 60_000
 const failedClips = new Map<string, number>()
 let building = false
 setInterval(async () => {
+  // L'étiquette d'abord (calcul rapide, sans attente) : un tour de clips long ne la retarde pas.
+  classifyEvents()
   if (building) return
   building = true
   try {
@@ -441,30 +442,25 @@ const makeClips = async () => {
   await makeWebClips()
 }
 
-// Les événements dont les clips se recouvrent (un mouvement qui reprend à quelques secondes d'écart) et dont le dernier a
-// `mergeDelaySeconds` sont fusionnés en un seul : les anciens clips sont effacés, celui du survivant se refait au prochain tour.
-const mergeOverlaps = () => {
-  const now = Date.now() / 1000
-  for (const group of findMergeGroups(store.list({ limit: 100_000 }), now, config, config.mergeDelaySeconds)) {
-    for (const id of group) {
-      rmSync(`${config.clipsDir}/${id}.mp4`, { force: true })
-      rmSync(webClipPath(`${config.clipsDir}/${id}.mp4`), { force: true })
-      rmSync(audioClipPath(`${config.clipsDir}/${id}.mp4`), { force: true })
-      rmSync(shapesClipPath(`${config.clipsDir}/${id}.mp4`), { force: true })
-    }
-    store.merge(group, now)
-    log(`${group.length} événements fusionnés en ${group[0]}`)
-  }
-}
+// L'étiquette attend que toutes les zones du mouvement soient notées : elles le sont à l'arrivée du flux léger, au plus tard
+// `shapesDelaySeconds` + 1 s après la fin (la fenêtre lue ci-dessous) ; on garde cette marge en plus, au cas où ffmpeg livre une image en retard.
+const ZONES_SETTLE_SECONDS = 5
+// Elle attend aussi le clip (sa durée réelle compte pour la pluie, et ses contours reçoivent leur type) ; un clip qui ne vient pas (segments
+// manquants) n'empêche pas l'étiquette au-delà de ce délai.
+const LABEL_CLIP_WAIT_SECONDS = 600
 
-// Les événements finis depuis `mergeDelaySeconds` (donc fusionnés si besoin) reçoivent leur étiquette, calculée sur toutes les zones de tout le mouvement :
-// pluie (bleu), feuillage (vert) ou rien (mouvement ordinaire, orange). Les yeux gardent la leur. Sans zones notées (événement d'avant ce calcul), l'étiquette ne bouge pas.
+// Les événements finis depuis `labelDelaySeconds` (LABEL_DELAY_SECONDS, 60 s) reçoivent leur étiquette, calculée sur toutes les zones de tout le mouvement :
+// pluie (bleu), feuillage (vert) ou rien (mouvement ordinaire, orange). Les yeux gardent la leur. Vérifié toutes les 5 s.
 // Les zones sont notées à l'instant où le flux léger livre l'image, `shapesDelaySeconds` après l'événement (qui a été avancé d'autant).
 const classifyEvents = () => {
   const now = Date.now() / 1000
-  for (const record of store.unlabelled(now - config.mergeDelaySeconds)) {
+  for (const record of store.unlabelled(now - config.labelDelaySeconds)) {
+    const ended = record.end_time ?? now
     const from = record.start_time + config.shapesDelaySeconds - 1
-    const to = (record.end_time ?? now) + config.shapesDelaySeconds + 1
+    const to = ended + config.shapesDelaySeconds + 1
+    // Des zones peuvent encore s'écrire (délai réglé trop court), ou le clip n'est pas encore fait : on réessaie au tour suivant.
+    if (now < to + ZONES_SETTLE_SECONDS) continue
+    if (!record.has_clip && now - ended < LABEL_CLIP_WAIT_SECONDS) continue
     // Le journal des hauteurs d'abord ; pour un mouvement d'avant lui, le journal des contours (8 zones par image).
     let source: 'stats' | 'shapes' | 'none' = 'stats'
     let frames = readStats(statsDirOf(record.camera), from, to)
@@ -473,25 +469,25 @@ const classifyEvents = () => {
       frames = readShapeStats(shapesDirOf(record.camera), from, to)
     }
     if (frames.length === 0) {
-      // Plus aucune zone gardée (journaux effacés après la rétention) : l'étiquette reste ce qu'elle est ; sinon on réessaie à la minute suivante.
-      if (now - (record.end_time ?? now) > config.retentionSeconds) store.classify(record.id, record.label, now, 'none')
+      // Aucune zone dans la fenêtre, et il ne peut plus s'en écrire (clip lié, manuel, mouvement hors zone, journaux effacés) : l'étiquette reste ce qu'elle est.
+      store.classify(record.id, record.label, now, 'none')
       continue
     }
     const rain = rainSettings.get(record.camera)
     // La durée est celle du clip (marges comprises) : 6 par minute sur un clip de 2 min = 12 zones hautes.
     const found = labelOf(frames, { foliageZones: foliageZones.get(record.camera) ?? 0, rainZones: rain?.zones ?? 0, rainHeight: rain?.height ?? 100 }, (record.end_time ?? now) + config.postSeconds - (record.clip_start ?? record.start_time - config.preSeconds))
     const label = found ?? 'motion'
+    // `record` est l'objet du magasin, que `classify` modifie : l'étiquette d'avant est gardée pour le journal.
+    const before = record.label
     store.classify(record.id, label, now, source)
     // Les zones du clip reçoivent leur type (en anglais : rain, foliage, motion), à partir de la hauteur pour la pluie.
     tagShapesClip(shapesClipPath(`${config.clipsDir}/${record.id}.mp4`), found ?? 'motion', rain?.height ?? 100)
-    if (label !== record.label) log(`${record.camera} : ${record.id} devient ${label} (${frames.length} images, ${source})`)
+    if (record.label !== before) log(`${record.camera} : ${record.id} devient ${record.label} (${frames.length} images, ${source})`)
   }
 }
 
-// Chaque minute : on fusionne, puis on jette les segments, les événements et les clips plus vieux que la rétention.
+// Chaque minute : on jette les segments, les événements et les clips plus vieux que la rétention.
 setInterval(() => {
-  mergeOverlaps()
-  classifyEvents()
   const before = Date.now() / 1000 - config.retentionSeconds
   for (const camera of config.cameras) pruneSegments(`${config.recordingsDir}/${camera}`, before)
   for (const camera of config.audioCameras) pruneAudio(audioDirOf(camera), before)

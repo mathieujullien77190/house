@@ -216,7 +216,6 @@ export const startServer = (
           hasClip: flag(searchParams.get('has_clip')),
           inProgress: flag(searchParams.get('in_progress')),
           limit: num(searchParams.get('limit')),
-          mergedAfter: num(searchParams.get('merged_after')),
           labelledAfter: num(searchParams.get('labelled_after')),
         }),
       )
