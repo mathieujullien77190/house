@@ -5,7 +5,7 @@ Projet Vite + React + TypeScript à part, mêmes conventions que la WebApp (`../
 ## Structure
 
 - `lib/api.ts` : services de House Sync, session par cookie.
-- `components/App` : `TopBar` toujours visible (titre, onglets, heure de mise à jour, bouton 🌙 / ☀️ du thème, « Quitter » ; sur téléphone, un menu « sandwich »), la clé, puis sept onglets.
+- `components/App` : `TopBar` toujours visible (titre, onglets, heure de mise à jour, bouton 🌙 / ☀️ du thème, « Quitter » ; sur téléphone, un menu « sandwich »), la clé, puis six onglets.
 - **Thème** : clair par défaut, choisi par le bouton de la barre (pas le réglage du système), gardé dans `localStorage` (`house-theme`, `lib/useTheme.ts`) et posé en `data-theme` sur la page, comme la WebApp (`../web/CLAUDE.md`).
 - Tous les blocs se replient (`Collapsible`) ; « Caractéristiques » l'est au départ.
 
@@ -25,22 +25,21 @@ Projet Vite + React + TypeScript à part, mêmes conventions que la WebApp (`../
 - **Docker** : une fiche par conteneur.
 - **Automatisations** : tout ce qui agit ou tourne tout seul dans la maison (House Sync, enregistreur, House API, pont Hue, systemd, Docker), un bloc par service (`components/Automations/CLAUDE.md`). Catalogue écrit à la main (`AUTOMATIONS`) : **à tenir à jour quand une automatisation change**.
 - **Réglages** : `SettingsSection` (`components/SettingsSection/CLAUDE.md`).
-- **Documentation** : la doc du système **pour l'utilisateur** (voir plus bas).
 
 ## Documentation
 
-- **Règle** : tout changement de comportement visible (écran, bouton, couleur, réglage, adresse, montage, automatisation) met à jour la page concernée de `src/docs/pages/`. Les `CLAUDE.md` restent la doc pour développeur ; ces pages disent les mêmes faits pour l'utilisateur, en français simple, sans nom de fichier source ni secret (adresses du réseau local permises).
-- **Pages** : `src/docs/pages/<rubrique>/[<groupe>/]NN-<id>.md`, une par sujet. `NN` = ordre, `<id>` unique dans toute la doc (liens `[texte](#id)`). Première ligne `# Titre` (le sommaire), intertitres `##` (lus par la recherche). Titres des dossiers : `FOLDER_TITLES` (`src/docs/constants.ts`). Le catalogue (`src/docs/index.ts`, `buildCatalog`) les lit par `import.meta.glob` (`?raw`) : ajouter un fichier suffit.
-- **Rubriques**, dans cet ordre : vue d'ensemble, caméras, maison (le général), applications (un écran par page : WebApp, House Sync, Chez Matou), schémas électroniques, exploitation.
-- **Markdown** : rendu maison (`Markdown` de `@house/ui`) : titres, paragraphes, listes (un niveau), gras, italique, code, tableaux, encadrés `>`, liens ; une ligne seule `{{schema:<id>}}` pose un schéma.
-- **Schémas** (`src/docs/diagrams/`) : `architecture.ts` (`arch-materiel`, `arch-interfaces`) et `architectureParts.ts` (`arch-logiciel`, `arch-reglages`), `shutters.ts` (`volets-*`, `voletclim-*`), dessinés par `ArchDiagram` ; `wiring.ts` (`cablage-*`), dessinés par `WiringDiagram`. Repris de l'ancien site du port 8082 (supprimé), **à tenir à jour avec la pile** (caméras, conteneurs, ports).
-- `helpers.test.ts` vérifie que chaque lien interne mène à une page et chaque `{{schema:…}}` à un schéma.
-- **Conteneur** `components/Documentation` : page affichée (gardée dans l'adresse, `#doc/<id>` ; une telle adresse ouvre directement l'onglet), recherche (`filterSections` : titres, intertitres, rubriques, sans accents), menu du sommaire sur téléphone ; rendu `DocsLayout` + `Markdown`. Chargé à la demande (`lazy`, son propre fichier JS : le texte pèse ~300 ko).
+La documentation pour l'utilisateur n'est plus dans House Sync : elle est dans **`docs/` à la racine du dépôt**, en `README.md` qui renvoient les uns aux autres (lisibles sur GitHub, sans site ni onglet).
+
+- **Règle** : tout changement visible (écran, bouton, couleur, réglage, adresse, montage, automatisation) met à jour la page concernée de `docs/`, ses liens et son sommaire. Les `CLAUDE.md` restent la doc pour développeur.
+- **Pages** : `docs/<N-rubrique>/[<groupe>/]<id>/README.md`, une par sujet, listée dans le `README.md` de sa rubrique (titre et une ligne). En haut : liens vers `docs/README.md` et la rubrique ; en bas : « Précédente » / « Suivante ». Liens entre pages : chemins relatifs vers le `README.md` cible.
+- **Fond** : français simple pour l'utilisateur, sans nom de fichier source ni secret (adresses du réseau local permises). **Pas de coût ni de prix d'achat** (demande de l'utilisateur) ; le coût estimé d'une fonction de l'application (journal du chauffage, arbre de consommation) se décrit.
+- **Schémas** : blocs ```` ```mermaid ```` `flowchart` (un `subgraph` par panneau ou carte, libellés entre guillemets doubles). Câblage : une liaison par fil (« broche → broche · fil couleur ») et, dans la page, le tableau de brochage, qui reste la référence exacte. **À tenir à jour avec la pile** (caméras, conteneurs, ports).
+- **Contrôle** : `node code/stack/tools/check-docs.mjs` (sans dépendance) vérifie que chaque lien relatif mène à un fichier (et son ancre à un intertitre), que chaque rubrique est dans `docs/README.md` et chaque page dans le sommaire de sa rubrique, et que les blocs sont fermés. À lancer avant de pousser.
 
 ## Chargement
 
 - **Seule la page affichée est chargée** (`loadTab` dans `App.tsx`), puis relue toutes les 15 s (sauf média ouvert) ; `refreshTick` fait recharger les tableaux.
-- Base et Disque : `GET /api/overview?part=database` (sans parcourir le disque). Machine : disque, processeur, caractéristiques, réseau, Hue en plus. Docker : Docker seul. Réglages et Automatisations : se lisent eux-mêmes. Documentation : rien à lire (seule la session est vérifiée).
+- Base et Disque : `GET /api/overview?part=database` (sans parcourir le disque). Machine : disque, processeur, caractéristiques, réseau, Hue en plus. Docker : Docker seul. Réglages et Automatisations : se lisent eux-mêmes.
 - `MediaPanel` : clip ou image ouvert dans le panneau collant de `@house/ui` ; la vidéo démarre à l'ouverture, Fermer l'arrête.
 
 ## Tests et développement

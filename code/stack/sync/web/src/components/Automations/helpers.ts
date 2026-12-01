@@ -38,8 +38,6 @@ export const liveText = (key: LiveKey, sources: LiveSources): string | null => {
       return perCamera(cameras, (setting) => CLIP_MODE_TEXT[setting.clips_mode])
     case 'sensitivity':
       return perCamera(cameras, (setting) => `${setting.motion_sensitivity}/5, ${setting.motion_min_seconds} s`)
-    case 'link':
-      return onList(cameras, (setting) => setting.link_mode === 'on')
     case 'eyes':
       return onList(cameras, (setting) => setting.eyes_mode === 'on')
     case 'fps':

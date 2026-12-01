@@ -11,7 +11,6 @@
 - **Pluie (zones allongées)** : deux curseurs dans le bloc « Détection du mouvement », sous le feuillage : nombre de zones (`streak_zones`, 0 = coupé à 60) et hauteur minimale d'une zone en % de la hauteur de l'image (`streak_height`, 1 à 100). Un mouvement dont la moyenne de zones hautes par minute (total divisé par la durée de son clip : 6 par minute sur 2 min = 12 zones) atteint ce nombre est étiqueté pluie, bleu dans la frise.
 - **Recherche des yeux** (`eyes_mode`, OFF par défaut) à côté du mode pluie, sans ligne d'aide (les libellés sont seulement « Mode pluie », « Mode vent » et « Mode brouillard ») : `../../../../src/CLAUDE.md`.
 
-- **Clip sur la caméra liée** (`link_mode`, OFF par défaut) : la caméra est **liée** aux autres de son groupe (`LINKS` du compose : `voliere-toit` et `voliere-interieur`) : un mouvement ou des yeux qu'elle voit font aussi un clip sur les autres caméras **liées** du groupe, et elle reçoit les leurs. **OFF = indépendante** : elle ne déclenche rien, ne reçoit rien et ne réagit qu'à ses propres mouvements. Sans effet sur une caméra hors groupe.
 
 **Enregistrement : clips et images**
 

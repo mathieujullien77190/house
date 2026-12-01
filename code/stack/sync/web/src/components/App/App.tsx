@@ -4,7 +4,7 @@ import { EMPTY_HISTORY, addSystemSample, type LiveHistory } from '@/lib/live'
 import { fetchCameraEnergy, fetchHeatingEnergy, fetchLampEnergy, fetchMachineEnergy, fetchOverview, fetchDocker, fetchHue, fetchNetwork, fetchSpecs, fetchSystem, isLoginRequired, login, logout } from '@/lib/api'
 import type { CameraEnergy, Media, Docker, HeatingEnergy, HueBridge, LampEnergy, MachineEnergy, NetworkInterface, Overview, Specs, System } from '@/types'
 import AppUI from './UI'
-import { DEFAULT_TAB, DESKTOP_QUERY, DOCS_HASH, LIVE_CAPACITY, LIVE_MS, REFRESH_MS } from './constants'
+import { DEFAULT_TAB, DESKTOP_QUERY, LIVE_CAPACITY, LIVE_MS, REFRESH_MS } from './constants'
 import type { Status, TabId } from './types'
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
@@ -40,7 +40,7 @@ const App = () => {
   const [loadedAt, setLoadedAt] = useState('')
   const [media, setMedia] = useState<Media | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
-  const [tab, setTab] = useState<TabId>(() => (window.location.hash.startsWith(DOCS_HASH) ? 'docs' : DEFAULT_TAB))
+  const [tab, setTab] = useState<TabId>(DEFAULT_TAB)
 
   // Compte les déconnexions : un chargement parti avant « Quitter » ne doit pas rouvrir la page quand il finit.
   const generation = useRef(0)
@@ -71,7 +71,7 @@ const App = () => {
       const next = await soft(fetchDocker())
       if (generation.current === started) setDocker(next)
     } else {
-      // Les réglages, les automatisations et la documentation se lisent eux-mêmes ; on vérifie seulement que la session tient (une lecture légère).
+      // Les réglages, et les automatisations se lisent eux-mêmes ; on vérifie seulement que la session tient (une lecture légère).
       await fetchOverview(false)
     }
   }, [])

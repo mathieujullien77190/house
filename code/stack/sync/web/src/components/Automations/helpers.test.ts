@@ -52,8 +52,7 @@ describe('liveText', () => {
   })
 
   it('les caméras où une option est activée, sinon « Coupé partout »', () => {
-    expect(liveText('link', withCameras([camera('a')]))).toBe('Coupé partout')
-    expect(liveText('link', withCameras([camera('a', { link_mode: 'on' }), camera('b', { link_mode: 'on' })]))).toBe('Activé : a, b')
+    expect(liveText('eyes', withCameras([camera('a')]))).toBe('Coupé partout')
     expect(liveText('eyes', withCameras([camera('a', { eyes_mode: 'on' }), camera('b')]))).toBe('Activé : a')
     expect(liveText('labels', withCameras([camera('a', { foliage_zones: 3 }), camera('b', { streak_zones: 2 }), camera('c')]))).toBe('Activé : a, b')
   })

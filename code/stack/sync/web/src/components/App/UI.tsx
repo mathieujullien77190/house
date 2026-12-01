@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy } from 'react'
+import { Fragment } from 'react'
 import { Button, CodeBlock, Collapsible, Notice, Page, LineChart, PieChart, SimpleTable, SpecList, TopBar } from '@house/ui'
 import Automations from '@/components/Automations'
 import ClipsSection from '@/components/ClipsSection'
@@ -60,7 +60,6 @@ import {
   GRID_CLASS,
   LOADING_TEXT,
   LOCKED_TEXT,
-  DOCS_LOADING_TEXT,
   SPECS_MISSING_TEXT,
   SPECS_TITLE,
   LOGOUT_LABEL,
@@ -78,9 +77,6 @@ import {
   TITLE,
 } from './constants'
 import type { AppUIProps } from './types'
-
-/** La documentation (le texte de toutes ses pages) n'est chargée qu'à l'ouverture de son onglet. */
-const Documentation = lazy(() => import('@/components/Documentation'))
 
 const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, system, specs, docker, history, network, bridge, specsOpen, loadedAt, media, refreshTick, tab, onTab, onConnect, onLogout, theme, onTheme, onOpen, onClose }: AppUIProps) => {
   const ready = status === 'ready'
@@ -266,10 +262,6 @@ const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEne
             <Automations refreshTick={refreshTick} />
           ) : tab === 'settings' ? (
             <SettingsSection />
-          ) : tab === 'docs' ? (
-            <Suspense fallback={<Notice text={DOCS_LOADING_TEXT} />}>
-              <Documentation />
-            </Suspense>
           ) : (
             <Collapsible title={BACKUP_TITLE} detail={overview?.backup.path}>
               <ClipsSection refreshTick={refreshTick} onOpen={onOpen} />
