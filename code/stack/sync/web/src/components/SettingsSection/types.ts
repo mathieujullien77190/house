@@ -25,8 +25,6 @@ export interface CameraSetting {
   motion_sensitivity: number
   /** Les secondes pendant lesquelles un mouvement doit durer pour compter (de 0 à 30) : un plus court (pluie, insecte) est ignoré. */
   motion_min_seconds: number
-  /** Une image gardée toutes les N secondes. */
-  snapshot_seconds: number
   /** Le mode pluie : allumé, pas de clips (détection coupée) et une image toutes les 5 s ; les autres réglages reviennent à l'extinction. */
   rain_mode?: RainMode
   /** Le niveau de pluie qui s'applique maintenant (le mode et la météo). */

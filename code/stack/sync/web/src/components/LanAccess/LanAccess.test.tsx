@@ -27,7 +27,7 @@ describe('chargement', () => {
   it('montre les interrupteurs et l’adresse sans la clé', async () => {
     render(<LanAccess />)
     expect(await screen.findByText('https://chezmatou.local:8080/chezmatou')).toBeTruthy()
-    expect(tab('Page invité du réseau', 'Activé').getAttribute('aria-selected')).toBe('true')
+    expect(tab('Invité du réseau', 'Activé').getAttribute('aria-selected')).toBe('true')
     expect(tab('Voir les deux caméras des perruches', 'Coupé').getAttribute('aria-selected')).toBe('true')
     expect(tab('Ouvrir et fermer les volets', 'Activé').getAttribute('aria-selected')).toBe('true')
   })

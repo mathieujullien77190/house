@@ -381,7 +381,23 @@ describe('onglet Réglages', () => {
     await ready()
     await goTo('Réglages')
     expect(await screen.findByText('Allumage au coucher du soleil')).toBeTruthy()
-    expect(screen.getAllByText('Page invité').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Invité').length).toBeGreaterThan(0)
     await waitFor(() => expect(m.fetchOverview).toHaveBeenLastCalledWith(false))
+  })
+})
+
+describe('onglet Documentation', () => {
+  it('s’ouvre depuis la barre et montre le sommaire, sans autre lecture que la session', async () => {
+    await ready()
+    await goTo('Documentation')
+    expect(await screen.findByRole('navigation', { name: 'Sommaire' })).toBeTruthy()
+    await waitFor(() => expect(m.fetchOverview).toHaveBeenLastCalledWith(false))
+  })
+
+  it('une adresse #doc/<page> ouvre directement l’onglet, à cette page', async () => {
+    window.history.replaceState(null, '', '#doc/reseau')
+    await ready()
+    expect(await screen.findByRole('button', { name: 'Réseau et adresses', current: 'page' })).toBeTruthy()
+    window.history.replaceState(null, '', '#')
   })
 })

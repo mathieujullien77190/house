@@ -44,8 +44,6 @@ export const liveText = (key: LiveKey, sources: LiveSources): string | null => {
       return onList(cameras, (setting) => setting.eyes_mode === 'on')
     case 'fps':
       return perCamera(cameras, (setting) => `${setting.live_fps}/${setting.light_fps} i/s`)
-    case 'snapshots':
-      return perCamera(cameras, (setting) => `${setting.snapshot_seconds} s`)
     case 'rain':
       return withNow(cameras, (setting) => setting.rain_mode === 'on', ['rain', 'heavy'])
     case 'fog':

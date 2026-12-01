@@ -4,7 +4,7 @@ import type { CameraEnergy, Media, Docker, HeatingEnergy, HueBridge, LampEnergy,
 
 export type Status = 'locked' | 'checking' | 'ready'
 
-export type TabId = 'db' | 'disk' | 'system' | 'docker' | 'automations' | 'settings'
+export type TabId = 'db' | 'disk' | 'system' | 'docker' | 'automations' | 'settings' | 'docs'
 
 export interface AppUIProps {
   status: Status

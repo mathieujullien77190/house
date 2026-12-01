@@ -16,7 +16,7 @@
 **Enregistrement : clips et images**
 
 - Clips : Toujours / La nuit / Jamais (hors des clips gardés, la détection est éteinte).
-- Rythme des images : 5, 10, 15, 30 s, 1, 2 ou 5 min.
+- Plus de rythme des images (retiré le 1er déc 2026) : une image toutes les 10 s pour toutes les caméras (`../../../../src/CLAUDE.md`).
 - Mode pluie (OFF / ON) : texte « Pluie en ce moment : mode pluie actif » quand il s'applique (`rain_now`). Il coupe les clips.
 - Orientation (Paysage / Portrait) : s'applique aux nouveaux événements.
 

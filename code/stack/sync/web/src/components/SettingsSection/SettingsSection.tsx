@@ -65,8 +65,6 @@ import {
   FOG_LABEL,
   RAIN_NOW_TEXT,
   RAIN_OPTIONS,
-  SNAPSHOT_LABEL,
-  SNAPSHOT_OPTIONS,
   VALUE_CLASS,
 } from './constants'
 import type { CameraSetting } from './types'
@@ -209,15 +207,6 @@ const SettingsSection = () => {
                     options={[...ORIENTATION_OPTIONS]}
                     value={setting.orientation}
                     onChange={(id) => change(setting.camera, { orientation: id })}
-                  />
-                </div>
-                <div className={GROUP_CLASS}>
-                  <span className={LABEL_CLASS}>{SNAPSHOT_LABEL}</span>
-                  <Tabs
-                    label={SNAPSHOT_LABEL}
-                    options={[...SNAPSHOT_OPTIONS]}
-                    value={String(setting.snapshot_seconds)}
-                    onChange={(id) => change(setting.camera, { snapshot_seconds: Number(id) })}
                   />
                 </div>
                 <div className={GROUP_CLASS}>

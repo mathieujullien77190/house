@@ -5,7 +5,7 @@ import { LOAD_ERROR_TEXT } from './constants'
 import LanAccessUI from './UI'
 import type { LanAccessKey, LanAccessSettings } from './types'
 
-/** Le contenu du bloc « Page invité du réseau » des réglages : cinq interrupteurs (le général et les quatre fonctions), enregistrés tout de suite, et l'adresse de la page. House API relit le document à chaque demande. */
+/** Le contenu du bloc « Invité du réseau » des réglages : cinq interrupteurs (le général et les quatre fonctions), enregistrés tout de suite, et l'adresse de la page. House API relit le document à chaque demande. */
 const LanAccess = () => {
   const [settings, setSettings] = useState<LanAccessSettings | null>(null)
   const [failed, setFailed] = useState(false)

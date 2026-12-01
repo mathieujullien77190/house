@@ -27,7 +27,6 @@ const camera = (patch: Partial<CameraSetting> = {}): CameraSetting => ({
   light_fps_mobile: 5,
   motion_sensitivity: 3,
   motion_min_seconds: 1,
-  snapshot_seconds: 60,
   clip_retention_days: 15,
   guest_fps: 2,
   foliage_zones: 0,
@@ -68,9 +67,8 @@ describe('chargement', () => {
     expect(tab('Durée de garde (clips, images, événements de la caméra)', '15 jours').getAttribute('aria-selected')).toBe('true')
     expect(tab('Clips vidéo', 'Toujours').getAttribute('aria-selected')).toBe('true')
     expect(tab('Orientation', 'Paysage').getAttribute('aria-selected')).toBe('true')
-    expect(tab('Une image toutes les', '1 min').getAttribute('aria-selected')).toBe('true')
     // La page invité publique est supprimée : plus d’interrupteur, seulement la cadence de « Chez Matou ».
-    expect(screen.queryByRole('tablist', { name: 'Page invité' })).toBeNull()
+    expect(screen.queryByRole('tablist', { name: 'Invité' })).toBeNull()
     expect(screen.getAllByText('toutes')).toHaveLength(2)
     expect(screen.getByText('10 images/s')).toBeTruthy()
     expect(screen.getByText('2 images/s')).toBeTruthy()
@@ -122,15 +120,14 @@ describe('durée de garde', () => {
 })
 
 describe('réglages par caméra', () => {
-  it('clips, orientation et rythme des images s’enregistrent au clic', async () => {
+  it('clips et orientation s’enregistrent au clic ; plus de choix du rythme des images (une toutes les 10 s)', async () => {
     m.saveSetting.mockImplementation(async (name, patch) => camera({ camera: name, ...patch }))
     await loaded()
     fireEvent.click(tab('Clips vidéo', 'La nuit'))
     await waitFor(() => expect(tab('Clips vidéo', 'La nuit').getAttribute('aria-selected')).toBe('true'))
     fireEvent.click(tab('Orientation', 'Portrait'))
     await waitFor(() => expect(tab('Orientation', 'Portrait').getAttribute('aria-selected')).toBe('true'))
-    fireEvent.click(tab('Une image toutes les', '5 min'))
-    await waitFor(() => expect(m.saveSetting).toHaveBeenCalledWith('voliere-exterieur', { snapshot_seconds: 300 }))
+    expect(screen.queryByRole('tablist', { name: 'Une image toutes les' })).toBeNull()
     expect(m.saveSetting).toHaveBeenCalledWith('voliere-exterieur', { clips_mode: 'night' })
     expect(m.saveSetting).toHaveBeenCalledWith('voliere-exterieur', { orientation: 'portrait' })
   })

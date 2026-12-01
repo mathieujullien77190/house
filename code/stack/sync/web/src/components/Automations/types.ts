@@ -5,7 +5,7 @@ import type { SunsetLightsSettings } from '@/components/SunsetLights'
 export type AutomationService = 'sync' | 'motion' | 'api' | 'hue' | 'host' | 'docker'
 
 /** Les réglages que la page sait lire sans frais (`GET /api/settings`, `GET /api/sunset-lights`) pour montrer l'état d'une automatisation. */
-export type LiveKey = 'clips' | 'sensitivity' | 'link' | 'eyes' | 'fps' | 'snapshots' | 'rain' | 'fog' | 'wind' | 'retention' | 'labels' | 'sunset'
+export type LiveKey = 'clips' | 'sensitivity' | 'link' | 'eyes' | 'fps' | 'rain' | 'fog' | 'wind' | 'retention' | 'labels' | 'sunset'
 
 /** Une automatisation : ce qui agit ou tourne tout seul, sans clic de l'utilisateur. */
 export interface Automation {

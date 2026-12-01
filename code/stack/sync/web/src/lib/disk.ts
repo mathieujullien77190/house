@@ -22,7 +22,7 @@ export const buildDiskChart = (overview: Overview): ChartModel | null => {
   return {
     slices: [
       slice('clips', 'Clips vidéo', clips, 'accent'),
-      slice('snapshots', 'Images par minute', snapshots, 'green'),
+      slice('snapshots', 'Images (toutes les 10 s)', snapshots, 'green'),
       slice('db', 'Base SQLite', database, 'orange'),
       slice('other', 'Autres fichiers (système, enregistrements)', other, 'muted'),
       slice('reserved', 'Réservé au système (ext4)', reserved, 'danger'),

@@ -7,6 +7,8 @@ export const LIVE_CAPACITY = 60
 export const TITLE = 'House Sync'
 export const TABS_LABEL = 'Pages'
 export const DEFAULT_TAB: TabId = 'db'
+/** Une adresse `#doc/<id>` ouvre directement l'onglet Documentation sur cette page. */
+export const DOCS_HASH = '#doc/'
 export const TABS: { id: TabId; label: string }[] = [
   { id: 'db', label: 'Base' },
   { id: 'disk', label: 'Disque' },
@@ -14,7 +16,9 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'docker', label: 'Docker' },
   { id: 'automations', label: 'Automatisations' },
   { id: 'settings', label: 'Réglages' },
+  { id: 'docs', label: 'Documentation' },
 ]
+export const DOCS_LOADING_TEXT = 'Chargement de la documentation…'
 export const LOCKED_TEXT = 'Entrez votre clé.'
 export const CHECKING_TEXT = 'Vérification…'
 export const LOGOUT_LABEL = 'Quitter'
@@ -71,17 +75,24 @@ export const ADDRESS_COLUMNS = ['Adresse', 'Matériel', 'Port']
 /** Une ligne par adresse : l’adresse, le matériel, le port utilisé. */
 export const ADDRESS_ROWS: string[][] = [
   ['192.168.1.254', 'Freebox (la box)', ''],
-  ['192.168.1.139 (mini.local)', 'Mini PC ACEMAGIC K1', '22, 8080, 8081, 8082'],
-  ['192.168.1.33', 'Switch TP-Link ES208GP', '80'],
+  ['192.168.1.139 (mini.local)', 'Mini PC ACEMAGIC K1', '22, 8080, 8081'],
+  ['192.168.1.33', 'Switch 1 TP-Link ES208GP', '80'],
+  ['192.168.1.143', 'Switch 2 TP-Link ES208GP', '443'],
   ['192.168.1.141', 'Caméra Reolink voliere-exterieur', '554'],
   ['192.168.1.52', 'Caméra Reolink voliere-interieur', '554'],
+  ['192.168.1.57', 'Caméra Reolink voliere-toit', '554'],
   ['192.168.1.116', 'Caméra Reolink RLC-811A pommier', '80, 554, 9000'],
   ['192.168.1.178', 'Caméra Reolink RLC-810A pommier-inverse', '554, 9000'],
   ['192.168.1.81', 'Pont Philips Hue', '80, 443'],
+  ['192.168.1.144', 'ESP32 des volets Somfy (ESPSomfy-RTS, volet cuisine)', '80'],
   ['192.168.1.115', 'ESP32 servos des volets (page « Volet salon »)', '80'],
   ['192.168.1.200', 'Prise TP-Link Kasa HS100', '9999'],
+  ['192.168.1.130', 'Clim chambre invité (module MAC-577IF-E)', '80'],
+  ['192.168.1.91', 'Clim chambre Matou (module MAC-577IF-E)', '80'],
+  ['192.168.1.6', 'Clim salon (module MAC-577IF-E)', '80'],
+  ['192.168.1.31', 'Mangeoire ESP32-S3 CAM (projet)', '80'],
   ['192.168.1.0/24', 'Réseau de la maison (Freebox)', ''],
-  ['192.168.27.139', 'Mini PC vu du VPN WireGuard', '8080, 8081, 8082'],
+  ['192.168.27.139', 'Mini PC vu du VPN WireGuard', '8080, 8081'],
   ['192.168.27.0/24', 'Réseau du VPN WireGuard (Freebox)', ''],
   ['IP publique (voir Freebox OS)', 'IP publique de la Freebox', 'aucun port ouvert'],
   ['172.17 à 172.21.x.x', 'Réseaux Docker internes du mini PC', '1984, 8554, 8080'],

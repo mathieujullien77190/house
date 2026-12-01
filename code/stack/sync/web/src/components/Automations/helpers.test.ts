@@ -16,7 +16,6 @@ const camera = (camera: string, patch: Partial<CameraSetting> = {}): CameraSetti
   light_fps_mobile: 5,
   motion_sensitivity: 3,
   motion_min_seconds: 1,
-  snapshot_seconds: 60,
   clip_retention_days: 15,
   guest_fps: 2,
   foliage_zones: 0,
@@ -43,13 +42,12 @@ describe('liveText', () => {
     expect(liveText('clips', withCameras([]))).toBeNull()
   })
 
-  it('une valeur par caméra : clips, détection, cadence, images, durée de garde', () => {
-    const cameras = [camera('a'), camera('b', { clips_mode: 'night', motion_sensitivity: 5, motion_min_seconds: 4, live_fps: 12, light_fps: 3, snapshot_seconds: 120, clip_retention_days: 30 })]
+  it('une valeur par caméra : clips, détection, cadence, durée de garde', () => {
+    const cameras = [camera('a'), camera('b', { clips_mode: 'night', motion_sensitivity: 5, motion_min_seconds: 4, live_fps: 12, light_fps: 3, clip_retention_days: 30 })]
     const sources = withCameras(cameras)
     expect(liveText('clips', sources)).toBe('a : toujours · b : la nuit')
     expect(liveText('sensitivity', sources)).toBe('a : 3/5, 1 s · b : 5/5, 4 s')
     expect(liveText('fps', sources)).toBe('a : 25/10 i/s · b : 12/3 i/s')
-    expect(liveText('snapshots', sources)).toBe('a : 60 s · b : 120 s')
     expect(liveText('retention', sources)).toBe('a : 15 j · b : 30 j')
   })
 

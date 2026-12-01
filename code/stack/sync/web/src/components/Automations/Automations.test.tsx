@@ -18,7 +18,6 @@ const setting: CameraSetting = {
   light_fps_mobile: 5,
   motion_sensitivity: 3,
   motion_min_seconds: 1,
-  snapshot_seconds: 60,
   clip_retention_days: 15,
   guest_fps: 2,
   foliage_zones: 0,

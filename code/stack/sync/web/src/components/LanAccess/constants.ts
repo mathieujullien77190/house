@@ -11,7 +11,7 @@ export const OPTIONS = [
 
 /** Les interrupteurs : le général d’abord (coupé, tout est refusé), puis chaque fonction. */
 export const SWITCHES: readonly { key: LanAccessKey; label: string; hint: string }[] = [
-  { key: 'enabled', label: 'Page invité du réseau', hint: 'Interrupteur général : coupé, la page et toutes ses fonctions sont refusées.' },
+  { key: 'enabled', label: 'Invité du réseau', hint: 'Interrupteur général : coupé, la page et toutes ses fonctions sont refusées.' },
   { key: 'cameras', label: 'Voir les deux caméras des perruches', hint: 'Seulement voliere-interieur et voliere-exterieur, en direct léger.' },
   { key: 'shutters', label: 'Ouvrir et fermer les volets', hint: 'Monter, descendre, stop.' },
   { key: 'lights', label: 'Allumer et éteindre les lampes', hint: 'Par zone, sans réglage de luminosité.' },

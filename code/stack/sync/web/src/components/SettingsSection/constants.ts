@@ -2,7 +2,7 @@
 export const SECTION_RECORDING = 'Enregistrement : clips et images'
 export const SECTION_DETECTION = 'Détection du mouvement'
 export const SECTION_LIVE = 'Direct dans la WebApp'
-export const SECTION_GUEST = 'Page invité'
+export const SECTION_GUEST = 'Invité'
 export const SECTION_SERVOS = 'Volets'
 export const SECTION_SUNSET = 'Allumage au coucher du soleil'
 export const CLIPS_LABEL = 'Clips vidéo'
@@ -99,16 +99,6 @@ export const SLIDER_GROUP_CLASS = 'flex flex-col gap-1'
 export const SLIDER_HEAD_CLASS = 'flex items-baseline justify-between gap-2'
 export const CHOICES_CLASS = 'flex flex-wrap gap-x-8 gap-y-3'
 export const VALUE_CLASS = 'font-mono text-[0.85rem]'
-export const SNAPSHOT_LABEL = 'Une image toutes les'
-export const SNAPSHOT_OPTIONS = [
-  { id: '5', label: '5 s' },
-  { id: '10', label: '10 s' },
-  { id: '15', label: '15 s' },
-  { id: '30', label: '30 s' },
-  { id: '60', label: '1 min' },
-  { id: '120', label: '2 min' },
-  { id: '300', label: '5 min' },
-] as const
 export const ROW_CLASS = 'flex flex-col gap-3 border-b border-line py-4 last:border-b-0'
 export const NAME_CLASS = 'font-mono font-semibold'
 export const GROUP_CLASS = 'flex flex-col items-start gap-1'
