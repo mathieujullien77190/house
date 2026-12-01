@@ -41,6 +41,10 @@ import { welcomeRouter } from './welcome.ts'
 import { recordRouter } from './record.ts'
 import { markersRouter } from './markers.ts'
 import { zonesRouter } from './zones.ts'
+import { aiRouter } from './ai.ts'
+import { recapsRouter } from './recaps.ts'
+import type { RecapStore } from '../lib/recapStore.ts'
+import type { AiChatStore } from '../lib/aiChatStore.ts'
 import { docsRouter } from '../openapi/docs.ts'
 import { guestLanRouter } from './guestLan.ts'
 import { lanRouter, type LanDeps } from './lan.ts'
@@ -83,6 +87,10 @@ export interface Services {
   recorderUrl: string | null
   /** La liste des clips sauvegardés (un clip enregistré à la main en fait partie d'office). */
   savedClips: SavedClipsStore
+  /** La conversation de l'onglet IA (document `ai-chat`) ; absente : `/ai` répond 503. */
+  aiChat?: AiChatStore | null
+  /** Les récaps de la nuit et de la journée (document `ai-recaps`) ; absents : `/recaps` répond 503. */
+  recaps?: RecapStore | null
 }
 
 /** Les chemins derrière la clé ; tout le reste (welcome, logout, le certificat public, les fichiers de la WebApp) est public. */
@@ -109,6 +117,8 @@ export const SECURED_PATHS = [
   '/markers',
   '/record',
   '/guest-lan',
+  '/ai',
+  '/recaps',
   '/openapi.json',
   '/docs',
 ]
@@ -151,6 +161,8 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(zonesRouter(services.zones))
   router.use(markersRouter(services.markers))
   router.use(recordRouter(services.recorderUrl, services.savedClips))
+  router.use(aiRouter(services.aiChat ?? null, services.recaps ?? null))
+  router.use(recapsRouter(services.recaps ?? null))
   // La page invité du réseau : sa propre garde (réseau local + LAN_KEY, `middleware/lanGuard.ts`), pas la clé de la WebApp ; seule `/guest-lan/link` (qui rend la clé de la page) est derrière celle-ci.
   router.use(guestLanRouter(lan.key, lan.doc, lan.host, lan.port))
   router.use(lanRouter({ hue: services.hue, shutters: services.shutters, ac: services.ac, live: services.live, viewers: services.viewers, cameras: services.cameras }, lan))

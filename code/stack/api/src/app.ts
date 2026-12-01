@@ -20,6 +20,8 @@ import { createClipEmojisStore } from './lib/clipEmojisStore.ts'
 import { createClipReadStore } from './lib/clipReadStore.ts'
 import { createClipNotesStore } from './lib/clipNotesStore.ts'
 import { createClaudeClipsStore } from './lib/claudeClipsStore.ts'
+import { createAiChatStore } from './lib/aiChatStore.ts'
+import { createRecapStore } from './lib/recapStore.ts'
 import { createSavedClipsStore } from './lib/savedClipsStore.ts'
 import { createKasaClient } from './lib/kasaClient.ts'
 import { createSwitchClient } from './lib/switchClient.ts'
@@ -140,6 +142,8 @@ export const createApp = (config: Config): Express => {
     markers: createMarkersStore(createDocStore(db, 'markers')),
     recorderUrl: config.recorderUrl,
     savedClips,
+    aiChat: createAiChatStore(createDocStore(db, 'ai-chat')),
+    recaps: createRecapStore(createDocStore(db, 'ai-recaps')),
     hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions'))) : null,
     plug,
     ac,

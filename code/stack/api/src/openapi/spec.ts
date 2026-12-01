@@ -14,6 +14,7 @@ const TAGS: Record<Group, string> = {
   Clim: 'Climatisations Mitsubishi',
   Box: 'Freebox',
   TV: 'Télécommande du Freebox Player',
+  IA: 'L’onglet IA : une conversation avec le Claude du mini PC (lecture seule), traitée par le service house-ai',
   'Page du réseau': 'La page invité du réseau local (/invite) : leur propre garde (réseau local et LAN_KEY), interrupteurs dans House Sync',
 }
 

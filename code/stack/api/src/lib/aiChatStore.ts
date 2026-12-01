@@ -1,0 +1,138 @@
+// La conversation de l'onglet « IA » de la WebApp avec le Claude du mini PC (`remote/ai/`) : le document `ai-chat` de `house_state`.
+// L'utilisateur pose une question (action de l'utilisateur) ; le service `house-ai` du mini PC la prend, la pose à `claude -p` (lecture seule)
+// et rend la réponse. Une seule question à la fois. Un document illisible n'est jamais écrasé.
+import { randomUUID } from 'node:crypto'
+import type { DocStore } from './docStore.ts'
+
+export type AiRole = 'user' | 'assistant' | 'reset'
+export type AiStatus = 'pending' | 'working' | 'done' | 'error'
+
+export interface AiMessage {
+  id: string
+  role: AiRole
+  text: string
+  /** Secondes depuis 1970. */
+  at: number
+  /** Seulement pour une question : en attente, en cours, répondue, en échec. */
+  status?: AiStatus
+}
+
+interface AiDoc {
+  /** La session de `claude -p` qui garde le fil (reprise avec `--resume`) ; null : la prochaine question en ouvre une nouvelle. */
+  session: string | null
+  messages: AiMessage[]
+}
+
+export const MAX_AI_QUESTION = 8000
+export const MAX_AI_ANSWER = 100_000
+export const MAX_AI_SESSION = 100
+/** Au plus ce nombre de messages gardés (les plus récents). */
+export const MAX_AI_MESSAGES = 2000
+export const AI_ID = /^[\w-]{1,64}$/
+
+const ROLES: AiRole[] = ['user', 'assistant', 'reset']
+const STATUSES: AiStatus[] = ['pending', 'working', 'done', 'error']
+
+const messageOf = (value: unknown): AiMessage | null => {
+  if (typeof value !== 'object' || value === null) return null
+  const { id, role, text, at, status } = value as Record<string, unknown>
+  if (typeof id !== 'string' || !ROLES.includes(role as AiRole) || typeof text !== 'string' || typeof at !== 'number') return null
+  const message: AiMessage = { id, role: role as AiRole, text, at }
+  if (STATUSES.includes(status as AiStatus)) message.status = status as AiStatus
+  return message
+}
+
+/** Le document ; vide s'il n'existe pas, null s'il est illisible (jamais écrasé). */
+const readDoc = (file: DocStore): AiDoc | null => {
+  let text: string
+  try {
+    text = file.read()
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? { session: null, messages: [] } : null
+  }
+  try {
+    const parsed = JSON.parse(text) as { session?: unknown; messages?: unknown }
+    if (!Array.isArray(parsed.messages)) return null
+    const messages = parsed.messages.map(messageOf).filter((message): message is AiMessage => message !== null)
+    return { session: typeof parsed.session === 'string' ? parsed.session : null, messages }
+  } catch {
+    return null
+  }
+}
+
+const UNREADABLE = 'conversation illisible : non modifiée'
+
+const save = (file: DocStore, doc: AiDoc): void => {
+  file.write(JSON.stringify({ session: doc.session, messages: doc.messages.slice(-MAX_AI_MESSAGES) }))
+}
+
+/** La question encore à traiter (en attente, ou en cours si le service s'est arrêté au milieu). */
+const openQuestion = (doc: AiDoc): AiMessage | undefined => doc.messages.find((message) => message.role === 'user' && (message.status === 'pending' || message.status === 'working'))
+
+export const createAiChatStore = (file: DocStore, now: () => number = () => Math.floor(Date.now() / 1000), newId: () => string = randomUUID) => {
+  const load = (): AiDoc => {
+    const doc = readDoc(file)
+    if (doc === null) throw new Error(UNREADABLE)
+    return doc
+  }
+  return {
+    /** Toute la conversation (vide si le document manque ou est illisible). */
+    messages: (): AiMessage[] => readDoc(file)?.messages ?? [],
+    /** La question en attente ou en cours, avec la session à reprendre ; null s'il n'y en a pas. */
+    next: (): { id: string; text: string; session: string | null; status: AiStatus } | null => {
+      const doc = readDoc(file)
+      const question = doc ? openQuestion(doc) : undefined
+      return doc && question ? { id: question.id, text: question.text, session: doc.session, status: question.status as AiStatus } : null
+    },
+    /** L'utilisateur pose une question ; null si une autre n'est pas encore répondue. */
+    ask: (text: string): AiMessage | null => {
+      const doc = load()
+      if (openQuestion(doc)) return null
+      const message: AiMessage = { id: newId(), role: 'user', text: text.slice(0, MAX_AI_QUESTION), at: now(), status: 'pending' }
+      doc.messages.push(message)
+      save(file, doc)
+      return message
+    },
+    /** Nouvelle conversation : un séparateur, et la prochaine question part sans le fil d'avant ; false si une question est en cours. */
+    reset: (): boolean => {
+      const doc = load()
+      if (openQuestion(doc)) return false
+      doc.session = null
+      doc.messages.push({ id: newId(), role: 'reset', text: '', at: now() })
+      save(file, doc)
+      return true
+    },
+    /** Le service du mini PC commence la question ; false si elle n'est pas à traiter. */
+    start: (id: string): boolean => {
+      const doc = load()
+      const question = openQuestion(doc)
+      if (question?.id !== id) return false
+      question.status = 'working'
+      save(file, doc)
+      return true
+    },
+    /** La réponse (ou l'erreur) de Claude ; false si la question n'est pas à traiter. */
+    answer: (id: string, text: string, session: string | null, error: boolean): boolean => {
+      const doc = load()
+      const question = openQuestion(doc)
+      if (question?.id !== id) return false
+      question.status = error ? 'error' : 'done'
+      if (session !== null) doc.session = session.slice(0, MAX_AI_SESSION)
+      doc.messages.push({ id: newId(), role: 'assistant', text: text.slice(0, MAX_AI_ANSWER), at: now(), status: error ? 'error' : 'done' })
+      save(file, doc)
+      return true
+    },
+    /** L'utilisateur abandonne la question en cours ; false s'il n'y en a pas. */
+    cancel: (): boolean => {
+      const doc = load()
+      const question = openQuestion(doc)
+      if (!question) return false
+      question.status = 'error'
+      doc.messages.push({ id: newId(), role: 'assistant', text: 'Question annulée.', at: now(), status: 'error' })
+      save(file, doc)
+      return true
+    },
+  }
+}
+
+export type AiChatStore = ReturnType<typeof createAiChatStore>

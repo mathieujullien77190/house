@@ -13,6 +13,12 @@ const ALLOWED: [string, RegExp][] = [
   ['GET', /^\/clips\/[\w.-]+$/],
   ['GET', /^\/clips\/[\w.-]+\/h264$/],
   ['PUT', /^\/clips\/[\w.-]+\/claude$/],
+  // Le service de l'onglet IA (`remote/ai/`) : prendre la question, dire où il en est, rendre la réponse.
+  ['GET', /^\/ai\/next$/],
+  ['PUT', /^\/ai\/[\w-]+\/(start|progress|answer)$/],
+  // Les récaps de la nuit et de la journée (`house-recap.timer`) : en écrire un, lire les points notés par l'utilisateur.
+  ['POST', /^\/recaps$/],
+  ['GET', /^\/recaps\/feedback$/],
 ]
 
 export const isClaudeAllowed = (method: string, path: string): boolean => ALLOWED.some(([verb, pattern]) => verb === method && pattern.test(path))

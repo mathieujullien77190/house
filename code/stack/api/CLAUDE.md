@@ -13,7 +13,7 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - Pilote le PoE du switch, le zoom optique des caméras qui en ont un, le pont Hue, la prise Kasa, les climatisations, les volets, la Freebox (WiFi, appareils) et la télécommande du Player ; relaie l'enregistreur pour les clips à la main.
 - Ses seules écritures : les ordres aux équipements (dont ceux de la page « Chez Matou », qui n'écrit jamais la base), la table `house_state` (les documents de l'utilisateur, `lib/docStore.ts`), l'ajout d'un appareil à la maison et le dossier `STATE_DIR` (`/state`, volume `data/house`) pour `tv/`.
 - `data/house` est à créer avec l'utilisateur qui lance Docker : le conteneur écrit en `node` (uid 1000).
-- Contenu de `STATE_DIR` : seulement `tv/` (certificat client et clé privée du Player appairé, **secret**, droits `0700` / `0600`). Tous les autres documents sont dans `house_state` (positions des ampoules, clips sauvegardés, notes et emoji des clips, clips lus (`clip-read`), clips repérés par Claude (`claude-clips`), zones, repères, garde de la prise, `heating`, volets automatiques, `servos`).
+- Contenu de `STATE_DIR` : seulement `tv/` (certificat client et clé privée du Player appairé, **secret**, droits `0700` / `0600`). Tous les autres documents sont dans `house_state` (positions des ampoules, clips sauvegardés, notes et emoji des clips, clips lus (`clip-read`), clips repérés par Claude (`claude-clips`), conversation de l'onglet IA (`ai-chat`) et récaps (`ai-recaps`), zones, repères, garde de la prise, `heating`, volets automatiques, `servos`).
 
 ## Fichiers clés
 
@@ -23,7 +23,8 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - `openapi/` : `routes.ts` (liste de toutes les routes, source), `spec.ts` (document OpenAPI 3), `docs.ts` (`GET /openapi.json` et Swagger UI sur `GET /docs`, fichiers du paquet `swagger-ui-dist` servis par l'API, aucun CDN).
 - `routes/lan.ts`, `routes/guestLan.ts`, `middleware/lanGuard.ts`, `lib/lanNetwork.ts`, `lib/lanAccess.ts`, `lib/lanToken.ts` : la page invité du réseau (`/lan/*`, réseau local **et** `LAN_KEY`, interrupteurs `lan-access` lus à chaque demande) ; `LAN_KEY`, `LAN_HOST`, `LAN_IPV6_PREFIXES` dans `config.ts`. Détail : `src/routes/CLAUDE.md`.
 - `middleware/requireKey` : `X-House-Key` en temps constant, ou la session ; 10 clés fausses par adresse en 15 min, puis 429.
-- `middleware/claudeKey.ts`, `lib/claudeClipsStore.ts` : la clé du Claude du mini PC (`CLAUDE_KEY`, `X-Claude-Key`, quatre routes seulement) et les clips qu'il a repérés (document `claude-clips`). Détail : `src/routes/CLAUDE.md` (« Repérés par Claude »).
+- `middleware/claudeKey.ts`, `lib/claudeClipsStore.ts` : la clé du Claude du mini PC (`CLAUDE_KEY`, `X-Claude-Key`, une liste blanche de routes : scan des clips, onglet IA, récaps) et les clips qu'il a repérés (document `claude-clips`). Détail : `src/routes/CLAUDE.md` (« Repérés par Claude »).
+- `routes/ai.ts`, `routes/recaps.ts`, `lib/aiChatStore.ts`, `lib/recapStore.ts` : l'onglet IA de la WebApp (une question à la fois, posée au Claude du mini PC, document `ai-chat`) et les récaps de la nuit et de la journée (points notés par l'utilisateur, mémoire `focus` de Claude, document `ai-recaps`). Détail : `src/routes/CLAUDE.md` (« Onglet IA et récaps »).
 - `db/database.ts` : SQLite (lecture, et écriture des actions de l'utilisateur, `run`) ; base pas prête : 503.
 - `services/poe` : caméra vers port du switch, état en cache 3 s.
 - `lib/freebox.ts` : client de la Freebox (session HMAC en cache, renouvelée) ; secret `FREEBOX_APP_TOKEN`.

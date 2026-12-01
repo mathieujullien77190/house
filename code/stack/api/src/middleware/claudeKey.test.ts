@@ -24,6 +24,18 @@ test('les routes permises à la clé de Claude', () => {
   assert.equal(isClaudeAllowed('PUT', '/clips/e1/claude/decision'), false)
   assert.equal(isClaudeAllowed('PUT', '/clips/e1/saved'), false)
   assert.equal(isClaudeAllowed('DELETE', '/events'), false)
+  assert.equal(isClaudeAllowed('GET', '/ai/next'), true)
+  assert.equal(isClaudeAllowed('PUT', '/ai/q1/start'), true)
+  assert.equal(isClaudeAllowed('PUT', '/ai/q1/progress'), true)
+  assert.equal(isClaudeAllowed('PUT', '/ai/q1/answer'), true)
+  assert.equal(isClaudeAllowed('GET', '/ai'), false)
+  assert.equal(isClaudeAllowed('POST', '/ai'), false)
+  assert.equal(isClaudeAllowed('POST', '/ai/cancel'), false)
+  assert.equal(isClaudeAllowed('PUT', '/ai/q1/other'), false)
+  assert.equal(isClaudeAllowed('POST', '/recaps'), true)
+  assert.equal(isClaudeAllowed('GET', '/recaps/feedback'), true)
+  assert.equal(isClaudeAllowed('GET', '/recaps'), false)
+  assert.equal(isClaudeAllowed('PUT', '/recaps/r1/points/p1'), false)
 })
 
 test('la bonne clé ouvre les routes permises, 403 ailleurs, 401 pour une mauvaise clé', async () => {
