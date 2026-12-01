@@ -1,0 +1,12 @@
+[Unit]
+Description=Scan par Claude de chaque nouveau clip (personnes et animaux), dès qu il est définitif
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=claude
+Environment=HOME=/home/claude
+Environment=TZ=Europe/Paris
+ExecStart=/home/claude/scan/claude-scan.sh --live --model sonnet --skip voliere-interieur,voliere-exterieur
+TimeoutStartSec=1h

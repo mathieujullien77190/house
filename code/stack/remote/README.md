@@ -90,3 +90,29 @@ Le service est activé, donc la session revient au démarrage (système, réseau
 - Le mode serveur `claude remote-control` s'arrête après environ 10 minutes sans réseau ; le mode choisi ici (`claude --remote-control`, interactif) se reconnecte seul.
 - La session reste sur le compte claude.ai connecté : mot de passe fort et double authentification, car ce compte donne accès à la machine.
 - Sauvegarder `data/` hors du mini PC : aucune règle ne protège d'une panne de disque.
+
+## Scan des clips (personnes et animaux)
+
+`scan/` : **chaque nouveau clip** est regardé par le Claude du mini PC dès qu'il est définitif : clips **orange** (mouvement) et **violets** (yeux), jamais les bleus (pluie) ni les verts (feuillage), ni les caméras des perruches (`voliere-interieur`, `voliere-exterieur`). Chaque clip devient des planches contact (9 images par planche, 1 par seconde, 15 planches au plus : au-delà, une image toutes les N secondes ; plus de 30 min : ignoré) montrées à `claude -p` (Sonnet : Haiku a raté un chat en plein jour) ; en cas de doute, il demande une image en pleine résolution (`zoom.sh`). Les clips où il voit une **personne** ou un **animal** sont marqués dans House API (`PUT /clips/<id>/claude`) : la WebApp les montre **en rouge** (frise, warnings de la vue 3D) et dans la section « Repérés par Claude » de l'onglet Caméras, où l'utilisateur les garde ou les jette.
+
+- **Définitif** : l'enregistreur fusionne et étiquette un clip 30 min après sa fin (`MERGE_DELAY_MINUTES`, `motion/src/CLAUDE.md` § 4 et § 10) ; avant, il peut encore grandir ou devenir bleu ou vert. Le scan attend donc **32 min après la fin du clip** : un clip est regardé 32 à 34 min après qu'il s'est fini.
+- `house-claude-live.timer` (toutes les 2 min, `OnUnitInactiveSec`) → `house-claude-live.service` : `claude-scan.sh --live --model sonnet --skip voliere-interieur,voliere-exterieur`. Sans nouveau clip, le passage s'arrête tout de suite, sans appeler Claude. Un verrou (`~claude/.cache/house-scan/live.lock`) : un passage encore en cours fait sauter le suivant. État dans `~claude/.local/state/house-scan/` : `live` (jusqu'où c'est regardé ; premier passage : la dernière heure) et `live-checked` (les 5000 derniers clips regardés, même vides : jamais repris).
+- `claude-scan.sh` (enveloppe) → `claude-scan.py` : `--live`, `--model` (défaut `sonnet`), `--confirm <modèle>` (second passage sur les clips où le premier a vu quelque chose ou a un doute), `--clips id1,id2` (essai sur ces clips), `--from`/`--to` (secondes), `--camera <nom>`, `--skip a,b`, `--dry-run` (montre ce qu'il voit sans rien marquer : comparer deux modèles). Sans `--live` ni fenêtre : de 8 h la veille à 8 h aujourd'hui (passage à la main) ; `--from` seul va jusqu'à maintenant. Notes courtes (« chat roux », « homme »), lots de 4 clips (12 : le modèle perdait les premières planches). La consommation de chaque passage est écrite à la fin (tokens, équivalent en prix API).
+- Clips lus par House API avec la **clé de Claude** (`CLAUDE_KEY` du `.env`, copiée dans `~claude/.config/house/claude-key`) : elle ne permet que de lister les clips, les lire et en marquer un (`api/src/routes/CLAUDE.md`). Rien n'est lu dans `data/` directement.
+- Travail dans `~claude/.cache/house-scan/` (effacé à la fin). Le journal : `journalctl -u house-claude-live`.
+- Le passage du matin (timer de 8 h) a été remplacé par le scan à la volée le 1er déc 2026 ; le passage d'une journée reste possible à la main (sans `--live`).
+
+Mise en place (une fois, compte du propriétaire) :
+
+```
+sudo apt install -y ffmpeg
+# CLAUDE_KEY=<clé> dans ~/house/code/phase0/.env (openssl rand -hex 24), puis : cd ~/house/code/phase0 && docker compose up -d api
+sudo install -d -o claude -g claude -m 700 /home/claude/.config/house /home/claude/scan
+echo '<la même clé>' | sudo -u claude tee /home/claude/.config/house/claude-key >/dev/null
+sudo chmod 600 /home/claude/.config/house/claude-key
+sudo install -o claude -g claude -m 755 ~/remote-claude/scan/claude-scan.sh ~/remote-claude/scan/claude-scan.py ~/remote-claude/scan/zoom.sh /home/claude/scan/
+sudo install -m 644 ~/remote-claude/scan/house-claude-live.service ~/remote-claude/scan/house-claude-live.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now house-claude-live.timer
+```
+
+Essai sur quelques clips : `sudo -u claude /home/claude/scan/claude-scan.sh --clips <id>,<id> --dry-run` (sans `--dry-run`, ils sont marqués).

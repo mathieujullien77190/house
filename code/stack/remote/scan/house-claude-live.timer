@@ -1,0 +1,10 @@
+[Unit]
+Description=Scan des nouveaux clips par Claude, toutes les 2 min
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=2min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
