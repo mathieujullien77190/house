@@ -1,1 +1,0 @@
-A wiring diagram described by data (`WiringView`): parts (boards, modules, devices, power supplies), pins and wires in their real colour. Wires run under the parts and pins sit on top, and each wire has its tooltip ("GPIO 1 → signal").

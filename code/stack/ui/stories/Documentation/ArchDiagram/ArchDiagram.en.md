@@ -1,1 +1,0 @@
-An architecture diagram of boxes and arrows, entirely described by data (`ArchView`): panels, boxes, disks, arrows and labels. The live path is purple, the VPN tunnel blue with long dashes; on a phone the diagram keeps a readable width and scrolls inside its block.

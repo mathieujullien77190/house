@@ -14,7 +14,7 @@ Composants **dumb** des deux apps (`web/` et `sync/web/`) : aucun état métier 
 
 - Une story = `stories/<Section>/<Cas>/` avec `Cas.stories.tsx`, `Cas.fr.md` et `Cas.en.md` (deux phrases : ce que le cas montre, la chose non évidente), et un `<Story>.source.md` par story (snippet côté consommateur, import depuis `@house/ui`).
 - Helpers : `stories/source.ts` (`source()` sur la story, jamais sur le meta), `stories/i18n.ts` (`prose({ fr, en })` sur le meta), `stories/decorators.tsx` (`boxed`).
-- Sections (ordre de `.storybook/preview.ts`) : Base, Formulaires, Données, Médias, Caméras, Pages, Documentation.
+- Sections (ordre de `.storybook/preview.ts`) : Base, Formulaires, Données, Médias, Caméras, Pages.
 - Un composant interactif a une démo dans le fichier de story, qui tient l'état.
 - Le Storybook n'est servi nulle part : on le lance sur le PC (`npm run storybook`), la CI le compile.
 

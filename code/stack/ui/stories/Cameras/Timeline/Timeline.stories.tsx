@@ -24,7 +24,7 @@ const MARKERS: TimelineMarker[] = [
   { id: 'a', x: 22, width: 1.2, text: 'person · 25/10/2026 22:10 · 15 s', selected: false, ongoing: false },
   { id: 'b', x: 61, width: 2.4, text: 'person · 25/10/2026 07:30 · 21 s', selected: true, ongoing: false },
   { id: 'c', x: 84.5, width: 2.5, text: 'person · 25/10/2026 15:58 · en cours', selected: false, ongoing: true },
-  // Repérés par Claude : une couleur par catégorie.
+  // Clips repérés par Claude : une couleur par catégorie.
   { id: 'd', x: 30, width: 1.2, text: 'Humain · 25/10/2026 23:10', selected: false, ongoing: false, claude: 'person' },
   { id: 'e', x: 36, width: 1.2, text: 'Oiseau · 26/10/2026 00:20', selected: false, ongoing: false, claude: 'bird' },
   { id: 'f', x: 42, width: 1.2, text: 'Chat · 26/10/2026 01:30', selected: false, ongoing: false, claude: 'cat' },

@@ -1,1 +1,0 @@
-Un texte en Markdown simple, rendu sans bibliothèque : titres, paragraphes, listes (un niveau d’imbrication), gras, italique, code, tableaux, encadrés et liens. Une ligne `{{schema:id}}` reçoit ce que le parent passe dans `schemas`, et un lien `#id` appelle `onLink` au lieu de changer d’adresse.
