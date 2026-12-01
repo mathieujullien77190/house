@@ -78,8 +78,6 @@ const heatingStatus = (state: DemoState, now: number) => {
 /** Les événements demandés : les sauvegardés, ceux d'une caméra qui touchent la fenêtre (1000 au plus), sinon les 200 derniers. */
 const eventsOf = ({ state, url }: Call) => {
   if (url.searchParams.get('saved')) return state.events.filter((event) => event.saved)
-  // Pas de Claude dans la démo : aucun clip repéré.
-  if (url.searchParams.get('claude')) return []
   const camera = url.searchParams.get('camera')
   if (camera === null) return state.events.slice(0, 200)
   const [from, to, limit] = [numberParam(url, 'from'), numberParam(url, 'to'), numberParam(url, 'limit') ?? 1000]

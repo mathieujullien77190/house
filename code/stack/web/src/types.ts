@@ -31,7 +31,7 @@ export interface CameraRow {
 /** La catégorie de ce que Claude a vu : humain, oiseau, chat, autre animal, autre (inhabituel). Un ancien « animal » est déjà relu chat ou oiseau par House API. */
 export type ClaudeKind = 'person' | 'bird' | 'cat' | 'animal' | 'other'
 
-/** Ce que le Claude du mini PC a vu dans un clip (`remote/scan/`), et ce que l'utilisateur en a décidé (null : pas encore jugé). */
+/** Ce que le Claude du mini PC a vu dans un clip (`remote/scan/`), et l'ancien jugement de l'utilisateur (garder, jeter : plus écrit, null pour tous les nouveaux). */
 export interface ClaudeSighting {
   kind: ClaudeKind
   note: string
@@ -365,6 +365,8 @@ export interface Recap {
 /** La conversation de l'onglet IA et ce que Claude fait pour la question en cours. */
 export interface AiState {
   messages: AiMessage[]
+  /** Jusqu'où le chat a été vu, sur n'importe quel appareil (secondes depuis 1970) : la pastille des non lus est commune. */
+  seenAt?: number
   /** Les derniers récaps, le plus récent d'abord ; montrés dans la conversation à leur heure. */
   recaps: Recap[]
   progress: { id: string; startedAt: number | null; steps: string[] } | null

@@ -8,7 +8,7 @@ Volets roulants Somfy RTS (`/shutters`, 10 s). Quatre par défaut (PC, salon, po
 - **Simulation** : sans `SHUTTERS_ESP_URL` dans le `.env`, l'API est en `mock: true` (ordre noté au journal, aucun signal radio) ; l'onglet l'écrit en tête.
 - `SHUTTERS` vide : 503, l'onglet le dit. ESP32 muet : 502, « L'ordre n'est pas parti ».
 - Chaque ordre est envoyé par l'API à House Sync (`POST /api/journal/shutters`), qui le range dans `shutter_log` (onglet Base).
-- API, pilote radio, réglages restants : `../../../../api/src/routes/CLAUDE.md` (« Les volets roulants »). Schémas : Documentation de House Sync (« Volets », « Volets Somfy : ESP32 + CC1101 », « Volets Nice »).
+- API, pilote radio, réglages restants : `../../../../api/src/routes/CLAUDE.md` (« Les volets roulants »). Schémas : `docs/` (pages « Volets », « Volets Somfy : ESP32 + CC1101 », « Volets Nice »).
 
 ## Action automatique
 

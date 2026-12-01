@@ -112,8 +112,6 @@ describe('routes : les événements', () => {
   it('sauvegarder un événement et lui poser un emoji', async () => {
     const demo = createDemoFetch()
     expect((await call(demo, '/events?saved=1')).json).toEqual([])
-    // Pas de Claude dans la démo : aucun clip repéré.
-    expect((await call(demo, '/events?claude=1')).json).toEqual([])
     const [{ id }] = (await call(demo, '/events')).json as EventRow[]
     expect((await call(demo, `/clips/${id}/saved`, 'PUT', { saved: true })).status).toBe(200)
     expect(((await call(demo, '/events?saved=1')).json as EventRow[]).map((event) => event.id)).toEqual([id])

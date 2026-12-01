@@ -10,7 +10,6 @@ import CameraMosaic from '@/components/CameraMosaic'
 import GuestPanel from '@/components/GuestPanel'
 import Home from '@/components/Home'
 import SavedClips from '@/components/SavedClips'
-import ClaudeClips from '@/components/ClaudeClips'
 import KeyForm from '@/components/KeyForm'
 import Lights from '@/components/Lights'
 import PlugPanel from '@/components/PlugPanel'
@@ -199,7 +198,6 @@ const AppUI = ({
               <>
                 <CameraMosaic apiKey={apiKey} cameras={cameras} events={events} isRead={isRead} onOpen={onOpenCamera} />
                 <SavedClips apiKey={apiKey} onOpenCamera={onOpenCamera} />
-                <ClaudeClips apiKey={apiKey} onOpenCamera={onOpenCamera} />
               </>
             )
           ) : null}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchClaudeEvents, fetchEvents, fetchSavedEvents } from '@/lib/api'
+import { fetchEvents, fetchSavedEvents } from '@/lib/api'
 import { useHouse } from '@/lib/useHouse'
 import { useMobile } from '@/lib/useMobile'
 import { useReadClips } from '@/lib/useReadClips'
@@ -53,12 +53,11 @@ const App = () => {
       return
     }
     // La carte d'une caméra se monte sur le clip : on attend de l'avoir pour ouvrir la page (sans lui, elle s'ouvrirait en direct).
-    // Un clip ancien est cherché parmi les sauvegardés, puis parmi ceux repérés par Claude.
+    // Un clip ancien est cherché parmi les sauvegardés.
     const find = (list: EventRow[]) => list.find((event) => event.id === eventId) ?? null
     fetchSavedEvents(house.key)
       .then(find, () => null)
-      .then((row) => row ?? fetchClaudeEvents(house.key).then(find, () => null))
-      // Un clip ancien ni sauvegardé ni repéré (un lien de l'onglet IA) : cherché parmi ceux de la caméra autour de son instant.
+      // Un clip ancien non sauvegardé (un lien de l'onglet IA) : cherché parmi ceux de la caméra autour de son instant.
       .then((row) => row ?? (at === undefined ? null : fetchEvents(house.key, { camera, from: at - 600, to: at + 600 }).then(find, () => null)))
       .then(show)
   }

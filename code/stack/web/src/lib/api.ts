@@ -77,18 +77,6 @@ export const setClipEmoji = async (key: string, id: string, emoji: string | null
 }
 /** Les clips sauvegardés (à garder pour toujours), les plus récents d'abord. */
 export const fetchSavedEvents = async (key: string): Promise<EventRow[]> => (await request(key, '/events?saved=1')).json()
-/** Les clips repérés par le Claude du mini PC que l'utilisateur n'a pas encore jugés. */
-export const fetchClaudeEvents = async (key: string): Promise<EventRow[]> => (await request(key, '/events?claude=1')).json()
-/** Juge un clip repéré par Claude : `keep` le sauvegarde aussi, `drop` le rend au ménage habituel. */
-export const setClaudeDecision = async (key: string, id: string, decision: 'keep' | 'drop'): Promise<void> => {
-  const res = await fetch(`/clips/${encodeURIComponent(id)}/claude/decision`, {
-    method: 'PUT',
-    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ decision }),
-  })
-  if (res.status === 401) throw new ApiError(401, 'clé refusée')
-  if (!res.ok) throw new ApiError(res.status, `/clips : HTTP ${res.status}`)
-}
 export const fetchPower = async (key: string): Promise<CameraPower[]> => (await request(key, '/poe')).json()
 
 /** Allume (on) ou éteint une caméra : House API coupe ou rend le PoE de son port sur le switch. */
@@ -372,6 +360,8 @@ const postAi = async (key: string, path: string, body?: unknown): Promise<AiStat
 export const askAi = (key: string, text: string): Promise<AiState> => postAi(key, '/ai', { text })
 /** Abandonne la question en cours. */
 export const cancelAi = (key: string): Promise<AiState> => postAi(key, '/ai/cancel')
+/** Le chat de Claude est vu : la pastille des non lus repart de zéro sur tous les appareils ; rend `seenAt` (secondes depuis 1970). */
+export const markAiSeen = async (key: string): Promise<number> => ((await (await putJson(key, '/ai/seen', {})).json()) as { seenAt: number }).seenAt
 /** Note un point d'un récap (null : retire la note). */
 export const rateRecapPoint = async (key: string, recap: string, point: string, rating: RecapRating | null): Promise<void> => {
   const res = await fetch(`/recaps/${encodeURIComponent(recap)}/points/${encodeURIComponent(point)}`, {

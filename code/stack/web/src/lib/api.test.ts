@@ -3,6 +3,7 @@ import {
   ApiError,
   askAi,
   cancelAi,
+  markAiSeen,
   fetchAi,
   rateRecapPoint,
   cancelFade,
@@ -30,7 +31,6 @@ import {
   setCameraZoom,
   fetchRecording,
   fetchSavedEvents,
-  fetchClaudeEvents,
   fetchSensors,
   fetchClipShapes,
   fetchSnapshot,
@@ -44,7 +44,6 @@ import {
   setCameraPower,
   setAc,
   fetchAc,
-  setClaudeDecision,
   setClipEmoji,
   setClipRead,
   setClipSaved,
@@ -74,7 +73,6 @@ describe('lectures (GET)', () => {
     ['fetchLive', (k) => fetchLive(k), '/direct'],
     ['fetchEvents', (k) => fetchEvents(k), '/events'],
     ['fetchSavedEvents', (k) => fetchSavedEvents(k), '/events?saved=1'],
-    ['fetchClaudeEvents', (k) => fetchClaudeEvents(k), '/events?claude=1'],
     ['fetchPower', (k) => fetchPower(k), '/poe'],
     ['fetchCameraZoom', (k) => fetchCameraZoom(k, 'c 1'), '/cameras/c%201/zoom'],
     ['fetchPlug', (k) => fetchPlug(k), '/plug'],
@@ -146,7 +144,6 @@ describe('écritures', () => {
   const writes: [string, (k: string) => Promise<unknown>, string, string, unknown][] = [
     ['setClipSaved', (k) => setClipSaved(k, 'a/b', true), '/clips/a%2Fb/saved', 'PUT', { saved: true }],
     ['setClipEmoji', (k) => setClipEmoji(k, 'a/b', '🦊'), '/clips/a%2Fb/emoji', 'PUT', { emoji: '🦊' }],
-    ['setClaudeDecision', (k) => setClaudeDecision(k, 'a/b', 'keep'), '/clips/a%2Fb/claude/decision', 'PUT', { decision: 'keep' }],
     ['setClipRead', (k) => setClipRead(k, 'a/b', true), '/clips/a%2Fb/read', 'PUT', { read: true }],
     ['setAc', (k) => setAc(k, 'a 1', { on: true }), '/ac/a%201', 'POST', { on: true }],
     ['setCameraPower', (k) => setCameraPower(k, 'c 1', false), '/poe/c%201', 'POST', { on: false }],
@@ -245,6 +242,8 @@ describe('écritures', () => {
       ['/ai', 'POST', JSON.stringify({ text: 'Combien ?' })],
       ['/ai/cancel', 'POST', undefined],
     ])
+    stubFetch(() => reply({ seenAt: 7 }))
+    expect(await markAiSeen('k')).toBe(7)
     stubFetch(() => reply({}, 401))
     await expect(askAi('k', 'q')).rejects.toMatchObject({ status: 401 })
     stubFetch(() => reply({}, 409))

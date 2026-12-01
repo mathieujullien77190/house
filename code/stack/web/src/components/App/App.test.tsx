@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/useHouse', () => ({ useHouse: () => h.house }))
-vi.mock('@/lib/api', () => ({ fetchSavedEvents: vi.fn(), fetchClaudeEvents: vi.fn(), fetchEvents: vi.fn() }))
+vi.mock('@/lib/api', () => ({ fetchSavedEvents: vi.fn(), fetchEvents: vi.fn() }))
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.mobile }))
 vi.mock('@/lib/useReadClips', () => ({ useReadClips: () => h.read }))
 vi.mock('@/lib/useAiUnread', () => ({
@@ -42,7 +42,6 @@ vi.mock('@/components/Home', () => ({
   ),
 }))
 vi.mock('@/components/SavedClips', () => ({ default: () => <div data-testid="saved-clips" /> }))
-vi.mock('@/components/ClaudeClips', () => ({ default: () => <div data-testid="claude-clips" /> }))
 vi.mock('@/components/ShuttersPanel', () => ({ default: () => <div data-testid="shutters" /> }))
 vi.mock('@/components/AcPanel', () => ({ default: () => <div data-testid="ac" /> }))
 vi.mock('@/components/PlugPanel', () => ({ default: () => <div data-testid="plug" /> }))
@@ -253,9 +252,8 @@ describe('App : onglets', () => {
     expect(screen.queryByTestId('mosaic')).toBeNull()
     tab('Caméras')
     expect(screen.getByTestId('mosaic')).toBeInTheDocument()
-    // Sous la mosaïque : les clips sauvegardés, puis ceux repérés par Claude.
+    // Sous la mosaïque : les clips sauvegardés.
     expect(screen.getByTestId('saved-clips')).toBeInTheDocument()
-    expect(screen.getByTestId('claude-clips')).toBeInTheDocument()
   })
   it('sans caméra : un message', () => {
     h.house = ready({ cameras: [] })
@@ -347,21 +345,8 @@ describe('App : onglets', () => {
     // le clip ancien s'ajoute aux événements récents de la caméra
     expect(h.card.events.map((e: EventRow) => e.id).sort()).toEqual(['e1', 'vieux'])
   })
-  it('un clip repéré par Claude, ni récent ni sauvegardé : lu avec les clips repérés avant d’ouvrir la page', async () => {
-    const spotted = { id: 'repere', camera: 'voliere-interieur', clip: '/clips/repere' } as EventRow
-    vi.mocked(api.fetchSavedEvents).mockResolvedValue([])
-    vi.mocked(api.fetchClaudeEvents).mockResolvedValue([spotted])
-    render(<App />)
-    tab('Caméras')
-    act(() => h.mosaic.onOpen('voliere-interieur', 'repere'))
-    await act(async () => undefined)
-    expect(api.fetchClaudeEvents).toHaveBeenCalledWith('k')
-    expect(h.card.initialEventId).toBe('repere')
-    expect(h.card.events.map((e: EventRow) => e.id).sort()).toEqual(['e1', 'repere'])
-  })
   it('un clip introuvable ou une lecture refusée : la page s’ouvre quand même', async () => {
     vi.mocked(api.fetchSavedEvents).mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('x'))
-    vi.mocked(api.fetchClaudeEvents).mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('x'))
     render(<App />)
     tab('Caméras')
     act(() => h.mosaic.onOpen('voliere-interieur', 'inconnu'))
@@ -376,7 +361,6 @@ describe('App : onglets', () => {
   it('plus d’onglet IA ; les liens de Claude ouvrent une page ou la caméra (un clip ancien cherché autour de son instant)', async () => {
     const old = { id: 'ancien', camera: 'voliere-interieur', clip: '/clips/ancien' } as EventRow
     vi.mocked(api.fetchSavedEvents).mockResolvedValue([])
-    vi.mocked(api.fetchClaudeEvents).mockResolvedValue([])
     vi.mocked(api.fetchEvents).mockResolvedValueOnce([old]).mockRejectedValueOnce(new Error('x'))
     render(<App />)
     expect(screen.queryByRole('tab', { name: 'IA' })).toBeNull()
