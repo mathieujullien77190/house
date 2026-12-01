@@ -54,7 +54,7 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - Requête dans `repositories/`, règle dans `services/`, fichier dans `routes/` monté dans `routes/index.ts`.
 - Son chemin dans `SECURED_PATHS` s'il exige la clé.
 - Sa ligne dans `openapi/routes.ts` (chemin au format `/x/{id}`, méthode, groupe, `secured`, paramètres, corps, codes d'erreur) : `openapi/docs.test.ts` échoue si une route montée n'est pas décrite, si une route décrite n'existe pas ou si `secured` contredit `SECURED_PATHS`.
-- Ce qu'il change pour l'utilisateur dans la page concernée de la Documentation (`../sync/web/src/docs/pages/`, règle de `../../../CLAUDE.md`).
+- Ce qu'il change pour l'utilisateur dans la page concernée de `../../docs/` (règle de `../../../CLAUDE.md`).
 
 ## Tests
 

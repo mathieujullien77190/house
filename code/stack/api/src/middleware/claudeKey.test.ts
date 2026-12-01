@@ -21,7 +21,6 @@ test('les routes permises à la clé de Claude', () => {
   assert.equal(isClaudeAllowed('GET', '/clips/e1'), true)
   assert.equal(isClaudeAllowed('GET', '/clips/e1/h264'), true)
   assert.equal(isClaudeAllowed('PUT', '/clips/e1/claude'), true)
-  assert.equal(isClaudeAllowed('PUT', '/clips/e1/claude/decision'), false)
   assert.equal(isClaudeAllowed('PUT', '/clips/e1/checked'), true)
   assert.equal(isClaudeAllowed('PUT', '/clips/e1/saved'), false)
   assert.equal(isClaudeAllowed('DELETE', '/events'), false)
@@ -42,9 +41,9 @@ test('les routes permises à la clé de Claude', () => {
 test('la bonne clé ouvre les routes permises, 403 ailleurs, 401 pour une mauvaise clé', async () => {
   await withServer(app(KEY), async (url) => {
     const claude = { [CLAUDE_KEY_HEADER]: KEY }
-    assert.deepEqual((await call(`${url}/events?claude=1`, 'GET', undefined, claude)).body, { claude: true })
+    assert.deepEqual((await call(`${url}/events`, 'GET', undefined, claude)).body, { claude: true })
     assert.deepEqual((await call(`${url}/clips/e1/claude`, 'PUT', { kind: 'animal' }, claude)).body, { claude: true })
-    const denied = await call(`${url}/clips/e1/claude/decision`, 'PUT', { decision: 'keep' }, claude)
+    const denied = await call(`${url}/clips/e1/saved`, 'PUT', { saved: true }, claude)
     assert.deepEqual([denied.status, denied.body], [403, { error: 'not allowed for this key' }])
     for (const wrong of ['court', 'x'.repeat(KEY.length)]) {
       const reply = await call(`${url}/events`, 'GET', undefined, { [CLAUDE_KEY_HEADER]: wrong })

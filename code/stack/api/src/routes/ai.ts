@@ -35,7 +35,7 @@ export const aiRouter = (chat: AiChatStore | null, recaps: RecapStore | null = n
   }
   const state = () => {
     const open = store().next()
-    return { messages: store().messages(), recaps: recaps?.all().slice(0, AI_RECAPS) ?? [], progress: open && progress?.id === open.id ? progress : open ? { id: open.id, startedAt: null, steps: [] } : null }
+    return { messages: store().messages(), seenAt: store().seenAt(), recaps: recaps?.all().slice(0, AI_RECAPS) ?? [], progress: open && progress?.id === open.id ? progress : open ? { id: open.id, startedAt: null, steps: [] } : null }
   }
 
   router.get('/ai', webOnly, (_req, res, next) => {
@@ -60,6 +60,15 @@ export const aiRouter = (chat: AiChatStore | null, recaps: RecapStore | null = n
       if (!store().cancel()) return void res.status(409).json({ error: 'no open question' })
       progress = null
       res.json(state())
+    } catch (error) {
+      next(error)
+    }
+  })
+
+  // Le chat est vu (fenêtre ouverte sur un appareil) : `seenAt` avance pour tous les appareils, la pastille des non lus aussi.
+  router.put('/ai/seen', webOnly, (_req, res, next) => {
+    try {
+      res.json({ seenAt: store().markSeen() })
     } catch (error) {
       next(error)
     }

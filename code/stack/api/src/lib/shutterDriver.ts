@@ -1,8 +1,8 @@
 // Le pilote des volets roulants : ce qui envoie vraiment un ordre radio. Deux pilotes :
 //  - `createMockDriver` : SIMULATION. Rien n'est envoyé, l'ordre est seulement noté. C'est le pilote par défaut, tant que SHUTTERS_ESP_URL est absent
 //    (aucun matériel n'est encore branché) : toute la chaîne (WebApp, API, journal, House Sync) marche et se teste sans radio.
-//  - `createEspSomfyDriver` : le VRAI pilote. L'ESP32 + CC1101 fait tourner le firmware ESPSomfy-RTS (voir l'onglet
-//    Documentation de House Sync, « Volets Somfy : ESP32 + CC1101 ») ; ce pilote lui parle en HTTP par le Wi-Fi de la maison.
+//  - `createEspSomfyDriver` : le VRAI pilote. L'ESP32 + CC1101 fait tourner le firmware ESPSomfy-RTS (voir la page « Volets Somfy : ESP32 + CC1101 »
+//    de `docs/`) ; ce pilote lui parle en HTTP par le Wi-Fi de la maison.
 // Le Somfy RTS est à SENS UNIQUE : l'ordre part, aucune réponse ne dit si le volet a bougé ni où il est.
 
 /** Les trois ordres de la WebApp. Le firmware, lui, connaît « up », « down » et « my » (arrêt / position favorite). */

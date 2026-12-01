@@ -12,7 +12,6 @@ const setup = () => {
   const emojis: [string, string | null][] = []
   const reads: [string, boolean][] = []
   const marks: string[][] = []
-  const decisions: string[][] = []
   const state = { clip: 'clips/a.mp4' as string | null, audio: 'clips/a.aac' as string | null, shapes: 'clips/a.shapes.json' as string | null, saved: true, fail: false, empty: true as boolean | null, emptyOn: true }
   const events = {
     list: (query: EventsQuery) => {
@@ -57,14 +56,9 @@ const setup = () => {
       marks.push([id, 'checked'])
       return state.saved
     },
-    decideClaude: (id: string, decision: string) => {
-      if (state.fail) throw new Error('disque plein')
-      decisions.push([id, decision])
-      return state.saved
-    },
   } as unknown as EventsService
   const files = { send: (res, path, type) => void res.send(`${path}|${type}`) } as BackupFiles
-  return { app: routerApp(eventsRouter(events, files, undefined, () => state.emptyOn)), queries, saves, notes, emojis, reads, marks, decisions, state }
+  return { app: routerApp(eventsRouter(events, files, undefined, () => state.emptyOn)), queries, saves, notes, emojis, reads, marks, state }
 }
 
 test('GET /events : les paramètres sont lus et la limite arrondie vers le bas', async () => {
@@ -73,11 +67,9 @@ test('GET /events : les paramètres sont lus et la limite arrondie vers le bas',
     assert.deepEqual((await call(`${url}/events`)).body, [{ id: 'e1' }])
     await call(`${url}/events?last=1&saved=1&camera=voliere-1&from=10&to=20.5&limit=3.9`)
     assert.deepEqual(queries, [
-      { lastOnly: false, savedOnly: false, claudeOnly: false, camera: undefined, from: undefined, to: undefined, limit: undefined },
-      { lastOnly: true, savedOnly: true, claudeOnly: false, camera: 'voliere-1', from: 10, to: 20.5, limit: 3 },
+      { lastOnly: false, savedOnly: false, camera: undefined, from: undefined, to: undefined, limit: undefined },
+      { lastOnly: true, savedOnly: true, camera: 'voliere-1', from: 10, to: 20.5, limit: 3 },
     ])
-    await call(`${url}/events?claude=1`)
-    assert.equal(queries[2].claudeOnly, true)
   })
 })
 
@@ -236,27 +228,6 @@ test('PUT /clips/:id/checked : le scan a regardé le clip', async () => {
     const log = mock.method(console, 'error', () => undefined)
     try {
       assert.equal((await call(`${url}/clips/e1/checked`, 'PUT')).status, 500)
-    } finally {
-      log.mock.restore()
-    }
-  })
-})
-
-test('PUT /clips/:id/claude/decision : garder ou jeter un clip repéré', async () => {
-  const { app, decisions, state } = setup()
-  await withServer(app, async (url) => {
-    assert.deepEqual((await call(`${url}/clips/e1/claude/decision`, 'PUT', { decision: 'keep' })).body, { id: 'e1', decision: 'keep' })
-    assert.deepEqual((await call(`${url}/clips/e1/claude/decision`, 'PUT', { decision: 'drop' })).body, { id: 'e1', decision: 'drop' })
-    assert.deepEqual(decisions, [['e1', 'keep'], ['e1', 'drop']])
-    for (const bad of [{ decision: 'oui' }, {}]) assert.equal((await call(`${url}/clips/e1/claude/decision`, 'PUT', bad)).status, 400)
-    assert.equal((await call(`${url}/clips/e1/claude/decision`, 'PUT')).status, 400)
-    assert.equal((await call(`${url}/clips/a%20b/claude/decision`, 'PUT', { decision: 'keep' })).status, 400)
-    state.saved = false
-    assert.deepEqual((await call(`${url}/clips/e1/claude/decision`, 'PUT', { decision: 'keep' })).body, { error: 'clip not found' })
-    state.fail = true
-    const log = mock.method(console, 'error', () => undefined)
-    try {
-      assert.equal((await call(`${url}/clips/e1/claude/decision`, 'PUT', { decision: 'keep' })).status, 500)
     } finally {
       log.mock.restore()
     }

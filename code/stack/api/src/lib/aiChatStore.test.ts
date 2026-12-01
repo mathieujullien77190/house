@@ -109,3 +109,21 @@ test('une erreur de lecture rend la conversation illisible', () => {
   assert.deepEqual(chat.messages(), [])
   assert.throws(() => chat.ask('q'), /illisible/)
 })
+
+test('« vu » : commun à tous les appareils, ne recule jamais, gardé avec les messages', () => {
+  let now = 10
+  const doc = memoryDoc()
+  const chat = createAiChatStore(doc, () => now, ids())
+  assert.equal(chat.seenAt(), 0)
+  assert.equal(chat.markSeen(), 10)
+  now = 5
+  assert.equal(chat.markSeen(), 10)
+  now = 20
+  chat.ask('une question')
+  assert.equal(chat.seenAt(), 10)
+  assert.equal(chat.markSeen(), 20)
+  assert.equal(createAiChatStore(doc, () => 0, ids()).seenAt(), 20)
+  doc.write('pas du JSON')
+  assert.equal(chat.seenAt(), 0)
+  assert.throws(() => chat.markSeen(), /illisible/)
+})

@@ -148,20 +148,11 @@ test('un clip lu : marqué, démarqué, refusé sans clip', async () => {
   })
 })
 
-test('un clip repéré par Claude : marqué, listé tant qu’il n’est pas jugé, gardé = sauvegardé', async () => {
-  await setup((service, saved, _notes, _emojis, _read, claude) => {
+test('un clip repéré par Claude : marqué, porté par ses événements', async () => {
+  await setup((service) => {
     assert.equal(service.markClaude('e2', 'person', 'x', 'm'), null)
     assert.deepEqual(service.markClaude('e1', 'animal', 'renard', 'sonnet'), { kind: 'animal', note: 'renard', model: 'sonnet', at: 7, decision: null })
-    assert.deepEqual(ids(service.list({ lastOnly: false, claudeOnly: true })), ['e1'])
     assert.equal(service.list({ lastOnly: false }).find((event) => event.id === 'e1')?.claude?.kind, 'animal')
-    assert.equal(service.decideClaude('e2', 'keep'), false)
-    assert.equal(service.decideClaude('e3', 'keep'), false)
-    assert.equal(service.decideClaude('e1', 'drop'), true)
-    assert.equal(saved.ids().has('e1'), false)
-    assert.equal(service.decideClaude('e1', 'keep'), true)
-    assert.equal(saved.ids().has('e1'), true)
-    assert.equal(claude.all().e1.decision, 'keep')
-    assert.deepEqual(service.list({ lastOnly: false, claudeOnly: true }), [])
   })
 })
 
@@ -170,9 +161,7 @@ test('sans document des clips repérés : rien de repéré', async () => {
     const db = openFixture(dir)
     try {
       const service = createEventsService(createEventsRepository(db), createSavedClipsStore(memoryDoc()), createClipNotesStore(memoryDoc()), createClipEmojisStore(memoryDoc()), createClipReadStore(memoryDoc()))
-      assert.deepEqual(service.list({ lastOnly: false, claudeOnly: true }), [])
       assert.throws(() => service.markClaude('e1', 'animal', 'x', 'm'), /non configurés/)
-      assert.equal(service.decideClaude('e1', 'keep'), false)
     } finally {
       db.close()
     }

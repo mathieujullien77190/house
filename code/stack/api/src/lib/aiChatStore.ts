@@ -21,6 +21,8 @@ interface AiDoc {
   /** La session de `claude -p` qui garde le fil (reprise avec `--resume`) ; null : la prochaine question en ouvre une nouvelle. */
   session: string | null
   messages: AiMessage[]
+  /** Secondes depuis 1970 : jusqu'où le chat a été vu, sur n'importe quel appareil (la pastille des non lus est commune à tous). */
+  seenAt: number
 }
 
 export const MAX_AI_QUESTION = 8000
@@ -48,13 +50,13 @@ const readDoc = (file: DocStore): AiDoc | null => {
   try {
     text = file.read()
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? { session: null, messages: [] } : null
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? { session: null, messages: [], seenAt: 0 } : null
   }
   try {
-    const parsed = JSON.parse(text) as { session?: unknown; messages?: unknown }
+    const parsed = JSON.parse(text) as { session?: unknown; messages?: unknown; seenAt?: unknown }
     if (!Array.isArray(parsed.messages)) return null
     const messages = parsed.messages.map(messageOf).filter((message): message is AiMessage => message !== null)
-    return { session: typeof parsed.session === 'string' ? parsed.session : null, messages }
+    return { session: typeof parsed.session === 'string' ? parsed.session : null, messages, seenAt: typeof parsed.seenAt === 'number' ? parsed.seenAt : 0 }
   } catch {
     return null
   }
@@ -63,7 +65,7 @@ const readDoc = (file: DocStore): AiDoc | null => {
 const UNREADABLE = 'conversation illisible : non modifiée'
 
 const save = (file: DocStore, doc: AiDoc): void => {
-  file.write(JSON.stringify({ session: doc.session, messages: doc.messages.slice(-MAX_AI_MESSAGES) }))
+  file.write(JSON.stringify({ session: doc.session, messages: doc.messages.slice(-MAX_AI_MESSAGES), seenAt: doc.seenAt }))
 }
 
 /** La question encore à traiter (en attente, ou en cours si le service s'est arrêté au milieu). */
@@ -78,6 +80,15 @@ export const createAiChatStore = (file: DocStore, now: () => number = () => Math
   return {
     /** Toute la conversation (vide si le document manque ou est illisible). */
     messages: (): AiMessage[] => readDoc(file)?.messages ?? [],
+    /** Jusqu'où le chat a été vu (secondes depuis 1970, 0 : jamais). */
+    seenAt: (): number => readDoc(file)?.seenAt ?? 0,
+    /** Le chat est vu à l'instant, sur un appareil : la pastille des non lus repart de zéro sur tous. Ne recule jamais. */
+    markSeen: (): number => {
+      const doc = load()
+      doc.seenAt = Math.max(doc.seenAt, now())
+      save(file, doc)
+      return doc.seenAt
+    },
     /** La question en attente ou en cours, avec la session à reprendre ; null s'il n'y en a pas. */
     next: (): { id: string; text: string; session: string | null; status: AiStatus } | null => {
       const doc = readDoc(file)

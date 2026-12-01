@@ -1,6 +1,6 @@
 // Les alertes du chat IA : un clip où le scan du mini PC (`remote/scan/`) voit un humain, un autre animal (renard, hérisson, chien…) ou quelque chose
 // d'inhabituel (`other`) devient un message de la conversation (`aiChatStore.notify`), avec un lien vers le clip. Les chats et les oiseaux passent
-// tous les jours : ils restent dans « Repérés par Claude » (onglet Caméras), sans alerte.
+// tous les jours : ils sont seulement gardés et colorés sur la frise, sans alerte.
 import type { ClaudeKind } from './claudeClipsStore.ts'
 
 /** Un chat (ou un chaton), d'après la note courte du scan (« chat roux », « deux chats »). */

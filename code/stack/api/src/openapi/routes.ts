@@ -48,7 +48,6 @@ export const ROUTES: RouteDoc[] = [
     query: [
       { name: 'last', description: '1 : le dernier événement de chaque caméra', schema: { type: 'string', enum: ['1'] } },
       { name: 'saved', description: '1 : seulement les clips sauvegardés', schema: { type: 'string', enum: ['1'] } },
-      { name: 'claude', description: '1 : seulement les clips repérés par Claude pas encore jugés', schema: { type: 'string', enum: ['1'] } },
       { name: 'camera', description: 'Une seule caméra', schema: text, example: 'voliere-exterieur' },
       seconds('from', 'Début de la fenêtre (secondes depuis 1970)'),
       seconds('to', 'Fin de la fenêtre (secondes depuis 1970)'),
@@ -114,7 +113,7 @@ export const ROUTES: RouteDoc[] = [
     path: '/clips/{id}/claude',
     group: 'Caméra',
     summary: 'Clip repéré par Claude',
-    description: 'Le scan du mini PC (clé X-Claude-Key, ou la clé de la WebApp) marque un clip où il voit quelque chose, avec sa catégorie : person (humain), bird (oiseau), cat (chat), animal (autre animal), other (autre, inhabituel) ; un animal dont la note dit un chat ou un oiseau est rangé cat ou bird (ancien scan) (document claude-clips de house_state ; une décision déjà prise est gardée). Avec kind none, il est sûr de ne rien voir : la décision est rangée (document claude-empty-clips) et House Sync supprime le clip et son événement au tour suivant ; rien n’est rangé (stored false) si l’interrupteur emptyClips de /ai/automations est coupé, ou si le clip est sauvegardé ou déjà repéré.',
+    description: 'Le scan du mini PC (clé X-Claude-Key, ou la clé de la WebApp) marque un clip où il voit quelque chose, avec sa catégorie : person (humain), bird (oiseau), cat (chat), animal (autre animal), other (autre, inhabituel) ; un animal dont la note dit un chat ou un oiseau est rangé cat ou bird (ancien scan) (document claude-clips de house_state ; le clip est gardé : House Sync ne l’efface jamais, la frise le montre de la couleur de sa catégorie). Avec kind none, il est sûr de ne rien voir : la décision est rangée (document claude-empty-clips) et House Sync supprime le clip et son événement au tour suivant ; rien n’est rangé (stored false) si l’interrupteur emptyClips de /ai/automations est coupé, ou si le clip est sauvegardé ou déjà repéré.',
     secured: true,
     params: CLIP,
     body: { description: 'Ce que Claude a vu.', schema: { type: 'object', properties: { kind: { type: 'string', enum: ['person', 'bird', 'cat', 'animal', 'other', 'none'] }, note: { type: 'string', maxLength: 200 }, model: { type: 'string', maxLength: 40 } }, required: ['kind', 'note', 'model'] }, example: { kind: 'animal', note: 'renard qui traverse de gauche à droite', model: 'sonnet' } },
@@ -130,18 +129,6 @@ export const ROUTES: RouteDoc[] = [
     secured: true,
     params: CLIP,
     ok: { description: 'Le clip marqué.', example: { id: 'e1', checked: true } },
-    errors: [400, 404],
-  },
-  {
-    method: 'put',
-    path: '/clips/{id}/claude/decision',
-    group: 'Caméra',
-    summary: 'Juger un clip repéré par Claude',
-    description: 'keep : le clip est aussi sauvegardé ; drop : il quitte la liste (et retourne au ménage habituel). Pas avec la clé de Claude.',
-    secured: true,
-    params: CLIP,
-    body: { description: 'La décision.', schema: { type: 'object', properties: { decision: { type: 'string', enum: ['keep', 'drop'] } }, required: ['decision'] }, example: { decision: 'keep' } },
-    ok: { description: 'La décision gardée.', example: { id: 'e1', decision: 'keep' } },
     errors: [400, 404],
   },
   { method: 'get', path: '/snapshots', group: 'Caméra', summary: 'Les instants couverts par une image', secured: true, query: [cameraQuery, seconds('from', 'Début (secondes)'), seconds('to', 'Fin (secondes)')], ok: { description: 'La liste des instants.' }, errors: [400] },
@@ -160,7 +147,7 @@ export const ROUTES: RouteDoc[] = [
   { method: 'get', path: '/frame', group: 'Caméra', summary: 'L’image à l’instant', secured: true, query: [cameraQuery, { name: 'quality', description: 'hd : le flux principal', schema: { type: 'string', enum: ['hd'] } }, { name: 'screen', description: 'mobile : le flux réduit', schema: { type: 'string', enum: ['mobile'] } }], ok: { description: 'L’image.', contentType: 'image/jpeg' }, errors: [400, 404, 502] },
   { method: 'get', path: '/audio', group: 'Caméra', summary: 'Le son en direct', description: 'AAC en flux continu, tant que le client reste connecté.', secured: true, query: [cameraQuery], ok: { description: 'Le flux audio.', contentType: 'audio/aac' }, errors: [400, 404, 502] },
   { method: 'get', path: '/poe', group: 'Caméra', summary: 'L’alimentation PoE de chaque caméra', description: 'Lue sur le switch : PoE activé, alimentée, watts, streaming.', secured: true, ok: { description: 'Une entrée par caméra.' }, errors: [503] },
-  { method: 'get', path: '/cameras/{name}/zoom', group: 'Caméra', summary: 'Le zoom optique d’une caméra', description: 'La position de l’objectif motorisé (RLC-811A) et sa plage, lues sur la caméra. `paused` : les analyses de l’enregistreur (mouvement, yeux, clips liés) sont en pause pour cette caméra, ce qui dure tant que le zoom n’est pas au grand angle (`min`). 404 : cette caméra n’a pas de zoom optique (CAMERA_ZOOMS).', secured: true, params: ZOOM_CAMERA, ok: { description: 'La position, sa plage, et si les analyses sont en pause.', example: { pos: 0, min: 0, max: 28, paused: false } }, errors: [404, 502] },
+  { method: 'get', path: '/cameras/{name}/zoom', group: 'Caméra', summary: 'Le zoom optique d’une caméra', description: 'La position de l’objectif motorisé (RLC-811A) et sa plage, lues sur la caméra. `paused` : les analyses de l’enregistreur (mouvement, yeux) sont en pause pour cette caméra, ce qui dure tant que le zoom n’est pas au grand angle (`min`). 404 : cette caméra n’a pas de zoom optique (CAMERA_ZOOMS).', secured: true, params: ZOOM_CAMERA, ok: { description: 'La position, sa plage, et si les analyses sont en pause.', example: { pos: 0, min: 0, max: 28, paused: false } }, errors: [404, 502] },
   {
     method: 'put',
     path: '/cameras/{name}/zoom',
@@ -283,7 +270,8 @@ export const ROUTES: RouteDoc[] = [
   // TV
 
   // IA
-  { method: 'get', path: '/ai', group: 'IA', summary: 'La conversation', description: 'Tous les messages (question, réponse, séparateur de nouvelle conversation), les 30 derniers récaps (recaps) et ce que Claude fait pour la question en cours (progress : id, startedAt, steps ; null sans question). Pas avec la clé de Claude. Document ai-chat de house_state.', secured: true, ok: { description: 'messages et progress.', example: { messages: [{ id: 'q1', role: 'user', text: 'Combien de clips cette nuit ?', at: 1796064125, status: 'done' }, { id: 'a1', role: 'assistant', text: '12 clips.', at: 1796064140, status: 'done' }], progress: null } }, errors: [403, 503] },
+  { method: 'get', path: '/ai', group: 'IA', summary: 'La conversation', description: 'Tous les messages (question, réponse, séparateur de nouvelle conversation), seenAt (jusqu’où le chat a été vu, commun à tous les appareils), les 30 derniers récaps (recaps) et ce que Claude fait pour la question en cours (progress : id, startedAt, steps ; null sans question). Pas avec la clé de Claude. Document ai-chat de house_state.', secured: true, ok: { description: 'messages et progress.', example: { messages: [{ id: 'q1', role: 'user', text: 'Combien de clips cette nuit ?', at: 1796064125, status: 'done' }, { id: 'a1', role: 'assistant', text: '12 clips.', at: 1796064140, status: 'done' }], progress: null } }, errors: [403, 503] },
+  { method: 'put', path: '/ai/seen', group: 'IA', summary: 'Le chat est vu', description: 'La fenêtre du chat est ouverte sur un appareil : seenAt (secondes depuis 1970) avance pour **tous** les appareils, la pastille des non lus repart de zéro partout. Ne recule jamais. Pas avec la clé de Claude.', secured: true, ok: { description: 'seenAt.', example: { seenAt: 1796164632 } }, errors: [403, 503] },
   { method: 'post', path: '/ai', group: 'IA', summary: 'Poser une question', description: 'Une seule question à la fois (409 si une autre n’est pas répondue). Le service house-ai du mini PC la pose à Claude, en lecture seule. Pas avec la clé de Claude.', secured: true, body: { description: 'La question.', schema: { type: 'object', properties: { text: { type: 'string', maxLength: 8000 } }, required: ['text'] }, example: { text: 'Combien de clips cette nuit ?' } }, ok: { description: 'La conversation.' }, errors: [400, 403, 409, 503] },
   { method: 'post', path: '/ai/cancel', group: 'IA', summary: 'Abandonner la question en cours', description: 'La question passe en erreur ; le service arrête Claude à son prochain envoi (409).', secured: true, ok: { description: 'La conversation.' }, errors: [403, 409, 503] },
   { method: 'get', path: '/ai/next', group: 'IA', summary: 'La question à traiter', description: 'Pour le service house-ai (clé X-Claude-Key) : la question en attente ou en cours, avec la session de claude -p à reprendre ; 204 sans question.', secured: true, ok: { description: 'id, text, session, status.', example: { id: 'q1', text: 'Combien de clips cette nuit ?', session: null, status: 'pending' } }, errors: [503] },

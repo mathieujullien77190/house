@@ -129,7 +129,7 @@ test('ia : sans conversation configurée, 503 ; sans récaps, une liste vide', a
     assert.equal((await call(`${url}/ai/next`)).status, 503)
   })
   await withServer(routerApp(aiRouter(createAiChatStore(memoryDoc(), () => 10, ids()))), async (url) => {
-    assert.deepEqual((await call(`${url}/ai`)).body, { messages: [], recaps: [], progress: null })
+    assert.deepEqual((await call(`${url}/ai`)).body, { messages: [], seenAt: 0, recaps: [], progress: null })
     await call(`${url}/ai`, 'POST', { text: 'q' })
     // l'horloge par défaut
     await call(`${url}/ai/m1/start`, 'PUT')
@@ -149,6 +149,7 @@ test('ia : une conversation illisible donne 500', async () => {
       assert.equal((await call(`${url}/ai`)).status, 500)
       assert.equal((await call(`${url}/ai`, 'POST', { text: 'q' })).status, 500)
       assert.equal((await call(`${url}/ai/cancel`, 'POST')).status, 500)
+      assert.equal((await call(`${url}/ai/seen`, 'PUT')).status, 500)
       assert.equal((await call(`${url}/ai/next`, 'GET', undefined, CLAUDE)).status, 500)
       assert.equal((await call(`${url}/ai/m1/start`, 'PUT', undefined, CLAUDE)).status, 500)
       assert.equal((await call(`${url}/ai/m1/answer`, 'PUT', { text: 'r' }, CLAUDE)).status, 500)
@@ -156,4 +157,19 @@ test('ia : une conversation illisible donne 500', async () => {
   } finally {
     log.mock.restore()
   }
+})
+
+test('ia : « vu » avance pour tous les appareils, ne recule jamais, refusé à la clé de Claude', async () => {
+  let now = 100
+  const chat = createAiChatStore(memoryDoc(), () => now, ids())
+  await withServer(app(chat, () => now), async (url) => {
+    const put = () => call(`${url}/ai/seen`, 'PUT')
+    assert.deepEqual((await put()).body, { seenAt: 100 })
+    assert.equal(((await call(`${url}/ai`)).body as { seenAt: number }).seenAt, 100)
+    now = 50
+    assert.deepEqual((await put()).body, { seenAt: 100 })
+    now = 200
+    assert.deepEqual((await put()).body, { seenAt: 200 })
+    assert.equal((await call(`${url}/ai/seen`, 'PUT', undefined, CLAUDE)).status, 403)
+  })
 })

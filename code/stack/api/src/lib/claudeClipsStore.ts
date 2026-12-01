@@ -1,6 +1,5 @@
 // Les clips repérés par Claude (un humain, un oiseau, un chat, un autre animal ou quelque chose d'inhabituel vus par le Claude du mini PC, `remote/scan/`)
-// et ce que l'utilisateur en a décidé :
-// le document `claude-clips` de `house_state`. House Sync le lit avant le ménage : un clip repéré pas encore jugé n'est jamais effacé.
+// : le document `claude-clips` de `house_state`. House Sync le lit avant le ménage : un clip repéré n'est jamais effacé (les anciennes entrées jugées « jetées » suivent le ménage habituel).
 import { kindOfNote } from './aiAlerts.ts'
 import type { DocStore } from './docStore.ts'
 
@@ -15,7 +14,7 @@ export interface ClaudeClip {
   model: string
   /** Secondes depuis 1970 : quand Claude l'a repéré. */
   at: number
-  /** null tant que l'utilisateur n'a pas jugé. */
+  /** Ancien jugement de l'utilisateur (garder, jeter) : plus écrit (la section « Repérés par Claude » est supprimée), les anciennes entrées restent lisibles. */
   decision: ClaudeDecision | null
 }
 
@@ -66,9 +65,7 @@ const save = (file: DocStore, clips: Record<string, ClaudeClip>): void => {
 export const createClaudeClipsStore = (file: DocStore, now: () => number = () => Math.floor(Date.now() / 1000)) => ({
   /** Tous les clips repérés (vide si le document manque ou est illisible). */
   all: (): Readonly<Record<string, ClaudeClip>> => readClips(file) ?? {},
-  /** Les identifiants pas encore jugés. */
-  pending: (): string[] => Object.entries(readClips(file) ?? {}).filter(([, clip]) => clip.decision === null).map(([id]) => id),
-  /** Claude repère un clip : une décision déjà prise est gardée ; un `animal` (ancien scan) devient chat ou oiseau d'après sa note. */
+  /** Claude repère un clip : un ancien jugement est gardé ; un `animal` (ancien scan) devient chat ou oiseau d'après sa note. */
   mark: (id: string, kind: ClaudeKind, note: string, model: string): ClaudeClip => {
     if (!ID.test(id)) throw new Error('identifiant de clip invalide')
     const clips = readClips(file)
@@ -79,16 +76,6 @@ export const createClaudeClipsStore = (file: DocStore, now: () => number = () =>
     save(file, clips)
     return entry
   },
-  /** L'utilisateur juge un clip repéré ; false s'il n'a pas été repéré. */
-  decide: (id: string, decision: ClaudeDecision): boolean => {
-    const clips = readClips(file)
-    if (clips === null) throw new Error('liste des clips repérés illisible : non modifiée')
-    const clip = clips[id]
-    if (!clip) return false
-    clips[id] = { ...clip, decision }
-    save(file, clips)
-    return true
-  },
 })
 
 export type ClaudeClipsStore = ReturnType<typeof createClaudeClipsStore>
@@ -96,9 +83,7 @@ export type ClaudeClipsStore = ReturnType<typeof createClaudeClipsStore>
 /** Sans document (tests, anciens appels) : rien de repéré, rien d'écrit. */
 export const NO_CLAUDE_CLIPS: ClaudeClipsStore = {
   all: () => ({}),
-  pending: () => [],
   mark: () => {
     throw new Error('clips repérés non configurés')
   },
-  decide: () => false,
 }

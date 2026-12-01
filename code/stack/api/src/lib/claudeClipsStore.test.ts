@@ -3,19 +3,14 @@ import { test } from 'node:test'
 import { memoryDoc } from '../testing/helpers.ts'
 import { createClaudeClipsStore, isClaudeDecision, isClaudeKind, MAX_CLAUDE_CLIPS, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE, NO_CLAUDE_CLIPS } from './claudeClipsStore.ts'
 
-test('repérer un clip, puis le juger ; une décision prise est gardée', () => {
+test('repérer un clip ; un ancien jugement est gardé au nouveau marquage', () => {
   let now = 10
   const store = createClaudeClipsStore(memoryDoc(), () => now)
   assert.deepEqual(store.all(), {})
-  assert.deepEqual(store.pending(), [])
   assert.deepEqual(store.mark('e1', 'animal', `  ${'x'.repeat(300)}  `, ` ${'m'.repeat(50)} `), { kind: 'animal', note: 'x'.repeat(MAX_CLAUDE_NOTE), model: 'm'.repeat(MAX_CLAUDE_MODEL), at: 10, decision: null })
   store.mark('e2', 'person', 'quelqu’un', 'sonnet')
-  assert.deepEqual(store.pending(), ['e1', 'e2'])
-  assert.equal(store.decide('e1', 'keep'), true)
-  assert.equal(store.decide('absent', 'drop'), false)
-  assert.deepEqual(store.pending(), ['e2'])
   now = 20
-  assert.equal(store.mark('e1', 'person', 'encore', 'haiku').decision, 'keep')
+  assert.equal(store.mark('e1', 'person', 'encore', 'haiku').decision, null)
   assert.equal(store.all().e1.at, 20)
 })
 
@@ -64,9 +59,7 @@ test('un document illisible n’est jamais écrasé ; les entrées invalides son
     const doc = memoryDoc(text)
     const store = createClaudeClipsStore(doc)
     assert.deepEqual(store.all(), {})
-    assert.deepEqual(store.pending(), [])
     assert.throws(() => store.mark('e1', 'animal', '', 'm'), /illisible/)
-    assert.throws(() => store.decide('e1', 'keep'), /illisible/)
     assert.equal(doc.text(), text)
   }
   const good = { kind: 'animal', note: 'n', model: 'm', at: 1 }
@@ -84,7 +77,5 @@ test('les gardes de forme et l’absence de document', () => {
   assert.deepEqual(['person', 'bird', 'cat', 'animal', 'other', 'chat', 'none', 3].map(isClaudeKind), [true, true, true, true, true, false, false, false])
   assert.deepEqual([isClaudeDecision('keep'), isClaudeDecision('drop'), isClaudeDecision(null)], [true, true, false])
   assert.deepEqual(NO_CLAUDE_CLIPS.all(), {})
-  assert.deepEqual(NO_CLAUDE_CLIPS.pending(), [])
-  assert.equal(NO_CLAUDE_CLIPS.decide('e1', 'keep'), false)
   assert.throws(() => NO_CLAUDE_CLIPS.mark('e1', 'animal', '', 'm'), /non configurés/)
 })

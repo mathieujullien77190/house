@@ -1,5 +1,5 @@
 // Les événements : les lignes de la base deviennent des réponses (le chemin du clip devient un service).
-import { NO_CLAUDE_CLIPS, type ClaudeClip, type ClaudeClipsStore, type ClaudeDecision, type ClaudeKind } from '../lib/claudeClipsStore.ts'
+import { NO_CLAUDE_CLIPS, type ClaudeClip, type ClaudeClipsStore, type ClaudeKind } from '../lib/claudeClipsStore.ts'
 import { NO_CLAUDE_EMPTY_CLIPS, type ClaudeEmptyClipsStore } from '../lib/claudeEmptyClips.ts'
 import { NO_CLAUDE_CHECKED, type ClaudeCheckedStore } from '../lib/claudeCheckedStore.ts'
 import type { ClipEmojisStore } from '../lib/clipEmojisStore.ts'
@@ -18,7 +18,6 @@ export interface EventsQuery {
   /** Seulement les clips sauvegardés (les plus récents d'abord). */
   savedOnly?: boolean
   /** Seulement les clips repérés par Claude pas encore jugés (les plus récents d'abord). */
-  claudeOnly?: boolean
   camera?: string
   from?: number
   to?: number
@@ -71,7 +70,6 @@ export const createEventsService = (events: EventsRepository, savedClips: SavedC
     const extras: Extras = { saved, notes: clipNotes.all(), emojis: clipEmojis.all(), read: clipRead.ids(), claude, checked: claudeChecked.ids(), empty: new Set(claudeEmpty.ids()) }
     const dto = (row: EventRow): EventDto => toDto(row, extras)
     if (query.savedOnly) return events.byIds([...saved]).slice(0, MAX_WINDOW_EVENTS).map(dto)
-    if (query.claudeOnly) return events.byIds(claudeClips.pending()).slice(0, MAX_WINDOW_EVENTS).map(dto)
     if (query.lastOnly) return events.lastPerCamera().map(dto)
     const filtered = query.camera !== undefined || query.from !== undefined || query.to !== undefined
     if (!filtered) return events.latest(MAX_EVENTS).map(dto)
@@ -116,12 +114,6 @@ export const createEventsService = (events: EventsRepository, savedClips: SavedC
   markChecked: (id: string): boolean => {
     if (!events.clipPath(id)) return false
     claudeChecked.add(id)
-    return true
-  },
-  /** L'utilisateur juge un clip repéré : `keep` le sauvegarde aussi ; false s'il n'a pas été repéré. */
-  decideClaude: (id: string, decision: ClaudeDecision): boolean => {
-    if (!events.clipPath(id) || !claudeClips.decide(id, decision)) return false
-    if (decision === 'keep') savedClips.set(id, true)
     return true
   },
   /** Marque le clip d'un événement lu (ou non lu), pour tous les appareils ; false s'il n'a pas de clip. */
