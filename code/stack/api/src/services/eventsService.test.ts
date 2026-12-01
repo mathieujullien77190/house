@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createClaudeClipsStore } from '../lib/claudeClipsStore.ts'
 import { createClipEmojisStore } from '../lib/clipEmojisStore.ts'
 import { createClipNotesStore } from '../lib/clipNotesStore.ts'
 import { createClipReadStore } from '../lib/clipReadStore.ts'
@@ -15,6 +16,7 @@ const setup = async (
     notes: ReturnType<typeof createClipNotesStore>,
     emojis: ReturnType<typeof createClipEmojisStore>,
     read: ReturnType<typeof createClipReadStore>,
+    claude: ReturnType<typeof createClaudeClipsStore>,
   ) => void,
 ): Promise<void> => {
   await withTempDir((dir) => {
@@ -24,7 +26,8 @@ const setup = async (
       const notes = createClipNotesStore(memoryDoc())
       const emojis = createClipEmojisStore(memoryDoc())
       const read = createClipReadStore(memoryDoc())
-      work(createEventsService(createEventsRepository(db), saved, notes, emojis, read), saved, notes, emojis, read)
+      const claude = createClaudeClipsStore(memoryDoc(), () => 7)
+      work(createEventsService(createEventsRepository(db), saved, notes, emojis, read, claude), saved, notes, emojis, read, claude)
     } finally {
       db.close()
     }
@@ -55,6 +58,7 @@ test('un événement devient une réponse avec les adresses de ses clips', async
       note: 'renard',
       emoji: '🦊',
       read: true,
+      claude: null,
       orientation: 'portrait',
     })
     // pas de clip, orientation inconnue : paysage
@@ -137,5 +141,36 @@ test('un clip lu : marqué, démarqué, refusé sans clip', async () => {
     assert.equal(service.setRead('e2', true), false)
     assert.equal(service.setRead('absent', true), false)
     assert.equal(read.ids().size, 0)
+  })
+})
+
+test('un clip repéré par Claude : marqué, listé tant qu’il n’est pas jugé, gardé = sauvegardé', async () => {
+  await setup((service, saved, _notes, _emojis, _read, claude) => {
+    assert.equal(service.markClaude('e2', 'person', 'x', 'm'), null)
+    assert.deepEqual(service.markClaude('e1', 'animal', 'renard', 'sonnet'), { kind: 'animal', note: 'renard', model: 'sonnet', at: 7, decision: null })
+    assert.deepEqual(ids(service.list({ lastOnly: false, claudeOnly: true })), ['e1'])
+    assert.equal(service.list({ lastOnly: false }).find((event) => event.id === 'e1')?.claude?.kind, 'animal')
+    assert.equal(service.decideClaude('e2', 'keep'), false)
+    assert.equal(service.decideClaude('e3', 'keep'), false)
+    assert.equal(service.decideClaude('e1', 'drop'), true)
+    assert.equal(saved.ids().has('e1'), false)
+    assert.equal(service.decideClaude('e1', 'keep'), true)
+    assert.equal(saved.ids().has('e1'), true)
+    assert.equal(claude.all().e1.decision, 'keep')
+    assert.deepEqual(service.list({ lastOnly: false, claudeOnly: true }), [])
+  })
+})
+
+test('sans document des clips repérés : rien de repéré', async () => {
+  await withTempDir((dir) => {
+    const db = openFixture(dir)
+    try {
+      const service = createEventsService(createEventsRepository(db), createSavedClipsStore(memoryDoc()), createClipNotesStore(memoryDoc()), createClipEmojisStore(memoryDoc()), createClipReadStore(memoryDoc()))
+      assert.deepEqual(service.list({ lastOnly: false, claudeOnly: true }), [])
+      assert.throws(() => service.markClaude('e1', 'animal', 'x', 'm'), /non configurés/)
+      assert.equal(service.decideClaude('e1', 'keep'), false)
+    } finally {
+      db.close()
+    }
   })
 })

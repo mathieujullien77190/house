@@ -1,3 +1,5 @@
+import type { ClaudeClip } from './lib/claudeClipsStore.ts'
+
 /** Les lignes de la base de House Sync, telles que l'API les lit. */
 
 export interface EventRow {
@@ -59,6 +61,8 @@ export interface EventDto {
   emoji: string
   /** Le clip a été lu (ouvert dans la WebApp, sur n'importe quel appareil). */
   read: boolean
+  /** Repéré par le Claude du mini PC (une personne ou un animal), avec sa note et la décision de l'utilisateur ; null sinon. */
+  claude: ClaudeClip | null
   /** Paysage ou portrait (caméra posée de côté) au début de l'événement : en portrait, la vidéo se lit tournée d'un quart de tour horaire. */
   orientation: Orientation
 }

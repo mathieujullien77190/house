@@ -54,6 +54,8 @@ export interface Config {
   syncServername: string
   /** La clé de la page invité du réseau (LAN_KEY, 16 caractères au moins) ; absente ou trop courte : les routes `/lan` répondent 503. Distincte de API_KEY. */
   lanKey: string
+  /** La clé du Claude du mini PC (CLAUDE_KEY, 16 caractères au moins) : lister les événements, lire un clip, marquer un clip repéré (`middleware/claudeKey.ts`) ; absente : rien. */
+  claudeKey?: string
   /** Le nom d'hôte de l'adresse de la page (LAN_HOST, `chezmatou.local` par défaut : un alias mDNS du mini PC, `docs/deploiement.md`) ; le certificat de la maison doit le contenir. */
   lanHost: string
   /** Les préfixes IPv6 (/64) du réseau de la maison (LAN_IPV6_PREFIXES, séparés par des virgules) que le filtre « réseau local » de `/lan` accepte en plus des adresses privées. */
@@ -166,6 +168,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
     syncUrl: env.SYNC_URL ? env.SYNC_URL.replace(/\/+$/, '') : '',
     syncServername: env.SYNC_SERVERNAME ?? 'localhost',
     lanKey: env.LAN_KEY ?? '',
+    claudeKey: env.CLAUDE_KEY ?? '',
     lanHost: env.LAN_HOST || 'chezmatou.local',
     lanIpv6Prefixes: (env.LAN_IPV6_PREFIXES ?? '')
       .split(',')

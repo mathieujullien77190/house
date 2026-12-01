@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { memoryDoc } from '../testing/helpers.ts'
+import { createClaudeClipsStore, isClaudeDecision, isClaudeKind, MAX_CLAUDE_CLIPS, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE, NO_CLAUDE_CLIPS } from './claudeClipsStore.ts'
+
+test('repérer un clip, puis le juger ; une décision prise est gardée', () => {
+  let now = 10
+  const store = createClaudeClipsStore(memoryDoc(), () => now)
+  assert.deepEqual(store.all(), {})
+  assert.deepEqual(store.pending(), [])
+  assert.deepEqual(store.mark('e1', 'animal', `  ${'x'.repeat(300)}  `, ` ${'m'.repeat(50)} `), { kind: 'animal', note: 'x'.repeat(MAX_CLAUDE_NOTE), model: 'm'.repeat(MAX_CLAUDE_MODEL), at: 10, decision: null })
+  store.mark('e2', 'person', 'quelqu’un', 'sonnet')
+  assert.deepEqual(store.pending(), ['e1', 'e2'])
+  assert.equal(store.decide('e1', 'keep'), true)
+  assert.equal(store.decide('absent', 'drop'), false)
+  assert.deepEqual(store.pending(), ['e2'])
+  now = 20
+  assert.equal(store.mark('e1', 'person', 'encore', 'haiku').decision, 'keep')
+  assert.equal(store.all().e1.at, 20)
+})
+
+test('l’horloge par défaut donne des secondes', () => {
+  const at = createClaudeClipsStore(memoryDoc()).mark('e1', 'animal', 'renard', 'sonnet').at
+  assert.equal(Number.isInteger(at), true)
+  assert.ok(Math.abs(at - Date.now() / 1000) < 5)
+})
+
+test('les plus anciens sont oubliés au-delà de MAX_CLAUDE_CLIPS', () => {
+  const clips = Object.fromEntries(Array.from({ length: MAX_CLAUDE_CLIPS }, (_, index) => [`e${index}`, { kind: 'animal', note: '', model: 'm', at: index + 1, decision: 'drop' }]))
+  const doc = memoryDoc(JSON.stringify({ clips }))
+  const store = createClaudeClipsStore(doc, () => 1e9)
+  store.mark('neuf', 'person', '', 'm')
+  const all = store.all()
+  assert.equal(Object.keys(all).length, MAX_CLAUDE_CLIPS)
+  assert.equal('e0' in all, false)
+  assert.equal('neuf' in all, true)
+})
+
+test('un identifiant invalide est refusé', () => {
+  const store = createClaudeClipsStore(memoryDoc())
+  assert.throws(() => store.mark('a b', 'animal', '', 'm'), /identifiant/)
+})
+
+test('un document illisible n’est jamais écrasé ; les entrées invalides sont écartées', () => {
+  for (const text of ['pas du json', '{"clips": null}', '{}']) {
+    const doc = memoryDoc(text)
+    const store = createClaudeClipsStore(doc)
+    assert.deepEqual(store.all(), {})
+    assert.deepEqual(store.pending(), [])
+    assert.throws(() => store.mark('e1', 'animal', '', 'm'), /illisible/)
+    assert.throws(() => store.decide('e1', 'keep'), /illisible/)
+    assert.equal(doc.text(), text)
+  }
+  const good = { kind: 'animal', note: 'n', model: 'm', at: 1 }
+  const doc = memoryDoc(JSON.stringify({ clips: { ok: { ...good, decision: 'peut-être' }, 'a b': good, nul: null, texte: 'x', chat: { ...good, kind: 'chat' }, sansNote: { ...good, note: 3 }, sansModele: { ...good, model: 3 }, sansDate: { ...good, at: 'x' } } }))
+  assert.deepEqual(createClaudeClipsStore(doc).all(), { ok: { ...good, decision: null } })
+})
+
+test('une erreur de lecture rend un document illisible', () => {
+  const store = createClaudeClipsStore(memoryDoc(null, 'EISDIR'))
+  assert.deepEqual(store.all(), {})
+  assert.throws(() => store.mark('e1', 'animal', '', 'm'), /illisible/)
+})
+
+test('les gardes de forme et l’absence de document', () => {
+  assert.deepEqual([isClaudeKind('person'), isClaudeKind('animal'), isClaudeKind('chat')], [true, true, false])
+  assert.deepEqual([isClaudeDecision('keep'), isClaudeDecision('drop'), isClaudeDecision(null)], [true, true, false])
+  assert.deepEqual(NO_CLAUDE_CLIPS.all(), {})
+  assert.deepEqual(NO_CLAUDE_CLIPS.pending(), [])
+  assert.equal(NO_CLAUDE_CLIPS.decide('e1', 'keep'), false)
+  assert.throws(() => NO_CLAUDE_CLIPS.mark('e1', 'animal', '', 'm'), /non configurés/)
+})

@@ -5,6 +5,7 @@ import type { SavedClipsStore } from '../lib/savedClipsStore.ts'
 import type { MarkersStore } from '../lib/markersStore.ts'
 import type { ZonesStore } from '../lib/zonesStore.ts'
 import { createRequireKey } from '../middleware/requireKey.ts'
+import { createClaudeKey } from '../middleware/claudeKey.ts'
 import { createSessions } from '../middleware/session.ts'
 import type { CamerasService } from '../services/camerasService.ts'
 import type { EventsService } from '../services/eventsService.ts'
@@ -126,12 +127,13 @@ export const NO_LAN: LanDeps = {
   },
 }
 
-export const createRoutes = (apiKey: string, services: Services, caCert = '', lan: LanDeps = NO_LAN): Router => {
+export const createRoutes = (apiKey: string, services: Services, caCert = '', lan: LanDeps = NO_LAN, claudeKey = ''): Router => {
   const router = Router()
   router.use(welcomeRouter())
   router.use(caRouter(caCert))
   const sessions = createSessions(apiKey)
-  router.use(SECURED_PATHS, createRequireKey(apiKey, sessions))
+  // La clé du Claude du mini PC (CLAUDE_KEY) : quelques routes seulement (`middleware/claudeKey.ts`) ; sans son en-tête, la clé de la WebApp.
+  router.use(SECURED_PATHS, createClaudeKey(claudeKey, createRequireKey(apiKey, sessions)))
   router.use(authRouter(sessions))
   router.use(docsRouter())
   router.use(camerasRouter(services.cameras))

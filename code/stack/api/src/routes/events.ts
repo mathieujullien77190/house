@@ -4,6 +4,7 @@ import express, { Router, type RequestHandler } from 'express'
 import type { BackupFiles } from '../lib/backupFiles.ts'
 import { isEmoji } from '../lib/clipEmojisStore.ts'
 import { MAX_NOTE_LENGTH } from '../lib/clipNotesStore.ts'
+import { isClaudeDecision, isClaudeKind, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE } from '../lib/claudeClipsStore.ts'
 import type { EventsService } from '../services/eventsService.ts'
 
 const EVENT_ID = /^[\w.-]+$/
@@ -28,7 +29,7 @@ export const eventsRouter = (events: EventsService, files: BackupFiles): Router 
       return
     }
     // LIMIT de SQLite veut un entier : « 1.5 » devient 1.
-    res.json(events.list({ lastOnly: req.query.last === '1', savedOnly: req.query.saved === '1', camera, from, to, limit: limit === undefined ? undefined : Math.floor(limit) }))
+    res.json(events.list({ lastOnly: req.query.last === '1', savedOnly: req.query.saved === '1', claudeOnly: req.query.claude === '1', camera, from, to, limit: limit === undefined ? undefined : Math.floor(limit) }))
   })
   // L'original (H.265, 4K) et, à côté, la copie légère (H.264, 720p) que tous les navigateurs lisent.
   const sendClip = (h264: boolean): RequestHandler => (req, res) => {
@@ -84,6 +85,32 @@ export const eventsRouter = (events: EventsService, files: BackupFiles): Router 
     try {
       if (!events.setRead(id, read)) return void res.status(404).json({ error: 'clip not found' })
       res.json({ id, read })
+    } catch (error) {
+      next(error)
+    }
+  })
+  // Claude (le scan du mini PC, `remote/scan/`) repère un clip : { kind: "person"|"animal", note, model }. Une décision déjà prise est gardée.
+  router.put('/clips/:id/claude', express.json({ limit: '2kb' }), (req, res, next) => {
+    const id = String(req.params.id)
+    const { kind, note, model } = (req.body ?? {}) as { kind?: unknown; note?: unknown; model?: unknown }
+    if (!EVENT_ID.test(id) || !isClaudeKind(kind) || typeof note !== 'string' || note.length > MAX_CLAUDE_NOTE * 2 || typeof model !== 'string' || model.length > MAX_CLAUDE_MODEL)
+      return void res.status(400).json({ error: 'body must be {"kind": "person"|"animal", "note": "text", "model": "name"}' })
+    try {
+      const clip = events.markClaude(id, kind, note, model)
+      if (!clip) return void res.status(404).json({ error: 'clip not found' })
+      res.json({ id, ...clip })
+    } catch (error) {
+      next(error)
+    }
+  })
+  // L'utilisateur juge un clip repéré : { decision: "keep"|"drop" } ; garder le sauvegarde aussi. Pas avec la clé de Claude.
+  router.put('/clips/:id/claude/decision', express.json({ limit: '1kb' }), (req, res, next) => {
+    const id = String(req.params.id)
+    const decision = (req.body as { decision?: unknown } | undefined)?.decision
+    if (!EVENT_ID.test(id) || !isClaudeDecision(decision)) return void res.status(400).json({ error: 'body must be {"decision": "keep"|"drop"}' })
+    try {
+      if (!events.decideClaude(id, decision)) return void res.status(404).json({ error: 'clip not found' })
+      res.json({ id, decision })
     } catch (error) {
       next(error)
     }

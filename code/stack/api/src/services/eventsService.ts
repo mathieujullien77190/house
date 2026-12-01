@@ -1,4 +1,5 @@
 // Les événements : les lignes de la base deviennent des réponses (le chemin du clip devient un service).
+import { NO_CLAUDE_CLIPS, type ClaudeClip, type ClaudeClipsStore, type ClaudeDecision, type ClaudeKind } from '../lib/claudeClipsStore.ts'
 import type { ClipEmojisStore } from '../lib/clipEmojisStore.ts'
 import type { ClipNotesStore } from '../lib/clipNotesStore.ts'
 import type { ClipReadStore } from '../lib/clipReadStore.ts'
@@ -14,6 +15,8 @@ export interface EventsQuery {
   lastOnly: boolean
   /** Seulement les clips sauvegardés (les plus récents d'abord). */
   savedOnly?: boolean
+  /** Seulement les clips repérés par Claude pas encore jugés (les plus récents d'abord). */
+  claudeOnly?: boolean
   camera?: string
   from?: number
   to?: number
@@ -26,9 +29,10 @@ interface Extras {
   notes: Readonly<Record<string, string>>
   emojis: Readonly<Record<string, string>>
   read: ReadonlySet<string>
+  claude: Readonly<Record<string, ClaudeClip>>
 }
 
-const toDto = (row: EventRow, { saved, notes, emojis, read }: Extras): EventDto => ({
+const toDto = (row: EventRow, { saved, notes, emojis, read, claude }: Extras): EventDto => ({
   id: row.id,
   camera: row.camera,
   label: row.label,
@@ -43,19 +47,22 @@ const toDto = (row: EventRow, { saved, notes, emojis, read }: Extras): EventDto 
   note: notes[row.id] ?? '',
   emoji: emojis[row.id] ?? '',
   read: read.has(row.id),
+  claude: claude[row.id] ?? null,
   orientation: row.orientation === 'portrait' || row.orientation === 'upright' ? row.orientation : 'landscape',
 })
 
-export const createEventsService = (events: EventsRepository, savedClips: SavedClipsStore, clipNotes: ClipNotesStore, clipEmojis: ClipEmojisStore, clipRead: ClipReadStore) => ({
+export const createEventsService = (events: EventsRepository, savedClips: SavedClipsStore, clipNotes: ClipNotesStore, clipEmojis: ClipEmojisStore, clipRead: ClipReadStore, claudeClips: ClaudeClipsStore = NO_CLAUDE_CLIPS) => ({
   /**
    * Le dernier de chaque caméra (lastOnly) ; sinon, avec from, to ou camera, les événements qui touchent la fenêtre
    * (au plus 1000, `limit` pour moins) ; sinon les 200 derniers.
    */
   list: (query: EventsQuery): EventDto[] => {
     const saved = savedClips.ids()
-    const extras: Extras = { saved, notes: clipNotes.all(), emojis: clipEmojis.all(), read: clipRead.ids() }
+    const claude = claudeClips.all()
+    const extras: Extras = { saved, notes: clipNotes.all(), emojis: clipEmojis.all(), read: clipRead.ids(), claude }
     const dto = (row: EventRow): EventDto => toDto(row, extras)
     if (query.savedOnly) return events.byIds([...saved]).slice(0, MAX_WINDOW_EVENTS).map(dto)
+    if (query.claudeOnly) return events.byIds(claudeClips.pending()).slice(0, MAX_WINDOW_EVENTS).map(dto)
     if (query.lastOnly) return events.lastPerCamera().map(dto)
     const filtered = query.camera !== undefined || query.from !== undefined || query.to !== undefined
     if (!filtered) return events.latest(MAX_EVENTS).map(dto)
@@ -82,6 +89,14 @@ export const createEventsService = (events: EventsRepository, savedClips: SavedC
   setEmoji: (id: string, emoji: string | null): boolean => {
     if (!events.clipPath(id)) return false
     clipEmojis.set(id, emoji)
+    return true
+  },
+  /** Claude repère le clip d'un événement (une personne ou un animal) ; null s'il n'a pas de clip. */
+  markClaude: (id: string, kind: ClaudeKind, note: string, model: string): ClaudeClip | null => (events.clipPath(id) ? claudeClips.mark(id, kind, note, model) : null),
+  /** L'utilisateur juge un clip repéré : `keep` le sauvegarde aussi ; false s'il n'a pas été repéré. */
+  decideClaude: (id: string, decision: ClaudeDecision): boolean => {
+    if (!events.clipPath(id) || !claudeClips.decide(id, decision)) return false
+    if (decision === 'keep') savedClips.set(id, true)
     return true
   },
   /** Marque le clip d'un événement lu (ou non lu), pour tous les appareils ; false s'il n'a pas de clip. */
