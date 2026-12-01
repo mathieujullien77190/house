@@ -20,7 +20,7 @@ Au premier blocage qu'il ne sait pas résoudre, il s'arrête et rend l'échec et
 ### 1. Documentation
 
 - Une modification de comportement met à jour le `CLAUDE.md` du dossier concerné (le code fait foi ; une information vit à un seul endroit).
-- Un changement visible pour l'utilisateur (écran, bouton, couleur, réglage, adresse, montage, automatisation) met à jour la page concernée de la Documentation (`code/stack/sync/web/src/docs/pages/`).
+- Un changement visible pour l'utilisateur (écran, bouton, couleur, réglage, adresse, montage, automatisation) met à jour la page concernée de `docs/` (README à la racine du dépôt), ses liens et son sommaire ; puis `node code/stack/tools/check-docs.mjs` doit passer (liens relatifs, sommaires).
 
 ### 2. Tests unitaires, couverture, vérifications de A à Z, avec correction
 

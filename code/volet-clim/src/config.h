@@ -1,4 +1,4 @@
-// Les broches et les réglages fixes du boîtier. Le câblage est celui de la page « Boîtier volet + clim » de la Documentation de House Sync.
+// Les broches et les réglages fixes du boîtier. Le câblage est celui de la page « Boîtier volet + clim » de `docs/5-electronique/elec-volet-clim/README.md`.
 #pragma once
 
 #include <Arduino.h>

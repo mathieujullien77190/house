@@ -35,7 +35,3 @@ Le lien de la page « Chez Matou » (`LAN_HOST`, `chezmatou.local`) est un **ali
 ## GitHub : seulement les vérifications
 
 `.github/workflows/stack.yml` lance typecheck, lint, tests et build de chaque paquet sur les serveurs de GitHub à chaque push et pull request sous `code/stack/`. Il ne touche pas au mini PC.
-
-## Le site du port 8082 : supprimé
-
-Le site de la maison (conteneur `site`, port 8082 : schémas, Architecture, vue Code, Storybook) a été supprimé le 1er décembre 2026 : ses schémas et ses explications sont dans l'onglet **Documentation** de House Sync (`sync/web/src/docs/`). Sur le mini PC, son dossier `site/` (`Dockerfile`, `nginx.conf`, `www/`) peut rester sans effet : le compose ne le lance plus. La règle du pare-feu pour 8082 est à retirer à la main (`securite.md`).

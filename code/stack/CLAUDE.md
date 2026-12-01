@@ -7,7 +7,7 @@ Conteneurs Docker (`docker-compose.yml`) sur le mini PC (ACEMAGIC K1, Ubuntu Ser
 | `certs` | éphémère : CA de la maison + certificat du mini PC | – |
 | `go2rtc` | une connexion RTSP par caméra, partagée | interne |
 | `motion` | enregistreur : segments (6 h), détection, clips MP4 | interne |
-| `sync` | House Sync : copie clips et images, SQLite, sa page et la Documentation | 8081 |
+| `sync` | House Sync : copie clips et images, SQLite, sa page | 8081 |
 | `api` | House API (Express) + WebApp compilée | 8080 |
 
 Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des conteneurs) lus par House Sync. Les clims des chambres de 8 h à 10 h : programmées par House API (onglet Automatisations, `api/src/routes/CLAUDE.md`).
@@ -27,7 +27,7 @@ Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des
 |---|---|
 | Accès distant, pare-feu, SSH, clé et cookie, HTTPS, secrets | `docs/securite.md` |
 | Déploiement (`deploy.sh`, retour arrière) | `docs/deploiement.md` |
-| La Documentation pour l'utilisateur (onglet de House Sync) | `sync/web/CLAUDE.md` |
+| La documentation pour l'utilisateur (README) | `../../docs/README.md`, contrôle : `tools/check-docs.mjs` |
 | Lumières Hue, `hue_events` | `docs/hue.md` |
 | Mangeoire (carte ESP32-S3 caméra + 2 servos, montage) | `docs/mangeoire.md` |
 | Firmware de la mangeoire (PlatformIO, hors Docker) | `mangeoire/CLAUDE.md` |
@@ -48,7 +48,7 @@ Règle « le code fait foi » et mise à jour de la doc : `../../CLAUDE.md`.
 - **Mobile et bureau** : mobile de 360 à 1024 px (une colonne, cibles tactiles), bureau dès 1024 px (`lg:` seulement, jamais `sm:` ni `md:`). Pas de défilement horizontal de la page à 360 px : un contenu large défile dans son bloc.
 - **Données** dans `data/` (ignoré) : `recordings`, `clips`, `backup`, `certs`, `power`, `house`, `servos` (ancien fichier des réglages des servos, repris dans la base : plus lu ; à créer à la main avant le premier lancement). `guest` et `guest-visits` (page invité publique supprimée) ne sont plus montés ni lus ; la table `guest_visits` reste dans la base, plus lue ni écrite.
 - **`data/` est irremplaçable** : ne jamais supprimer, déplacer ni écraser un fichier (ni `events.db`) sans copie préalable et accord de l'utilisateur.
-- Un changement visible pour l'utilisateur met à jour la page concernée de la Documentation (`sync/web/src/docs/pages/`, règle de `../../CLAUDE.md`).
+- Un changement visible pour l'utilisateur met à jour la page concernée de `../../docs/` (règle de `../../CLAUDE.md`), puis `node tools/check-docs.mjs`.
 
 ## Commandes
 

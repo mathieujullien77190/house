@@ -1,20 +1,23 @@
 # House – système domotique de la maison
 
-La domotique d'une maison, faite maison, qui tourne sur un mini PC (Docker Compose) sans aucun cloud :
+House est le système domotique d'une maison, fait maison : il surveille la volière et le jardin avec des caméras, et commande les lumières, les volets, les climatisations et le chauffage de la volière, depuis une seule application, sans aucun cloud. Tout tourne dans la maison, sur un petit ordinateur.
 
-- **Caméras** Reolink alimentées en PoE : direct, enregistrement des mouvements, clips, frise, coupure à distance par le switch.
-- **Lumières** Hue, **volets** Somfy (ESP32), **clims** et **prise** pilotées en local.
-- Une **WebApp** qui réunit tout, avec la maison et le jardin en **3D** qui suivent l'état réel (lampes, volets, clims, caméras, heure du jour).
-- **House Sync** (`https://mini.local:8081`) : la sauvegarde des clips, l'état de la machine, les réglages, et la **Documentation** de tout le système (schémas d'architecture et de câblage compris).
+- **Voir** : les caméras en direct, et les clips enregistrés quand quelque chose bouge, triés par Claude (personne, animal…).
+- **Commander** : lumières, volets, clims et chauffage, depuis le téléphone ou le PC, avec la maison et le jardin en **3D** qui suivent l'état réel.
+- **Automatiser** : les clims des chambres le matin, les volets au lever et au coucher du soleil, le chauffage de la volière quand il fait froid.
+- **Garder** : la sauvegarde des clips et des images, l'état de la machine, les réglages.
 
-**L'app (démo, données fictives)** : https://mathieujullien77190.github.io/house/
+## Liens
+
+- **Documentation** (tout le système, écran par écran, avec les schémas) : [`docs/README.md`](docs/README.md)
+- **La démo**, avec des données fictives : https://mathieujullien77190.github.io/house/
 
 ## Ce que contient le dépôt
 
 | Dossier | Contenu |
 |---|---|
 | `code/stack/` | la **vraie pile**, en service sur le mini PC : Docker Compose, enregistreur, House Sync, House API, WebApp, `@house/ui` |
-| `code/stack/sync/web/src/docs/` | la Documentation pour l'utilisateur (pages Markdown, schémas), servie par House Sync |
+| `docs/` | la documentation pour l'utilisateur, en `README.md` qui renvoient les uns aux autres (schémas en Mermaid) |
 | `code/stack/remote/` | la session Claude Code permanente du mini PC (sans droit de suppression) |
 | `code/volet-clim/` | le boîtier volet + clim (ESP32) d'un proche |
 
@@ -42,7 +45,7 @@ Démarrer et déployer la pile : `code/stack/README.md`, `code/stack/docs/deploi
 
 ## Documentation
 
-- L'onglet **Documentation** de House Sync : la doc pour l'utilisateur (le système, chaque écran, les montages, l'exploitation).
+- [`docs/README.md`](docs/README.md) : la doc pour l'utilisateur (le système, chaque écran, les montages, l'exploitation), à lire sur GitHub. Contrôle des liens : `node code/stack/tools/check-docs.mjs`.
 - `CLAUDE.md` : les règles du dépôt, les conventions de code et la carte de la doc pour développeur.
 - `code/stack/README.md` : démarrer la pile. `code/stack/CLAUDE.md` : son architecture, l'accès distant, le pare-feu, les données.
 - Un `CLAUDE.md` par service dans `code/stack/` (`api`, `web`, `sync`, `sync/web`, `motion`, `go2rtc`, `certs`, `power`, `ui`).

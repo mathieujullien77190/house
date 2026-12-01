@@ -8,7 +8,7 @@ Caméras Reolink RLC-810A / RLC-811A (PoE, un RJ45 chacune)
 Deux switchs PoE TP-Link ES208GP, reliés à la box
    ▼
 Mini PC ACEMAGIC K1 (Ubuntu Server) : Docker Compose
-   │   WebApp (https://mini.local:8080) · House Sync et sa Documentation (https://mini.local:8081)
+   │   WebApp (https://mini.local:8080) · House Sync (https://mini.local:8081)
    ▼
 Box Freebox : internet, WiFi, VPN WireGuard (un seul port UDP)
    ▲
@@ -18,7 +18,7 @@ Téléphone, hors de la maison
 ## Deux documentations
 
 - **Pour le développeur** : les `CLAUDE.md` (un par dossier) et `code/stack/docs/*.md`. Ils décrivent le code, ses règles et ses pièges.
-- **Pour l'utilisateur** : l'onglet **Documentation** de House Sync (port 8081), des pages Markdown dans `code/stack/sync/web/src/docs/pages/` (sommaire, schémas d'architecture et de câblage : `code/stack/sync/web/CLAUDE.md`, « Documentation »). Elle explique le système, chaque écran (boutons, indicateurs, couleurs, réglages), les montages électroniques et l'exploitation, sans nom de fichier source ni secret.
+- **Pour l'utilisateur** : le dossier **`docs/`** à la racine, des `README.md` qui renvoient les uns aux autres (lisibles sur GitHub : `docs/README.md`, une rubrique par dossier, une page par sujet, schémas en Mermaid). Elle explique le système, chaque écran (boutons, indicateurs, couleurs, réglages), les montages électroniques et l'exploitation, en français simple, sans nom de fichier source ni secret, sans coût ni prix d'achat. Règles : `code/stack/sync/web/CLAUDE.md`, « Documentation ».
 
 ## Où est la doc pour développeur
 
@@ -28,7 +28,7 @@ Téléphone, hors de la maison
 | Accès distant, pare-feu, SSH, HTTPS | `code/stack/docs/securite.md` |
 | Déploiement | `code/stack/docs/deploiement.md` |
 | Un service | `CLAUDE.md` de son dossier (`api/`, `web/`, `sync/`, `sync/web/`, `motion/`, `go2rtc/`, `certs/`, `power/`, `ui/`) |
-| La Documentation (onglet de House Sync) | `code/stack/sync/web/CLAUDE.md` |
+| La documentation pour l'utilisateur (README) | `docs/README.md`, règles et contrôle (`node code/stack/tools/check-docs.mjs`) : `code/stack/sync/web/CLAUDE.md`, « Documentation » |
 | Composants partagés et Storybook | `code/stack/ui/CLAUDE.md` |
 | Lumières Hue | `code/stack/docs/hue.md` |
 | Mangeoire de la volière (projet : montage, broches) | `code/stack/docs/mangeoire.md` |
@@ -39,9 +39,9 @@ Téléphone, hors de la maison
 ## Règles
 
 - **Le code fait foi** : si la doc le contredit, corriger la doc.
-- Une information vit à **un seul endroit**, les autres fichiers y renvoient. Les `CLAUDE.md` restent la doc pour développeur ; la Documentation de House Sync est la doc pour l'utilisateur (elle reprend les faits utiles avec ses mots, sans renvoyer au code).
+- Une information vit à **un seul endroit**, les autres fichiers y renvoient. Les `CLAUDE.md` restent la doc pour développeur ; `docs/` est la doc pour l'utilisateur (elle reprend les faits utiles avec ses mots, sans renvoyer au code).
 - Tout changement de comportement met à jour le `CLAUDE.md` du dossier.
-- **Tout changement de comportement visible** (un écran, un bouton, une couleur, un réglage, une adresse, un montage, une automatisation) met aussi à jour **la page concernée de la Documentation** (`code/stack/sync/web/src/docs/pages/`), puis House Sync est redéployé.
+- **Tout changement de comportement visible** (un écran, un bouton, une couleur, un réglage, une adresse, un montage, une automatisation) met aussi à jour **la page concernée de `docs/`**, ses liens et son sommaire, puis `node code/stack/tools/check-docs.mjs` doit passer.
 - **Jamais supprimer ni écraser** de `code/stack/data/` sans copie préalable et accord de l'utilisateur.
 
 ## Commandes
