@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { createHouseStateTable } from './houseState.ts'
-import { readSavedIds } from './savedClips.ts'
+import { readClaudePendingIds, readSavedIds } from './savedClips.ts'
 import { putState } from './testing.ts'
 
 const memory = () => {
@@ -32,4 +32,20 @@ test('document abîmé ou sans liste : null', () => {
   assert.equal(readSavedIds(db), null)
   putState(db, 'saved-clips', '{"ids": "non"}')
   assert.equal(readSavedIds(db), null)
+})
+
+test('clips repérés par Claude : base illisible ou document abîmé = null, absent = aucun', () => {
+  assert.equal(readClaudePendingIds(new DatabaseSync(':memory:')), null)
+  const db = memory()
+  assert.deepEqual(readClaudePendingIds(db), new Set())
+  putState(db, 'claude-clips', '{pas du json')
+  assert.equal(readClaudePendingIds(db), null)
+  putState(db, 'claude-clips', '{"clips": null}')
+  assert.equal(readClaudePendingIds(db), null)
+})
+
+test('clips repérés par Claude : seulement ceux pas encore jugés', () => {
+  const db = memory()
+  putState(db, 'claude-clips', JSON.stringify({ clips: { attente: { decision: null }, sansDecision: {}, garde: { decision: 'keep' }, jete: { decision: 'drop' }, nul: null, texte: 'x' } }))
+  assert.deepEqual(readClaudePendingIds(db), new Set(['attente', 'sansDecision']))
 })

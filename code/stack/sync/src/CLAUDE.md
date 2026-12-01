@@ -78,6 +78,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
   - **événements sans clip** (`started_at`), y compris ceux dont le clip vient de partir ; un événement dont le clip est sauvegardé reste ;
   - lignes de `merges` (`merged_at`).
 - Un clip **sauvegardé** n'est jamais effacé : document `saved-clips` de `house_state` (écrit par l'API, `savedClips.ts`).
+- Un clip **repéré par Claude** pas encore jugé (document `claude-clips`, entrée à `decision` null, `readClaudePendingIds`) n'est pas effacé non plus, jusqu'à ce que l'utilisateur le garde (il devient sauvegardé) ou le jette (il retourne au ménage habituel). Document abîmé : rien n'est effacé, comme pour les sauvegardés.
 - **Garde-fou** : dossier non monté ou fichier abîmé (`readSavedIds` rend null) : **rien n'est effacé**, jour non marqué, nouvel essai dans 10 min. Fichier absent dans un dossier existant = aucun clip sauvegardé.
 - Anciennes variables supprimées : `SNAPSHOT_RETENTION_DAYS`, `HUE_LOG_DAYS`.
 

@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises'
 import { messageOf, seconds, type Context } from './context.ts'
 import { CLIP_TIMEOUT_MS, type Recorder, type RecorderEvent } from './recorder.ts'
 import { purgeHueLog } from './hueLog.ts'
-import { readSavedIds } from './savedClips.ts'
+import { readClaudePendingIds, readSavedIds } from './savedClips.ts'
 import { purgeSnapshots } from './snapshots.ts'
 
 export type CopiedClip = { path: string; start: number | null }
@@ -220,11 +220,14 @@ export const createClips = (ctx: Context, rec: Recorder) => {
     if ((purgedOn.get(PURGE_DONE_KEY) as { value: string } | undefined)?.value === day) return NOTHING_PURGED
     if (now - lastPurgeAt < PURGE_RETRY_SECONDS) return NOTHING_PURGED
     lastPurgeAt = now
-    const saved = readSavedIds(db)
-    if (!saved) {
-      ctx.log('Ménage des clips sauté : la liste des clips sauvegardés est illisible')
+    const savedIds = readSavedIds(db)
+    // Les clips repérés par Claude pas encore jugés sont à l'abri, comme les sauvegardés.
+    const claudePending = readClaudePendingIds(db)
+    if (!savedIds || !claudePending) {
+      ctx.log('Ménage des clips sauté : la liste des clips sauvegardés ou repérés par Claude est illisible')
       return NOTHING_PURGED
     }
+    const saved = new Set([...savedIds, ...claudePending])
     // Chaque caméra a sa durée de garde (réglage de la caméra) : ses clips, ses images et ses événements sans clip ; le journal des lampes et les fusions suivent la plus longue.
     let purged = 0
     let snapshots = 0

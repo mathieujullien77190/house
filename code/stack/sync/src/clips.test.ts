@@ -237,7 +237,7 @@ test('purgeOldClips : au plus toutes les 10 minutes ; liste illisible = rien d\'
   ctx.db.exec('DROP TABLE house_state')
   expired(ctx, 'vieux')
   assert.deepEqual(await clips.purgeOldClips(), NOTHING_PURGED)
-  assert.deepEqual(ctx.logs, ['Ménage des clips sauté : la liste des clips sauvegardés est illisible'])
+  assert.deepEqual(ctx.logs, ['Ménage des clips sauté : la liste des clips sauvegardés ou repérés par Claude est illisible'])
   ctx.time.advance(60_000)
   createHouseStateTable(ctx.db)
   assert.deepEqual(await clips.purgeOldClips(), NOTHING_PURGED)
@@ -333,4 +333,23 @@ test('syncAudioClips : un 404 dont le corps ne se laisse pas fermer n\'arrête r
   const { ctx, clips } = setup({ '/api/events/muet/clip.aac': () => stubborn })
   insertEvent(ctx, { id: 'muet', clip_path: 'clips/cam/muet.mp4', clip_web_path: 'clips/cam/muet.h264.mp4' })
   assert.equal(await clips.syncAudioClips(), 0)
+})
+
+test('purgeOldClips : un clip repéré par Claude pas encore jugé reste ; document des repérés abîmé = rien d’effacé', async () => {
+  const { ctx, clips } = setup()
+  ctx.time.set(Date.parse('2026-11-10T10:00:00Z'))
+  mkdirSync(`${ctx.dir}/clips/cam`, { recursive: true })
+  putState(ctx.db, 'saved-clips', JSON.stringify({ ids: [] }))
+  putState(ctx.db, 'claude-clips', '{pas du json')
+  for (const id of ['repere', 'juge']) {
+    writeFileSync(clipFile(ctx, `${id}.mp4`), 'x')
+    expired(ctx, id, { clip_web_path: null, clip_audio_path: null, clip_shapes_path: null })
+  }
+  assert.deepEqual(await clips.purgeOldClips(), NOTHING_PURGED)
+  assert.deepEqual(ctx.logs, ['Ménage des clips sauté : la liste des clips sauvegardés ou repérés par Claude est illisible'])
+  putState(ctx.db, 'claude-clips', JSON.stringify({ clips: { repere: { decision: null }, juge: { decision: 'drop' } } }))
+  ctx.time.advance(600_000)
+  assert.equal((await clips.purgeOldClips()).clips, 1)
+  assert.equal(existsSync(clipFile(ctx, 'repere.mp4')), true)
+  assert.equal(existsSync(clipFile(ctx, 'juge.mp4')), false)
 })
