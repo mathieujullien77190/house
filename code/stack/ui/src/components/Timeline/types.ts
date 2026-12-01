@@ -23,6 +23,8 @@ export interface TimelineMarker {
   foliage?: boolean
   /** De la pluie (zones allongées à la verticale) : bloc bleu. */
   rain?: boolean
+  /** Une personne ou un animal vu par Claude dans le clip : bloc rouge, avant toute autre couleur. */
+  claude?: boolean
 }
 
 /** Une plage couverte (des images existent) : position et largeur en %. */

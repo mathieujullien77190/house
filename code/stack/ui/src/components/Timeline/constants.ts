@@ -24,6 +24,9 @@ export const MARKER_FOLIAGE_CLASS = 'border-[#16a34a] bg-[#22c55e]/60'
 export const MARKER_FOLIAGE_SELECTED_CLASS = 'border-[#16a34a] bg-[#22c55e]'
 export const MARKER_RAIN_CLASS = 'border-[#2563eb] bg-[#3b82f6]/60'
 export const MARKER_RAIN_SELECTED_CLASS = 'border-[#2563eb] bg-[#3b82f6]'
+/** Repéré par Claude (une personne ou un animal) : rouge. */
+export const MARKER_CLAUDE_CLASS = 'border-[#dc2626] bg-[#ef4444]/60'
+export const MARKER_CLAUDE_SELECTED_CLASS = 'border-[#dc2626] bg-[#ef4444]'
 export const MARKER_ONGOING_CLASS = 'border-danger bg-[repeating-linear-gradient(45deg,var(--color-danger)_0_6px,transparent_6px_12px)] animate-pulse'
 export const CURSOR_CLASS = 'pointer-events-none absolute z-20 top-0 h-full w-0.5 -translate-x-1/2 bg-danger'
 
