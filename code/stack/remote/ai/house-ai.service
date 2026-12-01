@@ -1,0 +1,33 @@
+[Unit]
+Description=House IA : les questions de l onglet IA de la WebApp, posées au Claude du mini PC (lecture seule)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=claude
+Environment=HOME=/home/claude
+Environment=TZ=Europe/Paris
+Environment=DISABLE_AUTOUPDATER=1
+ExecStart=/home/claude/ai/house-ai.sh
+Restart=always
+RestartSec=10
+
+# Lecture seule, imposée par le noyau (pas une consigne) : Claude et ses scripts héritent de tout ceci.
+# Disque : tout en lecture seule, sauf /home/claude (sa session, son dossier de travail) ; ses scripts, ses règles et ses clés y restent en lecture seule.
+ProtectSystem=strict
+ReadWritePaths=/home/claude
+ReadOnlyPaths=/home/claude/ai -/home/claude/scan -/home/claude/.config -/home/claude/.local/bin -/home/claude/.local/share -/home/claude/.claude/settings.json -/home/claude/.claude/CLAUDE.md -/home/claude/.bashrc -/home/claude/.profile
+PrivateTmp=yes
+PrivateDevices=yes
+# Pas de sudo (house-docker-ctl), pas de setuid.
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# Réseau : internet (Anthropic, le web) et la boucle locale (House API sur 127.0.0.1:8080) seulement ; rien du réseau de la maison
+# (caméras, prise, volets, clims, pont Hue, box, switch), ni des conteneurs Docker, ni du VPN, ni de Tailscale.
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10 2a01:e0a:a16:58d0::/64
+
+[Install]
+WantedBy=multi-user.target

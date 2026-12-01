@@ -1,0 +1,10 @@
+[Unit]
+Description=Récap de la nuit (8 h) et de la journée (20 h) par le Claude du mini PC
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 Europe/Paris
+OnCalendar=*-*-* 20:00:00 Europe/Paris
+Persistent=true
+
+[Install]
+WantedBy=timers.target

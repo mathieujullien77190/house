@@ -116,3 +116,26 @@ sudo systemctl daemon-reload && sudo systemctl enable --now house-claude-live.ti
 ```
 
 Essai sur quelques clips : `sudo -u claude /home/claude/scan/claude-scan.sh --clips <id>,<id> --dry-run` (sans `--dry-run`, ils sont marqués).
+
+## Onglet « IA » de la WebApp (questions à Claude, lecture seule)
+
+`ai/` : l'onglet **IA** de la WebApp est une conversation avec le Claude du mini PC (abonnement, pas de clé API). La WebApp écrit la question dans House API (`POST /ai`, document `ai-chat` de `house_state`) ; `house-ai.service` (utilisateur `claude`, toujours en marche) la prend toutes les 3 s (`GET /ai/next`, clé de Claude), la pose à `claude -p` (`--resume` : le fil de la conversation est gardé jusqu'à « Nouvelle conversation »), envoie chaque étape (`PUT /ai/<id>/progress`, montrée sous la question) puis la réponse (`PUT /ai/<id>/answer`). Une question à la fois, 20 min au plus (`HOUSE_AI_TIMEOUT`), modèle `opus` (`HOUSE_AI_MODEL`) ; « Annuler » dans la WebApp arrête Claude.
+
+**Lecture seule, imposée par l'unité systemd** (pas une consigne) : `ProtectSystem=strict` (tout le disque en lecture seule sauf `/home/claude`, où ses scripts, règles, binaires et clés restent en lecture seule), `NoNewPrivileges` (pas de sudo, donc pas de `house-docker-ctl`), `IPAddressDeny` du réseau de la maison, des conteneurs, du VPN et de Tailscale (internet et `127.0.0.1` seulement). Claude peut écrire et lancer ses scripts dans `~claude/.cache/house-ai/work` (fichiers de plus de 7 jours effacés). Il lit la base en Python avec `?immutable=1`. Vérifié le 1er déc 2026 : `touch` dans la pile refusé, prise (192.168.1.200) injoignable, sudo refusé, base lue. Limite connue : il peut lire la clé de Claude, donc marquer un clip ou répondre à sa propre question par l'API.
+
+Mise en place (une fois, compte du propriétaire) :
+
+```
+scp -r code/stack/remote/ai mathieu@192.168.1.139:~/remote-claude/
+sed -i 's/\r$//' ~/remote-claude/ai/*
+sudo install -d -o claude -g claude -m 755 /home/claude/ai
+sudo install -o claude -g claude -m 755 ~/remote-claude/ai/house-ai.sh ~/remote-claude/ai/house-ai.py /home/claude/ai/
+sudo install -m 644 ~/remote-claude/ai/house-ai.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now house-ai
+```
+
+Journal : `journalctl -u house-ai` (une ligne par question, durée et équivalent en prix API).
+
+### Récaps de la nuit et de la journée
+
+`house-recap.timer` (8 h et 20 h, heure de Paris, `Persistent=true` : un passage manqué est rattrapé) → `house-recap.service` (oneshot, même boîte en lecture seule que `house-ai.service`) : `house-ai.sh --recap auto` (avant 14 h la nuit, de 20 h la veille à 8 h ; sinon la journée, de 8 h à 20 h ; `night` ou `day` pour forcer). Claude passe en revue toutes les tables de la base sur la période et écrit 3 à 12 points (`POST /recaps`), montrés dans la conversation de l'onglet IA, où l’utilisateur note chacun (👍 intéressant, 👎 pas intéressant) ; tout ce que Claude trouve est dans le récap, ce qu’il juge pas intéressant pour l’utilisateur est rangé sous « Voir plus ». Au récap suivant, il reçoit les 80 derniers points notés et sa **mémoire** (`focus`, ce qu'il a appris de ce qui compte, qu'il réécrit à chaque récap ; `GET /recaps/feedback`). Un récap de même période remplace le précédent. Mise en place : copier `house-recap.service` et `house-recap.timer` dans `/etc/systemd/system/`, `daemon-reload`, `enable --now house-recap.timer`. Journal : `journalctl -u house-recap`.
