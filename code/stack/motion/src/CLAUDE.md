@@ -12,7 +12,7 @@ Vue d'ensemble et réglages : `../CLAUDE.md`. Par caméra de `CAMERAS` :
 - Flux léger `<caméra>_sub` : images grises 160×90, 5 par seconde, comparées à la précédente (`detector.ts`).
 - Un événement s'ouvre quand le mouvement dure au moins `minSeconds` (1 par défaut, 0 à 30 par caméra : `PUT /api/cameras/<caméra>/min-seconds?seconds=N`, 0 = le premier mouvement compte). Il commence à l'instant où le mouvement a commencé.
 - Un calme de plus de `GAP_SECONDS` (1 s) avant `minSeconds` fait oublier le début (goutte, insecte, parasite). Pas de filtre pluie : la durée minimale s'en charge.
-- Fermeture après `END_SECONDS` de calme. Une part de pixels au-delà de `lightChangeThreshold` = changement de lumière, ignoré.
+- Fermeture après `END_SECONDS` de calme, ou au bout de `MAX_EVENT_SECONDS` (5 min, `detector.ts`) même si ça bouge encore : un mouvement qui continue ouvre alors un nouvel événement (un bruit continu gardait un événement ouvert plus de 30 min, 30 nov 2026). Une part de pixels au-delà de `lightChangeThreshold` = changement de lumière, ignoré.
 - Un ffmpeg sans image depuis 20 s est relancé ; un mouvement ouvert quand ffmpeg s'arrête est fermé.
 
 ## 3. Clips
@@ -26,6 +26,7 @@ Vue d'ensemble et réglages : `../CLAUDE.md`. Par caméra de `CAMERAS` :
 ## 4. Fusion (`merge.ts`)
 
 - Un mouvement qui reprend peu après un autre donne deux clips qui se chevauchent (marges 5 s, segments 10 s).
+- Une chaîne ne couvre pas plus de `MAX_MERGED_SECONDS` (10 min, du début du premier à la fin du dernier) : la suite commence une autre chaîne (23 clips s'étaient fusionnés en un seul de 1 h 15, 30 nov 2026).
 - Quand le dernier d'une chaîne est fini depuis `MERGE_DELAY_MINUTES` (30, vérifié chaque minute), le plus ancien survit (même id, fin repoussée, clip et copie refaits) et les autres sont absorbés (`merged_into`).
 - `GET /api/events?merged_after=<s>` rend les fusionnés, absorbés compris. `?labelled_after=<s>` rend ceux dont l'étiquette a été calculée après cet instant (§ 10).
 

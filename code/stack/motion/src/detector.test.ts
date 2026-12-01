@@ -1,7 +1,7 @@
 // Les tests du détecteur : node --test (npm test). Pas de dépendance.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { changedShapes, changedShare, convexHull, createDetector, DEFAULT_CONFIG, isMotionSeconds } from './detector.ts'
+import { changedShapes, changedShare, convexHull, createDetector, DEFAULT_CONFIG, isMotionSeconds, MAX_EVENT_SECONDS } from './detector.ts'
 
 const frame = (value: number, size = 100): Uint8Array => new Uint8Array(size).fill(value)
 
@@ -118,4 +118,13 @@ test('changedShapes : au plus MAX_SHAPES contours, les plus grands', () => {
   const b = new Uint8Array(W * 10).fill(100)
   for (let k = 0; k < 10; k += 1) for (let y = 2; y < 5; y += 1) for (let x = 0; x < 3; x += 1) b[y * W + k * 10 + x] = 200
   assert.equal(changedShapes(a, b, W, 25).length, 8)
+})
+
+test('un mouvement qui ne s’arrête pas est coupé au bout de MAX_EVENT_SECONDS, puis rouvre un événement', () => {
+  const detector = createDetector({ ...DEFAULT_CONFIG, minSeconds: 0 })
+  assert.deepEqual(detector.push(0.1, 0), { type: 'start', at: 0, score: 0.1 })
+  assert.equal(detector.push(0.3, MAX_EVENT_SECONDS - 1), null)
+  assert.deepEqual(detector.push(0.2, MAX_EVENT_SECONDS), { type: 'end', at: MAX_EVENT_SECONDS, startedAt: 0, durationSeconds: MAX_EVENT_SECONDS, peak: 0.3 })
+  assert.equal(detector.isOpen(), false)
+  assert.deepEqual(detector.push(0.1, MAX_EVENT_SECONDS + 1), { type: 'start', at: MAX_EVENT_SECONDS + 1, score: 0.1 })
 })

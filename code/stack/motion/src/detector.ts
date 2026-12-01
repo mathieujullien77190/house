@@ -153,6 +153,12 @@ export type MotionEvent =
 export const GAP_SECONDS = 1
 
 /**
+ * Un événement ne dure pas plus que cela : au-delà, il est fermé, et un mouvement qui continue en ouvre un nouveau. Sans limite, un bruit continu
+ * (insectes devant l'infrarouge, lumière qui papillote) gardait un événement ouvert 30 min et plus (30 nov 2026 : clips de 1 h 15, 3,5 Go).
+ */
+export const MAX_EVENT_SECONDS = 300
+
+/**
  * La machine à états : on lui donne la part de pixels changés de chaque image, elle rend un événement quand il y en a un. Un mouvement n'ouvre un événement
  * que s'il dure **au moins `minSeconds`** ; l'événement commence alors à l'instant où le mouvement a commencé (pas `minSeconds` plus tard : le clip ne perd rien).
  */
@@ -171,6 +177,13 @@ export const createDetector = (config: DetectorConfig = DEFAULT_CONFIG) => {
       if (moving) {
         lastMotionAt = at
         peak = Math.max(peak, share)
+        if (startedAt !== null && at - startedAt >= MAX_EVENT_SECONDS) {
+          const event: MotionEvent = { type: 'end', at, startedAt, durationSeconds: at - startedAt, peak }
+          startedAt = null
+          candidateAt = null
+          peak = 0
+          return event
+        }
         if (startedAt !== null) return null
         candidateAt ??= at
         if (at - candidateAt >= config.minSeconds) {

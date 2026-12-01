@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 import { createEventStore, type MotionRecord } from './events.ts'
-import { findMergeGroups } from './merge.ts'
+import { findMergeGroups, MAX_MERGED_SECONDS } from './merge.ts'
 
 const event = (camera: string, start: number, end: number | null): MotionRecord => ({
   id: `${start}-${camera}`,
@@ -54,4 +54,14 @@ test('merge garde le premier, étend sa fin et absorbe les autres', () => {
   assert.equal(store.get(b.id)?.merged_into, a.id)
   assert.deepEqual(store.list({ mergedAfter: 4000 }).map((e) => e.id).sort(), [a.id, b.id].sort())
   assert.equal(store.list({ mergedAfter: 6000 }).length, 0)
+})
+
+test('une chaîne ne couvre pas plus de MAX_MERGED_SECONDS : la suite commence une autre chaîne', () => {
+  const events = Array.from({ length: 8 }, (_, index) => event('voliere-exterieur', 100 + index * 100, 190 + index * 100))
+  const groups = findMergeGroups(events, 10_000, margins, 1800)
+  assert.deepEqual(groups.map((group) => group.length), [6, 2])
+  for (const group of groups) {
+    const chain = events.filter((one) => group.includes(one.id))
+    assert.ok((chain.at(-1)?.end_time ?? 0) - chain[0].start_time <= MAX_MERGED_SECONDS)
+  }
 })

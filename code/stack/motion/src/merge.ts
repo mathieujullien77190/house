@@ -2,6 +2,9 @@
 // clips dont les marges (avant et après) se chevauchent. Passé un délai, on en refait un seul clip.
 import type { MotionRecord } from './events.ts'
 
+/** Une chaîne fusionnée ne couvre pas plus que cela (du début du premier à la fin du dernier) : au-delà, la suite fait un autre clip. Sans limite, 23 clips se fusionnaient en un seul de 1 h 15 (30 nov 2026). */
+export const MAX_MERGED_SECONDS = 600
+
 /** Les marges d'un clip : secondes gardées avant et après l'événement, et durée d'un segment (le clip déborde d'un segment). */
 export interface ClipMargins {
   preSeconds: number
@@ -33,7 +36,7 @@ export const findMergeGroups = (events: MotionRecord[], now: number, margins: Cl
         continue
       }
       const clipStart = event.clip_start ?? event.start_time - margins.preSeconds - 2 * margins.segmentSeconds
-      if (current.length > 0 && clipStart < currentEnd + margins.postSeconds + margins.segmentSeconds) {
+      if (current.length > 0 && clipStart < currentEnd + margins.postSeconds + margins.segmentSeconds && event.end_time - current[0].start_time <= MAX_MERGED_SECONDS) {
         current.push(event)
         currentEnd = Math.max(currentEnd, event.end_time)
       } else {
