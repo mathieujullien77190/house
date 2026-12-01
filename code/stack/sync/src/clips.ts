@@ -221,7 +221,7 @@ export const createClips = (ctx: Context, rec: Recorder) => {
     if (now - lastPurgeAt < PURGE_RETRY_SECONDS) return NOTHING_PURGED
     lastPurgeAt = now
     const savedIds = readSavedIds(db)
-    // Les clips repérés par Claude pas encore jugés sont à l'abri, comme les sauvegardés.
+    // Les clips repérés par Claude (sans ancien « jeter ») sont à l'abri, comme les sauvegardés.
     const claudePending = readClaudePendingIds(db)
     if (!savedIds || !claudePending) {
       ctx.log('Ménage des clips sauté : la liste des clips sauvegardés ou repérés par Claude est illisible')

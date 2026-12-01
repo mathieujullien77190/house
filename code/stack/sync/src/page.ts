@@ -269,8 +269,6 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       if (typeof fog !== 'string' || !RAIN_MODES.includes(fog)) return sendJson(res, 400, { error: `fog_mode must be one of ${RAIN_MODES.join(', ')}` })
       const eyes = body.eyes_mode === undefined ? current.eyes_mode : body.eyes_mode
       if (typeof eyes !== 'string' || !RAIN_MODES.includes(eyes)) return sendJson(res, 400, { error: `eyes_mode must be one of ${RAIN_MODES.join(', ')}` })
-      const link = body.link_mode === undefined ? current.link_mode : body.link_mode
-      if (typeof link !== 'string' || !RAIN_MODES.includes(link)) return sendJson(res, 400, { error: `link_mode must be one of ${RAIN_MODES.join(', ')}` })
       const retention = intSetting(body.clip_retention_days, current.clip_retention_days, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS)
       if (retention === null) return sendJson(res, 400, { error: `clip_retention_days must be an integer from ${MIN_RETENTION_DAYS} to ${MAX_RETENTION_DAYS}` })
       const guestFps = intSetting(body.guest_fps, current.guest_fps, 1, MAX_LIVE_FPS)
@@ -282,7 +280,7 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       const streakHeight = intSetting(body.streak_height, current.streak_height, MIN_STREAK_HEIGHT, MAX_STREAK_HEIGHT)
       if (streakHeight === null) return sendJson(res, 400, { error: `streak_height must be an integer from ${MIN_STREAK_HEIGHT} to ${MAX_STREAK_HEIGHT}` })
       // « night », l'ancienne valeur, vaut « on ».
-      settings.saveCameraSettings({ camera, mode, fps, light, fpsMobile, lightMobile, sensitivity, minSeconds, orientation, rain, wind, fog, eyes, link, retention, guestFps, foliage, streakZones, streakHeight })
+      settings.saveCameraSettings({ camera, mode, fps, light, fpsMobile, lightMobile, sensitivity, minSeconds, orientation, rain, wind, fog, eyes, retention, guestFps, foliage, streakZones, streakHeight })
       ctx.log(`Réglages de ${camera} : clips ${mode}, direct 4K à ${fps} images/s (téléphone ${fpsMobile}), léger à ${light} (téléphone ${lightMobile}), sensibilité du mouvement ${sensitivity}, un mouvement compte après ${minSeconds} s`)
       resetLiveFpsCheck()
       return sendJson(res, 200, settings.cameraSettings(camera))

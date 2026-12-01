@@ -1,4 +1,4 @@
-// La liste des clips sauvegardés, écrite par House API (document `saved-clips` de la table `house_state`), et les clips repérés par Claude pas encore jugés
+// La liste des clips sauvegardés, écrite par House API (document `saved-clips` de la table `house_state`), et les clips repérés par Claude (sans ancien jugement « jeter »)
 // (document `claude-clips`, `readClaudePendingIds`) : le ménage n'efface ni les uns ni les autres. Et les clips où le scan de Claude n'a rien vu (document
 // `claude-empty-clips`, `readClaudeEmptyIds`), que House Sync supprime au tour suivant (`purgeEmptyClips` de clips.ts), sauf les sauvegardés et les repérés (`readClaudeSpottedIds`).
 import type { DatabaseSync } from 'node:sqlite'
@@ -42,7 +42,8 @@ const readClipsDocument = (db: DatabaseSync, key: string): Record<string, unknow
 }
 
 /**
- * Les clips repérés par le Claude du mini PC que l'utilisateur n'a pas encore jugés (`decision` null) : ils sont à l'abri du ménage jusqu'à ce qu'il les garde ou les jette.
+ * Les clips repérés par le Claude du mini PC sans jugement (`decision` null : tous les nouveaux, la WebApp ne les juge plus) : ils sont à l'abri du ménage, gardés.
+ * Un ancien `drop` (jeté avant la suppression de la section « Repérés par Claude ») suit le ménage habituel.
  * null quand on ne peut pas en être sûr (base illisible, document abîmé) : l'appelant n'efface alors rien. Un document absent veut dire « aucun ».
  */
 export const readClaudePendingIds = (db: DatabaseSync): Set<string> | null => {
@@ -52,7 +53,7 @@ export const readClaudePendingIds = (db: DatabaseSync): Set<string> | null => {
   return new Set(pending.map(([id]) => id))
 }
 
-/** Tous les clips repérés par Claude (une personne ou un animal), jugés ou non : jamais supprimés comme « vides ». null si on ne peut pas en être sûr. */
+/** Tous les clips repérés par Claude (une personne ou un animal), même les anciens jetés : jamais supprimés comme « vides ». null si on ne peut pas en être sûr. */
 export const readClaudeSpottedIds = (db: DatabaseSync): Set<string> | null => {
   const clips = readClipsDocument(db, 'claude-clips')
   return clips && new Set(Object.keys(clips))

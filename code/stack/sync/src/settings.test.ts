@@ -22,7 +22,6 @@ test('une caméra sans réglage : tout par défaut', () => {
     wind_mode: 'off',
     fog_mode: 'off',
     eyes_mode: 'off',
-    link_mode: 'off',
     clip_retention_days: 15,
     guest_fps: 2,
     foliage_zones: 0,
@@ -49,7 +48,6 @@ test('les réglages enregistrés, dont l\'orientation, sont relus', () => {
     wind_mode: 'off',
     fog_mode: 'off',
     eyes_mode: 'off',
-    link_mode: 'off',
     clip_retention_days: 15,
     guest_fps: 2,
     foliage_zones: 0,
@@ -217,16 +215,6 @@ test('détection en route : l’état envoyé à l’enregistreur est rangé pou
   assert.equal(motionNow(), 1)
   settings.saveMotionNow('cam', false)
   assert.equal(motionNow(), 0)
-})
-
-test('clip lié : réglage de la caméra, éteint par défaut', () => {
-  const { settings } = testContext()
-  const save = (link?: string) => settings.saveCameraSettings({ camera: 'cam', mode: 'always', fps: 25, light: 25, fpsMobile: 25, lightMobile: 25, sensitivity: 3, orientation: 'landscape', link })
-  assert.equal(settings.cameraSettings('cam').link_mode, 'off')
-  save('on')
-  assert.equal(settings.cameraSettings('cam').link_mode, 'on')
-  save('nimporte')
-  assert.equal(settings.cameraSettings('cam').link_mode, 'off')
 })
 
 test('recherche des yeux : réglage de la caméra, éteint par défaut ; la nuit rétrécie ; l’état est rangé pour l’API', () => {
