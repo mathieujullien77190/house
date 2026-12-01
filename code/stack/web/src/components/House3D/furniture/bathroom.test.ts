@@ -110,11 +110,13 @@ describe('bathroom', () => {
     expect(stems).toHaveLength(9)
     for (const stem of stems) expect(stem.position.y + (stem.geometry as THREE.CylinderGeometry).parameters.height / 2).toBeCloseTo(2.2)
     expect(meshes.filter((mesh) => mesh.geometry.type === 'BoxGeometry' && sizeOf(mesh).width === 0.012 && sizeOf(mesh).height === 0.07)).toHaveLength(45)
-    // Le détecteur Hue, collé sous la planche : son boîtier blanc arrondi, sa lentille sombre tournée vers le bas.
+    // Le détecteur Hue, juste sous la planche, sous la deuxième serviette (la prune), collé au mur : son boîtier blanc arrondi, sa lentille sombre tournée vers la pièce.
     const sensor = meshes.find((mesh) => mesh.geometry.type === 'RoundedBoxGeometry' && mesh.material === m.white) as THREE.Mesh
-    expect(sensor.position.y + 0.0125).toBeCloseTo(2.005)
+    expect(sensor.position.y).toBeCloseTo(1.94)
+    expect(sensor.position.x).toBeCloseTo(towels[1].position.x)
     const lens = meshes.find((mesh) => mesh.material === m.black && mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.011) as THREE.Mesh
-    expect(lens.position.y).toBeCloseTo(sensor.position.y - 0.0125)
+    expect(lens.position.z).toBeCloseTo(sensor.position.z + 0.0125)
+    expect(lens.position.y).toBeCloseTo(sensor.position.y + 0.007)
     expect(lens.position.x).toBeCloseTo(sensor.position.x)
   })
 

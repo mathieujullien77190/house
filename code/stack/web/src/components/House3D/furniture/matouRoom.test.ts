@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import { LAMP_FIXTURES, REST, ROOM } from '@/components/House3D/constants'
+import { LAMP_FIXTURES, MATOU_WINDOW, REST, ROOM } from '@/components/House3D/constants'
 import { roomMaterials } from '@/components/House3D/materials'
 import { BULB_OFF } from '@/components/House3D/primitives'
 import { matouRoom } from './matouRoom'
@@ -47,7 +47,55 @@ describe('matouRoom', () => {
     expect(shade.position.y).toBeGreaterThan(bulbs[0].position.y)
   })
 
-  it('sept pièces en tout : la clim (bloc, voyant, barre) et la suspension (rosace, fil, abat-jour, ampoule)', () => {
-    expect(matouRoom(roomMaterials()).children).toHaveLength(7)
+  const sizeOf = (mesh: THREE.Mesh) => (mesh.geometry as THREE.BoxGeometry).parameters
+  const colored = (meshes: THREE.Mesh[], hex: number) => meshes.filter((mesh) => (mesh.material as THREE.MeshStandardMaterial).color.getHex() === hex)
+
+  it('le lit double (1,40 × 2 m) la tête contre le mur du couloir, à côté de la porte : cadre d’acacia, drap blanc, couette vert sauge, deux oreillers, et sa table de chevet', () => {
+    const m = roomMaterials()
+    const meshes = meshesOf(matouRoom(m))
+    const mattress = meshes.find((mesh) => mesh.material === m.white && sizeOf(mesh).width === 2 && sizeOf(mesh).depth === 1.4) as THREE.Mesh
+    const head = REST.corridorSouth - 0.06 - 0.03
+    expect(mattress.position.x).toBeCloseTo(head - 1 - 0.02)
+    // Côté ouest de la porte, à 18 cm d'elle.
+    expect(mattress.position.z).toBeCloseTo(REST.middle + 0.08 - 0.18 - 0.7)
+    const headboard = meshes.find((mesh) => mesh.material === m.acacia && sizeOf(mesh).height === 1) as THREE.Mesh
+    expect(headboard.position.x).toBeCloseTo(head - 0.005)
+    // La couette : le dessus et trois retombées.
+    expect(colored(meshes, 0x7d9478)).toHaveLength(4)
+    expect(meshes.filter((mesh) => mesh.material === m.white && sizeOf(mesh).width === 0.4)).toHaveLength(2)
+    const table = meshes.find((mesh) => mesh.material === m.acacia && sizeOf(mesh).width === 0.36) as THREE.Mesh
+    expect(table.position.z).toBeLessThan(mattress.position.z - 0.7)
+  })
+
+  it('le bureau d’acacia (1,40 × 0,60 m) contre le mur ouest, centré sous la clim, sur quatre pieds noirs, avec sa lampe et sa chaise', () => {
+    const m = roomMaterials()
+    const group = matouRoom(m)
+    const meshes = meshesOf(group)
+    const top = meshes.find((mesh) => mesh.material === m.acacia && sizeOf(mesh).width === 1.4) as THREE.Mesh
+    expect(top.position.toArray()).toEqual([middleX, 0.725, REST.west + 0.302].map((value) => expect.closeTo(value) as number))
+    expect(meshes.filter((mesh) => mesh.material === m.black && sizeOf(mesh).width === 0.035)).toHaveLength(4)
+    // La chaise, devant le bureau, tournée vers lui.
+    const chair = group.children.find((child) => child.type === 'Group') as THREE.Group
+    expect(chair.position.x).toBeCloseTo(middleX)
+    expect(chair.position.z).toBeCloseTo(REST.west + 0.002 + 0.6 + 0.12)
+    expect(chair.children).toHaveLength(3)
+  })
+
+  it('à la fenêtre, un rideau terracotta ouvert en deux pans de part et d’autre, ses plis sombres et sa tringle', () => {
+    const m = roomMaterials()
+    const meshes = meshesOf(matouRoom(m))
+    const panels = colored(meshes, 0xa65434)
+    expect(panels).toHaveLength(2)
+    for (const panel of panels) expect(panel.position.x).toBeCloseTo(ROOM.xMin + 0.12)
+    const [left, right] = panels.map((panel) => panel.position.z - MATOU_WINDOW.z)
+    expect(left).toBeCloseTo(-right)
+    // Ouvert : chaque pan est hors de la fenêtre.
+    expect(Math.abs(left) + 0.25).toBeGreaterThan(MATOU_WINDOW.width / 2)
+    const rod = meshes.find((mesh) => mesh.material === m.metal && sizeOf(mesh).depth === MATOU_WINDOW.width + 0.5) as THREE.Mesh
+    expect(rod.position.z).toBe(MATOU_WINDOW.z)
+  })
+
+  it('quarante-trois pièces en tout : la clim, la suspension, le lit et son chevet, le bureau et sa chaise, le rideau', () => {
+    expect(matouRoom(roomMaterials()).children).toHaveLength(43)
   })
 })

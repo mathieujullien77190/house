@@ -221,8 +221,8 @@ export const cageTools = (group: THREE.Group, m: GardenMaterials): void => {
   pick.add(head, box(0.05, 0.07, 0.05, iron, 0, 1.25, 0.03))
   const rake = new THREE.Group()
   handle(rake, 0.2, 1.6)
-  rake.add(box(0.36, 0.02, 0.02, iron, 0, 1.6, 0.03))
-  for (let tooth = 0; tooth < 9; tooth += 1) rake.add(box(0.008, 0.008, 0.06, iron, -0.16 + tooth * 0.04, 1.6, 0.06))
+  // La barre et ses neuf dents de fer, fondues en une pièce.
+  rake.add(fused([box(0.36, 0.02, 0.02, iron, 0, 1.6, 0.03), ...Array.from({ length: 9 }, (_, tooth) => box(0.008, 0.008, 0.06, iron, -0.16 + tooth * 0.04, 1.6, 0.06))], iron))
   const broom = new THREE.Group()
   handle(broom, 0.32, 1.5)
   broom.add(box(0.3, 0.045, 0.045, wood, 0, 0.3, 0.035), box(0.3, 0.14, 0.035, straw, 0, 0.21, 0.035))
@@ -285,8 +285,8 @@ export const cageComfort = (group: THREE.Group): void => {
 
 /**
  * Les deux détecteurs de mouvement Hue de la cage (leurs températures sont les étiquettes « cage-in » et « cage-out » de la vue Matrix, mêmes
- * places), vissés sur les planches du pan de bois du fond (x = `cageX2`), lentille vers l'intérieur : « motion interieur » dans le coin côté
- * haie, à 1,50 m ; « motion exterieur » juste au-dessus de la caméra « volière extérieur », à 90 cm. Les deux boîtiers sont fondus en un objet,
+ * places), vissés sur les planches des pans de bois, lentille vers l'intérieur : « motion interieur » sur le pan côté haie (deuxième
+ * panneau en partant du fond, à 1,90 m) ; « motion exterieur » au-dessus de la caméra « volière extérieur », en haut de la cage (1,95 m, sous la ceinture). Les deux boîtiers sont fondus en un objet,
  * les deux lentilles en un autre.
  */
 export const cageSensors = (group: THREE.Group, m: GardenMaterials): void => {
@@ -296,6 +296,8 @@ export const cageSensors = (group: THREE.Group, m: GardenMaterials): void => {
   const inward = new THREE.Vector3(-1, 0, 0)
   // Le blanc de la mangeoire des pinsons et le fer sombre de la cage : des matériaux déjà fondus avec d'autres pièces du jardin.
   const [white, dark] = [standard(0xf2f2ee, 0.5), m.iron]
-  const [inner, outer] = [new THREE.Vector3(wallX, 1.5, cageZ2 - 0.25), new THREE.Vector3(wallX, 0.9, cageZ1 + 0.14 + PANEL)].map((at) => hueSensor(white, dark, at, inward))
+  // « motion interieur » : sur le pan de bois côté haie (z = `cageZ2`, 2 m de haut), au milieu du deuxième panneau en partant du fond, sous la ceinture.
+  const inner = hueSensor(white, dark, new THREE.Vector3(cageX2 - PANEL * 1.5, 1.9, cageZ2 - 0.009 - 0.0125), new THREE.Vector3(0, 0, -1))
+  const outer = hueSensor(white, dark, new THREE.Vector3(wallX, 1.95, cageZ1 + 0.14 + PANEL), inward)
   group.add(fused([inner[0], outer[0]], white), fused([inner[1], outer[1]], dark))
 }

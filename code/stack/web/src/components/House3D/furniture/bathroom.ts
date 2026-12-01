@@ -73,8 +73,8 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Mate
       group.add(blade)
     }
   }
-  // Sous la planche, près de la première équerre : le détecteur de mouvement Hue de la salle de bain (« motion sdb »), collé dessous, sa lentille vers le bas.
-  group.add(...hueSensor(m.white, m.black, new THREE.Vector3(south + 0.3 + ((north - south - 0.6) / 3) * 0.4, 2.005 - 0.0125, west + 0.13), new THREE.Vector3(0, -1, 0)))
+  // Juste sous la planche, sous la serviette prune (la deuxième) : le détecteur de mouvement Hue de la salle de bain (« motion sdb »), collé au mur vert, lentille vers la pièce.
+  group.add(...hueSensor(m.white, m.black, new THREE.Vector3(south + 0.05 + towel.long * 1.5 + towel.gap, 1.94, west + 0.008 + 0.0125), new THREE.Vector3(0, 0, 1)))
   // Le mur nord : la fenêtre dépolie à deux vantaux dans son cadre de chêne, et des lames blanches horizontales dessous.
   // Elle prend tout le mur, à 5 cm de chaque bout, et le traverse (le mur est percé, `house/rest.ts`) : un habillage de chêne autour de
   // l'ouverture, côté pièce, et dans l'épaisseur du mur un cadre blanc à deux vantaux aux vitres dépolies, qui laissent passer le jour.

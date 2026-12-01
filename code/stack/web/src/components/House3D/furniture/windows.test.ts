@@ -99,7 +99,8 @@ describe('patioWindows', () => {
     const meshes = meshesOf(group)
     const curtains = meshes.filter((mesh) => mesh.material === m.curtain)
     expect(curtains.map((curtain) => curtain.position.z)).toEqual(LAYOUT.bays.curtains)
-    for (const curtain of curtains) expect(curtain.position.x).toBeCloseTo(ROOM.xMin + 0.2)
+    // Près du mur des baies.
+    for (const curtain of curtains) expect(curtain.position.x).toBeCloseTo(ROOM.xMin + 0.12)
     // Les voilages partagent un matériau translucide : un pan et trois plis chacun.
     const sheers = meshes.filter((mesh) => (mesh.material as THREE.Material).opacity === 0.6)
     expect(sheers).toHaveLength(12)

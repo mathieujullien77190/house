@@ -139,8 +139,12 @@ describe('l’espace de vie', () => {
   it('l’entrée : trois pans, dont celui de la porte sans plinthe sous elle, et le mur plein qui prolonge le claustra', () => {
     const shell = emptyShell()
     entryWalls(shell)
-    expect(shell.group.children).toHaveLength(8)
-    expect(planes(shell)).toHaveLength(3)
+    expect(shell.group.children).toHaveLength(10)
+    // Le mur de la porte est percé d'elle : un pan de chaque côté et un au-dessus.
+    expect(planes(shell)).toHaveLength(5)
+    const doorWall = planes(shell).slice(0, 3)
+    for (const plane of doorWall) expect(plane.position.z).toBe(ENTRY.doorZ)
+    expect(doorWall[2].position.y).toBeGreaterThan(ENTRY.doorHeight)
     // Le mur de la porte : deux plinthes, une de chaque côté de la porte, rien dessous.
     const skirtings = meshes(shell).filter((mesh) => mesh.geometry.type === 'BoxGeometry' && mesh.material === shell.materials.skirting && Math.abs(mesh.position.z - ENTRY.doorZ) < 0.1)
     expect(skirtings).toHaveLength(2)

@@ -11,7 +11,8 @@ export const worktop = (materials: KitchenMaterials, length: number, sinkX: numb
   shape.moveTo(0, frontEdge)
   if (sinkX !== null) {
     const half = SINK.width / 2 - 0.01
-    const notch = SINK.depth - SINK.protrusion - 0.04
+    // Le fond de l'échancrure est dans l'épaisseur du mur arrière de l'évier (4 cm), pas sur sa face intérieure : sinon les deux faces se confondent et scintillent sous le robinet.
+    const notch = SINK.depth - SINK.protrusion - SINK.wall / 2
     shape.lineTo(sinkX - half, frontEdge)
     shape.lineTo(sinkX - half, notch)
     shape.lineTo(sinkX + half, notch)

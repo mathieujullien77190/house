@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
 import { ENTRY, KITCHEN, LAYOUT, PASSAGE, REST, ROOM, SAS, SHELL, WC_ALCOVE } from '@/components/House3D/constants'
 import { kitchenMaps, kitchenMaterials } from '@/components/House3D/materials'
-import { bathKitchenWall, corridor, guestAndBath, laundry, matouRoom } from './rest'
+import { bathKitchenWall, CELLAR_STAIRS, corridor, guestAndBath, laundry, matouRoom } from './rest'
 import { wallKit } from './walls'
 import type { Shell } from './walls'
 
@@ -118,18 +118,104 @@ describe('le reste de la maison', () => {
     expect(boxOf(closetWall).height).toBe(ROOM.height)
   })
 
-  it('la buanderie : derrière le mur de l’escalier, sa porte sur le sas dans un mur de 5 cm', () => {
+  it('la buanderie : la cage de l’escalier, derrière un mur de 10 cm percé de sa porte sur le sas ; du parquet autour de la trémie', () => {
     const shell = emptyShell()
     laundry(shell)
-    const [floor] = floorsOf(shell)
-    expect(floor.position.x).toBeCloseTo((SAS.north + 0.05 + ROOM.xMax) / 2)
-    expect(planeOf(floor).height).toBeCloseTo(ROOM.zMax - SHELL.shellBack)
+    const x1 = SAS.north + 0.1
+    // Le sol : trois parts de parquet autour du L de l'escalier, inscrites pour les lames de la maison.
+    const floors = floorsOf(shell).filter((mesh) => mesh.material === shell.materials.floor)
+    expect(floors).toHaveLength(3)
+    expect(shell.floors).toHaveLength(3)
+    const area = shell.floors.reduce((sum, [a, b, c, d]) => sum + (b - a) * (d - c), 0)
+    const hole = (CELLAR_STAIRS.width + 0.09 + 0.09) * (ROOM.xMax - x1 - CELLAR_STAIRS.fromDoor) - (ROOM.xMax - 0.09 - CELLAR_STAIRS.width - x1 - CELLAR_STAIRS.fromDoor - 0.09) * 0.09
+    expect(area).toBeLessThan((ROOM.xMax - x1) * (ROOM.zMax - SHELL.shellBack))
+    expect(area).toBeGreaterThan((ROOM.xMax - x1) * (ROOM.zMax - SHELL.shellBack) - hole - 1)
+    for (const [a] of shell.floors) expect(a).toBeGreaterThanOrEqual(x1)
+    // La porte sur le sas, dans le mur de 10 cm (5 mm de retrait de chaque face) : son seuil.
     const thresholds = boxes(shell).filter((mesh) => mesh.material === shell.sill)
     expect(thresholds).toHaveLength(1)
-    expect(boxOf(thresholds[0])).toMatchObject({ width: expect.closeTo(0.048), depth: expect.closeTo(SAS.laundry[1] - SAS.laundry[0]) })
+    expect(boxOf(thresholds[0])).toMatchObject({ width: expect.closeTo(0.09), depth: expect.closeTo(SAS.laundry[1] - SAS.laundry[0]) })
+    expect(thresholds[0].position.x).toBeCloseTo(SAS.north + 0.05)
+    // Ni plinthe ni lambris aux murs : du BA13 blanc ; le plafond de lambris.
+    expect(meshes(shell).some((mesh) => mesh.material === shell.materials.skirting)).toBe(false)
+    expect(meshes(shell).filter((mesh) => mesh.material === shell.materials.lambris)).toHaveLength(1)
     // L'écart derrière le mur de l'entrée est plein.
     const filler = meshes(shell).at(-1) as THREE.Mesh
     expect(boxOf(filler)).toMatchObject({ width: expect.closeTo(SAS.north - ENTRY.northX), height: ROOM.height, depth: expect.closeTo(SAS.west - SHELL.shellBack) })
+  })
+
+  it('l’escalier de la cave en L : marches pleines de pin, trois tournantes, une trémie à lambris vert jusqu’au sol de la cave, un muret de 1 m', () => {
+    const shell = emptyShell()
+    laundry(shell)
+    const all = meshes(shell)
+    const rise = CELLAR_STAIRS.drop / CELLAR_STAIRS.risers
+    // Les trois marches tournantes, découpées dans le carré du coin.
+    const winders = all.filter((mesh) => mesh.geometry.type === 'ExtrudeGeometry' && mesh.material !== shell.materials.worktop)
+    expect(winders).toHaveLength(3)
+    const pine = winders[0].material
+    expect(winders.every((mesh) => mesh.material === pine)).toBe(true)
+    expect(winders.map((mesh) => mesh.position.y)).toEqual([4, 5, 6].map((step) => expect.closeTo(-step * rise) as number))
+    // Trois marches droites en haut, quatre en bas, et la contremarche sous le bord du sol.
+    const treads = boxes(shell).filter((mesh) => mesh.material === pine)
+    expect(treads).toHaveLength(8)
+    const lowest = Math.min(...treads.map((mesh) => mesh.position.y - boxOf(mesh).height / 2))
+    expect(lowest).toBeCloseTo(-(CELLAR_STAIRS.risers - 1) * rise - rise)
+    // Les murs de la trémie et le muret : le lambris vert, ses lames de 9 cm mises en mètres de la scène (une image = 90 cm).
+    const green = all.filter((mesh) => (mesh.material as THREE.MeshStandardMaterial).color.getHex() === 0x9fb07c)
+    expect(green).toHaveLength(7)
+    const muret = green.filter((mesh) => boxOf(mesh).height === 1)
+    expect(muret).toHaveLength(2)
+    for (const piece of muret) expect(piece.position.y).toBe(0.5)
+    const uv = green[0].geometry.getAttribute('uv')
+    const us = Array.from({ length: uv.count }, (_, index) => uv.getX(index))
+    expect(Math.max(...us) - Math.min(...us)).toBeGreaterThan(1)
+    // Le dessus du muret reste blanc.
+    expect(boxes(shell).filter((mesh) => mesh.material === shell.materials.wall && boxOf(mesh).height === 0.003)).toHaveLength(2)
+    // Le sol de la cave, en bas de la descente.
+    const cellar = boxes(shell).find((mesh) => mesh.position.y === -CELLAR_STAIRS.drop - 0.01) as THREE.Mesh
+    expect(boxOf(cellar).height).toBe(0.02)
+  })
+
+  it('dans la buanderie : un plafonnier, une applique sous le bloc de béton, la machine à laver, une étagère, le tableau électrique et le Linky, deux plans de travail, des cartons', () => {
+    const shell = emptyShell()
+    laundry(shell)
+    const all = meshes(shell)
+    // Deux ampoules sans nom (elles suivent la lampe la plus proche) : au plafond et sous le bloc de béton (1 m, 15 cm d'épaisseur).
+    const bulbs = all.filter((mesh) => mesh.userData.fixture === true)
+    expect(bulbs.map((bulb) => bulb.userData.fixtureName)).toEqual([undefined, undefined])
+    expect(bulbs[0].position.y).toBeCloseTo(ROOM.height - 0.27)
+    expect(bulbs[1].position.y).toBeCloseTo(0.85 - 0.05)
+    const block = boxes(shell).find((mesh) => mesh.material === shell.materials.wall && boxOf(mesh).height === 0.15) as THREE.Mesh
+    expect(block.position.y).toBeCloseTo(0.925)
+    // La machine à laver : 60 cm de large, 85 de haut, son hublot (anneau et vitre).
+    const washer = boxes(shell).find((mesh) => boxOf(mesh).width === 0.6 && boxOf(mesh).height === 0.85) as THREE.Mesh
+    expect(washer.position.y).toBeCloseTo(0.425)
+    expect(all.filter((mesh) => mesh.geometry.type === 'TorusGeometry' || mesh.geometry.type === 'CircleGeometry')).toHaveLength(2)
+    // L'étagère : deux montants et trois tablettes, sous le plan de travail.
+    expect(boxes(shell).filter((mesh) => boxOf(mesh).height === 0.95)).toHaveLength(2)
+    // Le tableau électrique : trois rangées de dix disjoncteurs (modules et manettes) ; le Linky, vert anis, à sa gauche.
+    expect(boxes(shell).filter((mesh) => boxOf(mesh).width === 0.032 && boxOf(mesh).height === 0.08)).toHaveLength(30)
+    const panel = boxes(shell).find((mesh) => boxOf(mesh).width === 0.45 && boxOf(mesh).height === 0.75) as THREE.Mesh
+    const linky = boxes(shell).find((mesh) => (mesh.material as THREE.MeshStandardMaterial).color.getHex() === 0xc5d64a) as THREE.Mesh
+    expect(linky.position.x).toBeLessThan(panel.position.x)
+    expect(linky.position.y).toBe(panel.position.y)
+    // Les plans de travail, au bois de la cuisine : un bout sur le bloc du placard (à 2 m), le grand découpé, et celui de derrière (à 1 m).
+    const tops = all.filter((mesh) => mesh.material === shell.materials.worktop)
+    expect(tops).toHaveLength(3)
+    expect(tops.map((mesh) => mesh.geometry.type)).toEqual(['BoxGeometry', 'ExtrudeGeometry', 'BoxGeometry'])
+    expect(tops[0].position.y).toBeCloseTo(2.02)
+    expect(tops[1].position.y).toBeCloseTo(1.04)
+    expect(tops[2].position.y).toBeCloseTo(1.02)
+    // Leurs coordonnées de texture sont en mètres : sur le dessus, celles de la scène (x, z).
+    const uv = tops[2].geometry.getAttribute('uv')
+    const position = tops[2].geometry.getAttribute('position')
+    const normal = tops[2].geometry.getAttribute('normal')
+    const up = Array.from({ length: uv.count }, (_, index) => index).find((index) => normal.getY(index) > 0.5) as number
+    expect(uv.getX(up)).toBeCloseTo(position.getX(up) + tops[2].position.x)
+    // Trois cartons empilés au fond, chacun avec sa bande de scotch.
+    const cartons = boxes(shell).filter((mesh) => (mesh.material as THREE.MeshStandardMaterial).color.getHex() === 0xc9a77a)
+    expect(cartons).toHaveLength(3)
+    for (const carton of cartons) expect(carton.position.y).toBeGreaterThan(1)
   })
 
   it('le mur entre la salle de bain et la cuisine : 30 cm, en retrait derrière l’alcôve des WC seulement', () => {

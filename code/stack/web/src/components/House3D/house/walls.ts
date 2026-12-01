@@ -92,7 +92,8 @@ export const wallKit = (group: THREE.Group, materials: KitchenMaterials) => {
   // son linteau au-dessus et reçoit un seuil au sol.
   const solid = (axis: 'x' | 'z', from: number, to: number, low: number, high: number, gaps: Gap[], threshold: THREE.Material) => {
     const across = (low + high) / 2
-    const thick = high - low - 0.002
+    // 5 mm en retrait de chaque face : les pans blancs posés sur ses faces ne se confondent pas avec elles (à 1 mm, ils scintillaient de loin).
+    const thick = high - low - 0.01
     const piece = (start: number, end: number, bottom: number, top: number, material: THREE.Material) => {
       const tall = top - bottom
       group.add(axis === 'x' ? box(end - start, tall, thick, material, (start + end) / 2, bottom + tall / 2, across) : box(thick, tall, end - start, material, across, bottom + tall / 2, (start + end) / 2))
@@ -101,7 +102,8 @@ export const wallKit = (group: THREE.Group, materials: KitchenMaterials) => {
     for (const [start, end] of gaps) {
       piece(cursor, start, 0, height, materials.wall)
       piece(start, end, PASSAGE.top, height, materials.wall)
-      piece(start, end, -0.01, 0, threshold)
+      // Le seuil dépasse du sol de 4 mm : à ras, il se confondait avec le parquet des deux pièces (qui passe sous le mur) et scintillait.
+      piece(start, end, -0.01, 0.004, threshold)
       cursor = end
     }
     piece(cursor, to, 0, height, materials.wall)

@@ -61,7 +61,7 @@ const cornerTray = (group: THREE.Group): void => {
   const nookX = xMax - 0.24
   const nookZ = KITCHEN.zMin + 0.24
   const trayWood = standard(woodTexture(0xa87040, 83), 0.6)
-  const osier = standard(0xc9a46a, 0.9)
+  const osier = standard(0xc9a56b, 0.9)
   // Le fond est en retrait des rebords, et les rebords ne se chevauchent pas aux angles : deux faces au même endroit scintilleraient.
   group.add(box(0.36, 0.012, 0.36, trayWood, nookX, COUNTER_TOP + 0.007, nookZ))
   for (const side of [-1, 1]) group.add(box(0.38, 0.05, 0.012, trayWood, nookX, COUNTER_TOP + 0.0255, nookZ + side * 0.184), box(0.012, 0.048, 0.356, trayWood, nookX + side * 0.184, COUNTER_TOP + 0.0245, nookZ))

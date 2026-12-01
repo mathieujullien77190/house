@@ -267,8 +267,10 @@ describe('cageTools', () => {
       expect(tool.position.z).toBeCloseTo(SITE.cageZ2 - 0.012)
       expect(tool.rotation.y).toBeCloseTo(Math.PI)
     }
-    // Le râteau a ses neuf dents de fer (plus le clou et la barre) ; la bêche, sa lame et le clou.
-    expect(rake.children.filter((child) => (child as THREE.Mesh).material === m.iron)).toHaveLength(11)
+    // Le râteau a sa barre et ses neuf dents de fer, fondues en une pièce (plus le clou) ; la bêche, sa lame et le clou.
+    const rakeIron = rake.children.filter((child) => (child as THREE.Mesh).material === m.iron) as THREE.Mesh[]
+    expect(rakeIron).toHaveLength(2)
+    expect(rakeIron[1].geometry.getAttribute('position').count).toBe(10 * 24)
     expect(spade.children.filter((child) => (child as THREE.Mesh).material === m.iron)).toHaveLength(2)
     expect(broom.children.length).toBeGreaterThan(2)
     expect(pick.children.length).toBeGreaterThan(2)

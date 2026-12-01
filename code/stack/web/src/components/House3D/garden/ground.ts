@@ -360,7 +360,7 @@ export const paving = (group: THREE.Group, m: GardenMaterials): void => {
   group.add(quad([at([sideFrom, gateNorth[1]], northLevel(sideFrom) + 0.002), at([sideTo, gateNorth[1]], northLevel(sideTo) + 0.002), at([sideTo, back], northLevel(sideTo) + 0.002), at([sideFrom, back], northLevel(sideFrom) + 0.002)], render, true))
   for (const side of [sideFrom, sideTo]) group.add(quad([at([side, gateNorth[1]], northLevel(side)), at([side, back], northLevel(side)), at([side, back], northLevel(side) + niche.tall), at([side, gateNorth[1]], northLevel(side) + niche.tall)], render, true))
   // Le robinet : un tuyau qui sort du fond, un col de cygne en laiton et sa poignée rouge, à 60 cm du sol.
-  const brass = standard(0xb08d3c, 0.4, 0.7)
+  const brass = standard(0xb08d3a, 0.4, 0.7)
   const tapAt = at([nicheMiddle, back], northLevel(nicheMiddle) + 0.6)
   const outward = at([nicheMiddle, gateNorth[1]], 0).sub(at([nicheMiddle, back], 0)).normalize()
   const spout = box(0.03, 0.03, 0.1, brass, 0, 0, 0)

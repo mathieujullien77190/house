@@ -424,7 +424,7 @@ describe('paving', () => {
     const sideBounds = boundsOf(side)
     expect(Math.hypot(sideBounds.max.x - sideBounds.min.x, sideBounds.max.z - sideBounds.min.z)).toBeCloseTo(Math.abs(gardenX(north) - gardenX(north - 0.2 * UNITS_PER_METER)))
     // Le robinet : un tuyau et son col en laiton, une poignée rouge au-dessus, à 60 cm du sol du renfoncement.
-    const brass = boxesOf(meshes).filter((mesh) => colorOf(mesh) === 0xb08d3c)
+    const brass = boxesOf(meshes).filter((mesh) => colorOf(mesh) === 0xb08d3a)
     expect(brass).toHaveLength(2)
     const handle = boxesOf(meshes).find((mesh) => colorOf(mesh) === 0xc0392b) as THREE.Mesh
     const [spout] = brass

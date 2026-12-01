@@ -91,7 +91,7 @@ export const buildLibrary = (): THREE.Group => {
   {
     const [u, y, v, width, height, depth] = top
     const at = (along: number, tall: number): THREE.Vector3 => new THREE.Vector3(ROOM.xMin + v + depth / 2, y + height + tall / 2, ROOM.zMax - LIBRARY.gap - u - width * along)
-    const white = standard(0xf3f3f0, 0.5)
+    const white = standard(0xf2f2ee, 0.5)
     const box = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.045, 36), white)
     box.position.copy(at(0.35, 0.045))
     // Un trait noir en travers de son dessus.

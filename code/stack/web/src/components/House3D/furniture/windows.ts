@@ -58,14 +58,14 @@ export const patioWindows = (m: FurnitureMaterials): THREE.Group => {
   group.add(windowOnWall(m, x, 1, PATIO_DOOR.z, PATIO_DOOR.width, PATIO_DOOR.height, PATIO_DOOR.bottom, 2, 'porte'))
   group.add(windowOnWall(m, x, 1, bay.z, bay.width, bay.height, bay.bottom, 3, 'salon'))
   for (const z of curtains) {
-    group.add(box(0.1, 2.24, 0.3, m.curtain, x + 0.2, 1.13, z))
-    for (let fold = 0; fold < 3; fold += 1) group.add(box(0.02, 2.24, 0.03, m.black, x + 0.26, 1.13, z - 0.1 + fold * 0.1))
+    group.add(box(0.1, 2.24, 0.3, m.curtain, x + 0.12, 1.13, z))
+    for (let fold = 0; fold < 3; fold += 1) group.add(box(0.02, 2.24, 0.03, m.black, x + 0.18, 1.13, z - 0.1 + fold * 0.1))
   }
   // Les voilages blancs, juste à côté de chaque rideau bleu, du côté de sa baie.
   const sheer = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.6 })
   for (const z of [curtains[0] + 0.3, curtains[1] + 0.3, curtains[2] - 0.3]) {
-    group.add(box(0.03, 2.24, 0.3, sheer, x + 0.2, 1.13, z))
-    for (let fold = 0; fold < 3; fold += 1) group.add(box(0.012, 2.24, 0.04, sheer, x + 0.222, 1.13, z - 0.1 + fold * 0.1))
+    group.add(box(0.03, 2.24, 0.3, sheer, x + 0.12, 1.13, z))
+    for (let fold = 0; fold < 3; fold += 1) group.add(box(0.012, 2.24, 0.04, sheer, x + 0.142, 1.13, z - 0.1 + fold * 0.1))
   }
   // Le petit montage en briques de couleur, collé sous la poutre du poteau, contre le mur des baies.
   const bricks: [number, number, number, number, number, number, number][] = [
@@ -84,6 +84,6 @@ export const patioWindows = (m: FurnitureMaterials): THREE.Group => {
   const from = curtains[0] - 0.2
   // La tringle s'arrête juste avant la poutre du poteau : le dernier rideau pend donc en deçà d'elle, sur le bord de la fenêtre.
   const to = ENTRY.postZ - 0.08
-  group.add(box(0.03, 0.03, to - from, m.metal, x + 0.22, 2.27, (from + to) / 2))
+  group.add(box(0.03, 0.03, to - from, m.metal, x + 0.14, 2.27, (from + to) / 2))
   return group
 }

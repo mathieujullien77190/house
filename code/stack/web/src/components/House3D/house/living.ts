@@ -149,7 +149,11 @@ export const entryWalls = (shell: Shell): void => {
   const { zMax, height } = ROOM
   const { salonX, entryBack } = SHELL
   // Le mur de la porte : sa plinthe s'arrête de chaque côté de la porte (pas de plinthe sous elle).
-  wall('x', ENTRY.x, ENTRY.northX, ENTRY.doorZ, -1, 0, height, false)
+  // Le pan est percé de la porte (sinon il passe dans le battant et la porte scintille) : un pan de chaque côté, un au-dessus.
+  const [doorFrom, doorTo] = [ENTRY.doorX - ENTRY.doorWidth / 2, ENTRY.doorX + ENTRY.doorWidth / 2]
+  wall('x', ENTRY.x, doorFrom, ENTRY.doorZ, -1, 0, height, false)
+  wall('x', doorTo, ENTRY.northX, ENTRY.doorZ, -1, 0, height, false)
+  wall('x', doorFrom, doorTo, ENTRY.doorZ, -1, ENTRY.doorHeight, height, false)
   skirting('x', ENTRY.x, ENTRY.doorX - ENTRY.doorWidth / 2, ENTRY.doorZ, -1)
   skirting('x', ENTRY.doorX + ENTRY.doorWidth / 2, ENTRY.northX, ENTRY.doorZ, -1)
   wall('z', entryBack, ENTRY.doorZ, ENTRY.northX, -1)

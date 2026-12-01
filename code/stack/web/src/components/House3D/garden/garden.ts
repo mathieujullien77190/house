@@ -2,7 +2,7 @@ import { named } from '@/components/House3D/legend'
 import * as THREE from 'three'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
 import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, BATH_WINDOW, GATE_CAMERA, PATIO_DOOR, REST } from '@/components/House3D/constants'
-import { box, cylinder, fused, standard } from '@/components/House3D/primitives'
+import { box, cylinder, fused, seeded, standard } from '@/components/House3D/primitives'
 import { reolink } from '@/components/House3D/reolink'
 import { gardenMaterials } from '@/components/House3D/materials'
 import { cageComfort, cageFrame, cagePanels, cageRoof, cageSensors, cageTools, cageWire, planters } from './aviary'
@@ -95,6 +95,20 @@ const forkFeeder = (at: THREE.Vector3, facing: THREE.Vector3): THREE.Group => {
     pieces.push(box(side, rim, wall, feeder, 0, top + rim / 2 - wall, (sign * (side - wall)) / 2), box(wall, rim, side - 2 * wall, feeder, (sign * (side - wall)) / 2, top + rim / 2 - wall, 0))
   }
   fork.add(fused(pieces, feeder))
+  // Dans le plateau : des graines éparses sur tout le fond, blondes (millet) et noires (tournesol), couchées à plat, chacune tournée au hasard.
+  const [blond, dark] = [wood, standard(0x5b4632, 0.95)]
+  const scatter = seeded(311)
+  const spread = side - 2 * wall - 0.02
+  const grains = (count: number, material: THREE.Material, size: [number, number]): THREE.Mesh =>
+    fused(
+      Array.from({ length: count }, () => {
+        const grain = box(size[0], 0.003, size[1], material, (scatter() - 0.5) * spread, top + wall + 0.0015, (scatter() - 0.5) * spread)
+        grain.rotation.y = scatter() * Math.PI
+        return grain
+      }),
+      material,
+    )
+  fork.add(grains(40, blond, [0.006, 0.004]), grains(22, dark, [0.012, 0.006]))
   fork.position.copy(at)
   fork.rotation.y = Math.atan2(facing.x, facing.z)
   return named(fork, 'Mangeoire')

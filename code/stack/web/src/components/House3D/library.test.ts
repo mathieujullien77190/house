@@ -96,7 +96,7 @@ describe('buildLibrary', () => {
     expect(box.position.y - height / 2).toBeCloseTo(tallest)
     expect(box.position.x).toBeCloseTo(ROOM.xMin + top[2] + top[5] / 2)
     expect(box.position.z).toBeCloseTo(ROOM.zMax - LIBRARY.gap - top[0] - top[3] * 0.35)
-    expect((box.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0xf3f3f0)
+    expect((box.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0xf2f2ee)
     // Le trait noir affleure son dessus ; le voyant vert est sur sa tranche.
     expect((stripe.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0x121314)
     expect(stripe.position.y).toBeCloseTo(box.position.y + height / 2 + 0.001)

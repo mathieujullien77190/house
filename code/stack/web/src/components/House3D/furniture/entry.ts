@@ -27,18 +27,20 @@ export const entry = (m: FurnitureMaterials): THREE.Group => {
   const group = new THREE.Group()
   const { x, postZ, claustraZ, wallZ, doorZ, doorX, doorWidth, doorHeight, northX, muret } = ENTRY
   // La porte d'entrée blanche : quatre panneaux moulurés, un hublot en demi-lune au verre turquoise, une poignée de laiton côté cuisine.
-  const face = doorZ - 0.058
+  // (Le battant va de doorZ − 0,055 à doorZ − 0,005 : les panneaux et la demi-lune sont posés devant ses faces, jamais à cheval dessus,
+  // sinon ils scintillent.)
+  const face = doorZ - 0.0615
   group.add(box(doorWidth, doorHeight, 0.05, m.white, doorX, doorHeight / 2, doorZ - 0.03))
   for (const side of [-1, 1]) for (const [panelY, tall] of [[0.52, 0.6], [1.22, 0.62]]) group.add(box(0.26, tall, 0.008, m.shutter, doorX + 0.17 * side, panelY, face))
   const moon = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24, 0, Math.PI), standard(0x58c2c0, 0.3))
   moon.rotation.y = Math.PI
-  moon.position.set(doorX, 1.62, face)
+  moon.position.set(doorX, 1.62, face - 0.006)
   group.add(moon)
   // Son dos, côté sas, a le même décor : les quatre panneaux et la demi-lune ; et la poignée de laiton est des deux côtés.
-  const rear = doorZ - 0.002
+  const rear = doorZ + 0.0005
   for (const side of [-1, 1]) for (const [panelY, tall] of [[0.52, 0.6], [1.22, 0.62]]) group.add(box(0.26, tall, 0.008, m.shutter, doorX + 0.17 * side, panelY, rear))
   const rearMoon = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24, 0, Math.PI), standard(0x58c2c0, 0.3))
-  rearMoon.position.set(doorX, 1.62, rear + 0.005)
+  rearMoon.position.set(doorX, 1.62, rear + 0.006)
   group.add(rearMoon)
   const brass = oldBrass()
   for (const [plate, lever] of [[doorZ - 0.07, doorZ - 0.09], [doorZ + 0.01, doorZ + 0.03]]) group.add(box(0.03, 0.2, 0.02, brass, doorX - doorWidth / 2 + 0.09, 1.05, plate), box(0.11, 0.02, 0.03, brass, doorX - doorWidth / 2 + 0.14, 1.07, lever))

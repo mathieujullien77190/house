@@ -285,7 +285,8 @@ export const SAS = {
   north: ENTRY.x + 0.06 + 1.34,
   west: ENTRY.doorZ,
   east: ROOM.zMax + 1.7,
-  laundry: [ENTRY.doorZ + 0.1, ENTRY.doorZ + 0.8] as [number, number],
+  // (Décalée de 10 cm vers l'est le 1er déc 2026 : de 20 à 90 cm du mur de la porte d'entrée.)
+  laundry: [ENTRY.doorZ + 0.2, ENTRY.doorZ + 0.9] as [number, number],
   door: [ROOM.zMax + 0.4, ROOM.zMax + 1.3] as [number, number],
   window: { z: ENTRY.x + 0.06 + 1.34 / 2, width: 0.86, bottom: 1.0, height: 1.0 },
   // Le coin des manteaux : une niche creusée dans le mur nord (un mur extérieur, de 30 cm), de où à où, sa hauteur et sa profondeur.

@@ -194,8 +194,8 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   const labels = createAcLabels(parts.root, [
     { id: 'sdb', at: new THREE.Vector3(REST.bathSouth + 0.6, 1.85, REST.bathWest + 0.13) },
     // Dans la cage : dans le coin du fond (les deux pans de bois, côté haie). Dehors : juste au-dessus de la caméra « volière extérieur ».
-    { id: 'cage-in', at: new THREE.Vector3(SITE.cageX2 - 0.25, 1.5 - BASE.rise, SITE.cageZ2 - 0.25) },
-    { id: 'cage-out', at: new THREE.Vector3(SITE.cageX2 - 0.2, 0.9 - BASE.rise, SITE.cageZ1 + 0.14 + 0.85) },
+    { id: 'cage-in', at: new THREE.Vector3(SITE.cageX2 - 0.85 * 1.5, 1.9 - BASE.rise, SITE.cageZ2 - 0.25) },
+    { id: 'cage-out', at: new THREE.Vector3(SITE.cageX2 - 0.2, 1.95 - BASE.rise, SITE.cageZ1 + 0.14 + 0.85) },
   ])
   // Et les barres de signal WiFi des appareils (clims, prise du radiateur, Player), au-dessus des étiquettes.
   const signals = createSignalLabels(parts.root)

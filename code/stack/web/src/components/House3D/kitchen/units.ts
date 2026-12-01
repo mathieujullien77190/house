@@ -33,7 +33,7 @@ const front = (materials: KitchenMaterials, width: number, height: number, x: nu
 const wineRack = (materials: KitchenMaterials, width: number): THREE.Group => {
   const group = new THREE.Group()
   const { depth, plinth, body, gap } = CABINET
-  const white = standard(0xf2f2ef, 0.6)
+  const white = standard(0xf2f2ee, 0.6)
   group.add(box(width, plinth, depth - 0.07, materials.plinth, 0, plinth / 2, -0.05 - (depth - 0.07) / 2))
   // Les deux côtés, le fond, puis le dessous, les cinq tablettes et le dessus.
   for (const side of [-1, 1]) group.add(box(0.016, body, depth, white, side * ((width - gap) / 2 - 0.008), plinth + body / 2, -depth / 2))

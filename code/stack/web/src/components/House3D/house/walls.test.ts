@@ -132,17 +132,19 @@ describe('wallKit', () => {
     solid('x', 0, 4, 1, 1.3, [], sill)
     const [before, lintel, threshold, after, plain] = meshes(group)
     expect(group.children).toHaveLength(5)
-    expect(boxOf(before)).toMatchObject({ width: expect.closeTo(0.298), height: ROOM.height, depth: 1 })
+    // 5 mm en retrait de chaque face.
+    expect(boxOf(before)).toMatchObject({ width: expect.closeTo(0.29), height: ROOM.height, depth: 1 })
     expect(before.position.toArray()).toEqual([1.15, ROOM.height / 2, 0.5])
     expect(boxOf(lintel)).toMatchObject({ height: expect.closeTo(ROOM.height - PASSAGE.top), depth: expect.closeTo(0.8) })
     expect(lintel.position.y).toBeCloseTo((ROOM.height + PASSAGE.top) / 2)
     expect(threshold.material).toBe(sill)
-    expect(boxOf(threshold).height).toBeCloseTo(0.01)
-    expect(threshold.position.y).toBeCloseTo(-0.005)
+    // Le seuil dépasse du sol de 4 mm.
+    expect(boxOf(threshold).height).toBeCloseTo(0.014)
+    expect(threshold.position.y).toBeCloseTo(-0.003)
     expect(boxOf(after).depth).toBeCloseTo(2.2)
     for (const piece of [before, lintel, after, plain]) expect(piece.material).toBe(materials.wall)
     // Le long de x : la longueur est sur x, l'épaisseur sur z.
-    expect(boxOf(plain)).toMatchObject({ width: 4, depth: expect.closeTo(0.298) })
+    expect(boxOf(plain)).toMatchObject({ width: 4, depth: expect.closeTo(0.29) })
     expect(plain.position.toArray()).toEqual([2, ROOM.height / 2, 1.15])
   })
 

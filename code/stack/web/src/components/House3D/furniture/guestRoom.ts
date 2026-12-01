@@ -64,9 +64,9 @@ export const guestRoom = (m: RoomMaterials): THREE.Group => {
   // Le rideau de la fenêtre, contre le mur ouest : le même qu'au salon (bleu nuit, plis sombres, tringle de métal), mais fermé.
   const curtainX = GUEST_WINDOW.z
   const curtainWide = 1.5
-  group.add(box(curtainWide, 2.24, 0.1, m.curtain, curtainX, 1.13, west + 0.2))
-  for (let fold = 0; fold < 15; fold += 1) group.add(box(0.03, 2.24, 0.02, m.black, curtainX - curtainWide / 2 + 0.05 + fold * 0.1, 1.13, west + 0.26))
-  group.add(box(curtainWide + 0.4, 0.03, 0.03, m.metal, curtainX, 2.27, west + 0.22))
+  group.add(box(curtainWide, 2.24, 0.1, m.curtain, curtainX, 1.13, west + 0.12))
+  for (let fold = 0; fold < 15; fold += 1) group.add(box(0.03, 2.24, 0.02, m.black, curtainX - curtainWide / 2 + 0.05 + fold * 0.1, 1.13, west + 0.18))
+  group.add(box(curtainWide + 0.4, 0.03, 0.03, m.metal, curtainX, 2.27, west + 0.14))
   // Contre le mur du sud : la commode à trois tiroirs et sa petite télé, le miroir sur pied, la pile de coussins dans le coin.
   // La commode laisse la place du battant de la porte, rabattu contre ce mur (68 cm) plus 12 cm de jeu.
   const chestZ = east - 0.8 - 0.475

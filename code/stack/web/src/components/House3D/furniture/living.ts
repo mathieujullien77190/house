@@ -164,7 +164,7 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
   // Sur le bout gauche du meuble télé : l'enceinte Google Home Mini (un galet de tissu anthracite), un aloès dans son pot gris foncé,
   // et une petite coupelle bleue et crème.
   const endX = x - stand.width / 2
-  const mini = new THREE.Mesh(new THREE.SphereGeometry(0.049, 24, 12), standard(0x3a3d42, 0.95))
+  const mini = new THREE.Mesh(new THREE.SphereGeometry(0.049, 24, 12), standard(0x3a3d42, 0.9))
   mini.scale.y = 0.42
   mini.position.set(endX + 0.12, stand.height + 0.021, wall + 0.12)
   const potGrey = standard(0x35373b, 0.9)

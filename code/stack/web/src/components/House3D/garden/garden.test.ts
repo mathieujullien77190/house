@@ -43,8 +43,14 @@ describe('buildGarden', () => {
     const box = new THREE.Box3().setFromObject(fork).getSize(new THREE.Vector3())
     expect(box.y).toBeCloseTo(1.404, 2)
     expect(Math.max(box.x, box.z)).toBeGreaterThan(0.28)
-    // Trois objets : le métal, le manche, la mangeoire.
-    expect(fork.children.filter((child) => (child as THREE.Mesh).isMesh)).toHaveLength(3)
+    // Cinq objets : le métal, le manche, la mangeoire, et dans le plateau les graines blondes et les noires (chacune fondue en un seul objet).
+    const pieces = fork.children.filter((child) => (child as THREE.Mesh).isMesh) as THREE.Mesh[]
+    expect(pieces).toHaveLength(5)
+    const [blond, dark] = pieces.slice(3)
+    expect(blond.material).toBe(pieces[1].material)
+    expect((dark.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0x5b4632)
+    // 40 graines blondes, 22 noires : 24 sommets par pavé.
+    expect([blond, dark].map((grains) => grains.geometry.getAttribute('position').count)).toEqual([40 * 24, 22 * 24])
   })
   it('la souche : un tronc de 20 cm de diamètre penché de 20° vers la cage à perruches, de l’herbe plus haute autour', () => {
     const garden = buildGarden()

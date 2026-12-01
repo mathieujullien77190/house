@@ -163,7 +163,7 @@ export const potager = (group: THREE.Group): void => {
   // Les deux grands bacs contre la haie (d'après photos) : dans chacun, deux poteaux plantés aux coins du côté de la haie ; chaque poteau porte deux bras (une paire de lames qui le prend en sandwich)
   // qui avancent vers le sud au-dessus du bac, chacun soutenu par une jambe de force ; des fers à béton gris vont d'un bras à l'autre du même bac (pas d'un bac à l'autre). Des concombres y grimpent.
   const frame = standard(woodTexture(0xa9773f, 251), 0.8)
-  const rebar = standard(0x8c9196, 0.5, 0.6)
+  const rebar = standard(0x8d9298, 0.5, 0.6)
   const cucumberStems = woodOf(faceted(0x5d8f3c, 0.9))
   const cucumberLeaves = tuftsOf([0x3d7a34, 0x4a8a3c, 0x33692d].map((color) => faceted(color, 0.9)))
   const cucumberFlowers = tuftsOf([faceted(0xf2c42e, 0.6)], 1)

@@ -121,7 +121,7 @@ describe('outerWalls', () => {
   it('le robinet du jardin : à 1 m de la descente d’eau, sur le soubassement du mur nord, un col de laiton et une poignée rouge', () => {
     const outside = (outsideOf(built()).children as THREE.Mesh[]).filter((mesh) => mesh.geometry !== undefined)
     const handle = outside.find((mesh) => colorOf(mesh) === 0xc0392b) as THREE.Mesh
-    const brass = outside.filter((mesh) => colorOf(mesh) === 0xb08d3c)
+    const brass = outside.filter((mesh) => colorOf(mesh) === 0xb08d3a)
     expect(brass).toHaveLength(2)
     const [foot] = outside.filter((mesh) => mesh.geometry.type === 'SphereGeometry' && (mesh.geometry as THREE.SphereGeometry).parameters.radius === 0.052).sort((a, b) => a.position.y - b.position.y)
     expect(handle.position.z - foot.position.z).toBeCloseTo(1)

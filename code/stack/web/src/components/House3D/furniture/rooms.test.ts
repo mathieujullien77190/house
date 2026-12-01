@@ -34,7 +34,7 @@ describe('buildRooms', () => {
     expect(meshesOf(guest).length).toBeGreaterThan(60)
     expect(meshesOf(bath).length).toBeGreaterThan(40)
     expect(meshesOf(sas).length).toBeGreaterThan(10)
-    expect(meshesOf(matou)).toHaveLength(7)
+    expect(meshesOf(matou)).toHaveLength(45)
     expect(inside(guest, [REST.guestSouth, ROOM.xMax, REST.west, REST.guestEast], 0.06)).toBe(true)
     expect(inside(bath, [REST.bathSouth, ROOM.xMax, REST.bathWest, ROOM.zMin], 0.2)).toBe(true)
     expect(inside(sas, [SAS.south, SAS.north, SAS.west, SAS.east], 0.3)).toBe(true)

@@ -89,7 +89,7 @@ export const heatPump = (group: THREE.Group, m: GardenMaterials): void => {
   const slabWest = house[3] - BASE.setback - 0.03
   const slabEast = SAS.east + OUTER_WALL - BASE.setback
   group.add(box(slabNorth - slabFrom, 0.14, slabEast - slabWest, concrete, (slabNorth + slabFrom) / 2, 0.05, (slabEast + slabWest) / 2))
-  group.add(box(0.85, 0.6, 0.33, standard(0xf0f0ee, 0.5), pumpX, 0.5, pumpZ))
+  group.add(box(0.85, 0.6, 0.33, standard(0xf2f2ee, 0.5), pumpX, 0.5, pumpZ))
   for (const side of [-1, 1]) group.add(box(0.1, 0.08, 0.4, iron, pumpX + side * 0.28, 0.16, pumpZ))
   const grille = cylinder(0.24, 0.24, 0.012, standard(0x9da1a6, 0.5, 0.4), pumpX - 0.1, 0.5, pumpZ + 0.17, 28)
   grille.rotation.x = Math.PI / 2

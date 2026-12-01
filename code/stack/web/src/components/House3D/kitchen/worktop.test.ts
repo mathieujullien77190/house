@@ -35,7 +35,8 @@ describe('le plan de travail et ce qu’il porte', () => {
     expect(points).toHaveLength(9)
     const half = SINK.width / 2 - 0.01
     expect(points.slice(1, 5).map((point) => point.x)).toEqual([0.9 - half, 0.9 - half, 0.9 + half, 0.9 + half].map((x) => expect.closeTo(x)))
-    expect(points[2].y).toBeCloseTo(SINK.depth - SINK.protrusion - 0.04)
+    // Le fond de l'échancrure est au milieu de l'épaisseur du mur arrière de l'évier.
+    expect(points[2].y).toBeCloseTo(SINK.depth - SINK.protrusion - SINK.wall / 2)
     // L'échancrure ne va pas jusqu'au fond du plan.
     expect(points[2].y).toBeLessThan(CABINET.depth)
   })
