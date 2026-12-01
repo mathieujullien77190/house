@@ -4,7 +4,7 @@
 Liste les clips orange (mouvement) et violets (yeux), jamais les bleus (pluie) ni les verts (feuillage), en fait des planches
 contact (9 images par planche, 1 par seconde) et les montre à `claude -p`. Les clips où il voit quelque chose sont marqués dans House API
 (`PUT /clips/<id>/claude`) avec leur catégorie (`KINDS` : humain, oiseau, chat, autre animal, autre) : la WebApp les montre de la couleur
-de la catégorie et dans « Repérés par Claude ».
+de la catégorie ; ils sont gardés (House Sync ne les efface jamais).
 Un clip orange où il est sûr de ne rien voir (réponse « none » explicite, jamais un doute, une réponse manquante ou illisible, ni un clip
 pas regardé) est signalé vide (`kind: none`) : House Sync le supprime au tour suivant, si l'interrupteur « Supprimer les clips vides » est activé.
 Chaque clip regardé (une catégorie, rien ou doute ; pas un clip illisible ni sans réponse) est ensuite marqué regardé (`PUT /clips/<id>/checked`) :
