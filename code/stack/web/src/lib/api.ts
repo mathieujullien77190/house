@@ -77,6 +77,18 @@ export const setClipEmoji = async (key: string, id: string, emoji: string | null
 }
 /** Les clips sauvegardés (à garder pour toujours), les plus récents d'abord. */
 export const fetchSavedEvents = async (key: string): Promise<EventRow[]> => (await request(key, '/events?saved=1')).json()
+/** Les clips repérés par le Claude du mini PC que l'utilisateur n'a pas encore jugés. */
+export const fetchClaudeEvents = async (key: string): Promise<EventRow[]> => (await request(key, '/events?claude=1')).json()
+/** Juge un clip repéré par Claude : `keep` le sauvegarde aussi, `drop` le rend au ménage habituel. */
+export const setClaudeDecision = async (key: string, id: string, decision: 'keep' | 'drop'): Promise<void> => {
+  const res = await fetch(`/clips/${encodeURIComponent(id)}/claude/decision`, {
+    method: 'PUT',
+    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision }),
+  })
+  if (res.status === 401) throw new ApiError(401, 'clé refusée')
+  if (!res.ok) throw new ApiError(res.status, `/clips : HTTP ${res.status}`)
+}
 export const fetchPower = async (key: string): Promise<CameraPower[]> => (await request(key, '/poe')).json()
 
 /** Allume (on) ou éteint une caméra : House API coupe ou rend le PoE de son port sur le switch. */

@@ -44,4 +44,6 @@ export interface Marker {
   foliage: boolean
   /** De la pluie (étiquette `rain`) : bloc bleu. */
   rain: boolean
+  /** Une personne ou un animal vu par Claude (`isClaudeFlagged`) : bloc rouge, avant toute autre couleur. */
+  claude: boolean
 }

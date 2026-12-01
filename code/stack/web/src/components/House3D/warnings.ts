@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 
-/** La couleur d'un warning : violet (des yeux vus pendant le mouvement, étiquette `eyes`), orange (un mouvement ordinaire). */
-export type MotionKind = 'eyes' | 'motion'
+/** La couleur d'un warning : rouge (une personne ou un animal vu par Claude), violet (des yeux vus pendant le mouvement, étiquette `eyes`), orange (un mouvement ordinaire). */
+export type MotionKind = 'claude' | 'eyes' | 'motion'
 
 /** Les couleurs des warnings, les mêmes que les blocs de la frise. */
-export const WARNING_COLORS: Record<MotionKind, string> = { eyes: '#a855f7', motion: '#ff9a1f' }
+export const WARNING_COLORS: Record<MotionKind, string> = { claude: '#ef4444', eyes: '#a855f7', motion: '#ff9a1f' }
 
 /** Le warning d'une caméra : la couleur de son dernier clip non lu, et ce clip (qu'un clic ouvre). */
 export interface MotionWarning {

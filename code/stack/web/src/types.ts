@@ -28,6 +28,15 @@ export interface CameraRow {
   motion?: boolean
 }
 
+/** Ce que le Claude du mini PC a vu dans un clip (`remote/scan/`), et ce que l'utilisateur en a décidé (null : pas encore jugé). */
+export interface ClaudeSighting {
+  kind: 'person' | 'animal'
+  note: string
+  model: string
+  at: number
+  decision: 'keep' | 'drop' | null
+}
+
 export interface EventRow {
   id: string
   camera: string
@@ -53,6 +62,8 @@ export interface EventRow {
   emoji?: string
   /** Le clip a été lu, sur n'importe quel appareil (gardé par l'API). */
   read?: boolean
+  /** Repéré par le Claude du mini PC (une personne ou un animal), sa note et la décision de l'utilisateur ; null ou absent sinon. */
+  claude?: ClaudeSighting | null
   /** L'orientation qu'avait la caméra au début de l'événement : un clip pris avant que la caméra soit tournée reste en paysage. */
   orientation: Orientation
 }

@@ -23,7 +23,7 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 ## Barre du haut
 
 - Le titre rafraîchit la page.
-- Météo (`components/Weather`, `lib/useWeather.ts`) : Open-Meteo lu par le navigateur, sans clé, toutes les 15 min.
+- Météo (`components/Weather`, `lib/useWeather.ts`) : Open-Meteo lu par le navigateur, sans clé, toutes les 15 min. Un emoji par temps, sauf le brouillard, dessiné (`WiFog` de `react-icons`, l'emoji 🌫️ ressemblant à un nuage sous Windows).
 - Suivie de « · 🏠 22° » : la température du salon lue par sa clim (`lib/useHomeTemperature.ts`, `/ac`, toutes les 30 s ; rien si inconnue).
 - Elle donne aussi le vent (km/h, `wind_speed_10m`) : « 💨 X km/h » par heure dans la prévision et dans l'infobulle.
 - Un clic sur la météo ouvre la prévision des 24 h ; un clic ailleurs ou Échap la ferme.
@@ -35,7 +35,7 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 | Je travaille sur… | Je lis |
 |---|---|
 | Home : la maison et le jardin en 3D, qui suivent la maison (lampes Hue, volets, clims, heure) et se cliquent (ampoules, clims, caméras, radiateur de la cage, écrans, volets) ; lumière au choix (plein jour ou heure actuelle) ; dessinée à la demande, allégée sur téléphone | `Home/`, `House3D/` |
-| Onglet Caméras : mosaïque, clips sauvegardés | `CameraMosaic/`, `SavedClips/` |
+| Onglet Caméras : mosaïque, clips sauvegardés, clips repérés par Claude | `CameraMosaic/`, `SavedClips/`, `ClaudeClips/` |
 | Détail d'une caméra, frise | `CameraCard/`, `Timeline/` |
 | Lumière, Volet, Clim, Prise, Box, Box TV | `Lights/`, `ShuttersPanel/`, `AcPanel/`, `PlugPanel/`, `BoxPanel/`, `TvPanel/` |
 | Page invité (QR code, aperçu) et la page `/chezmatou` | `GuestPanel/`, `ChezMatou/` |

@@ -1,5 +1,6 @@
 import type { PlanLamp } from '@house/ui'
 import type { AcUnit, BoxState, CameraRow, EventRow, HueSensor, PlugState, ShutterInfo } from '@/types'
+import { isClaudeFlagged } from '@/lib/claudeFlag'
 import { LAMP_FIXTURES } from './constants'
 import { lampPlace } from './lighting'
 import { closedOf, SHUTTER_KEYS } from './shutters'
@@ -8,7 +9,7 @@ import type { MotionWarning } from './warnings'
 
 /**
  * Le warning de chaque caméra qui a vu du mouvement (de jour comme de nuit) et dont le **dernier** clip n'est **pas encore lu** (sur aucun appareil), celui qu'un clic ouvre
- * (les événements arrivent du plus récent au plus ancien) : regarder le dernier clip enlève le warning, même si des clips plus anciens restent non lus. Sa couleur est celle de ce clip : violet pour des yeux (étiquette `eyes`), orange sinon.
+ * (les événements arrivent du plus récent au plus ancien) : regarder le dernier clip enlève le warning, même si des clips plus anciens restent non lus. Sa couleur est celle de ce clip : rouge s'il est repéré par Claude (`isClaudeFlagged`, même bleu ou vert), violet pour des yeux (étiquette `eyes`), orange sinon.
  * Ni pluie ni feuillage (bleu, vert). Pas de warning pour une caméra dont le mode pluie ou vent s'applique en ce moment (`rain` de `GET /direct` autre que `off` dans `cameras`) :
  * elle voit bouger gouttes et feuillages. Les autres caméras gardent leurs warnings, quel que soit le temps.
  */
@@ -21,12 +22,13 @@ export const motionKindsOf = (events: EventRow[], cameras: CameraRow[] = []): Re
     if (kinds[event.camera] || seen.has(event.camera) || quiet.has(event.camera)) continue
     // Un clip effacé (ou jamais copié) ne pourra pas être lu : pas de warning, sauf pour un mouvement en cours.
     if (event.clip === null && event.ended_at !== null) continue
-    if (event.label === 'rain' || event.label === 'foliage') continue
+    const flagged = isClaudeFlagged(event)
+    if (!flagged && (event.label === 'rain' || event.label === 'foliage')) continue
     if (event.read === true) {
       seen.add(event.camera)
       continue
     }
-    kinds[event.camera] = { kind: event.label === 'eyes' ? 'eyes' : 'motion', id: event.id }
+    kinds[event.camera] = { kind: flagged ? 'claude' : event.label === 'eyes' ? 'eyes' : 'motion', id: event.id }
   }
   return kinds
 }

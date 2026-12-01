@@ -1,3 +1,4 @@
+import { isClaudeFlagged } from '@/lib/claudeFlag'
 import type { TimelineSegment, TimelineTick } from '@house/ui'
 import { describeEvent } from '@/lib/format'
 import type { EventRow } from '@/types'
@@ -118,6 +119,7 @@ export const buildMarkers = (events: EventRow[], seconds: number, end: number, s
       eyes: event.label === 'eyes',
       foliage: event.label === 'foliage',
       rain: event.label === 'rain',
+      claude: isClaudeFlagged(event),
     }
   })
   return { markers }
