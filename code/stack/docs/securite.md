@@ -30,6 +30,8 @@ Depuis le 7 novembre 2026 : `/etc/ssh/sshd_config.d/00-house-hardening.conf` (`P
 
 **Page « Chez Matou »** (`https://chezmatou.local:8080/chezmatou?k=<LAN_KEY>`, QR code de l'onglet « Page invité » de la WebApp) : une **troisième clé**, `LAN_KEY` (`.env` du mini PC, 16 caractères au moins, distincte d'`API_KEY`), plus un filtre **réseau local** sur l'adresse de la connexion TCP du client (`req.ip`, donnée par le relais HTTP/2 de l'API ; un `X-Forwarded-For` envoyé par le client est écrasé) : la page n'est pas joignable depuis internet. Tout est coupé par défaut : House Sync (Réglages, « Page invité du réseau ») active la page puis chaque fonction. Le nom `chezmatou.local` est un **alias mDNS** du mini PC (service systemd `chezmatou-mdns`, `docs/deploiement.md`) : le certificat de la maison doit le contenir (`CERT_HOSTS`). Détail : `api/src/routes/CLAUDE.md`.
 
+**Clé de Claude** (`CLAUDE_KEY`, `.env` du mini PC, 16 caractères au moins, en-tête `X-Claude-Key`) : la clé du scan des clips du mini PC (`remote/scan/`, copiée dans `~claude/.config/house/claude-key`, droits `0600`). Elle ne permet que de lister les événements, lire un clip et marquer un clip repéré ; toute autre route avec elle : 403. Vide : l'en-tête est ignoré. Détail : `api/src/routes/CLAUDE.md`.
+
 ## HTTPS
 
 Certificat de la CA de la maison (`data/certs/rootCA.pem`, à installer une fois par appareil ; créé par `certs/`). Pour un téléphone, l'API propose le certificat **public** au téléchargement : `https://<adresse>:8080/rootCA.crt` (jamais la clé `rootCA-key.pem`). La WebApp marche sur n'importe quel hôte du certificat (IP du PC ou `localhost`).
