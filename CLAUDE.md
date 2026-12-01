@@ -1,31 +1,35 @@
 # House – système domotique de la maison
 
-Dépôt du **système domotique** de la maison (caméras, lumières, volets, prises). Tout est dans `code/stack/` : la **vraie pile** (Docker, en service sur le mini PC) et le **site** React + TypeScript (Vite, Tailwind) qui décrit l'**état actuel** (`code/stack/site/`, détail : `code/stack/site/CLAUDE.md`). La racine ne garde que cette doc, `.github/` et `.claude/`.
-
-**Le site tourne lui-même sur le mini PC** : `https://mini.local:8082` (service `site` de la pile, compilé et envoyé par `./deploy.sh site`, voir `code/stack/site/CLAUDE.md`).
+Dépôt du **système domotique** de la maison (caméras, lumières, volets, clims, prise). Tout est dans `code/stack/` : la **pile** Docker en service sur le mini PC (go2rtc, enregistreur `motion`, House Sync, House API et sa WebApp), le paquet de composants `@house/ui`, la session Claude du mini PC. À côté, `code/volet-clim/` (boîtier ESP32 pour un proche). La racine ne garde que cette doc, `.github/` et `.claude/`.
 
 ```
-4 caméras Reolink RLC-810A (PoE, un RJ45 chacune)
+Caméras Reolink RLC-810A / RLC-811A (PoE, un RJ45 chacune)
    ▼
-Switch PoE TP-Link ES208GP (ports 3, 4, 7, 8), relié à la box
+Deux switchs PoE TP-Link ES208GP, reliés à la box
    ▼
 Mini PC ACEMAGIC K1 (Ubuntu Server) : Docker Compose
+   │   WebApp (https://mini.local:8080) · House Sync et sa Documentation (https://mini.local:8081)
    ▼
 Box Freebox : internet, WiFi, VPN WireGuard (un seul port UDP)
    ▲
 Téléphone, hors de la maison
 ```
 
-## Où est la doc
+## Deux documentations
+
+- **Pour le développeur** : les `CLAUDE.md` (un par dossier) et `code/stack/docs/*.md`. Ils décrivent le code, ses règles et ses pièges.
+- **Pour l'utilisateur** : l'onglet **Documentation** de House Sync (port 8081), des pages Markdown dans `code/stack/sync/web/src/docs/pages/` (sommaire, schémas d'architecture et de câblage : `code/stack/sync/web/CLAUDE.md`, « Documentation »). Elle explique le système, chaque écran (boutons, indicateurs, couleurs, réglages), les montages électroniques et l'exploitation, sans nom de fichier source ni secret.
+
+## Où est la doc pour développeur
 
 | Sujet | Fichier |
 |---|---|
-| Modèle, schéma, plan, prix, règles métier du site | `code/stack/site/src/CLAUDE.md` |
-| Vues Architecture, Storybook servi par le site | `code/stack/site/src/components/Architecture/CLAUDE.md` |
-| Vue « Code » | `code/stack/site/src/components/CodeBrowser/CLAUDE.md` |
 | Pile Docker (conteneurs, règles, commandes) | `code/stack/CLAUDE.md`, `code/stack/README.md` |
 | Accès distant, pare-feu, SSH, HTTPS | `code/stack/docs/securite.md` |
-| Un service | `CLAUDE.md` de son dossier (`site/`, `api/`, `web/`, `sync/`, `sync/web/`, `motion/`, `go2rtc/`, `certs/`, `power/`, `ac-schedule/`, `ui/`) |
+| Déploiement | `code/stack/docs/deploiement.md` |
+| Un service | `CLAUDE.md` de son dossier (`api/`, `web/`, `sync/`, `sync/web/`, `motion/`, `go2rtc/`, `certs/`, `power/`, `ui/`) |
+| La Documentation (onglet de House Sync) | `code/stack/sync/web/CLAUDE.md` |
+| Composants partagés et Storybook | `code/stack/ui/CLAUDE.md` |
 | Lumières Hue | `code/stack/docs/hue.md` |
 | Mangeoire de la volière (projet : montage, broches) | `code/stack/docs/mangeoire.md` |
 | Démo en ligne de la WebApp (GitHub Pages, données fictives) | `code/stack/web/CLAUDE.md` (« Démo »), `.github/workflows/pages.yml` |
@@ -35,40 +39,37 @@ Téléphone, hors de la maison
 ## Règles
 
 - **Le code fait foi** : si la doc le contredit, corriger la doc.
-- Une information vit à **un seul endroit**, les autres fichiers y renvoient.
-- Tout changement de comportement met à jour le CLAUDE.md du dossier.
-- Un fichier ajouté dans `code/stack` est expliqué dans la vue « Code » (`code/stack/site/src/components/CodeBrowser/CLAUDE.md`).
+- Une information vit à **un seul endroit**, les autres fichiers y renvoient. Les `CLAUDE.md` restent la doc pour développeur ; la Documentation de House Sync est la doc pour l'utilisateur (elle reprend les faits utiles avec ses mots, sans renvoyer au code).
+- Tout changement de comportement met à jour le `CLAUDE.md` du dossier.
+- **Tout changement de comportement visible** (un écran, un bouton, une couleur, un réglage, une adresse, un montage, une automatisation) met aussi à jour **la page concernée de la Documentation** (`code/stack/sync/web/src/docs/pages/`), puis House Sync est redéployé.
 - **Jamais supprimer ni écraser** de `code/stack/data/` sans copie préalable et accord de l'utilisateur.
 
 ## Commandes
 
-Dans `code/stack/site` (le site) :
+Pile Docker et déploiement : `code/stack/CLAUDE.md`. Dans chaque paquet (`code/stack/api`, `sync`, `sync/web`, `web`, `ui`, `motion`) :
 
 ```
 npm ci                    # une fois
-npm run dev               # Vite
 npm run typecheck         # tsc
 npm run lint              # eslint
-npm run build             # tsc puis vite build
-npm run build:storybook   # Storybook de @house/ui dans public/storybook/ (site)
+npm run test:coverage     # seuil de 100 % (api, sync, sync/web, web, ui) ; motion : npm test
+npm run build             # web, sync/web ; ui : npm run build-storybook
 ```
-
-Avant de rendre un travail sur le site : `npx tsc`, `npx eslint .`, `npm run build` (dans `code/stack/site`). Pile Docker : `code/stack/CLAUDE.md`.
 
 ## Conventions de code
 
-Communes au site, à `code/stack/web`, `sync/web` et `ui` (composants dumb des deux apps, avec Storybook).
+Communes à `code/stack/web`, `sync/web` et `ui` (composants dumb des deux apps, avec Storybook).
 
 - **Un dossier par composant** : `Nom.tsx` (conteneur : état, hooks, handlers), `UI.tsx` (rendu pur), `helpers.ts`, `constants.ts` (valeurs, classes Tailwind), `types.ts`, `index.ts` (export par défaut + types).
 - `UI.tsx` n'a ni état métier ni calcul.
 - Fonctions fléchées partout, jamais `function`. `export default` en fin de fichier de composant.
-- Alias `@/` = `src/` du paquet hors du dossier courant, `./` dedans, jamais `../`. On importe le dossier d'un composant.
-- Bas niveau dans `components/UI/`, métier dans `components/`.
-- Tailwind uniquement, thème dans `src/index.css` du site (clair/sombre selon le système). Une seule classe par propriété sur un élément.
+- Alias `@/` = `src/` du paquet hors du dossier courant, `./` dedans, jamais `../` (sauf entre composants de `ui`). On importe le dossier d'un composant.
+- Tailwind uniquement, couleurs de la maison dans `code/stack/ui/src/tokens.css` (clair et sombre). Une seule classe par propriété sur un élément.
 - TypeScript strict, pas de `any`.
+- Mobile de 360 à 1024 px, puis `lg:` seulement (jamais `sm:` ni `md:`).
 
 ## Pièges
 
 - `typescript` bloqué en **~6.0** (`typescript-eslint` n'accepte pas la 7).
 - Shell Bash de Claude Code : éviter les gros heredocs avec apostrophes.
-- Pièges du site (clé `localStorage`, géométrie des liens) : `code/stack/site/src/CLAUDE.md`.
+- Fins de ligne : beaucoup de fichiers sont en CRLF, les garder.

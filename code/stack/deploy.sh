@@ -5,7 +5,6 @@
 #   ./deploy.sh api sync        ces services seulement
 #   ./deploy.sh --all           tous les services
 #   ./deploy.sh --dry-run       dit ce qui serait fait, sans rien envoyer
-#   ./deploy.sh site            le site (site/, React + Vite), compilé ici puis servi sur le port 8082
 #   ./deploy.sh --skip-checks   sans typecheck / lint / tests locaux
 #
 # Ne touche jamais à `data/` ni à `.env` (ni à `docker-compose.yml`, sauf avec --compose).
@@ -24,14 +23,14 @@ for arg in "$@"; do
     --all) ALL=1 ;;
     --skip-checks) SKIP=1 ;;
     --compose) COMPOSE=1 ;;
-    -h | --help) sed -n '2,11p' "$0"; exit 0 ;;
-    api | web | sync | motion | go2rtc | ui | site) REQUESTED+=("$arg") ;;
+    -h | --help) sed -n '2,10p' "$0"; exit 0 ;;
+    api | web | sync | motion | go2rtc | ui) REQUESTED+=("$arg") ;;
     *) echo "argument inconnu : $arg" >&2; exit 2 ;;
   esac
 done
 
 # Ordre de déploiement : sync avant api (l'API interroge des colonnes de la base que sync migre).
-ORDER=(sync motion go2rtc api site)
+ORDER=(sync motion go2rtc api)
 
 # Quel dossier fait changer quel service : `web` et `ui` sont compilés dans les images api (et sync pour ui).
 services_for_path() {
@@ -39,7 +38,6 @@ services_for_path() {
     stack/sync/* | sync/*) echo sync ;;
     stack/motion/* | motion/*) echo motion ;;
     stack/go2rtc/* | go2rtc/*) echo go2rtc ;;
-    stack/site/*  | site/*) echo site ;;
     stack/api/* | api/* | stack/web/* | web/*) echo api ;;
     stack/ui/* | ui/*) echo "api sync" ;;
   esac
@@ -97,20 +95,11 @@ if [ "$SKIP" = 0 ]; then
       api) check api typecheck lint test; check web typecheck lint test build; check ui typecheck lint test ;;
       sync) check sync typecheck lint test; check sync/web typecheck lint test build; check ui typecheck lint test ;;
       motion) check motion typecheck lint test ;;
-      site) check site typecheck lint ;;
     esac
   done
 fi
 
 if [ "$DRY" = 1 ]; then echo "--dry-run : rien envoyé."; exit 0; fi
-
-# 3a. Le site : compilé ici (Storybook de @house/ui puis Vite, dans site/, base `/`), copié dans site/www avant l'envoi.
-if printf '%s
-' "${TODO[@]}" | grep -qx site; then
-  echo "→ compilation du site (site/)"
-  (cd site && npm run --silent build:storybook && npm run --silent build)
-  rm -rf site/www && cp -r site/dist site/www
-fi
 
 # 3. Envoi : seulement les dossiers des services (jamais data/, .env, node_modules, builds).
 DIRS=()
@@ -118,7 +107,6 @@ for s in "${TODO[@]}"; do
   case "$s" in
     api) DIRS+=(api web ui) ;;
     sync) DIRS+=(sync ui) ;;
-    site) DIRS+=(site/Dockerfile site/nginx.conf site/CLAUDE.md site/www) ;; # pas les sources : le conteneur ne sert que www/
     *) DIRS+=("$s") ;;
   esac
 done

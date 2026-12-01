@@ -9,7 +9,6 @@ Depuis `code/stack` (Git Bash) :
 ```
 ./deploy.sh                 # les services changés depuis le dernier déploiement
 ./deploy.sh api sync        # ceux-là seulement
-./deploy.sh site            # le site (site/), compilé ici (port 8082)
 ./deploy.sh --all           # tout
 ./deploy.sh --dry-run       # montre le plan, n'envoie rien
 ./deploy.sh --skip-checks   # sans typecheck / lint / tests
@@ -18,13 +17,12 @@ Depuis `code/stack` (Git Bash) :
 
 Ce qu'il fait, dans l'ordre :
 
-1. Choisit les services : `web` et `ui` passent par `api` (la WebApp est compilée dans son image), `ui` aussi par `sync`. `site` est le site React (`code/stack/site/`, sources dans `site/src`). Sans argument, il compare le commit déployé (`.deployed-commit` sur le mini PC) au dépôt local, fichiers non suivis compris.
-2. Lance typecheck, lint (`site` compris : typecheck et lint), tests (la couverture à 100 % quand le paquet en a une) et build pour les apps, de chaque paquet concerné, `ui` compris ; un script absent est ignoré, un échec arrête tout.
-3. Pour `site` : compile sur le PC le Storybook de `@house/ui` (`npm run build:storybook`) puis le site (`npm run build`, tous deux dans `site/`), et copie `site/dist` dans `site/www` (ignoré par git). Seuls `Dockerfile`, `nginx.conf`, `CLAUDE.md` et `www/` du dossier partent au mini PC, pas les sources.
-4. Envoie par `tar` les dossiers des services, **sans** `data/`, `.env`, `node_modules`, `dist`, `coverage`, `storybook-static`. `sync/web` part avec `sync`. Les dossiers envoyés deviennent le **reflet exact du dépôt** : un fichier du mini PC qui n'y est plus (supprimé, renommé, déplacé) est retiré, avec les mêmes exclusions (jamais `data/`, `.env`, `node_modules` ni les builds) ; garde-fou : rien n'est retiré si la liste locale compte moins de 10 fichiers.
-5. Reconstruit dans l'ordre sync, motion, go2rtc, api, site (`docker compose up -d --build --no-deps <service>` : `--no-deps` évite de redémarrer `motion` pour rien ; `go2rtc` est seulement relancé).
-6. Attend (90 s au plus) que chaque conteneur soit `healthy` (healthcheck du compose : port ouvert pour `api`, `sync`, `motion`, appel `/api` pour `go2rtc`, requête HTTPS locale pour `site`), lit les erreurs des 30 dernières secondes ; sort en erreur sinon.
-7. Écrit le commit déployé dans `.deployed-commit`.
+1. Choisit les services : `web` et `ui` passent par `api` (la WebApp est compilée dans son image), `ui` aussi par `sync`. Sans argument, il compare le commit déployé (`.deployed-commit` sur le mini PC) au dépôt local, fichiers non suivis compris.
+2. Lance typecheck, lint, tests (la couverture à 100 % quand le paquet en a une) et build pour les apps, de chaque paquet concerné, `ui` compris ; un script absent est ignoré, un échec arrête tout.
+3. Envoie par `tar` les dossiers des services, **sans** `data/`, `.env`, `node_modules`, `dist`, `coverage`, `storybook-static`. `sync/web` part avec `sync`. Les dossiers envoyés deviennent le **reflet exact du dépôt** : un fichier du mini PC qui n'y est plus (supprimé, renommé, déplacé) est retiré, avec les mêmes exclusions (jamais `data/`, `.env`, `node_modules` ni les builds) ; garde-fou : rien n'est retiré si la liste locale compte moins de 10 fichiers.
+4. Reconstruit dans l'ordre sync, motion, go2rtc, api (`docker compose up -d --build --no-deps <service>` : `--no-deps` évite de redémarrer `motion` pour rien ; `go2rtc` est seulement relancé).
+5. Attend (90 s au plus) que chaque conteneur soit `healthy` (healthcheck du compose : port ouvert pour `api`, `sync`, `motion`, appel `/api` pour `go2rtc`), lit les erreurs des 30 dernières secondes ; sort en erreur sinon.
+6. Écrit le commit déployé dans `.deployed-commit`.
 
 Variables : `DEPLOY_HOST` (`mathieu@192.168.1.139` par défaut), `DEPLOY_DIR` (`house/code/phase0`).
 
@@ -37,3 +35,7 @@ Le lien de la page « Chez Matou » (`LAN_HOST`, `chezmatou.local`) est un **ali
 ## GitHub : seulement les vérifications
 
 `.github/workflows/stack.yml` lance typecheck, lint, tests et build de chaque paquet sur les serveurs de GitHub à chaque push et pull request sous `code/stack/`. Il ne touche pas au mini PC.
+
+## Le site du port 8082 : supprimé
+
+Le site de la maison (conteneur `site`, port 8082 : schémas, Architecture, vue Code, Storybook) a été supprimé le 1er décembre 2026 : ses schémas et ses explications sont dans l'onglet **Documentation** de House Sync (`sync/web/src/docs/`). Sur le mini PC, son dossier `site/` (`Dockerfile`, `nginx.conf`, `www/`) peut rester sans effet : le compose ne le lance plus. La règle du pare-feu pour 8082 est à retirer à la main (`securite.md`).

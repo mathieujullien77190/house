@@ -1,8 +1,0 @@
-[Unit]
-Description=Allume les clims des chambres à 08 h, heure de Paris
-
-[Timer]
-OnCalendar=*-*-* 08:00:00 Europe/Paris
-
-[Install]
-WantedBy=timers.target

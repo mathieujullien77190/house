@@ -5,7 +5,7 @@ Firmware (Arduino, PlatformIO) d'un boîtier **indépendant de la pile de la mai
 - des **volets Somfy RTS** par un module radio **CC1101** (433 MHz), comme une télécommande de plus (`src/somfy.cpp`) ;
 - une **pompe à chaleur Mitsubishi sans Wi-Fi** par une LED **infrarouge** (`src/aircon.cpp`, bibliothèque IRremoteESP8266).
 
-Câblage et schémas : onglet « Volet + clim » du site (`code/stack/site`, `RemoteBoxSystem` et `RemoteBox3D`), à garder d'accord avec `src/config.h`.
+Câblage et schémas : page « Boîtier volet + clim » de la Documentation de House Sync (`code/stack/sync/web/src/docs/pages/5-electronique/04-elec-volet-clim.md`, schémas `voletclim-*` et `cablage-emetteur-ir` dans `sync/web/src/docs/diagrams/`), à garder d'accord avec `src/config.h`.
 
 ## État
 

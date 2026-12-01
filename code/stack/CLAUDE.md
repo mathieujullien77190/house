@@ -7,11 +7,10 @@ Conteneurs Docker (`docker-compose.yml`) sur le mini PC (ACEMAGIC K1, Ubuntu Ser
 | `certs` | éphémère : CA de la maison + certificat du mini PC | – |
 | `go2rtc` | une connexion RTSP par caméra, partagée | interne |
 | `motion` | enregistreur : segments (6 h), détection, clips MP4 | interne |
-| `sync` | House Sync : copie clips et images, SQLite, sa page | 8081 |
+| `sync` | House Sync : copie clips et images, SQLite, sa page et la Documentation | 8081 |
 | `api` | House API (Express) + WebApp compilée | 8080 |
-| `site` | le site de la maison (schémas, Architecture, explications, vue Code, Storybook), dont les sources sont dans `site/`, compilé sur le PC, servi par nginx | 8082 |
 
-Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des conteneurs) lus par House Sync ; `ac-schedule/` : les clims des chambres allumées de 8 h à 10 h (minuteurs systemd, par House API).
+Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des conteneurs) lus par House Sync. Les clims des chambres de 8 h à 10 h : programmées par House API (onglet Automatisations, `api/src/routes/CLAUDE.md`).
 
 ## Huit caméras prévues, quatre en service, une unité
 
@@ -28,7 +27,7 @@ Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des
 |---|---|
 | Accès distant, pare-feu, SSH, clé et cookie, HTTPS, secrets | `docs/securite.md` |
 | Déploiement (`deploy.sh`, retour arrière) | `docs/deploiement.md` |
-| Le site servi sur le port 8082 | `site/CLAUDE.md` |
+| La Documentation pour l'utilisateur (onglet de House Sync) | `sync/web/CLAUDE.md` |
 | Lumières Hue, `hue_events` | `docs/hue.md` |
 | Mangeoire (carte ESP32-S3 caméra + 2 servos, montage) | `docs/mangeoire.md` |
 | Firmware de la mangeoire (PlatformIO, hors Docker) | `mangeoire/CLAUDE.md` |
@@ -39,17 +38,17 @@ Règle « le code fait foi » et mise à jour de la doc : `../../CLAUDE.md`.
 
 ## Règles
 
-- **Santé** : `api`, `sync`, `motion`, `go2rtc`, `site` ont un `healthcheck`. Journaux Docker limités à 3 × 20 Mo par conteneur (`x-logging` du compose). Les images n'embarquent pas les tests (`.dockerignore`). `deploy.sh` fait le ménage après chaque déploiement réussi (images remplacées, cache de build de plus de 24 h) ; `docker builder prune -af` vide tout le cache sans toucher aux données.
+- **Santé** : `api`, `sync`, `motion`, `go2rtc` ont un `healthcheck`. Journaux Docker limités à 3 × 20 Mo par conteneur (`x-logging` du compose). Les images n'embarquent pas les tests (`.dockerignore`). `deploy.sh` fait le ménage après chaque déploiement réussi (images remplacées, cache de build de plus de 24 h) ; `docker builder prune -af` vide tout le cache sans toucher aux données.
 - **Qui écrit la base** (`data/backup/events.db`) : House Sync écrit toutes les **observations** (événements, connexions des appareils de la box, journaux, mesures) et les clips et images sauvegardés ; l'enregistreur écrit ses segments et clips. **L'API n'écrit dans la base que pour une action de l'utilisateur** (la WebApp lui demande de changer quelque chose) ; toute autre modification de la base est faite ailleurs (Sync). Migration en cours : les fichiers JSON de `data/house` ci-dessous deviennent des tables (une étape à la fois).
-- **L'API** n'écrit jamais le disque backup, et n'expose jamais la base brute. Dans la base, elle écrit **les actions de l'utilisateur** : la table `house_state` (un document JSON par clé : positions des ampoules, clips sauvegardés, notes et emojis des clips, clips lus, clips repérés par Claude, conversation du chat de Claude et récaps de Claude (`ai-chat`, `ai-recaps`), zones, repères, réglages du chauffage, volets automatiques, garde de la prise ; `lan-access` est écrit par **House Sync** et seulement lu par l'API), et l'ajout d'un appareil à la maison (tables de la box). House Sync écrit **seul** les observations et les journaux (l'API lui envoie chaque activation du chauffage et chaque ordre de volet) et lit les documents dont il a besoin (zones pour l'enregistreur, clips sauvegardés et repérés par Claude pour le ménage).
+- **L'API** n'écrit jamais le disque backup, et n'expose jamais la base brute. Dans la base, elle écrit **les actions de l'utilisateur** : la table `house_state` (un document JSON par clé : positions des ampoules, clips sauvegardés, notes et emojis des clips, clips lus, clips repérés par Claude, clips qu'il dit vides (`claude-empty-clips`) et clips qu'il a regardés (`claude-checked`), conversation du chat de Claude et récaps de Claude (`ai-chat`, `ai-recaps`), zones, repères, réglages du chauffage, volets automatiques, garde de la prise ; `lan-access` est écrit par **House Sync** et seulement lu par l'API), et l'ajout d'un appareil à la maison (tables de la box). House Sync écrit **seul** les observations et les journaux (l'API lui envoie chaque activation du chauffage et chaque ordre de volet) et lit les documents dont il a besoin (zones pour l'enregistreur, clips sauvegardés et repérés par Claude pour le ménage, clips dits vides par Claude, qu'il supprime avec leur événement : `sync/src/CLAUDE.md`).
   - Elle relaie go2rtc et commande switch PoE, pont Hue, prise.
-  - `data/house` ne garde que `tv/` (certificat et clé du Player, secrets). Ses anciens `*.json` ont été repris une fois dans la base et ne sont plus lus ; copies dans `data/backup/manual/`.
+  - `data/house` n'est plus lu : ses anciens `*.json` ont été repris une fois dans la base (copies dans `data/backup/manual/`) ; `tv/` (certificat de l'ancienne télécommande du Player, secret) y reste, sans usage.
 - **Direct** : l'API relaie go2rtc (`go2rtc:1984`, jamais publié) : `/stream` (MJPEG, un ffmpeg tant qu'un onglet regarde) et `/frame`, via le réseau `sync_net`.
 - **Page invité** : seulement celle du réseau local, « Chez Matou » (`/chezmatou`, servie par l'API : `api/src/routes/CLAUDE.md`). La page invité publique (conteneur `guest`, port 8090, Tailscale Funnel) a été **supprimée le 30 nov 2026** : rien de la pile n'est ouvert à internet.
 - **Mobile et bureau** : mobile de 360 à 1024 px (une colonne, cibles tactiles), bureau dès 1024 px (`lg:` seulement, jamais `sm:` ni `md:`). Pas de défilement horizontal de la page à 360 px : un contenu large défile dans son bloc.
 - **Données** dans `data/` (ignoré) : `recordings`, `clips`, `backup`, `certs`, `power`, `house`, `servos` (ancien fichier des réglages des servos, repris dans la base : plus lu ; à créer à la main avant le premier lancement). `guest` et `guest-visits` (page invité publique supprimée) ne sont plus montés ni lus ; la table `guest_visits` reste dans la base, plus lue ni écrite.
 - **`data/` est irremplaçable** : ne jamais supprimer, déplacer ni écraser un fichier (ni `events.db`) sans copie préalable et accord de l'utilisateur.
-- Les fichiers de ce dossier sont expliqués dans `site/src/components/CodeBrowser/constants.ts`.
+- Un changement visible pour l'utilisateur met à jour la page concernée de la Documentation (`sync/web/src/docs/pages/`, règle de `../../CLAUDE.md`).
 
 ## Commandes
 
@@ -58,7 +57,6 @@ Déployer : `./deploy.sh`. À la main sur le mini PC :
 ```
 docker compose up -d --build                  # tout
 docker compose up -d --build api              # api/ ou web/
-./deploy.sh site                              # le site de la racine (compilé sur le PC, pas sur le mini PC)
 docker compose up -d --build --no-deps sync   # sync/ ou sync/web/ (sans --no-deps, motion redémarre aussi)
 docker compose up -d --build motion           # motion/
 docker compose restart go2rtc                 # go2rtc/go2rtc.yaml

@@ -9,7 +9,7 @@ stack/
 ├── certs/               la CA de la maison et le certificat du mini PC (make-certs.sh)
 ├── go2rtc/              go2rtc.yaml : les flux de chaque caméra (principal, léger, MJPEG ; voir go2rtc/CLAUDE.md)
 ├── motion/              l'enregistreur : segments, détection de mouvement, clips, petite API pour House Sync
-├── sync/                House Sync (lit l'enregistreur, copie les clips, images par minute, SQLite)
+├── sync/                House Sync (lit l'enregistreur, copie les clips, images toutes les 10 s, SQLite)
 │   └── web/             sa page : projet Vite + React + TypeScript (tables paginées, clips)
 ├── api/                 House API : Express (config, middlewares, routes, services, dépôts) ; n'écrit jamais la base
 ├── ui/                  @house/ui : les composants dumb des deux apps, avec un Storybook
@@ -49,7 +49,7 @@ assemble les segments en un clip MP4. Son API interne (jamais publiée) a la for
 `/api/config`, `/api/events`, `/api/events/<id>/clip.mp4`, `/api/<caméra>/latest.jpg`. Régler : voir les
 variables du compose (`PIXEL_THRESHOLD`, `AREA_THRESHOLD`, `MIN_MOTION_SECONDS`, `END_SECONDS`, `RETENTION_HOURS`).
 
-Mêmes conventions que le site pour les apps React : un dossier par composant (`Nom.tsx`, `UI.tsx`,
+Conventions des apps React (`../../CLAUDE.md`) : un dossier par composant (`Nom.tsx`, `UI.tsx`,
 `helpers.ts`, `constants.ts`, `types.ts`, `index.ts`), Tailwind, TypeScript strict.
 
 ```
@@ -85,7 +85,7 @@ L'image Docker de l'API compile la WebApp (`npm ci`, `vite build`) et sert le do
 
 ## À savoir
 
-- Ports publiés : 8080 (API et WebApp), 8081 (page de House Sync), 8082 (le site de la maison, fichiers statiques : `site/CLAUDE.md`). Les ports de go2rtc (1984, 8554) et l'API de
+- Ports publiés : 8080 (API et WebApp), 8081 (page de House Sync et sa Documentation). Les ports de go2rtc (1984, 8554) et l'API de
   l'enregistreur (8080 interne) ne sont jamais publiés.
 - Une seule clé : celle de l'API (en-tête `X-House-Key`, puis un cookie de session pour le direct, que
   l'API relaie depuis go2rtc).
@@ -99,11 +99,11 @@ L'image Docker de l'API compile la WebApp (`npm ci`, `vite build`) et sert le do
   `CERT_HOSTS` change ou à moins de 30 jours de son expiration (`docker compose up -d`).
 - Les données sont dans `data/` (ignoré par git) : `data/recordings` (les segments de l'enregistreur, 6 h),
   `data/clips` (les clips de l'enregistreur, dans `clips/`, et son état des événements `events.json`), `data/backup` pour la base `events.db`,
-  les clips copiés (`clips/<caméra>/<id>.mp4`) et les images par minute (`snapshots/<caméra>/<t>.jpg`). Ces
+  les clips copiés (`clips/<caméra>/<id>.mp4`) et les images toutes les 10 s (`snapshots/<caméra>/<t>.jpg`). Ces
   données sont irremplaçables : House Sync ajoute lui-même les colonnes manquantes à une base existante, donc
   **ne supprime jamais `events.db`** sans en avoir fait une copie.
 - L'enregistreur garde 6 h de segments (le 4K en continu ferait ~65 Go par jour) : si House Sync est arrêté, il
   rattrape tout au redémarrage tant que les clips existent (les clips aussi sont gardés 6 h). Entre deux
-  événements, c'est l'image de House Sync qu'on voit (une par minute par défaut, réglable ; gardées la durée de garde
+  événements, c'est l'image de House Sync qu'on voit (une toutes les 10 s, pour toutes les caméras ; gardées la durée de garde
   des clips, effacées au ménage quotidien : `SNAPSHOT_INTERVAL_SECONDS` dans docker-compose.yml). Les images de la
   période d'arrêt, elles, sont perdues.

@@ -1,5 +1,4 @@
 node_modules
-code/stack/site/public/storybook/
 dist
 *.tsbuildinfo
 .env*
@@ -10,4 +9,3 @@ code/stack/**/node_modules/
 code/stack/**/dist/
 
 .claude/worktrees/
-code/stack/site/www/
