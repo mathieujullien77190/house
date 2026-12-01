@@ -1,6 +1,12 @@
+import type { ReactNode } from 'react'
+
 export interface TabOption<T extends string> {
   id: T
   label: string
+  /** Une icône devant le texte (seule si `label` est vide). */
+  icon?: ReactNode
+  /** Le nom lu par les lecteurs d'écran et montré au survol (indispensable pour une icône seule). */
+  title?: string
 }
 
 export interface TabsProps<T extends string> {

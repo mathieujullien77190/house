@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import Timeline from './Timeline'
 import { markerClass, pointStyle, spanStyle } from './helpers'
 import type { TimelineMarker, TimelineProps } from './types'
-import { CLIP_SPAN_TITLE, MARKER_CLAUDE_CLASS, MARKER_CLAUDE_SELECTED_CLASS, MARKER_EYES_CLASS, MARKER_EYES_SELECTED_CLASS, MARKER_FOLIAGE_CLASS, MARKER_FOLIAGE_SELECTED_CLASS, MARKER_IDLE_CLASS, MARKER_ONGOING_CLASS, MARKER_RAIN_CLASS, MARKER_RAIN_SELECTED_CLASS, MARKER_SELECTED_CLASS, NOW_LABEL, RANGE_LABEL } from './constants'
+import { CLIP_SPAN_TITLE, FRAME_ALT_CLASS, FRAME_ALT_VERTICAL_CLASS, FRAME_CLASS, FRAME_SELECTED_CLASS, FRAME_SELECTED_VERTICAL_CLASS, FRAME_VERTICAL_CLASS, MARKER_CLAUDE_CLASS, MARKER_CLAUDE_SELECTED_CLASS, MARKER_EYES_CLASS, MARKER_EYES_SELECTED_CLASS, MARKER_FOLIAGE_CLASS, MARKER_FOLIAGE_SELECTED_CLASS, MARKER_IDLE_CLASS, MARKER_ONGOING_CLASS, MARKER_RAIN_CLASS, MARKER_RAIN_SELECTED_CLASS, MARKER_SELECTED_CLASS, NOW_LABEL, RANGE_LABEL } from './constants'
 
 const marker = (extra: Partial<TimelineMarker> = {}): TimelineMarker => ({
   id: 'm1',
@@ -154,6 +154,24 @@ describe('Timeline axe', () => {
     const coverage = axisOf(container).children[0] as HTMLElement
     expect(coverage.style.top).toBe('60%')
     expect(coverage.style.height).toBe('40%')
+  })
+
+  it('un rectangle par image : deux couleurs qui alternent, l image montrée plus franche, aux deux sens', () => {
+    const frames = [
+      { at: 1, x: 0, width: 10, alt: false, selected: false },
+      { at: 2, x: 10, width: 10, alt: true, selected: false },
+      { at: 3, x: 20, width: 10, alt: false, selected: true },
+    ]
+    const { container, rerender } = render(<Timeline {...base()} coverage={[]} frames={frames} />)
+    const [first, second, third] = Array.from(axisOf(container).children).slice(0, 3) as HTMLElement[]
+    expect(first.className).toBe(FRAME_CLASS)
+    expect(second.className).toBe(FRAME_ALT_CLASS)
+    expect(third.className).toBe(FRAME_SELECTED_CLASS)
+    expect(second.style.left).toBe('10%')
+    expect(second.style.width).toBe('10%')
+    rerender(<Timeline {...base()} coverage={[]} frames={frames} vertical />)
+    const vertical = Array.from(axisOf(container).children).slice(0, 3).map((child) => child.className)
+    expect(vertical).toEqual([FRAME_VERTICAL_CLASS, FRAME_ALT_VERTICAL_CLASS, FRAME_SELECTED_VERTICAL_CLASS])
   })
 
   it('« maintenant » : futur, trait et repère, seulement avec nowX', () => {

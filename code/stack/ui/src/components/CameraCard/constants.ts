@@ -43,8 +43,9 @@ export const SCREEN_TIMELINE_CLASS = 'min-h-0 flex-1 overflow-hidden px-3 pb-3'
 export const BACK_CLASS =
   'fixed left-2 top-2 z-50 flex size-8 cursor-pointer items-center justify-center rounded-md border border-line bg-card text-fg focus-visible:outline-2 focus-visible:outline-accent'
 /** Le triangle du bouton retour (pointe à gauche) : un dessin, pas un caractère, pour qu'il soit exactement centré. */
-export const BACK_ICON_CLASS = 'size-3 fill-current'
-export const BACK_ICON_PATH = 'M6.5 1 L2.5 5 L6.5 9 Z'
+/** Le bouton qui quitte la vue de la caméra (téléphone) : une croix. */
+export const BACK_ICON_CLASS = 'size-3 fill-none stroke-current stroke-[1.6] [stroke-linecap:round]'
+export const BACK_ICON_PATH = 'M2 2 L8 8 M8 2 L2 8'
 /** En haut à droite de la vidéo : qualité du direct ou du clip, alimentation. */
 export const OVERLAY_TOP_CLASS = 'absolute right-2 top-2 z-10 flex flex-col items-end gap-1'
 /** En haut à gauche de la vidéo (grand écran) : le rond d'enregistrement. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Tabs from '../Tabs'
+import { ICON_LABEL_CLASS } from '../Tabs/constants'
 import {
   BAR_CLASS,
   BURGER_CLASS,
@@ -113,13 +114,22 @@ const TopBar = <T extends string>({
                   key={option.id}
                   type="button"
                   aria-current={option.id === tabs.value ? 'page' : undefined}
+                  aria-label={option.title}
+                  title={option.title}
                   className={`${ITEM_CLASS} ${option.id === tabs.value ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS}`}
                   onClick={() => {
                     tabs.onChange(option.id)
                     setOpen(false)
                   }}
                 >
-                  {option.label}
+                  {option.icon ? (
+                    <span className={ICON_LABEL_CLASS}>
+                      {option.icon}
+                      {option.label}
+                    </span>
+                  ) : (
+                    option.label
+                  )}
                 </button>
               ))}
             </div>

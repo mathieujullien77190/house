@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import Toggle from './Toggle'
 import { toggleOptions } from './helpers'
+import { BLOCK_TINY_ITEM_CLASS } from '../Tabs/constants'
 
 describe('toggleOptions', () => {
   it('Arrêt puis Marche, avec les textes donnés', () => {
@@ -42,5 +43,12 @@ describe('Toggle', () => {
   it('désactivé : grisé', () => {
     render(<Toggle label="Prise" checked disabled onChange={() => undefined} />)
     for (const tab of screen.getAllByRole('tab')) expect(tab).toBeDisabled()
+  })
+
+  it('small : les onglets minuscules', () => {
+    const { rerender } = render(<Toggle label="Prise" checked onChange={() => undefined} />)
+    expect(screen.getByRole('tab', { name: 'Marche' }).className).not.toContain(BLOCK_TINY_ITEM_CLASS)
+    rerender(<Toggle label="Prise" checked small onChange={() => undefined} />)
+    expect(screen.getByRole('tab', { name: 'Marche' }).className).toContain(BLOCK_TINY_ITEM_CLASS)
   })
 })

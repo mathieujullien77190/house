@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import Tabs from './Tabs'
 import { tabClass } from './helpers'
-import { ACTIVE_CLASS, BLOCK_GROUP_CLASS, BLOCK_ITEM_CLASS, BLOCK_TINY_ITEM_CLASS, GROUP_CLASS, COMPACT_ITEM_CLASS, TINY_ITEM_CLASS, IDLE_CLASS, ITEM_CLASS } from './constants'
+import { ACTIVE_CLASS, BLOCK_GROUP_CLASS, BLOCK_ITEM_CLASS, BLOCK_TINY_ITEM_CLASS, GROUP_CLASS, COMPACT_ITEM_CLASS, ICON_LABEL_CLASS, TINY_ITEM_CLASS, IDLE_CLASS, ITEM_CLASS } from './constants'
 
 const options = [
   { id: 'live', label: 'Direct' },
@@ -79,5 +79,26 @@ describe('Tabs', () => {
     const tab = screen.getByRole('tab', { name: 'Direct' })
     expect(tab.className).toContain(TINY_ITEM_CLASS)
     expect(tab.className).not.toContain(COMPACT_ITEM_CLASS)
+  })
+
+  it('une icône devant le texte, ou seule avec un titre lu par les lecteurs d’écran', () => {
+    render(
+      <Tabs
+        label="Vues"
+        options={[
+          { id: 'live', label: 'Direct', icon: <svg data-testid="icone-direct" /> },
+          { id: 'clips', label: '', icon: <svg data-testid="icone-clips" />, title: 'Clips' },
+        ]}
+        value="live"
+        onChange={() => undefined}
+      />,
+    )
+    const live = screen.getByRole('tab', { name: 'Direct' })
+    expect(live.firstElementChild).toHaveClass(ICON_LABEL_CLASS)
+    expect(live).toContainElement(screen.getByTestId('icone-direct'))
+    expect(live).not.toHaveAttribute('title')
+    const clips = screen.getByRole('tab', { name: 'Clips' })
+    expect(clips).toHaveAttribute('title', 'Clips')
+    expect(clips).toContainElement(screen.getByTestId('icone-clips'))
   })
 })

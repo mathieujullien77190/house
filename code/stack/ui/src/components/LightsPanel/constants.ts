@@ -26,7 +26,6 @@ export const TILE_BULB_CLASS = 'pointer-events-none absolute right-1.5 top-1.5 h
 /** Le curseur de luminosité dans le bloc de la lampe : fin, de la largeur du bloc. */
 export const TILE_SLIDER_CLASS = 'h-3 w-full accent-accent'
 export const TILE_NAME_CLASS = 'w-full truncate text-[0.85rem]'
-export const TILE_STATE_CLASS = 'text-[0.8rem] font-semibold'
 /** Les lampes à curseur : une ligne pleine largeur sous la grille. */
 /** Un trait entre les cases et les détecteurs. */
 export const SENSORS_CLASS = 'mt-2 border-t border-line'

@@ -16,3 +16,5 @@ export const COMPACT_ITEM_CLASS =
 /** Version minuscule, de la taille d'un petit bouton rond posé sur la vidéo (le bouton du son, 32 px) : pour un choix de deux mots courts (« L » / « 4K ») sur téléphone. */
 export const TINY_ITEM_CLASS =
   'flex h-[1.625rem] min-w-7 cursor-pointer items-center justify-center rounded-md border-0 px-1.5 text-[0.75rem] leading-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent'
+/** Une icône et son texte, côte à côte (le texte peut manquer). */
+export const ICON_LABEL_CLASS = 'inline-flex items-center justify-center gap-1'

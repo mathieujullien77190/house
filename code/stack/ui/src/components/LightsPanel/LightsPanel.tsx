@@ -27,7 +27,6 @@ import {
   TILE_SLIDER_CLASS,
   TILE_OFF_CLASS,
   TILE_BULB_CLASS,
-  TILE_STATE_CLASS,
   UNREACHABLE_TEXT,
 } from './constants'
 import { BULB_PATH, briOf, countText, groupState, MAX_BRI, orangeShare, percentOf } from './helpers'
@@ -65,18 +64,17 @@ const LightsPanel = ({ rooms, busy, drafts, onAll, onRoom, onLight, onDraft, lam
             <span className={TILE_NAME_CLASS} title={light.name}>
               {light.name}
             </span>
-            {light.reachable ? (
-              <Toggle
-                label={light.name}
-                checked={light.on}
-                disabled={busy === key}
-                onText={ON_LABEL}
-                offText={OFF_LABEL}
-                onChange={(on) => onLight(light.id, on ? { on: true, bri: MAX_BRI } : { on: false })}
-              />
-            ) : (
-              <span className={TILE_STATE_CLASS}>{UNREACHABLE_TEXT}</span>
-            )}
+            {/* Une lampe injoignable garde son ON / OFF, grisé (sans texte « injoignable ») : son rond est rouge pâle. */}
+            <Toggle
+              label={light.name}
+              checked={light.on}
+              disabled={!light.reachable || busy === key}
+              // Petit : sur téléphone, trois cases par ligne, le ON / OFF normal dépassait de la case.
+              small
+              onText={ON_LABEL}
+              offText={OFF_LABEL}
+              onChange={(on) => onLight(light.id, on ? { on: true, bri: MAX_BRI } : { on: false })}
+            />
           </div>
           {light.bri === null ? null : (
             <input

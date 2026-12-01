@@ -108,11 +108,12 @@ describe('LightsPanel', () => {
     expect(within(screen.getByText('Cuisine').closest('summary') as HTMLElement).getByRole('tab', { name: 'ON' })).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('une lampe injoignable est signalée, sans interrupteur', () => {
+  it('une lampe injoignable garde son ON / OFF, grisé, sans texte « injoignable »', () => {
     renderPanel()
-    expect(screen.queryByRole('tablist', { name: 'Veilleuse' })).toBeNull()
-    expect(screen.getByText('Veilleuse').closest('li')).toHaveTextContent(UNREACHABLE_TEXT)
-    expect(screen.getByText('Plafonnier').closest('li')).not.toHaveTextContent(UNREACHABLE_TEXT)
+    expect(tile('Veilleuse', 'ON')).toBeDisabled()
+    expect(tile('Veilleuse', 'OFF')).toBeDisabled()
+    expect(screen.getByText('Veilleuse').closest('li')).not.toHaveTextContent(UNREACHABLE_TEXT)
+    expect(tile('Plafonnier', 'ON')).toBeEnabled()
   })
 
   it('chaque case dont la lampe varie a un curseur de luminosité sous elle ; la case garde son bouton', () => {

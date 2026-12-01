@@ -53,3 +53,10 @@ export const MARKER_VERTICAL_CLASS = 'absolute left-16 w-28 min-h-4 cursor-point
 export const WRAP_FILL_CLASS = 'flex h-full min-h-0 flex-col pt-2'
 export const AXIS_FILL_CLASS = 'relative mt-2 min-h-0 flex-1 cursor-grab touch-none select-none overflow-hidden rounded-lg border border-line bg-card active:cursor-grabbing'
 export const CURSOR_VERTICAL_CLASS = 'pointer-events-none absolute z-20 left-0 h-0.5 w-full -translate-y-1/2 bg-danger'
+/** Un rectangle par image gardée (frise assez zoomée) : deux couleurs qui alternent, l'image montrée plus franche. */
+export const FRAME_CLASS = 'pointer-events-none absolute bottom-4 h-3 rounded-[2px] bg-accent/45'
+export const FRAME_ALT_CLASS = 'pointer-events-none absolute bottom-4 h-3 rounded-[2px] bg-accent/20'
+export const FRAME_SELECTED_CLASS = 'pointer-events-none absolute bottom-4 h-3 rounded-[2px] bg-accent ring-1 ring-fg'
+export const FRAME_VERTICAL_CLASS = 'pointer-events-none absolute left-12 w-3 rounded-[2px] bg-accent/45'
+export const FRAME_ALT_VERTICAL_CLASS = 'pointer-events-none absolute left-12 w-3 rounded-[2px] bg-accent/20'
+export const FRAME_SELECTED_VERTICAL_CLASS = 'pointer-events-none absolute left-12 w-3 rounded-[2px] bg-accent ring-1 ring-fg'

@@ -10,6 +10,12 @@ import {
   CONTROLS_CLASS,
   COVERAGE_CLASS,
   COVERAGE_VERTICAL_CLASS,
+  FRAME_ALT_CLASS,
+  FRAME_ALT_VERTICAL_CLASS,
+  FRAME_CLASS,
+  FRAME_SELECTED_CLASS,
+  FRAME_SELECTED_VERTICAL_CLASS,
+  FRAME_VERTICAL_CLASS,
   CURSOR_CLASS,
   CURSOR_VERTICAL_CLASS,
   FUTURE_CLASS,
@@ -44,6 +50,7 @@ const Timeline = <T extends string>({
   ticks,
   markers,
   coverage,
+  frames = [],
   nowX = null,
   clipSpan = null,
   cursorX,
@@ -77,6 +84,25 @@ const Timeline = <T extends string>({
         {nowX !== null ? <div className={vertical ? FUTURE_VERTICAL_CLASS : FUTURE_CLASS} style={vertical ? { height: `${100 - nowX}%` } : { left: `${nowX}%` }} /> : null}
         {coverage.map((segment) => (
           <div key={segment.x} className={vertical ? COVERAGE_VERTICAL_CLASS : COVERAGE_CLASS} style={spanStyle(segment.x, segment.width, vertical)} />
+        ))}
+        {frames.map((frame) => (
+          <div
+            key={frame.at}
+            className={
+              frame.selected
+                ? vertical
+                  ? FRAME_SELECTED_VERTICAL_CLASS
+                  : FRAME_SELECTED_CLASS
+                : frame.alt
+                  ? vertical
+                    ? FRAME_ALT_VERTICAL_CLASS
+                    : FRAME_ALT_CLASS
+                  : vertical
+                    ? FRAME_VERTICAL_CLASS
+                    : FRAME_CLASS
+            }
+            style={spanStyle(frame.x, frame.width, vertical)}
+          />
         ))}
         {ticks.map((tick) => (
           <div key={tick.x} className={vertical ? TICK_VERTICAL_CLASS : TICK_CLASS} style={pointStyle(tick.x, vertical)}>

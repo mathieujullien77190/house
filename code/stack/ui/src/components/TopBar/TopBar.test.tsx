@@ -79,6 +79,18 @@ describe('TopBar avec menu', () => {
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
+  it('une page du menu peut avoir une icône, et un titre pour une icône seule', () => {
+    const options = [
+      { id: 'a' as const, label: 'Accueil', icon: <svg data-testid="icone-accueil" /> },
+      { id: 'b' as const, label: '', icon: <svg data-testid="icone-clips" />, title: 'Clips' },
+    ]
+    render(<TopBar title="M" tabs={{ ...tabs(), options }} />)
+    fireEvent.click(burger())
+    const nav = screen.getByRole('navigation')
+    expect(within(nav).getByRole('button', { name: 'Accueil' })).toContainElement(within(nav).getByTestId('icone-accueil'))
+    expect(within(nav).getByRole('button', { name: 'Clips' })).toHaveAttribute('title', 'Clips')
+  })
+
   it('avec seulement des boutons, le menu se nomme « Menu » et un clic sur un bouton le ferme', () => {
     const onAction = vi.fn()
     render(<TopBar title="M" actions={<button onClick={onAction}>Actualiser</button>} />)

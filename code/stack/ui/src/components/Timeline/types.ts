@@ -33,6 +33,13 @@ export interface TimelineSegment {
   width: number
 }
 
+/** Une image gardée : un rectangle de l'instant de l'image à celui de la suivante, en %, deux couleurs qui alternent ; `selected` : l'image montrée. */
+export interface TimelineFrame extends TimelineSegment {
+  at: number
+  alt: boolean
+  selected: boolean
+}
+
 export interface TimelineRange<T extends string> {
   id: T
   label: string
@@ -53,6 +60,8 @@ export interface TimelineProps<T extends string> {
   ticks: TimelineTick[]
   markers: TimelineMarker[]
   coverage: TimelineSegment[]
+  /** Les images, une par rectangle, quand la fenêtre est assez zoomée pour les distinguer (à la place de `coverage`) ; vide sinon. */
+  frames?: TimelineFrame[]
   /** Position de « maintenant » en %, ou null quand le futur n'est pas dans la fenêtre : ce qui est à droite est le futur, vide. */
   nowX?: number | null
   /** L'étendue de la vidéo de l'événement ouvert (le clip déborde de l'événement : marges et segments), en %, ou null. */
