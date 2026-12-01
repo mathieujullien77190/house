@@ -25,7 +25,7 @@ Téléphone, hors de la maison
 | Vue « Code » | `code/stack/site/src/components/CodeBrowser/CLAUDE.md` |
 | Pile Docker (conteneurs, règles, commandes) | `code/stack/CLAUDE.md`, `code/stack/README.md` |
 | Accès distant, pare-feu, SSH, HTTPS | `code/stack/docs/securite.md` |
-| Un service | `CLAUDE.md` de son dossier (`site/`, `api/`, `web/`, `sync/`, `sync/web/`, `motion/`, `go2rtc/`, `certs/`, `power/`, `ui/`) |
+| Un service | `CLAUDE.md` de son dossier (`site/`, `api/`, `web/`, `sync/`, `sync/web/`, `motion/`, `go2rtc/`, `certs/`, `power/`, `ac-schedule/`, `ui/`) |
 | Lumières Hue | `code/stack/docs/hue.md` |
 | Mangeoire de la volière (projet : montage, broches) | `code/stack/docs/mangeoire.md` |
 | Démo en ligne de la WebApp (GitHub Pages, données fictives) | `code/stack/web/CLAUDE.md` (« Démo »), `.github/workflows/pages.yml` |

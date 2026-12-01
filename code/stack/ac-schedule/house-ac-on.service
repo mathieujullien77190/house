@@ -1,0 +1,10 @@
+[Unit]
+Description=Allume les clims des chambres (House API)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=mathieu
+Environment=HOME=/home/mathieu
+ExecStart=/home/mathieu/house/code/phase0/ac-schedule/ac-schedule.sh on

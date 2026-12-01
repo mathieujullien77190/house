@@ -1,0 +1,8 @@
+[Unit]
+Description=Éteint les clims des chambres à 10 h, heure de Paris
+
+[Timer]
+OnCalendar=*-*-* 10:00:00 Europe/Paris
+
+[Install]
+WantedBy=timers.target
