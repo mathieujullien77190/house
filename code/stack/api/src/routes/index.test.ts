@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
+import type { AiChatStore } from '../lib/aiChatStore.ts'
 import type { BackupFiles } from '../lib/backupFiles.ts'
 import type { SavedClipsStore } from '../lib/savedClipsStore.ts'
 import type { MarkersStore } from '../lib/markersStore.ts'
@@ -54,4 +55,30 @@ test('sans configuration de la page du réseau : document absent, écriture sans
   assert.throws(() => NO_LAN.doc.read(), { code: 'ENOENT' })
   assert.equal(NO_LAN.doc.write('{}'), undefined)
   assert.equal(NO_LAN.key, '')
+})
+
+test('un clip repéré par Claude : une alerte dans le chat IA, qui ne gêne jamais le marquage', async () => {
+  const notes: string[] = []
+  const state = { fail: false }
+  const aiChat = {
+    notify: (text: string) => {
+      if (state.fail) throw new Error('illisible')
+      notes.push(text)
+    },
+  } as unknown as AiChatStore
+  const events = { markClaude: (_id: string, kind: string, note: string) => ({ kind, note, model: 'm', at: 1, decision: null }) } as unknown as EventsService
+  const headers = { 'X-House-Key': KEY }
+  const mark = (url: string, note: string) => call(`${url}/clips/1796114472.6-potager/claude`, 'PUT', { kind: 'animal', note, model: 'm' }, headers)
+  await withServer(routerApp(createRoutes(KEY, { ...services, events, aiChat })), async (url) => {
+    assert.equal((await mark(url, 'renard')).status, 200)
+    assert.equal((await mark(url, 'chat roux')).status, 200)
+    assert.equal(notes.length, 1)
+    assert.match(notes[0], /renard/)
+    state.fail = true
+    assert.equal((await mark(url, 'renard')).status, 200)
+  })
+  await withServer(routerApp(createRoutes(KEY, { ...services, events })), async (url) => {
+    assert.equal((await mark(url, 'renard')).status, 200)
+  })
+  assert.equal(notes.length, 1)
 })

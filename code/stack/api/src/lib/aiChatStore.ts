@@ -93,15 +93,6 @@ export const createAiChatStore = (file: DocStore, now: () => number = () => Math
       save(file, doc)
       return message
     },
-    /** Nouvelle conversation : un séparateur, et la prochaine question part sans le fil d'avant ; false si une question est en cours. */
-    reset: (): boolean => {
-      const doc = load()
-      if (openQuestion(doc)) return false
-      doc.session = null
-      doc.messages.push({ id: newId(), role: 'reset', text: '', at: now() })
-      save(file, doc)
-      return true
-    },
     /** Le service du mini PC commence la question ; false si elle n'est pas à traiter. */
     start: (id: string): boolean => {
       const doc = load()
@@ -121,6 +112,14 @@ export const createAiChatStore = (file: DocStore, now: () => number = () => Math
       doc.messages.push({ id: newId(), role: 'assistant', text: text.slice(0, MAX_AI_ANSWER), at: now(), status: error ? 'error' : 'done' })
       save(file, doc)
       return true
+    },
+    /** Un message de la maison (une alerte d'une caméra, `aiAlerts.ts`) : ajouté à la conversation, même pendant une question. */
+    notify: (text: string): AiMessage => {
+      const doc = load()
+      const message: AiMessage = { id: newId(), role: 'assistant', text: text.slice(0, MAX_AI_ANSWER), at: now(), status: 'done' }
+      doc.messages.push(message)
+      save(file, doc)
+      return message
     },
     /** L'utilisateur abandonne la question en cours ; false s'il n'y en a pas. */
     cancel: (): boolean => {

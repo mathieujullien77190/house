@@ -4,7 +4,7 @@ import express, { Router, type RequestHandler } from 'express'
 import type { BackupFiles } from '../lib/backupFiles.ts'
 import { isEmoji } from '../lib/clipEmojisStore.ts'
 import { MAX_NOTE_LENGTH } from '../lib/clipNotesStore.ts'
-import { isClaudeDecision, isClaudeKind, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE } from '../lib/claudeClipsStore.ts'
+import { isClaudeDecision, isClaudeKind, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE, type ClaudeKind } from '../lib/claudeClipsStore.ts'
 import type { EventsService } from '../services/eventsService.ts'
 
 const EVENT_ID = /^[\w.-]+$/
@@ -17,7 +17,8 @@ const numberOf = (value: unknown): number | undefined | null => {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-export const eventsRouter = (events: EventsService, files: BackupFiles): Router => {
+/** `onSpotted` : appelé après chaque clip repéré par Claude (les alertes du chat IA, `lib/aiAlerts.ts`). */
+export const eventsRouter = (events: EventsService, files: BackupFiles, onSpotted?: (id: string, kind: ClaudeKind, note: string) => void): Router => {
   const router = Router()
   router.get('/events', (req, res) => {
     const from = numberOf(req.query.from)
@@ -98,6 +99,7 @@ export const eventsRouter = (events: EventsService, files: BackupFiles): Router 
     try {
       const clip = events.markClaude(id, kind, note, model)
       if (!clip) return void res.status(404).json({ error: 'clip not found' })
+      onSpotted?.(id, kind, clip.note)
       res.json({ id, ...clip })
     } catch (error) {
       next(error)

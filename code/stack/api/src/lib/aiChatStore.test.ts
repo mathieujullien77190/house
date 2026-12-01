@@ -16,7 +16,6 @@ test('une question, le service la prend, la réponse garde la session', () => {
   assert.equal(chat.next(), null)
   assert.deepEqual(chat.ask('Combien de clips ?'), { id: 'm1', role: 'user', text: 'Combien de clips ?', at: 10, status: 'pending' })
   assert.equal(chat.ask('une autre'), null)
-  assert.equal(chat.reset(), false)
   assert.deepEqual(chat.next(), { id: 'm1', text: 'Combien de clips ?', session: null, status: 'pending' })
   assert.equal(chat.start('autre'), false)
   assert.equal(chat.start('m1'), true)
@@ -40,14 +39,16 @@ test('une question, le service la prend, la réponse garde la session', () => {
   assert.equal(chat.next()?.session, 's'.repeat(MAX_AI_SESSION))
 })
 
-test('nouvelle conversation : un séparateur, la session est oubliée', () => {
+test('une alerte de la maison : un message de Claude, coupé, qui garde la session', () => {
   const chat = createAiChatStore(memoryDoc(), () => 5, ids())
   chat.ask('q')
   chat.answer('m1', 'r', 'sess', false)
-  assert.equal(chat.reset(), true)
-  assert.deepEqual(chat.messages().at(-1), { id: 'm3', role: 'reset', text: '', at: 5 })
+  assert.equal(chat.notify('a'.repeat(MAX_AI_ANSWER + 10)).text.length, MAX_AI_ANSWER)
   chat.ask('q2')
-  assert.equal(chat.next()?.session, null)
+  // même pendant une question
+  assert.deepEqual(chat.notify('alerte'), { id: 'm5', role: 'assistant', text: 'alerte', at: 5, status: 'done' })
+  assert.deepEqual(chat.messages().map((message) => message.role), ['user', 'assistant', 'assistant', 'user', 'assistant'])
+  assert.deepEqual(chat.next(), { id: 'm4', text: 'q2', session: 'sess', status: 'pending' })
 })
 
 test('annuler la question en cours', () => {
@@ -90,7 +91,7 @@ test('un document illisible n’est jamais écrasé ; les messages invalides son
     assert.deepEqual(chat.messages(), [])
     assert.equal(chat.next(), null)
     assert.throws(() => chat.ask('q'), /illisible/)
-    assert.throws(() => chat.reset(), /illisible/)
+    assert.throws(() => chat.notify('alerte'), /illisible/)
     assert.throws(() => chat.start('m1'), /illisible/)
     assert.throws(() => chat.answer('m1', 'r', null, false), /illisible/)
     assert.throws(() => chat.cancel(), /illisible/)

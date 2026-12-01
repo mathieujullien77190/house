@@ -42,7 +42,6 @@ test('ia : une question, le service la traite, ses étapes, sa réponse', async 
     assert.deepEqual((asked.body as { messages: unknown[] }).messages, [{ id: 'm1', role: 'user', text: 'Combien de clips ?', at: 10, status: 'pending' }])
     assert.deepEqual((asked.body as { progress: unknown }).progress, { id: 'm1', startedAt: null, steps: [] })
     assert.equal((await call(`${url}/ai`, 'POST', { text: 'autre' })).status, 409)
-    assert.equal((await call(`${url}/ai/reset`, 'POST')).status, 409)
 
     assert.deepEqual((await call(`${url}/ai/next`, 'GET', undefined, CLAUDE)).body, { id: 'm1', text: 'Combien de clips ?', session: null, status: 'pending' })
     assert.equal((await call(`${url}/ai/autre/start`, 'PUT', undefined, CLAUDE)).status, 409)
@@ -68,8 +67,8 @@ test('ia : une question, le service la traite, ses étapes, sa réponse', async 
     assert.equal(chat.next(), null)
     assert.equal(chat.messages().at(-1)?.status, 'error')
 
-    assert.equal((await call(`${url}/ai/reset`, 'POST')).status, 200)
-    assert.equal(chat.messages().at(-1)?.role, 'reset')
+    // plus de nouvelle conversation : une seule conversation
+    assert.equal((await call(`${url}/ai/reset`, 'POST')).status, 404)
   })
 })
 
@@ -103,7 +102,7 @@ test('ia : annuler la question en cours', async () => {
 
 test('ia : la clé de Claude ne lit ni n’écrit la conversation de la WebApp', async () => {
   await withServer(app(createAiChatStore(memoryDoc())), async (url) => {
-    for (const [method, path] of [['GET', '/ai'], ['POST', '/ai'], ['POST', '/ai/reset'], ['POST', '/ai/cancel']]) {
+    for (const [method, path] of [['GET', '/ai'], ['POST', '/ai'], ['POST', '/ai/cancel']]) {
       const reply = await call(`${url}${path}`, method, method === 'POST' ? { text: 'q' } : undefined, CLAUDE)
       assert.deepEqual([reply.status, reply.body], [403, { error: 'not allowed for this key' }])
     }
@@ -145,11 +144,10 @@ test('ia : une conversation illisible donne 500', async () => {
     const failing = () => {
       throw new Error('disque')
     }
-    const chat = { messages: failing, next: failing, ask: failing, reset: failing, start: failing, answer: failing, cancel: failing } as unknown as AiChatStore
+    const chat = { messages: failing, next: failing, ask: failing, start: failing, answer: failing, cancel: failing } as unknown as AiChatStore
     await withServer(app(chat), async (url) => {
       assert.equal((await call(`${url}/ai`)).status, 500)
       assert.equal((await call(`${url}/ai`, 'POST', { text: 'q' })).status, 500)
-      assert.equal((await call(`${url}/ai/reset`, 'POST')).status, 500)
       assert.equal((await call(`${url}/ai/cancel`, 'POST')).status, 500)
       assert.equal((await call(`${url}/ai/next`, 'GET', undefined, CLAUDE)).status, 500)
       assert.equal((await call(`${url}/ai/m1/start`, 'PUT', undefined, CLAUDE)).status, 500)

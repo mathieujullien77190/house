@@ -42,6 +42,7 @@ import { recordRouter } from './record.ts'
 import { markersRouter } from './markers.ts'
 import { zonesRouter } from './zones.ts'
 import { aiRouter } from './ai.ts'
+import { alertOf } from '../lib/aiAlerts.ts'
 import { recapsRouter } from './recaps.ts'
 import type { RecapStore } from '../lib/recapStore.ts'
 import type { AiChatStore } from '../lib/aiChatStore.ts'
@@ -147,7 +148,19 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(authRouter(sessions))
   router.use(docsRouter())
   router.use(camerasRouter(services.cameras))
-  router.use(eventsRouter(services.events, services.files))
+  // Un clip où le scan voit une personne ou un animal autre qu'un chat : une alerte dans le chat IA (une alerte ratée ne gêne jamais le marquage).
+  const aiChat = services.aiChat ?? null
+  router.use(
+    eventsRouter(services.events, services.files, (id, kind, note) => {
+      const text = alertOf(id, kind, note)
+      if (!aiChat || !text) return
+      try {
+        aiChat.notify(text)
+      } catch {
+        // Conversation illisible : pas d'alerte, le clip reste repéré.
+      }
+    }),
+  )
   router.use(snapshotsRouter(services.snapshots, services.files))
   router.use(liveRouter(services.live, services.viewers))
   router.use(poeRouter(services.poe))

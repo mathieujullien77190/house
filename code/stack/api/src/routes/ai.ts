@@ -1,5 +1,5 @@
-// ai : l'onglet « IA » de la WebApp, une conversation avec le Claude du mini PC (`remote/ai/`, lecture seule).
-// WebApp : GET /ai (la conversation, les derniers récaps de la nuit et de la journée, `routes/recaps.ts`, et ce que Claude est en train de faire), POST /ai {"text"} (une question), POST /ai/reset (nouvelle conversation),
+// ai : le chat de Claude de la WebApp (une seule conversation, plus de « nouvelle conversation » ; les alertes des caméras s'y ajoutent, `lib/aiAlerts.ts`), une conversation avec le Claude du mini PC (`remote/ai/`, lecture seule).
+// WebApp : GET /ai (la conversation, les derniers récaps de la nuit et de la journée, `routes/recaps.ts`, et ce que Claude est en train de faire), POST /ai {"text"} (une question),
 // POST /ai/cancel (abandonner la question en cours).
 // Service du mini PC (clé de Claude) : GET /ai/next (la question à traiter, 204 sinon), PUT /ai/<id>/start, PUT /ai/<id>/progress {"step"},
 // PUT /ai/<id>/answer {"text", "session", "error"} ; 409 quand la question n'est plus à traiter (annulée) : le service arrête Claude.
@@ -50,14 +50,6 @@ export const aiRouter = (chat: AiChatStore | null, recaps: RecapStore | null = n
     if (typeof text !== 'string' || text.trim() === '' || text.length > MAX_AI_QUESTION) return void res.status(400).json({ error: `body must be {"text": "..."} (1 to ${MAX_AI_QUESTION} characters)` })
     try {
       if (!store().ask(text.trim())) return void res.status(409).json({ error: 'a question is already open' })
-      res.json(state())
-    } catch (error) {
-      next(error)
-    }
-  })
-  router.post('/ai/reset', webOnly, (_req, res, next) => {
-    try {
-      if (!store().reset()) return void res.status(409).json({ error: 'a question is already open' })
       res.json(state())
     } catch (error) {
       next(error)
