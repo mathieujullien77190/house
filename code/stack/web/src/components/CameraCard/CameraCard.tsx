@@ -66,11 +66,6 @@ import {
   NEXT_ICON_CLASS,
   NEXT_ICON_PATH,
   NEXT_TITLE,
-  CLIP_FILTER_KEY,
-  CLIP_FILTER_LABEL,
-  CLIP_FILTER_OPTIONS,
-  NO_CLAUDE_SCAN,
-  CONTROLS_CLASS,
   QUALITY_ROW_CLASS,
   ZONE_BUTTON_LABEL,
   ZONE_FAILED_CLASS,
@@ -187,24 +182,6 @@ const CameraCard = ({
   // La zone de surveillance du mouvement : un polygone (par défaut toute l'image) qu'on réduit en glissant ses sommets sur le direct ; House API le garde.
   // Tout ce qui est posé sur la vidéo (repères, indicateurs, heure, barre d'avancement, contours) est-il montré ? Le bouton en haut à gauche le cache ou le remontre.
   const [shown, setShown] = useState(true)
-  // Le filtre de la frise (à côté de l'heure) : seulement les clips repérés par Claude ; le choix est gardé sur l'appareil, pour toutes les caméras.
-  const [claudeOnly, setClaudeOnly] = useState(() => {
-    try {
-      return localStorage.getItem(CLIP_FILTER_KEY) === 'claude'
-    } catch {
-      return false
-    }
-  })
-  // Le scan de Claude ne regarde pas les caméras des perruches : pas de filtre pour elles.
-  const scanned = !NO_CLAUDE_SCAN.includes(camera.name)
-  const changeClaudeOnly = (next: boolean) => {
-    setClaudeOnly(next)
-    try {
-      localStorage.setItem(CLIP_FILTER_KEY, next ? 'claude' : 'all')
-    } catch {
-      // stockage refusé : le choix reste le temps de la page
-    }
-  }
   const [editingZone, setEditingZone] = useState(false)
   const zone = useZone(apiKey, camera.name)
   const zoneEditing = editingZone && isLive && !placeholder && !mobile
@@ -586,23 +563,7 @@ const CameraCard = ({
           playhead={playhead}
           clipRange={clipRange}
           rate={0}
-          claudeOnly={claudeOnly && scanned}
-          controls={
-            bigView.big ? undefined : (
-              <div className={CONTROLS_CLASS}>
-                {scanned ? (
-                  <Tabs<'all' | 'claude'>
-                    label={CLIP_FILTER_LABEL}
-                    options={[...CLIP_FILTER_OPTIONS]}
-                    value={claudeOnly ? 'claude' : 'all'}
-                    onChange={(choice) => changeClaudeOnly(choice === 'claude')}
-                    compact
-                  />
-                ) : null}
-                <ValueChips values={[formatClock(shownTime)]} stretch={mobile} />
-              </div>
-            )
-          }
+          controls={bigView.big ? undefined : <ValueChips values={[formatClock(shownTime)]} stretch={mobile} />}
           onCursor={(time) => {
             setCursor(time)
           }}

@@ -28,9 +28,12 @@ export interface CameraRow {
   motion?: boolean
 }
 
+/** La catégorie de ce que Claude a vu : humain, oiseau, chat, autre animal, autre (inhabituel). Un ancien « animal » est déjà relu chat ou oiseau par House API. */
+export type ClaudeKind = 'person' | 'bird' | 'cat' | 'animal' | 'other'
+
 /** Ce que le Claude du mini PC a vu dans un clip (`remote/scan/`), et ce que l'utilisateur en a décidé (null : pas encore jugé). */
 export interface ClaudeSighting {
-  kind: 'person' | 'animal'
+  kind: ClaudeKind
   note: string
   model: string
   at: number
@@ -62,8 +65,12 @@ export interface EventRow {
   emoji?: string
   /** Le clip a été lu, sur n'importe quel appareil (gardé par l'API). */
   read?: boolean
-  /** Repéré par le Claude du mini PC (une personne ou un animal), sa note et la décision de l'utilisateur ; null ou absent sinon. */
+  /** Repéré par le Claude du mini PC (sa catégorie), sa note et la décision de l'utilisateur ; null ou absent sinon. */
   claude?: ClaudeSighting | null
+  /** L'étiquette est calculée par l'enregistreur (pluie, feuillage ou mouvement) : `label` ne changera plus. */
+  labelled?: boolean
+  /** Le scan de Claude a regardé le clip (quoi qu'il y ait vu) ou l'a repéré ; faux pour un clip qu'il dit vide (il va être supprimé). Règle d'affichage : `lib/clipShown.ts`. */
+  checked?: boolean
   /** L'orientation qu'avait la caméra au début de l'événement : un clip pris avant que la caméra soit tournée reste en paysage. */
   orientation: Orientation
 }
@@ -88,55 +95,7 @@ export interface CameraZoom {
   max: number
 }
 
-export type TabId = 'home' | 'cameras' | 'lights' | 'shutters' | 'ac' | 'plug' | 'box' | 'tv' | 'guest'
-
-/** Les touches de la télécommande du Freebox Player (liste de l'API Freebox). */
-export type TvKey =
-  | 'power'
-  | 'free'
-  | 'netflix'
-  | 'disney'
-  | 'list'
-  | 'tv'
-  | '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
-  | 'back'
-  | 'swap'
-  | 'info'
-  | 'epg'
-  | 'mail'
-  | 'media'
-  | 'help'
-  | 'options'
-  | 'pip'
-  | 'vol_inc'
-  | 'vol_dec'
-  | 'mute'
-  | 'prgm_inc'
-  | 'prgm_dec'
-  | 'prev'
-  | 'bwd'
-  | 'play'
-  | 'fwd'
-  | 'next'
-  | 'up'
-  | 'right'
-  | 'down'
-  | 'left'
-  | 'home'
-  | 'ok'
-  | 'red'
-  | 'green'
-  | 'blue'
-  | 'yellow'
-  | 'rec'
-
-/** L'état de la télécommande TV (`GET /tv`) : `paired` = le Player est associé (certificat client gardé par l'API), `online` = son état dans la box (null si elle ne le dit pas), `name` = son nom dans la box. */
-export interface TvState {
-  configured: boolean
-  paired: boolean
-  online: boolean | null
-  name?: string
-}
+export type TabId = 'home' | 'cameras' | 'lights' | 'shutters' | 'ac' | 'plug' | 'box' | 'guest' | 'automations'
 
 /** Un appareil connecté (ou connu) de la Freebox. */
 export interface BoxDevice {
@@ -409,4 +368,20 @@ export interface AiState {
   /** Les derniers récaps, le plus récent d'abord ; montrés dans la conversation à leur heure. */
   recaps: Recap[]
   progress: { id: string; startedAt: number | null; steps: string[] } | null
+}
+
+/** Les clims programmées (onglet Automatisations) : heures « HH:MM », heure de Paris. */
+export interface AcSchedule {
+  enabled: boolean
+  units: string[]
+  on: string
+  off: string
+}
+
+/** Les automatismes de Claude que l'on peut couper : les récaps de 8 h et 20 h, les alertes des caméras dans le chat, la suppression des clips vides. */
+export interface ClaudeAutomations {
+  recaps: boolean
+  alerts: boolean
+  /** Les clips où le scan de Claude ne voit rien sont supprimés (par House Sync). */
+  emptyClips: boolean
 }

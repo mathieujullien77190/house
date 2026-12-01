@@ -36,29 +36,40 @@ describe('motionKindsOf', () => {
         event('e2', 'b', { label: 'rain' }),
         event('e1', 'b', { label: 'foliage' }),
         event('d2', 'c', { clip: null }),
-        event('d1', 'd', { clip: null, ended_at: null }),
+        event('d1', 'voliere-interieur', { clip: null, ended_at: null }),
         event('f2', 'e', { label: 'eyes' }),
         event('f1', 'e'),
       ]),
     ).toEqual({
       // Le violet d'un clip plus ancien ne l'emporte pas.
       a: { kind: 'motion', id: 'e5' },
-      d: { kind: 'motion', id: 'd1' },
+      'voliere-interieur': { kind: 'motion', id: 'd1' },
       e: { kind: 'eyes', id: 'f2' },
     })
     expect(motionKindsOf([])).toEqual({})
   })
 
-  it('un clip repéré par Claude : rouge, même de pluie ou de feuillage, gardé ou jeté', () => {
+  it('seuls les clips montrables comptent : pas un mouvement en cours ni un clip pas encore regardé par Claude', () => {
+    expect(
+      motionKindsOf(
+        [event('g2', 'g', { ended_at: null }), event('g1', 'g', { ended_at: 95 }), event('h2', 'h', { ended_at: 95, checked: true })],
+        [],
+        100,
+      ),
+    ).toEqual({ h: { kind: 'motion', id: 'h2' } })
+  })
+
+  it('un clip repéré par Claude : la couleur de sa catégorie, même de pluie ou de feuillage, gardé ou jeté', () => {
     const seen = { kind: 'animal', note: 'renard', model: 'sonnet', at: 1 } as const
     expect(
       motionKindsOf([
         event('a1', 'a', { label: 'rain', claude: { ...seen, decision: null } }),
-        event('b1', 'b', { label: 'eyes', claude: { ...seen, decision: 'keep' } }),
-        event('c1', 'c', { label: 'foliage', claude: { ...seen, decision: 'drop' } }),
-        event('d1', 'd', { claude: { ...seen, decision: 'drop' } }),
+        event('b1', 'b', { label: 'eyes', claude: { ...seen, kind: 'cat', decision: 'keep' } }),
+        event('c1', 'c', { label: 'foliage', claude: { ...seen, kind: 'bird', decision: 'drop' } }),
+        event('d1', 'd', { claude: { ...seen, kind: 'person', decision: 'drop' } }),
+        event('e1', 'e', { claude: { ...seen, kind: 'other', decision: null } }),
       ]),
-    ).toEqual({ a: { kind: 'claude', id: 'a1' }, b: { kind: 'claude', id: 'b1' }, c: { kind: 'claude', id: 'c1' }, d: { kind: 'claude', id: 'd1' } })
+    ).toEqual({ a: { kind: 'animal', id: 'a1' }, b: { kind: 'cat', id: 'b1' }, c: { kind: 'bird', id: 'c1' }, d: { kind: 'person', id: 'd1' }, e: { kind: 'other', id: 'e1' } })
   })
 
   it('le dernier clip d’une caméra regardé : plus de warning, même si des clips plus anciens restent non lus', () => {

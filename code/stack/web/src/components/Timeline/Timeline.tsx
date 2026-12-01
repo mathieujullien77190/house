@@ -6,7 +6,7 @@ import { queryClient } from '@/lib/queryClient'
 import { usePageVisible } from '@/lib/usePageVisible'
 import { useDebounced } from '@/lib/useDebounced'
 import { useMobile } from '@/lib/useMobile'
-import { isClaudeFlagged } from '@/lib/claudeFlag'
+import { shownClips } from '@/lib/clipShown'
 import type { EventRow } from '@/types'
 import {
   DRAG_THRESHOLD,
@@ -71,7 +71,6 @@ const Timeline = ({
   selectedEventId,
   fill = false,
   rate = 1,
-  claudeOnly = false,
   controls,
   initialCursor,
   stepRef,
@@ -159,8 +158,8 @@ const Timeline = ({
     queryClient,
   )
   const merged = mergeEvents(recent, history)
-  // Le filtre « Claude » (à côté de l'heure) : seuls les clips repérés par Claude restent sur la frise.
-  const events = claudeOnly ? merged.filter(isClaudeFlagged) : merged
+  // Seuls les clips regardés par Claude (ou qu'il ne regardera pas) sont sur la frise : `lib/clipShown.ts`.
+  const events = shownClips(merged, nowSeconds())
 
   // Place la fenêtre [nextEnd - nextSeconds, nextEnd]. Le futur se découvre en glissant, jusqu'à centrer « maintenant » ;
   // près du bord en direct la fenêtre s'y accroche et se remet à suivre l'heure (Infinity y va directement).
@@ -179,7 +178,7 @@ const Timeline = ({
   }
 
   // Le curseur posé sur l'axe avance tout seul, en temps réel (une minute dure une minute), jusqu'à maintenant, où
-  // l'on retrouve le direct. L'image ne change qu'à chaque image gardée (une par minute). Il s'arrête pendant un
+  // l'on retrouve le direct. L'image ne change qu'à chaque image gardée (une toutes les 10 s). Il s'arrête pendant un
   // glisser et quand un événement est ouvert.
   // `rate` : la vitesse du curseur, en secondes de frise par seconde réelle (1 : temps réel ; négatif : il recule). Au-delà du temps réel il se met à jour plus souvent.
   useEffect(() => {

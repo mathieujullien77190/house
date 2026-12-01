@@ -14,7 +14,7 @@ Lampes du pont Hue (`/hue`, 5 s), rendues par `LightsPanel` de `@house/ui`. Pont
 - **Une lampe d'aucune zone n'existe pas dans l'application** (ni liste, ni carte, ni consommation de House Sync).
 - Zone repliable, ouverte au départ : compte et boutons ON / OFF pour toute la zone (pas de curseur de zone), grille de cases (3, 4 dès `sm:`, 6 dès `lg:`).
 - Le groupe « Volière » contient aussi les détecteurs de la cage, et le groupe « SdB » celui de la salle de bain et du WC (« motion sdb », identifiant 60) : mouvement, température, luminosité, pile.
-- Section « Automatisations » en bas : les règles du pont.
+- Plus de section « Automatisations » : les règles du pont sont dans l'onglet Automatisations (`../Automations`), avec leur ON / OFF.
 - Chaque lampe a le même bloc : ON / OFF, bordure jaune allumée qui pâlit avec la luminosité, rond de la carte en haut à droite, curseur dedans.
 
 ## Extinction de la perruche

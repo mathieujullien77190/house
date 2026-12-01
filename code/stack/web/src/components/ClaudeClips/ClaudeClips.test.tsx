@@ -74,10 +74,10 @@ describe('ClaudeClips', () => {
       event('c', { clip: null, clip_h264: null, claude: null }),
     ])
     expect(screen.getByText('Repérés par Claude')).toBeInTheDocument()
-    expect(screen.getByText('🐾 salon-de-jardin')).toBeInTheDocument()
+    expect(screen.getByText('🦊 salon-de-jardin')).toBeInTheDocument()
     expect(screen.getByText('👤 salon-de-jardin')).toBeInTheDocument()
-    expect(screen.getByText('Animal : renard qui traverse')).toBeInTheDocument()
-    expect(screen.getByText('Personne : facteur')).toBeInTheDocument()
+    expect(screen.getByText('Autre animal : renard qui traverse')).toBeInTheDocument()
+    expect(screen.getByText('Humain : facteur')).toBeInTheDocument()
     expect(screen.getByText('vu par haiku')).toBeInTheDocument()
     const thumbs = screen.getAllByTestId('thumb')
     expect(thumbs).toHaveLength(2)

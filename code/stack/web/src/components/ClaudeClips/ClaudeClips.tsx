@@ -4,7 +4,7 @@ import type { EventRow } from '@/types'
 import ClaudeClipsUI from './UI'
 import type { ClaudeClipsProps } from './types'
 
-/** Les clips où le Claude du mini PC a vu une personne ou un animal, pas encore jugés : sous les clips sauvegardés, onglet Caméras. */
+/** Les clips où le Claude du mini PC a vu quelque chose (humain, oiseau, chat, autre animal, autre), pas encore jugés : sous les clips sauvegardés, onglet Caméras. */
 const ClaudeClips = ({ apiKey, onOpenCamera }: ClaudeClipsProps) => {
   // Vide tant que la liste n'est pas lue : la section ne s'affiche pas.
   const [events, setEvents] = useState<EventRow[]>([])

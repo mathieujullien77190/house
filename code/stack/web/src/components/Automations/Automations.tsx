@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react'
+import { fetchAcSchedule, fetchAutomations, fetchClaudeAutomations, fetchHeating, fetchShutters, saveHeating, setAcSchedule, setClaudeAutomations, setHueAutomation, setShutterAuto } from '@/lib/api'
+import { usePageVisible } from '@/lib/usePageVisible'
+import AutomationsUI from './UI'
+import { POLL_MS, TOGGLE_ERROR } from './constants'
+import { groupsOf, withToggle, type AutomationSources } from './helpers'
+import type { AutomationsProps } from './types'
+
+/** Chaque source lue à part : une source muette (pas de pont, pas de prise…) cache seulement son groupe. */
+const readSources = async (apiKey: string): Promise<AutomationSources> => {
+  const [hue, ac, heating, shutters, claude] = await Promise.all([
+    fetchAutomations(apiKey).catch(() => null),
+    fetchAcSchedule(apiKey).catch(() => null),
+    fetchHeating(apiKey).catch(() => null),
+    fetchShutters(apiKey).catch(() => null),
+    fetchClaudeAutomations(apiKey).catch(() => null),
+  ])
+  return { hue, ac, heating, shutters, claude }
+}
+
+/** L'ordre qui active ou coupe une automatisation, selon son identifiant (`AutomationRow.id`). */
+const send = (apiKey: string, id: string, on: boolean): Promise<unknown> => {
+  const [kind, first, second] = id.split(':')
+  if (kind === 'hue') return setHueAutomation(apiKey, first, on)
+  if (kind === 'ac') return setAcSchedule(apiKey, on)
+  if (kind === 'heating') return saveHeating(apiKey, { enabled: on })
+  if (kind === 'shutter') return setShutterAuto(apiKey, first, { [second]: on })
+  return setClaudeAutomations(apiKey, { [first]: on })
+}
+
+/** L'onglet Automatisations : les règles des lumières (pont Hue), les clims programmées, le chauffage, les volets et les automatismes de Claude, chacun avec son ON / OFF. */
+const Automations = ({ apiKey }: AutomationsProps) => {
+  const [sources, setSources] = useState<AutomationSources | null>(null)
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
+  const [error, setError] = useState('')
+  const visible = usePageVisible()
+
+  useEffect(() => {
+    if (!visible) return
+    let cancelled = false
+    const load = () =>
+      readSources(apiKey).then((next) => {
+        if (!cancelled) setSources(next)
+      })
+    void load()
+    const timer = window.setInterval(() => void load(), POLL_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [apiKey, visible])
+
+  // L'interrupteur change tout de suite ; un refus de l'API le remet comme avant, avec un message.
+  const toggle = (id: string, on: boolean) => {
+    setError('')
+    setBusy((current) => new Set([...current, id]))
+    setSources((current) => current && withToggle(current, id, on))
+    send(apiKey, id, on)
+      .catch(() => {
+        setSources((current) => current && withToggle(current, id, !on))
+        setError(TOGGLE_ERROR)
+      })
+      .finally(() => setBusy((current) => new Set([...current].filter((other) => other !== id))))
+  }
+
+  return <AutomationsUI groups={sources && groupsOf(sources)} busy={busy} error={error} onToggle={toggle} />
+}
+
+export default Automations

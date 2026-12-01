@@ -1,4 +1,4 @@
-export const MISSING_TEXT = 'Pas d’image gardée à cet instant (une par minute, quelques jours).'
+export const MISSING_TEXT = 'Pas d’image gardée à cet instant (une toutes les 10 s, quelques jours).'
 /** Une nouvelle image apparaît en fondu par-dessus la précédente (`snapshot-fade`, dans `index.css`). */
 export const FADE_CLASS = 'absolute inset-0 animate-[snapshot-fade_250ms_ease-out]'
 export const DEFAULT_FADE_MS = 250

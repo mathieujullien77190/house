@@ -1,7 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { flush } from '@/test/fetch'
 import { ApiError } from './api'
-import { EVENTS_REFRESH_MS, useHouse } from './useHouse'
+import { CLAUDE_WAIT_SECONDS } from './clipShown'
+import { EVENTS_REFRESH_MS, SHOWN_REFRESH_MS, useHouse } from './useHouse'
+import type { EventRow } from '@/types'
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
@@ -45,6 +47,21 @@ describe('useHouse', () => {
       { name: 'd', orientation: 'landscape', rain: 'wind', eyes: false, motion: true },
     ])
     expect(api.clearStoredKey).toHaveBeenCalled()
+  })
+
+  it('un clip pas encore regardé par Claude est caché, puis montré une fois trop ancien (scan en panne) ; les perruches tout de suite', async () => {
+    vi.setSystemTime(1_000_000_000)
+    const now = Date.now() / 1000
+    const row = (id: string, camera: string, extra: Partial<EventRow> = {}) => ({ id, camera, label: 'motion', started_at: now - 30, ended_at: now - 10, saved: false, ...extra }) as EventRow
+    fetchEvents.mockResolvedValue([row('a', 'potager'), row('b', 'potager', { checked: true }), row('c', 'voliere-interieur', { ended_at: null })])
+    const { result } = renderHook(() => useHouse())
+    await act(flush)
+    expect(result.current.events.map((event) => event.id)).toEqual(['b', 'c'])
+    await act(async () => {
+      vi.advanceTimersByTime(CLAUDE_WAIT_SECONDS * 1000 + SHOWN_REFRESH_MS)
+      await flush()
+    })
+    expect(result.current.events.map((event) => event.id)).toEqual(['a', 'b', 'c'])
   })
 
   it('sans clé, un refus ne dit rien et la page se verrouille', async () => {

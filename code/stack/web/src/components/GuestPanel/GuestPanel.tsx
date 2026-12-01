@@ -5,7 +5,7 @@ import { previewOf } from './helpers'
 import GuestPanelUI from './UI'
 import type { CopyState, GuestLanLink, GuestPanelProps } from './types'
 
-/** L'onglet « Page invité » : le QR code et l'adresse de la page « Chez Matou » (clé comprise, rendue par l'API derrière la clé de la WebApp), l'état en lecture seule de ce qu'elle permet et un aperçu en direct dans un cadre. */
+/** L'onglet « Invité » : le QR code et l'adresse de la page « Chez Matou » (clé comprise, rendue par l'API derrière la clé de la WebApp), l'état en lecture seule de ce qu'elle permet et un aperçu en direct dans un cadre. */
 const GuestPanel = ({ apiKey }: GuestPanelProps) => {
   const [link, setLink] = useState<GuestLanLink | null>(null)
   const [problem, setProblem] = useState<'loading' | 'off' | null>('loading')

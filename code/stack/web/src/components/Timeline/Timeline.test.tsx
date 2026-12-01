@@ -28,7 +28,7 @@ const api = await import('@/lib/api')
 
 const NOW = 1_800_000_000
 const event = (id: string, started_at: number, ended_at: number | null = started_at + 20, over: Partial<EventRow> = {}): EventRow =>
-  ({ id, camera: 'c', label: 'person', started_at, ended_at, clip_started_at: null, ...over }) as EventRow
+  ({ id, camera: 'c', label: 'person', started_at, ended_at, clip_started_at: null, checked: true, ...over }) as EventRow
 
 const handlers = () => ({ onCursor: vi.fn(), onEvent: vi.fn() })
 
@@ -172,9 +172,8 @@ describe('Timeline : données', () => {
     expect(ui.props.frames.length).toBeGreaterThan(0)
   })
 
-  it('le filtre « Claude » ne garde que les clips repérés', async () => {
-    const seen = { kind: 'person', note: 'facteur', model: 'sonnet', at: 1, decision: null } as const
-    setup({ events: [event('a', NOW - 40), event('b', NOW - 30, NOW - 25, { claude: seen })], claudeOnly: true })
+  it('seuls les clips regardés par Claude (ou qu’il ne regardera pas) sont sur la frise', async () => {
+    setup({ events: [event('a', NOW - 40, NOW - 30, { checked: false }), event('b', NOW - 30, NOW - 25), event('c', NOW - 20, null, { checked: false })] })
     await settle(250)
     expect(ui.props.markers.map((m: { id: string }) => m.id)).toEqual(['b'])
   })

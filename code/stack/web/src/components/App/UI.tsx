@@ -3,6 +3,7 @@ import { SiClaude } from 'react-icons/si'
 import Weather from '@/components/Weather'
 import AcPanel from '@/components/AcPanel'
 import AiChat from '@/components/AiChat'
+import Automations from '@/components/Automations'
 import BoxPanel from '@/components/BoxPanel'
 import CameraCard from '@/components/CameraCard'
 import CameraMosaic from '@/components/CameraMosaic'
@@ -14,7 +15,6 @@ import KeyForm from '@/components/KeyForm'
 import Lights from '@/components/Lights'
 import PlugPanel from '@/components/PlugPanel'
 import ShuttersPanel from '@/components/ShuttersPanel'
-import TvPanel from '@/components/TvPanel'
 import { DEMO_REPO_URL } from '@/demo/env'
 import {
   AI_PANEL_CLASS,
@@ -98,14 +98,6 @@ const AppUI = ({
         />
       </div>
     ) : null
-  // Sur téléphone, la télécommande TV est seule à l'écran : ni titre ni menu, son bouton « Retour » ramène à Home.
-  if (ready && mobile && tab === 'tv')
-    return (
-      <Page>
-        <TvPanel apiKey={apiKey} onBack={() => onTab('home')} />
-      </Page>
-    )
-  // Pareil pour le plan des lumières : un écran à part, la flèche retour ramène aux caméras.
   return (
     <Page>
       <TopBar
@@ -216,8 +208,8 @@ const AppUI = ({
           {tab === 'ac' ? <AcPanel apiKey={apiKey} /> : null}
           {tab === 'plug' ? <PlugPanel apiKey={apiKey} /> : null}
           {tab === 'box' ? <BoxPanel apiKey={apiKey} /> : null}
-          {tab === 'tv' ? <TvPanel apiKey={apiKey} /> : null}
           {tab === 'guest' ? <GuestPanel apiKey={apiKey} /> : null}
+          {tab === 'automations' ? <Automations apiKey={apiKey} /> : null}
         </>
       ) : null}
       {aiPanel}

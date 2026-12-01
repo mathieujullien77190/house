@@ -1,6 +1,6 @@
-import type { LightsRoom, LightsSensor, PlanLamp, SpecItem } from '@house/ui'
+import type { LightsRoom, LightsSensor, PlanLamp } from '@house/ui'
 import { CAMERA_LAMP } from '@/components/CameraCard/constants'
-import type { HueAutomation, HueLight, HueRoom, HueSensor } from '@/types'
+import type { HueLight, HueRoom, HueSensor } from '@/types'
 import {
   CALM_TEXT,
   DARK_TEXT,
@@ -83,13 +83,6 @@ export const buildZones = (lights: HueLight[], sensors: HueSensor[] = []): Light
 }
 
 /** Les règles du pont pour la liste : leur nom (et « désactivée »), puis ce qu'elles font en une ligne. */
-export const buildAutomationItems = (automations: HueAutomation[]): SpecItem[] =>
-  automations.map((automation) => ({
-    id: automation.id,
-    label: `${automation.name}${automation.enabled ? '' : ' (désactivée)'}`,
-    value: automation.lines.join(' · '),
-  }))
-
 /** La lampe de la cage (« Perruche ») : sa place est celle de la carte (en unités du plan), jamais celle de l'ancien plan. */
 const CAGE_LAMP = CAMERA_LAMP['voliere-interieur']
 

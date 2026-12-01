@@ -12,7 +12,7 @@ describe('fadeFor', () => {
     expect(fadeFor(1)).toBe(400)
   })
   it('plus c’est rapide, plus il est court, jusqu’au plancher', () => {
-    expect(fadeFor(300)).toBe(160)
+    expect(fadeFor(40)).toBe(200)
     expect(fadeFor(5000)).toBe(40)
   })
   it('le sens n’y change rien ; 0 vaut ×1', () => {

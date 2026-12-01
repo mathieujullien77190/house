@@ -62,10 +62,10 @@ export const FUTURE_SHARE = 0.5
 export const MAX_FUTURE_SHARE = 0.5
 /** À moins de cette part de la fenêtre du bord en direct, la fenêtre s'y accroche et suit l'heure. */
 export const SNAP_SHARE = 0.02
-/** Après un clic sur l'axe, le curseur avance tout seul en temps réel (une seconde par seconde) ; l'image, elle, ne change qu'à chaque image gardée (une par minute). */
+/** Après un clic sur l'axe, le curseur avance tout seul en temps réel (une seconde par seconde) ; l'image, elle, ne change qu'à chaque image gardée (une toutes les 10 s). */
 export const PLAY_INTERVAL_MS = 1000
-/** Sans liste d'images connue, l'image est redemandée au plus toutes les 60 secondes. */
-export const FALLBACK_IMAGE_SECONDS = 60
+/** Sans liste d'images connue, l'image est redemandée au plus toutes les 10 secondes (le rythme des images de House Sync). */
+export const FALLBACK_IMAGE_SECONDS = 10
 /** Le curseur qui avance repousse la fenêtre quand il dépasse cette part de l'axe. */
 export const FOLLOW_EDGE = 0.92
 /** Le bouton « Direct » zoome sur cette fenêtre (secondes), « maintenant » au centre : on lit les secondes. */
@@ -77,5 +77,5 @@ export const MIN_REFRESH_MS = 1000
 export const FAST_TICK_MS = 250
 /** Un rectangle d'image doit faire au moins ce nombre de pixels : en dessous (fenêtre trop large), pas de rectangles, et un clic zoome. */
 export const MIN_FRAME_PX = 10
-/** L'écart entre deux images quand on ne le connaît pas encore (une par minute). */
-export const DEFAULT_FRAME_SECONDS = 60
+/** L'écart entre deux images quand on ne le connaît pas encore (une toutes les 10 s). */
+export const DEFAULT_FRAME_SECONDS = 10

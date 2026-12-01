@@ -1,12 +1,15 @@
 // L'état de la WebApp : la clé, sa vérification, puis les caméras et les événements, ceux-ci relus chaque seconde dans la lecture partagée de `/events` (`eventsPoll`, avec la vue 3D),
-// arrêtée quand la page est cachée. Une réponse identique ne refait pas le rendu.
-import { useCallback, useEffect, useState } from 'react'
+// arrêtée quand la page est cachée. Une réponse identique ne refait pas le rendu. Seuls les clips montrables sont rendus (`clipShown.ts` : regardés par Claude, ou qu'il ne regardera pas).
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { checkKey, clearStoredKey, fetchEvents, fetchLive, isKeyRefused } from './api'
+import { shownClips } from './clipShown'
 import { eventsPoll } from './polls'
 import { usePoll } from './sharedPoll'
 import type { Camera, EventRow } from '@/types'
 
 export const EVENTS_REFRESH_MS = 1_000
+/** La règle d'affichage est revue chaque minute même sans nouvelle réponse : un clip pas regardé (scan en panne) finit par se montrer. */
+export const SHOWN_REFRESH_MS = 60_000
 
 export type Status = 'locked' | 'checking' | 'ready'
 
@@ -43,7 +46,14 @@ export const useHouse = (): HouseState => {
   const ready = status === 'ready'
   const { data, error } = usePoll(eventsPoll, key, EVENTS_REFRESH_MS, ready)
   // Prête, la lecture partagée a déjà les événements de la vérification (`eventsPoll.set`).
-  const events = ready && data ? data : NO_EVENTS
+  const [minute, setMinute] = useState(() => Date.now())
+  useEffect(() => {
+    if (!ready) return
+    const timer = setInterval(() => setMinute(Date.now()), SHOWN_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [ready])
+  // Un clip pas encore regardé par Claude n'est pas montré (il peut encore être supprimé vide) ; la même liste tant que rien ne change.
+  const events = useMemo(() => (ready && data ? shownClips(data, minute / 1000) : NO_EVENTS), [ready, data, minute])
 
   const forget = useCallback(() => {
     // Ferme aussi la session (cookie) qui autorise le direct.

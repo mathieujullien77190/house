@@ -88,9 +88,9 @@ const eventsOf = ({ state, url }: Call) => {
     .slice(0, limit)
 }
 
-/** Une image gardée par minute (comme la vraie frise : `IMAGE_SECONDS`), jamais dans le futur, 1 500 au plus. */
-const SNAPSHOT_STEP = 60
-const SNAPSHOT_MAX = 1500
+/** Une image gardée toutes les 10 s (comme la vraie frise : `IMAGE_SECONDS`), jamais dans le futur, 9 000 au plus (25 h). */
+const SNAPSHOT_STEP = 10
+const SNAPSHOT_MAX = 9000
 const snapshotTimes = (from: number, to: number, now: number): number[] => {
   const last = Math.floor(Math.min(to, now) / SNAPSHOT_STEP) * SNAPSHOT_STEP
   const first = Math.max(Math.ceil(from / SNAPSHOT_STEP) * SNAPSHOT_STEP, last - (SNAPSHOT_MAX - 1) * SNAPSHOT_STEP)

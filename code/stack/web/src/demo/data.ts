@@ -2,7 +2,7 @@ import type { AcUnit, CameraPower, CameraRow, EventRow, HueLight, Orientation, P
 import type { DemoRoom, DemoState } from './types'
 
 /** Les services de House API : une requête vers l'un d'eux reçoit une réponse de la démo (404 s'il n'est pas simulé), toute autre est refusée sur place. */
-export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/shutters', '/ac', '/plug', '/markers', '/zones', '/box', '/tv', '/cameras', '/record', '/guest-lan']
+export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/shutters', '/ac', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan']
 
 /** Les huit caméras de la maison (noms de la scène 3D) : la volière extérieure en portrait, le pommier inversé droit, les autres en paysage. */
 const CAMERAS: CameraRow[] = [
@@ -38,6 +38,7 @@ const eventsFrom = (now: number): EventRow[] =>
       clip_started_at: null,
       saved: false,
       note: '',
+      checked: true,
       orientation: camera.orientation,
     }
   })

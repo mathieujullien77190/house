@@ -9,6 +9,11 @@ import {
   checkKey,
   clearStoredKey,
   fetchAutomations,
+  fetchAcSchedule,
+  fetchClaudeAutomations,
+  setAcSchedule,
+  setClaudeAutomations,
+  setHueAutomation,
   fetchEvents,
   fetchGuestLan,
   fetchFade,
@@ -77,6 +82,8 @@ describe('lectures (GET)', () => {
     ['fetchShutters', (k) => fetchShutters(k), '/shutters'],
     ['fetchLights', (k) => fetchLights(k), '/hue'],
     ['fetchAutomations', (k) => fetchAutomations(k), '/hue/automations'],
+    ['fetchAcSchedule', (k) => fetchAcSchedule(k), '/ac/schedule'],
+    ['fetchClaudeAutomations', (k) => fetchClaudeAutomations(k), '/ai/automations'],
     ['fetchSensors', (k) => fetchSensors(k), '/hue/sensors'],
     ['fetchLampPositions', (k) => fetchLampPositions(k), '/hue/positions'],
     ['fetchSnapshotTimes', (k) => fetchSnapshotTimes(k, 'a b', 1.7, 2.1), '/snapshots?camera=a%20b&from=1&to=3'],
@@ -155,6 +162,9 @@ describe('écritures', () => {
     ['putMarkers', (k) => putMarkers(k, 'c 1', [{ target: 'd', x: 0.2, y: 0.3 }]), '/markers/c%201', 'PUT', { markers: [{ target: 'd', x: 0.2, y: 0.3 }] }],
     ['putMarkers null', (k) => putMarkers(k, 'c', null), '/markers/c', 'PUT', { markers: null }],
     ['startFade', (k) => startFade(k, 'l 1'), '/hue/lights/l%201/fade', 'POST', { minutes: 15 }],
+    ['setHueAutomation', (k) => setHueAutomation(k, 'r 1', false), '/hue/automations/r%201', 'PUT', { enabled: false }],
+    ['setAcSchedule', (k) => setAcSchedule(k, true), '/ac/schedule', 'PUT', { enabled: true }],
+    ['setClaudeAutomations', (k) => setClaudeAutomations(k, { alerts: false }), '/ai/automations', 'PUT', { alerts: false }],
   ]
   it.each(writes)('%s envoie la bonne requête', async (_n, call, path, method, body) => {
     const spy = stubFetch(() => reply({ ok: 1 }))

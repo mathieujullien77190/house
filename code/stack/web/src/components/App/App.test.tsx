@@ -54,11 +54,7 @@ vi.mock('@/components/AiChat', () => ({
     return <div data-testid="ai">{p.focusInput}</div>
   },
 }))
-vi.mock('@/components/TvPanel', () => ({
-  default: (p: { onBack?: () => void }) => (
-    <div data-testid="tv">{p.onBack ? <button onClick={p.onBack}>retour tv</button> : null}</div>
-  ),
-}))
+vi.mock('@/components/Automations', () => ({ default: () => <div data-testid="automations" /> }))
 vi.mock('@/components/CameraCard', () => {
   const CardMock = (p: any) => {
     h.card = p
@@ -315,17 +311,16 @@ describe('App : onglets', () => {
     expect(h.card.initialEventId).toBe('e1')
   })
 
-  it('l’onglet Page invité', () => {
+  it('l’onglet Invité', () => {
     render(<App />)
-    tab('Page invité')
+    tab('Invité')
     expect(screen.getByTestId('guest')).toBeInTheDocument()
   })
 
-  it('l’onglet Box TV garde la barre sur ordinateur', () => {
+  it('l’onglet Automatisations', () => {
     render(<App />)
-    tab('Box TV')
-    expect(screen.getByTestId('tv')).toBeInTheDocument()
-    expect(screen.queryByText('retour tv')).toBeNull()
+    tab('Automatisations')
+    expect(screen.getByTestId('automations')).toBeInTheDocument()
   })
 
   it('ouvrir une caméra : retour à la mosaïque, clip choisi', () => {
@@ -486,13 +481,6 @@ describe('App : téléphone', () => {
     act(() => h.card.onOpenCamera('voliere-exterieur'))
     expect(h.mounts).toBe(2)
   })
-  it('la Box TV est un écran à part, sans barre ; son retour ramène à Home', () => {
-    render(<App />)
-    tab('Box TV')
-    expect(screen.queryByRole('tablist')).toBeNull()
-    fireEvent.click(screen.getByText('retour tv'))
-    expect(screen.getByTestId('home')).toBeInTheDocument()
-  })
   it('l’onglet Lumière garde la barre et les onglets (la liste, sans carte)', () => {
     render(<App />)
     tab('Lumière')
@@ -509,12 +497,12 @@ describe('App : téléphone', () => {
 describe('App : démo', () => {
   beforeEach(() => vi.stubEnv('VITE_DEMO', '1'))
   afterEach(() => vi.unstubAllEnvs())
-  it('un bandeau et six pages (ni Box, ni Box TV, ni Page invité) ; pas de Claude', () => {
+  it('un bandeau et six pages (ni Box, ni Invité, ni Automatisations) ; pas de Claude', () => {
     render(<App />)
     expect(screen.getByText(/Démo : données fictives/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Le projet sur GitHub' })).toHaveAttribute('href', 'https://github.com/mathieujullien77190/house')
     for (const name of ['Home', 'Caméras', 'Lumière', 'Volet', 'Clim', 'Prise']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
-    for (const name of ['Box', 'Box TV', 'Page invité']) expect(screen.queryByRole('tab', { name })).toBeNull()
+    for (const name of ['Box', 'Invité', 'Automatisations']) expect(screen.queryByRole('tab', { name })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Claude/ })).toBeNull()
     expect(h.unreadArgs[1]).toBe(false)
     expect(screen.getByTestId('home')).toBeInTheDocument()

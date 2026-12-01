@@ -20,6 +20,12 @@ export const CONFIRM_NO = 'Annuler'
 
 export const SPEC_LABELS = { line: 'Ligne', address: 'Adresse IP', down: 'Débit descendant', up: 'Débit montant', uptime: 'Allumée depuis', firmware: 'Firmware' } as const
 export const UNKNOWN = '–'
+/** Un appareil branché par câble (RJ45) : une prise à la place des barres du signal WiFi. */
+export const WIRED_LABEL = 'Câble (RJ45)'
+/** Une famille du matériel (onglet Box) : son titre, puis sa liste. */
+export const GROUP_CLASS = 'flex flex-col gap-1'
+export const GROUP_TITLE_CLASS = 'mt-2 text-[0.8rem] font-semibold text-muted'
+export const WIRED_CLASS = 'inline-flex size-5 items-center justify-center text-[1rem] text-muted'
 
 export const NO_DEVICE_TEXT = 'Aucun appareil.'
 /** Connecté ou non (la pastille de la liste) : un appareil à bail statique reste dans la liste même éteint. */

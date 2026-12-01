@@ -1,0 +1,115 @@
+import type { AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState } from '@/types'
+import {
+  ALERTS_DETAIL,
+  ALERTS_NAME,
+  EMPTY_CLIPS_DETAIL,
+  EMPTY_CLIPS_NAME,
+  GROUP_TITLES,
+  HEATING_NAME,
+  RECAPS_DETAIL,
+  RECAPS_NAME,
+  SHUTTER_CLOSE_TEXT,
+  SHUTTER_OPEN_TEXT,
+} from './constants'
+import type { AutomationGroup } from './types'
+
+/** Ce que l'onglet a lu ; null : la source n'a pas répondu (son groupe n'est pas montré). */
+export interface AutomationSources {
+  hue: HueAutomation[] | null
+  ac: AcSchedule | null
+  heating: HeatingStatus | null
+  shutters: ShuttersState | null
+  claude: ClaudeAutomations | null
+}
+
+/** « chambre-invite » → « Chambre invite » : le nom d'une clim tiré de son identifiant. */
+export const unitName = (id: string): string => {
+  const text = id.replace(/-/g, ' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** « 08:00 » → « 8 h », « 10:30 » → « 10 h 30 ». */
+export const hourText = (time: string): string => {
+  const [hours, minutes] = time.split(':')
+  return `${Number(hours)} h${minutes === '00' ? '' : ` ${minutes}`}`
+}
+
+/** Les groupes de l'onglet, dans l'ordre : lumières, clim, chauffage, volets, Claude ; un groupe vide ou illisible n'est pas montré. */
+export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
+  const groups: AutomationGroup[] = [
+    {
+      id: 'lights',
+      title: GROUP_TITLES.lights,
+      rows: (sources.hue ?? []).map((rule) => ({ id: `hue:${rule.id}`, name: rule.name, detail: rule.lines.join(' · '), on: rule.enabled })),
+    },
+    {
+      id: 'ac',
+      title: GROUP_TITLES.ac,
+      rows: sources.ac
+        ? [
+            {
+              id: 'ac',
+              name: sources.ac.units.map(unitName).join(', '),
+              detail: `Allumées à ${hourText(sources.ac.on)}, éteintes à ${hourText(sources.ac.off)}, avec leur dernier réglage.`,
+              on: sources.ac.enabled,
+            },
+          ]
+        : [],
+    },
+    {
+      id: 'heating',
+      title: GROUP_TITLES.heating,
+      rows: sources.heating
+        ? [
+            {
+              id: 'heating',
+              name: HEATING_NAME,
+              detail: `La nuit, sous ${String(sources.heating.thresholdC).replace('.', ',')} °C : ${sources.heating.minutes} min de chauffage, au plus une fois toutes les ${sources.heating.cooldownMinutes} min.`,
+              on: sources.heating.enabled,
+            },
+          ]
+        : [],
+    },
+    {
+      id: 'shutters',
+      title: GROUP_TITLES.shutters,
+      rows: (sources.shutters?.shutters ?? []).flatMap((shutter) =>
+        shutter.auto
+          ? [
+              { id: `shutter:${shutter.id}:open`, name: shutter.name, detail: SHUTTER_OPEN_TEXT, on: shutter.auto.open },
+              { id: `shutter:${shutter.id}:close`, name: shutter.name, detail: SHUTTER_CLOSE_TEXT, on: shutter.auto.close },
+            ]
+          : [],
+      ),
+    },
+    {
+      id: 'claude',
+      title: GROUP_TITLES.claude,
+      rows: sources.claude
+        ? [
+            { id: 'claude:recaps', name: RECAPS_NAME, detail: RECAPS_DETAIL, on: sources.claude.recaps },
+            { id: 'claude:alerts', name: ALERTS_NAME, detail: ALERTS_DETAIL, on: sources.claude.alerts },
+            { id: 'claude:emptyClips', name: EMPTY_CLIPS_NAME, detail: EMPTY_CLIPS_DETAIL, on: sources.claude.emptyClips },
+          ]
+        : [],
+    },
+  ]
+  return groups.filter((group) => group.rows.length > 0)
+}
+
+/** Les sources avec un interrupteur changé (affiché tout de suite, avant la réponse de l'API). */
+export const withToggle = (sources: AutomationSources, id: string, on: boolean): AutomationSources => {
+  const [kind, first, second] = id.split(':')
+  if (kind === 'hue') return { ...sources, hue: sources.hue?.map((rule) => (rule.id === first ? { ...rule, enabled: on } : rule)) ?? null }
+  if (kind === 'ac') return { ...sources, ac: sources.ac && { ...sources.ac, enabled: on } }
+  if (kind === 'heating') return { ...sources, heating: sources.heating && { ...sources.heating, enabled: on } }
+  if (kind === 'shutter')
+    return {
+      ...sources,
+      shutters: sources.shutters && {
+        ...sources.shutters,
+        shutters: sources.shutters.shutters.map((shutter) => (shutter.id === first && shutter.auto ? { ...shutter, auto: { ...shutter.auto, [second]: on } } : shutter)),
+      },
+    }
+  return { ...sources, claude: sources.claude && { ...sources.claude, [first]: on } }
+}

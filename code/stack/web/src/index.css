@@ -3,7 +3,7 @@
 @import '@house/ui/tokens.css';
 @source '../../ui/src';
 
-/* Le fond du thème clair de la WebApp, un peu plus foncé que celui du site pour que les cartes blanches ressortent. */
+/* Le fond du thème clair de la WebApp, un peu plus foncé que celui des jetons de @house/ui pour que les cartes blanches ressortent. */
 :root[data-theme='light'] {
   --bg: #e9ecf1;
 }

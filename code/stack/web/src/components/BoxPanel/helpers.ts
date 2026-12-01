@@ -1,5 +1,7 @@
 import type { BoxDevice, BoxGuest, BoxState } from '@/types'
 import { formatTime } from '@/lib/format'
+import { categoryOf } from '@/components/DeviceIcon/helpers'
+import { DEVICE_CATEGORIES, type DeviceCategory } from '@/components/DeviceIcon/constants'
 import { GUEST_ADMITTED, GUEST_EXCLUDED, GUEST_OFFLINE, GUEST_ONLINE, LEASE_DYNAMIC, LEASE_STATIC, UNKNOWN } from './constants'
 
 /** « 6 j 14 h 34 min » : jours et heures n'apparaissent que s'il y en a. */
@@ -45,3 +47,7 @@ export const guestCells = (guest: BoxGuest): string[] => [
   guest.active ? GUEST_ONLINE : GUEST_OFFLINE,
   guest.excluded ? GUEST_EXCLUDED : GUEST_ADMITTED,
 ]
+
+/** Les appareils rangés par famille (réseau, caméras, lumières…), dans l'ordre des familles ; chaque famille garde l'ordre reçu. */
+export const groupByCategory = (devices: BoxDevice[]): { category: DeviceCategory; devices: BoxDevice[] }[] =>
+  DEVICE_CATEGORIES.map((category) => ({ category, devices: devices.filter((device) => categoryOf(device) === category) })).filter((group) => group.devices.length > 0)

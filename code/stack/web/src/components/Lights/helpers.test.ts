@@ -1,6 +1,6 @@
-import type { HueAutomation, HueLight, HueRoom, HueSensor } from '@/types'
+import type { HueLight, HueRoom, HueSensor } from '@/types'
 import { LAMP_POSITIONS, LEGACY_STORAGE_KEY, PLAN_LAMP_POSITION, SIDE_ZONE } from './constants'
-import { allLights, buildAutomationItems, buildZones, fromHousePlan, planLamps, readLegacyPositions } from './helpers'
+import { allLights, buildZones, fromHousePlan, planLamps, readLegacyPositions } from './helpers'
 
 const light = (id: string, over: Partial<HueLight> = {}): HueLight => ({ id, name: `L${id}`, on: true, bri: 100, reachable: true, ...over })
 const room = (lights: HueLight[]): HueRoom => ({ id: 'r', name: 'R', on: true, bri: null, lights })
@@ -75,19 +75,6 @@ describe('buildZones', () => {
   it('un détecteur absent du pont est ignoré', () => {
     const [zone] = buildZones([light('26')], [])
     expect(zone).not.toHaveProperty('sensors')
-  })
-})
-
-describe('buildAutomationItems', () => {
-  it('écrit le nom, « désactivée » et les lignes', () => {
-    const items = buildAutomationItems([
-      { id: '1', name: 'Soir', enabled: true, kind: 'horaire', lines: ['a', 'b'] },
-      { id: '2', name: 'Nuit', enabled: false, kind: 'capteur', lines: ['c'] },
-    ] as HueAutomation[])
-    expect(items).toEqual([
-      { id: '1', label: 'Soir', value: 'a · b' },
-      { id: '2', label: 'Nuit (désactivée)', value: 'c' },
-    ])
   })
 })
 

@@ -1,10 +1,22 @@
 import * as THREE from 'three'
+import type { ClaudeKind } from '@/types'
 
-/** La couleur d'un warning : rouge (une personne ou un animal vu par Claude), violet (des yeux vus pendant le mouvement, étiquette `eyes`), orange (un mouvement ordinaire). */
-export type MotionKind = 'claude' | 'eyes' | 'motion'
+/**
+ * La couleur d'un warning : celle de la catégorie vue par Claude (humain rouge, oiseau cyan, chat jaune, autre animal marron, autre fuchsia),
+ * violet (des yeux vus pendant le mouvement, étiquette `eyes`), orange (un mouvement ordinaire).
+ */
+export type MotionKind = ClaudeKind | 'eyes' | 'motion'
 
-/** Les couleurs des warnings, les mêmes que les blocs de la frise. */
-export const WARNING_COLORS: Record<MotionKind, string> = { claude: '#ef4444', eyes: '#a855f7', motion: '#ff9a1f' }
+/** Les couleurs des warnings, les mêmes que les blocs de la frise (`MARKER_CLAUDE_CLASS` de `@house/ui`). */
+export const WARNING_COLORS: Record<MotionKind, string> = {
+  person: '#ef4444',
+  bird: '#22d3ee',
+  cat: '#facc15',
+  animal: '#8b5a2b',
+  other: '#e879f9',
+  eyes: '#a855f7',
+  motion: '#ff9a1f',
+}
 
 /** Le warning d'une caméra : la couleur de son dernier clip non lu, et ce clip (qu'un clic ouvre). */
 export interface MotionWarning {

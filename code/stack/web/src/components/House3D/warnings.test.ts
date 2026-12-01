@@ -61,7 +61,7 @@ describe('createMotionWarnings', () => {
   })
 
   it('les couleurs : rouge pour un clip repéré par Claude, violet pour des yeux, orange pour un mouvement', () => {
-    expect(WARNING_COLORS).toEqual({ claude: '#ef4444', eyes: '#a855f7', motion: '#ff9a1f' })
+    expect(WARNING_COLORS).toEqual({ person: '#ef4444', bird: '#22d3ee', cat: '#facc15', animal: '#8b5a2b', other: '#e879f9', eyes: '#a855f7', motion: '#ff9a1f' })
   })
 
   it('sans contexte 2D, rien n’est dessiné mais le warning se montre', () => {

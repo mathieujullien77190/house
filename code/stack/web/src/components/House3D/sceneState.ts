@@ -1,6 +1,7 @@
 import type { PlanLamp } from '@house/ui'
 import type { AcUnit, BoxState, CameraRow, EventRow, HueSensor, PlugState, ShutterInfo } from '@/types'
-import { isClaudeFlagged } from '@/lib/claudeFlag'
+import { claudeKindOf } from '@/lib/claudeFlag'
+import { isClipShown } from '@/lib/clipShown'
 import { LAMP_FIXTURES } from './constants'
 import { lampPlace } from './lighting'
 import { closedOf, SHUTTER_KEYS } from './shutters'
@@ -9,26 +10,27 @@ import type { MotionWarning } from './warnings'
 
 /**
  * Le warning de chaque caméra qui a vu du mouvement (de jour comme de nuit) et dont le **dernier** clip n'est **pas encore lu** (sur aucun appareil), celui qu'un clic ouvre
- * (les événements arrivent du plus récent au plus ancien) : regarder le dernier clip enlève le warning, même si des clips plus anciens restent non lus. Sa couleur est celle de ce clip : rouge s'il est repéré par Claude (`isClaudeFlagged`, même bleu ou vert), violet pour des yeux (étiquette `eyes`), orange sinon.
+ * (les événements arrivent du plus récent au plus ancien) : regarder le dernier clip enlève le warning, même si des clips plus anciens restent non lus. Sa couleur est celle de ce clip : celle de sa catégorie s'il est repéré par Claude (`claudeKindOf`, même bleu ou vert : humain, oiseau, chat, autre animal, autre), violet pour des yeux (étiquette `eyes`), orange sinon.
  * Ni pluie ni feuillage (bleu, vert). Pas de warning pour une caméra dont le mode pluie ou vent s'applique en ce moment (`rain` de `GET /direct` autre que `off` dans `cameras`) :
- * elle voit bouger gouttes et feuillages. Les autres caméras gardent leurs warnings, quel que soit le temps.
+ * elle voit bouger gouttes et feuillages. Les autres caméras gardent leurs warnings, quel que soit le temps. Seuls les clips montrables comptent (`isClipShown` : regardés par Claude,
+ * ou qu'il ne regardera pas ; `now` en secondes) : pas de warning pour un clip qui peut encore être supprimé vide.
  */
-export const motionKindsOf = (events: EventRow[], cameras: CameraRow[] = []): Record<string, MotionWarning> => {
+export const motionKindsOf = (events: EventRow[], cameras: CameraRow[] = [], now = Date.now() / 1000): Record<string, MotionWarning> => {
   const kinds: Record<string, MotionWarning> = {}
   // Les caméras dont le dernier clip a été vu : plus rien à signaler, ses clips plus anciens ne comptent pas.
   const seen = new Set<string>()
   const quiet = new Set(cameras.filter((camera) => camera.rain !== undefined && camera.rain !== 'off').map((camera) => camera.camera))
   for (const event of events) {
-    if (kinds[event.camera] || seen.has(event.camera) || quiet.has(event.camera)) continue
-    // Un clip effacé (ou jamais copié) ne pourra pas être lu : pas de warning, sauf pour un mouvement en cours.
+    if (kinds[event.camera] || seen.has(event.camera) || quiet.has(event.camera) || !isClipShown(event, now)) continue
+    // Un clip effacé (ou jamais copié) ne pourra pas être lu : pas de warning, sauf pour un mouvement en cours (montré seulement sur les caméras que Claude ne regarde pas).
     if (event.clip === null && event.ended_at !== null) continue
-    const flagged = isClaudeFlagged(event)
+    const flagged = claudeKindOf(event)
     if (!flagged && (event.label === 'rain' || event.label === 'foliage')) continue
     if (event.read === true) {
       seen.add(event.camera)
       continue
     }
-    kinds[event.camera] = { kind: flagged ? 'claude' : event.label === 'eyes' ? 'eyes' : 'motion', id: event.id }
+    kinds[event.camera] = { kind: flagged ?? (event.label === 'eyes' ? 'eyes' : 'motion'), id: event.id }
   }
   return kinds
 }

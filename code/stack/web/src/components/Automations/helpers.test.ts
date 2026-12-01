@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import type { HeatingStatus, ShuttersState } from '@/types'
+import { EMPTY_CLIPS_NAME } from './constants'
+import { groupsOf, hourText, unitName, withToggle, type AutomationSources } from './helpers'
+
+const heating = { enabled: true, thresholdC: 3.5, minutes: 5, cooldownMinutes: 20 } as HeatingStatus
+const shutters: ShuttersState = {
+  mock: false,
+  shutters: [
+    { id: '1', name: 'Cuisine', lastCommand: null, lastAt: null, auto: { open: true, close: false } },
+    { id: '2', name: 'Salon', lastCommand: null, lastAt: null, auto: null },
+  ],
+}
+const sources: AutomationSources = {
+  hue: [{ id: 'r1', name: 'Soir', enabled: true, kind: 'horaire', lines: ['18:00', 'salon'] }],
+  ac: { enabled: true, units: ['chambre-invite'], on: '08:00', off: '10:30' },
+  heating,
+  shutters,
+  claude: { recaps: true, alerts: false, emptyClips: true },
+}
+const empty: AutomationSources = { hue: null, ac: null, heating: null, shutters: null, claude: null }
+
+describe('unitName, hourText', () => {
+  it('un nom lisible et une heure courte', () => {
+    expect(unitName('chambre-invite')).toBe('Chambre invite')
+    expect(hourText('08:00')).toBe('8 h')
+    expect(hourText('10:30')).toBe('10 h 30')
+  })
+})
+
+describe('groupsOf', () => {
+  it('les groupes dans l’ordre, Claude avec ses trois interrupteurs (dont les clips vides)', () => {
+    const groups = groupsOf(sources)
+    expect(groups.map((group) => group.id)).toEqual(['lights', 'ac', 'heating', 'shutters', 'claude'])
+    expect(groups[1].rows[0].detail).toBe('Allumées à 8 h, éteintes à 10 h 30, avec leur dernier réglage.')
+    expect(groups[2].rows[0].detail).toContain('3,5 °C')
+    expect(groups[3].rows.map((row) => row.id)).toEqual(['shutter:1:open', 'shutter:1:close'])
+    expect(groups[4].rows.map((row) => [row.id, row.on])).toEqual([
+      ['claude:recaps', true],
+      ['claude:alerts', false],
+      ['claude:emptyClips', true],
+    ])
+    expect(groups[4].rows[2].name).toBe(EMPTY_CLIPS_NAME)
+  })
+
+  it('une source muette cache son groupe', () => {
+    expect(groupsOf(empty)).toEqual([])
+  })
+})
+
+describe('withToggle', () => {
+  it('chaque sorte d’interrupteur change tout de suite', () => {
+    expect(withToggle(sources, 'hue:r1', false).hue?.[0].enabled).toBe(false)
+    expect(withToggle({ ...sources, hue: [...(sources.hue ?? []), { ...(sources.hue ?? [])[0], id: 'r2' }] }, 'hue:r1', false).hue?.[1].enabled).toBe(true)
+    expect(withToggle(sources, 'ac', false).ac?.enabled).toBe(false)
+    expect(withToggle(sources, 'heating', false).heating?.enabled).toBe(false)
+    const next = withToggle(sources, 'shutter:1:close', true).shutters?.shutters
+    expect(next?.[0].auto).toEqual({ open: true, close: true })
+    expect(next?.[1].auto).toBeNull()
+    expect(withToggle(sources, 'claude:emptyClips', false).claude).toEqual({ recaps: true, alerts: false, emptyClips: false })
+  })
+
+  it('une source absente reste absente', () => {
+    expect(withToggle(empty, 'hue:r1', true)).toEqual(empty)
+    expect(withToggle(empty, 'ac', true)).toEqual(empty)
+    expect(withToggle(empty, 'heating', true)).toEqual(empty)
+    expect(withToggle(empty, 'shutter:1:open', true)).toEqual(empty)
+    expect(withToggle(empty, 'claude:recaps', true)).toEqual(empty)
+  })
+})

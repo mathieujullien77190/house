@@ -134,11 +134,11 @@ describe('routes : les événements', () => {
 
 describe('routes : les images gardées', () => {
   const clock = 4_000_030
-  it('une par minute, jamais dans le futur, 1 500 au plus', async () => {
+  it('une toutes les 10 s, jamais dans le futur, 9 000 au plus', async () => {
     const demo = createDemoFetch(() => clock)
-    expect((await call(demo, `/snapshots?camera=portail&from=${clock - 300}&to=${clock + 1000}`)).json).toEqual([3_999_780, 3_999_840, 3_999_900, 3_999_960, 4_000_020])
-    expect((await call(demo, `/snapshots?camera=portail&from=0&to=${clock}`)).json as number[]).toHaveLength(1500)
-    expect((await call(demo, '/snapshots?camera=portail')).json as number[]).toHaveLength(1500)
+    expect((await call(demo, `/snapshots?camera=portail&from=${clock - 40}&to=${clock + 1000}`)).json).toEqual([3_999_990, 4_000_000, 4_000_010, 4_000_020, 4_000_030])
+    expect((await call(demo, `/snapshots?camera=portail&from=0&to=${clock}`)).json as number[]).toHaveLength(9000)
+    expect((await call(demo, '/snapshots?camera=portail')).json as number[]).toHaveLength(9000)
     expect((await call(demo, '/snapshots?camera=ailleurs&from=0&to=100')).json).toEqual([])
     expect((await call(demo, '/snapshots')).json).toEqual([])
     expect((await call(demo, `/snapshots?camera=portail&from=${clock + 100}&to=${clock + 200}`)).json).toEqual([])
@@ -147,7 +147,7 @@ describe('routes : les images gardées', () => {
     const demo = createDemoFetch(() => clock)
     const res = await demo(`/snapshot?camera=pommier-inverse&at=${clock - 100}`)
     expect(res.headers.get('Content-Type')).toBe('image/svg+xml')
-    expect(res.headers.get('X-Snapshot-At')).toBe('3999960')
+    expect(res.headers.get('X-Snapshot-At')).toBe('3999930')
     const svg = await res.text()
     expect(svg.startsWith('<svg')).toBe(true)
     expect(svg).toContain('width="360" height="640"')

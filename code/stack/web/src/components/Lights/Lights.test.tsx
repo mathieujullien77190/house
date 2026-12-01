@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { flush } from '@/test/fetch'
 import { setDesktop } from '@/test/viewport'
-import type { HueAutomation, HueRoom } from '@/types'
+import type { HueRoom } from '@/types'
 import Lights from './Lights'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- doubles de composants : les props sont inspectées librement */
@@ -26,14 +26,12 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   fetchLights: vi.fn(),
   fetchSensors: vi.fn(),
-  fetchAutomations: vi.fn(),
   setHue: vi.fn(),
 }))
 const api = await import('@/lib/api')
 
 const light = (id: string, over: Record<string, unknown> = {}) => ({ id, name: `L${id}`, on: false, bri: 100, reachable: true, ...over })
 const rooms = (...lights: ReturnType<typeof light>[]): HueRoom[] => [{ id: 'r', name: 'R', on: false, bri: null, lights } as HueRoom]
-const automation = (enabled: boolean): HueAutomation => ({ id: String(enabled), name: 'Soir', enabled, kind: 'horaire', lines: ['x'] })
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -44,7 +42,6 @@ beforeEach(() => {
     rooms(light('15'), light('9', { on: true }), light('26'), light('10', { reachable: false }), light('999', { reachable: false })),
   )
   vi.mocked(api.fetchSensors).mockResolvedValue([])
-  vi.mocked(api.fetchAutomations).mockResolvedValue([])
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -127,32 +124,6 @@ describe('Lights : états', () => {
     await act(async () => {
       ok(rooms(light('15')))
       ko(new Error('x'))
-      await flush()
-    })
-  })
-})
-
-describe('Lights : automatisations', () => {
-  it('montre le compte des règles actives', async () => {
-    vi.mocked(api.fetchAutomations).mockResolvedValue([automation(true), automation(false)])
-    render(<Lights apiKey="k" />)
-    await settle()
-    expect(screen.getByText('1/2 actives')).toBeInTheDocument()
-  })
-  it('rien sans règle ; une erreur de lecture est ignorée ; relue chaque minute', async () => {
-    vi.mocked(api.fetchAutomations).mockRejectedValue(new Error('x'))
-    render(<Lights apiKey="k" />)
-    await settle(60_000)
-    expect(screen.queryByText(/actives/)).toBeNull()
-    expect(vi.mocked(api.fetchAutomations).mock.calls.length).toBeGreaterThan(1)
-  })
-  it('ignore la réponse après démontage', async () => {
-    let ok: (r: HueAutomation[]) => void = () => undefined
-    vi.mocked(api.fetchAutomations).mockReturnValueOnce(new Promise((resolve) => (ok = resolve)))
-    const { unmount } = render(<Lights apiKey="k" />)
-    unmount()
-    await act(async () => {
-      ok([automation(true)])
       await flush()
     })
   })
@@ -264,18 +235,15 @@ describe('Lights : commandes', () => {
 })
 
 describe('Lights : page cachée', () => {
-  it('plus de lecture des lampes ni des règles ; elle reprend au retour', async () => {
+  it('plus de lecture des lampes ; elle reprend au retour', async () => {
     render(<Lights apiKey="k" />)
     await settle()
     vi.mocked(api.fetchLights).mockClear()
-    vi.mocked(api.fetchAutomations).mockClear()
     hide(true)
     await settle(120_000)
     expect(api.fetchLights).not.toHaveBeenCalled()
-    expect(api.fetchAutomations).not.toHaveBeenCalled()
     hide(false)
     await settle()
     expect(api.fetchLights).toHaveBeenCalledTimes(1)
-    expect(api.fetchAutomations).toHaveBeenCalledTimes(1)
   })
 })

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { flush } from '@/test/fetch'
 import type { Camera, EventRow, HueLight, HueSensor, PlugState } from '@/types'
 import CameraCard from './CameraCard'
-import { AI_BUTTON_TITLE, CLIP_FILTER_KEY, NEXT_TITLE, NO_CLAUDE_SCAN } from './constants'
+import { AI_BUTTON_TITLE, NEXT_TITLE } from './constants'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- doubles : les props des composants remplacés sont inspectées librement */
 const h = vi.hoisted(() => {
@@ -866,45 +866,14 @@ describe('CameraCard : la frise', () => {
     act(() => h.timeline.onCursor(null))
     expect(screen.queryByTestId('snapshot')).toBeNull()
   })
-  it('le filtre « Tous / Claude » à côté de l’heure, gardé sur l’appareil', () => {
+  it('à côté de l’heure, plus de filtre des clips ; en vue en grand, la frise n’a pas de commandes', () => {
     const first = mount({ camera: camera({ name: 'potager' }) })
-    const filter = (name: 'Tous' | 'Claude') => screen.getByRole('tab', { name })
-    expect(screen.getByTestId('timeline')).toContainElement(filter('Tous'))
-    expect(filter('Tous')).toHaveAttribute('aria-selected', 'true')
-    expect(h.timeline.claudeOnly).toBe(false)
-    fireEvent.click(filter('Claude'))
-    expect(h.timeline.claudeOnly).toBe(true)
-    expect(localStorage.getItem(CLIP_FILTER_KEY)).toBe('claude')
+    expect(screen.queryByRole('tab', { name: 'Claude' })).toBeNull()
+    expect(h.timeline.controls).toBeDefined()
     first.unmount()
-    // une autre caméra s'ouvre sur le même choix
-    const second = mount({ camera: camera({ name: 'portail' }) })
-    expect(h.timeline.claudeOnly).toBe(true)
-    fireEvent.click(filter('Tous'))
-    expect(localStorage.getItem(CLIP_FILTER_KEY)).toBe('all')
-    expect(h.timeline.claudeOnly).toBe(false)
-    second.unmount()
-    // en vue en grand, la frise n'a pas de commandes
     h.s.big = { ...h.s.big, big: true }
     mount({ camera: camera({ name: 'potager' }) })
     expect(h.timeline.controls).toBeUndefined()
-  })
-  it('pas de filtre pour les caméras que le scan de Claude ne regarde pas (les perruches)', () => {
-    localStorage.setItem(CLIP_FILTER_KEY, 'claude')
-    mount({ camera: camera({ name: NO_CLAUDE_SCAN[0] }) })
-    expect(screen.queryByRole('tab', { name: 'Claude' })).toBeNull()
-    expect(h.timeline.claudeOnly).toBe(false)
-  })
-  it('stockage refusé : le filtre vaut « Tous » et le choix reste le temps de la page', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('privé')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('privé')
-    })
-    mount({ camera: camera({ name: 'potager' }) })
-    expect(h.timeline.claudeOnly).toBe(false)
-    fireEvent.click(screen.getByRole('tab', { name: 'Claude' }))
-    expect(h.timeline.claudeOnly).toBe(true)
   })
 })
 

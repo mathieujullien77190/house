@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, SimpleTable, SpecList, StatusDot, StatusFrame, Toggle } from '@house/ui'
 import DeviceIcon from '@/components/DeviceIcon'
 import SignalBars from '@/components/SignalBars'
+import { BsEthernet } from 'react-icons/bs'
 import {
   BLOCK_CLASS,
   BLOCK_TITLE_CLASS,
@@ -34,8 +35,12 @@ import {
   WIFI_ON_STATE,
   WIFI_ON_TEXT,
   WIFI_SWITCH_LABEL,
+  WIRED_CLASS,
+  GROUP_CLASS,
+  GROUP_TITLE_CLASS,
+  WIRED_LABEL,
 } from './constants'
-import { listedDevices, leaseText, formatRate, formatUptime, lineText } from './helpers'
+import { groupByCategory, listedDevices, leaseText, formatRate, formatUptime, lineText } from './helpers'
 import type { BoxBlockProps } from './types'
 
 /** Le bloc de la Freebox : nom et interrupteur du WiFi (couper demande une confirmation), état de la ligne, appareils connectés puis hors ligne. Le même dans l'onglet Box et dans l'aperçu de la carte. */
@@ -54,7 +59,16 @@ const BoxBlock = ({ box, busy, failed, compact = false, onWifi, wifiExtra }: Box
           device.ip ?? UNKNOWN,
           leaseText(device.staticLease),
           <DeviceIcon key="type" device={device} />,
-          typeof device.signal === 'number' ? <SignalBars key="signal" dbm={device.signal} band={device.band} /> : '',
+          typeof device.signal === 'number' ? (
+            <SignalBars key="signal" dbm={device.signal} band={device.band} />
+          ) : device.active && box.signalAccess === 'ok' ? (
+            // Connecté, mais pas parmi les appareils du WiFi (que la box a bien donnés) : il est branché par câble.
+            <span key="signal" className={WIRED_CLASS} title={WIRED_LABEL} role="img" aria-label={WIRED_LABEL}>
+              <BsEthernet aria-hidden />
+            </span>
+          ) : (
+            ''
+          ),
         ])}
         keys={devices.map((device) => device.mac || device.name)}
       />
@@ -152,7 +166,19 @@ const BoxBlock = ({ box, busy, failed, compact = false, onWifi, wifiExtra }: Box
             <span
               className={BLOCK_TITLE_CLASS}
             >{`${DEVICES_TITLE} (${listed.filter((device) => device.active).length} / ${listed.length})`}</span>
-            {active.length > 0 ? table(active) : <span className={STATE_CLASS}>{NO_DEVICE_TEXT}</span>}
+            {active.length === 0 ? (
+              <span className={STATE_CLASS}>{NO_DEVICE_TEXT}</span>
+            ) : compact ? (
+              table(active)
+            ) : (
+              // Dans l'onglet Box, le matériel est rangé par type : une liste par famille.
+              groupByCategory(active).map((group) => (
+                <div key={group.category} className={GROUP_CLASS}>
+                  <span className={GROUP_TITLE_CLASS}>{`${group.category} (${group.devices.length})`}</span>
+                  {table(group.devices)}
+                </div>
+              ))
+            )}
             {box.signalAccess === 'denied' ? <span className={STATE_CLASS}>{SIGNAL_DENIED_TEXT}</span> : null}
           </div>
         </StatusFrame>

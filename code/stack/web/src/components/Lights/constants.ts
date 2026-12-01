@@ -2,9 +2,6 @@ import type { PlanRoom, PlanWall } from '@house/ui'
 import type { Positions } from './types'
 
 export const POLL_MS = 5000
-export const AUTOMATIONS_TITLE = 'Automatisations'
-/** Les règles du pont changent rarement : on les relit chaque minute. */
-export const AUTOMATIONS_POLL_MS = 60_000
 /** « Calme depuis 02/11 15:44 » : le début, puis la date écrite à la française. */
 export const CALM_TEXT = 'Calme depuis'
 export const MOTION_TEXT = 'Mouvement'
@@ -48,19 +45,19 @@ export const EXCLUDED_FROM_ALL = ['voliere']
 export const LEGACY_STORAGE_KEY = 'house-lights-positions-v1'
 
 /**
- * Les pièces du rez-de-chaussée, la même géométrie que GROUND_ROOMS dans src/plan.ts du site, ramenée à l'origine de la maison
- * (le site la place en 180, 100). Le salon est en L : il monte jusqu'à la cuisine.
+ * Les pièces du rez-de-chaussée, la même géométrie que l'ancien plan du site de la maison (supprimé), ramenée à l'origine de la maison
+ * (l'ancien plan la plaçait en 180, 100). Le salon est en L : il monte jusqu'à la cuisine.
  */
 export const PLAN_ROOMS: PlanRoom[] = [
   // La chambre 1 descend jusqu'au mur de la chambre 2 (y = 190) : la partie gauche de l'ancien couloir est la chambre.
-  // Le mur entre la chambre 1 et la salle de bain / le couloir est à x = 135 (15 unités plus à gauche que sur le schéma du site).
+  // Le mur entre la chambre 1 et la salle de bain / le couloir est à x = 135 (15 unités plus à gauche que sur l'ancien schéma).
   { name: 'Chambre 1', rects: [{ x: 0, y: 0, w: 135, h: 190 }] },
   { name: 'SdB', rects: [{ x: 135, y: 0, w: 75, h: 140 }] },
   { name: 'Cuisine', rects: [{ x: 210, y: 0, w: 210, h: 140 }] },
   { name: 'Escalier ↓ sous-sol', rects: [{ x: 420, y: 0, w: 120, h: 140 }] },
   // Le couloir est la petite zone entre le mur de la chambre 1 (x = 135) et celui du salon (x = 210), là où est la lampe « Couloir ».
   { name: 'Couloir', rects: [{ x: 135, y: 140, w: 75, h: 50 }] },
-  // L'entrée est deux fois plus étroite que sur le schéma du site (60 au lieu de 120), collée au mur est ; la place libérée est au salon.
+  // L'entrée est deux fois plus étroite que sur l'ancien schéma (60 au lieu de 120), collée au mur est ; la place libérée est au salon.
   // Devant la porte, dehors, le carré de l'entrée (1,5 m de large, de la même hauteur que la pièce : ses murs nord et sud sont dans l'alignement de ceux de l'entrée) : la maison n'est pas un rectangle parfait. Fondue à la pièce (un seul contour).
   {
     name: 'Entrée',

@@ -59,3 +59,36 @@ export const TYPE_ICONS: Record<string, IconType> = {
 export const UNKNOWN_TYPE_ICON: IconType = LuCircleHelp
 
 export const ICON_CLASS = 'size-5 shrink-0 text-fg'
+
+/** Les familles du matériel (onglet Box : les appareils rangés par type), dans l'ordre d'affichage. */
+export const DEVICE_CATEGORIES = ['Réseau', 'Caméras', 'Lumières', 'Clims', 'Modules ESP32', 'Domotique', 'Ordinateurs', 'Téléphones et tablettes', 'TV et multimédia', 'Autres'] as const
+export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number]
+/** La famille d'après le nom ou le fabricant (les mêmes règles que les icônes), puis d'après le type de la box. */
+export const NAME_CATEGORIES: { pattern: RegExp; category: DeviceCategory }[] = [
+  { pattern: /philips|signify|\bhue\b|pont-hue/i, category: 'Lumières' },
+  { pattern: /esp32|espressif/i, category: 'Modules ESP32' },
+  { pattern: /pc-mini|mini-?pc/i, category: 'Ordinateurs' },
+  { pattern: /\bclim\b|^clim-|\bpac\b/i, category: 'Clims' },
+  { pattern: /\bplayer\b/i, category: 'TV et multimédia' },
+]
+export const TYPE_CATEGORIES: Record<string, DeviceCategory> = {
+  ip_camera: 'Caméras',
+  thermostat: 'Domotique',
+  workstation: 'Ordinateurs',
+  laptop: 'Ordinateurs',
+  nas: 'Ordinateurs',
+  smartphone: 'Téléphones et tablettes',
+  tablet: 'Téléphones et tablettes',
+  watch: 'Téléphones et tablettes',
+  ip_phone: 'Téléphones et tablettes',
+  television: 'TV et multimédia',
+  multimedia_device: 'TV et multimédia',
+  vg_console: 'TV et multimédia',
+  freebox_player: 'TV et multimédia',
+  networking_device: 'Réseau',
+  freebox_pop: 'Réseau',
+  freebox_crystal: 'Réseau',
+  freebox_delta: 'Réseau',
+  freebox_hd: 'Réseau',
+  freebox_mini: 'Réseau',
+}

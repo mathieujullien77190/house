@@ -51,16 +51,6 @@ export const ZONE_BUTTON_LABEL = 'Zone de surveillance'
 export const NEXT_ICON_CLASS = 'size-3 fill-current'
 export const NEXT_ICON_PATH = 'M2.5 1 L8.5 5 L2.5 9 Z'
 export const NEXT_TITLE = 'Caméra suivante'
-/** Le filtre de la frise, à côté de l'heure : tous les clips, ou seulement ceux que Claude a repérés (gardé sur l'appareil). */
-export const CLIP_FILTER_LABEL = 'Clips montrés sur la frise'
-export const CLIP_FILTER_OPTIONS = [
-  { id: 'all', label: 'Tous' },
-  { id: 'claude', label: 'Claude' },
-] as const
-export const CLIP_FILTER_KEY = 'house-clips-filter'
-/** Les caméras que le scan de Claude ne regarde pas (les perruches, `remote/scan/house-claude-live.service`) : pas de filtre, tous leurs clips. */
-export const NO_CLAUDE_SCAN: string[] = ['voliere-interieur', 'voliere-exterieur']
-export const CONTROLS_CLASS = 'flex items-center gap-2'
 /** Le bouton de Claude (téléphone) : la fenêtre du chat, le champ de la question prêt (direct, image passée ou clip). */
 export const AI_BUTTON_TITLE = 'Poser une question à Claude'
 /** « L / 4K / Off » et « IA » sur une ligne. */
@@ -87,10 +77,10 @@ export const RECORD_STOPPED_DETAIL = 'Il apparaîtra dès qu’il est prêt.'
 export const RECORD_NOTE_CLASS = 'text-[0.8rem] text-muted'
 
 /**
- * Le fondu d'une image sur la précédente suit la vitesse du défilement : une image gardée par minute de frise, donc une toutes les 60 / vitesse secondes ;
+ * Le fondu d'une image sur la précédente suit la vitesse du défilement : une image gardée toutes les 10 s de frise, donc une toutes les 10 / vitesse secondes ;
  * le fondu en dure `FADE_SHARE` (au moins `FADE_MIN_MS`, au plus `FADE_MAX_MS`) : plus ça va vite, plus il est court.
  */
 export const FADE_MIN_MS = 40
 export const FADE_MAX_MS = 400
 export const FADE_SHARE = 0.8
-export const IMAGE_SECONDS = 60
+export const IMAGE_SECONDS = 10

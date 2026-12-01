@@ -13,6 +13,7 @@ import {
   KEEP_LABEL,
   KIND_ICON,
   KIND_LABEL,
+  KIND_SWATCH_CLASS,
   MODEL_CLASS,
   NOTE_CLASS,
   SECTION_CLASS,
@@ -54,6 +55,7 @@ const ClaudeClipsUI = ({ events, durations, onDuration, failed, onOpen, onDecide
               {seen ? (
                 <>
                   <p className={NOTE_CLASS}>
+                    <span className={KIND_SWATCH_CLASS[seen.kind]} aria-hidden="true" />
                     {KIND_LABEL[seen.kind]} : {seen.note}
                   </p>
                   <p className={MODEL_CLASS}>vu par {seen.model}</p>

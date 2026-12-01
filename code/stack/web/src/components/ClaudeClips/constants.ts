@@ -1,9 +1,23 @@
+import { MARKER_CLAUDE_SELECTED_CLASS } from '@house/ui'
+import type { ClaudeKind } from '@/types'
+
 export const TITLE_TEXT = 'Repérés par Claude'
 /** Sous le titre : ce que fait la section. */
-export const INTRO_TEXT = 'Le Claude du mini PC a vu une personne ou un animal dans ces clips. « Garder » les met dans les clips sauvegardés, « Jeter » les rend au ménage habituel.'
+export const INTRO_TEXT =
+  'Le Claude du mini PC a vu quelque chose dans ces clips : un humain, un oiseau, un chat, un autre animal ou autre chose d’inhabituel. « Garder » les met dans les clips sauvegardés, « Jeter » les rend au ménage habituel.'
 export const INTRO_CLASS = 'mt-1 text-[0.85rem] text-muted'
-export const KIND_ICON = { person: '👤', animal: '🐾' } as const
-export const KIND_LABEL = { person: 'Personne', animal: 'Animal' } as const
+/** L'icône et le nom de chaque catégorie (les mêmes que les alertes du chat, `api/src/lib/aiAlerts.ts`). */
+export const KIND_ICON: Record<ClaudeKind, string> = { person: '👤', bird: '🐦', cat: '🐈', animal: '🦊', other: '❓' }
+export const KIND_LABEL: Record<ClaudeKind, string> = { person: 'Humain', bird: 'Oiseau', cat: 'Chat', animal: 'Autre animal', other: 'Autre' }
+/** Une pastille de la couleur de la catégorie (celle des blocs de la frise), devant son nom. */
+const SWATCH_CLASS = 'mr-1.5 inline-block size-3 rounded-sm border align-[-0.1em]'
+export const KIND_SWATCH_CLASS: Record<ClaudeKind, string> = {
+  person: `${SWATCH_CLASS} ${MARKER_CLAUDE_SELECTED_CLASS.person}`,
+  bird: `${SWATCH_CLASS} ${MARKER_CLAUDE_SELECTED_CLASS.bird}`,
+  cat: `${SWATCH_CLASS} ${MARKER_CLAUDE_SELECTED_CLASS.cat}`,
+  animal: `${SWATCH_CLASS} ${MARKER_CLAUDE_SELECTED_CLASS.animal}`,
+  other: `${SWATCH_CLASS} ${MARKER_CLAUDE_SELECTED_CLASS.other}`,
+}
 export const KEEP_LABEL = 'Garder'
 export const DROP_LABEL = 'Jeter'
 export const FAILED_TEXT = 'La décision n’a pas pu être envoyée.'

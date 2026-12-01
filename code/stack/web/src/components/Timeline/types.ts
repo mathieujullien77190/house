@@ -1,5 +1,5 @@
 import type { MutableRefObject, ReactNode } from 'react'
-import type { EventRow } from '@/types'
+import type { ClaudeKind, EventRow } from '@/types'
 
 export type RangeId = '10m' | '1h' | '6h' | '24h'
 
@@ -22,8 +22,6 @@ export interface TimelineProps {
   fill?: boolean
   /** La vitesse du curseur, en secondes de frise par seconde réelle : 1 (par défaut) temps réel, 60 une minute par seconde ; négatif : il recule. */
   rate?: number
-  /** Vrai : seuls les clips repérés par Claude (`isClaudeFlagged`) sont sur la frise ; faux : tous. */
-  claudeOnly?: boolean
   /** Le parent y trouve la fonction qui fait un pas d'une image (-1 : précédente, 1 : suivante) : les boutons de la vitesse 0. */
   stepRef?: MutableRefObject<((direction: -1 | 1) => void) | null>
   /** L'instant où la frise s'ouvre (l'image de la même seconde, depuis une autre caméra) ; sans lui, le direct. */
@@ -46,6 +44,6 @@ export interface Marker {
   foliage: boolean
   /** De la pluie (étiquette `rain`) : bloc bleu. */
   rain: boolean
-  /** Une personne ou un animal vu par Claude (`isClaudeFlagged`) : bloc rouge, avant toute autre couleur. */
-  claude: boolean
+  /** La catégorie vue par Claude (`claudeKindOf`) : bloc de sa couleur, avant toute autre couleur ; null : pas repéré. */
+  claude: ClaudeKind | null
 }

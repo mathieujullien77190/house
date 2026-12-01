@@ -118,7 +118,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
   - Le niveau (« Zoom ×3,2 », de ×1 à ×5, calculé de la position sur sa plage : `zoomLabel`) s'affiche en bas à gauche pendant le geste et s'efface en fondu après 1,5 s, même quand les composants sont cachés.
   - Le zoom optique n'est pas remis à zéro à la sortie : c'est l'objectif de la caméra, l'enregistrement le suit aussi.
 
-## Frise : image choisie et filtre
+## Frise : image choisie
 
 - **Plus de défilement des images** (`FastScroll` supprimé) : la frise reçoit `rate={0}` et pas de `stepRef` ; une image choisie sur la frise reste affichée (`SnapshotImage`, `fadeFor(0)`).
-- **Filtre « Tous / Claude »** (`CLIP_FILTER_OPTIONS`, `Tabs compact`) à côté de l'heure, sous la vidéo (pas en vue en grand) : « Claude » ne garde sur la frise que les clips repérés par Claude (`claudeOnly` de la frise). Choix gardé sur l'appareil pour toutes les caméras (`localStorage` `house-clips-filter`, stockage refusé : le temps de la page). Pas de filtre (tous les clips) pour les caméras que le scan ne regarde pas (`NO_CLAUDE_SCAN` : `voliere-interieur`, `voliere-exterieur`).
+- Sous la vidéo (pas en vue en grand), seulement l'heure (`ValueChips`) à côté des raccourcis de la frise. Le filtre « Tous / Claude » (`localStorage` `house-clips-filter`, plus lu) a été retiré le 1er déc 2026 : la frise ne montre de toute façon que les clips regardés par Claude (`lib/clipShown.ts`, voir `../Timeline/CLAUDE.md`).

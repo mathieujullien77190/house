@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { AiState, RecapRating, TvKey, TvState, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, HueAutomation, HueRoom, HueSensor, HueState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, HueAutomation, HueRoom, HueSensor, HueState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -177,31 +177,6 @@ export const setBoxExcluded = async (key: string, mac: string, excluded: boolean
   if (!res.ok) throw new ApiError(res.status, `/box/guests : HTTP ${res.status}`)
 }
 
-/** L'état de la télécommande TV : Player associé ou non, en ligne ou non (d'après la box). */
-export const fetchTv = async (key: string): Promise<TvState> => (await request(key, '/tv')).json()
-
-const send = async (key: string, path: string, method: string, body?: unknown): Promise<void> => {
-  const res = await fetch(path, {
-    method,
-    headers: { [KEY_HEADER]: key, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  if (res.status === 401) throw new ApiError(401, 'clé refusée')
-  if (!res.ok) throw new ApiError(res.status, `${path} : HTTP ${res.status}`)
-}
-
-/** Envoie une touche au Freebox Player (`long` : appui long). 409 si le Player n'est pas associé, 502 s'il est éteint ou injoignable. */
-export const sendTvKey = (key: string, tvKey: TvKey, long: boolean): Promise<void> => send(key, '/tv/key', 'POST', { key: tvKey, long })
-
-/** Ouvre l'association : le Player affiche un code sur la TV. 502 s'il est éteint ou injoignable, 504 s'il ne répond pas. */
-export const startTvPairing = (key: string): Promise<void> => send(key, '/tv/pair/start', 'POST')
-
-/** Termine l'association avec le code lu sur la TV. 422 code faux, 409 association expirée, 502 Player éteint. */
-export const finishTvPairing = (key: string, code: string): Promise<void> => send(key, '/tv/pair/code', 'POST', { code })
-
-/** Oublie l'association (l'API supprime le certificat client). */
-export const forgetTvPairing = (key: string): Promise<void> => send(key, '/tv/pair', 'DELETE')
-
 /** Le WiFi invité de la box avec son mot de passe, lu à la demande (404 sans clé invité, 502 si la box ne répond pas). */
 export const fetchGuestWifi = async (key: string): Promise<GuestWifi> => (await request(key, '/box/guest-wifi')).json()
 
@@ -367,7 +342,7 @@ export const fetchRecording = async (key: string, camera: string): Promise<Recor
   (await request(key, `/record/${encodeURIComponent(camera)}`)).json()
 /** Les contours du mouvement d'un clip : pour chaque instant (secondes depuis le début du clip), des polygones de points [x, y] en parts de l'image (0 à 1). */
 export interface ClipShapes {
-  /** Le type du mouvement (étiquette calculée après la fusion) : `rain`, `foliage` ou `motion` ; absent sur les clips avant ce calcul. */
+  /** Le type du mouvement (étiquette calculée 1 min environ après la fin) : `rain`, `foliage` ou `motion` ; absent sur les clips avant ce calcul. */
   type?: 'rain' | 'foliage' | 'motion'
   /** Troisième élément : le type de chaque zone, dans le même ordre (`rain`, `foliage` ou `motion`). */
   frames: [number, [number, number][][], ('rain' | 'foliage' | 'motion')[]?][]
@@ -407,3 +382,20 @@ export const rateRecapPoint = async (key: string, recap: string, point: string, 
   if (res.status === 401) throw new ApiError(401, 'clé refusée')
   if (!res.ok) throw new ApiError(res.status, `/recaps : HTTP ${res.status}`)
 }
+
+const putJson = async (key: string, path: string, body: unknown): Promise<Response> => {
+  const res = await fetch(path, { method: 'PUT', headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  if (res.status === 401) throw new ApiError(401, 'clé refusée')
+  if (!res.ok) throw new ApiError(res.status, `${path} : HTTP ${res.status}`)
+  return res
+}
+/** Active ou coupe une règle du pont Hue (onglet Automatisations). */
+export const setHueAutomation = async (key: string, id: string, enabled: boolean): Promise<void> => {
+  await putJson(key, `/hue/automations/${encodeURIComponent(id)}`, { enabled })
+}
+/** Les clims programmées (les chambres de 8 h à 10 h par défaut). */
+export const fetchAcSchedule = async (key: string): Promise<AcSchedule> => (await request(key, '/ac/schedule')).json()
+export const setAcSchedule = async (key: string, enabled: boolean): Promise<AcSchedule> => (await putJson(key, '/ac/schedule', { enabled })).json()
+/** Les automatismes de Claude (récaps, alertes des caméras). */
+export const fetchClaudeAutomations = async (key: string): Promise<ClaudeAutomations> => (await request(key, '/ai/automations')).json()
+export const setClaudeAutomations = async (key: string, patch: Partial<ClaudeAutomations>): Promise<ClaudeAutomations> => (await putJson(key, '/ai/automations', patch)).json()

@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Collapsible, LightsPanel, Notice, SpecList } from '@house/ui'
+import { LightsPanel, Notice } from '@house/ui'
 import { CAMERA_LAMP } from '@/components/CameraCard/constants'
 import FadeButton from '@/components/FadeButton'
 import { useFade } from '@/lib/useFade'
-import { useMobile } from '@/lib/useMobile'
 import { usePageVisible } from '@/lib/usePageVisible'
-import { ApiError, fetchAutomations, fetchLights, fetchSensors, setHue } from '@/lib/api'
-import type { HueAutomation, HueRoom, HueSensor, HueState } from '@/types'
+import { ApiError, fetchLights, fetchSensors, setHue } from '@/lib/api'
+import type { HueRoom, HueSensor, HueState } from '@/types'
 import {
   ALL_KEY,
-  AUTOMATIONS_POLL_MS,
-  AUTOMATIONS_TITLE,
   EMPTY_TEXT,
   EXCLUDED_FROM_ALL,
   ERROR_TEXT,
@@ -19,7 +16,7 @@ import {
   NOT_CONFIGURED_TEXT,
   POLL_MS,
 } from './constants'
-import { allLights, buildAutomationItems, buildZones } from './helpers'
+import { allLights, buildZones } from './helpers'
 import type { LightsProps, LightsStatus } from './types'
 
 /**
@@ -29,9 +26,7 @@ import type { LightsProps, LightsStatus } from './types'
 const Lights = ({ apiKey }: LightsProps) => {
   const [rooms, setRooms] = useState<HueRoom[]>([])
   const [sensors, setSensors] = useState<HueSensor[]>([])
-  const [automations, setAutomations] = useState<HueAutomation[]>([])
   const [status, setStatus] = useState<LightsStatus>('loading')
-  const mobile = useMobile()
   const [busy, setBusy] = useState('')
   const [drafts, setDrafts] = useState<Record<string, number>>({})
   // L'extinction en douceur de la lampe de la perruche : tenue ici pour que son curseur suive la descente.
@@ -63,24 +58,6 @@ const Lights = ({ apiKey }: LightsProps) => {
       clearInterval(timer)
     }
   }, [apiKey, fail, visible])
-
-  // Les règles d'automatisation du pont : lues rarement, et sans bloquer le reste si le pont ne les donne pas.
-  useEffect(() => {
-    if (!visible) return
-    let cancelled = false
-    const load = () =>
-      fetchAutomations(apiKey)
-        .then((list) => {
-          if (!cancelled) setAutomations(list)
-        })
-        .catch(() => undefined)
-    load()
-    const timer = setInterval(load, AUTOMATIONS_POLL_MS)
-    return () => {
-      cancelled = true
-      clearInterval(timer)
-    }
-  }, [apiKey, visible])
 
   const run = async (key: string, task: () => Promise<HueRoom[] | null>) => {
     setBusy(key)
@@ -156,15 +133,6 @@ const Lights = ({ apiKey }: LightsProps) => {
         onLight={(id, state) => void changeLight(id, state)}
         onDraft={(key, percent) => setDrafts((current) => ({ ...current, [key]: percent }))}
       />
-      {automations.length > 0 ? (
-        <Collapsible
-          title={AUTOMATIONS_TITLE}
-          detail={`${automations.filter((automation) => automation.enabled).length}/${automations.length} actives`}
-          defaultOpen={!mobile}
-        >
-          <SpecList items={buildAutomationItems(automations)} />
-        </Collapsible>
-      ) : null}
     </>
   )
 }

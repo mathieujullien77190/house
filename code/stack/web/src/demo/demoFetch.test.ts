@@ -84,7 +84,6 @@ describe('demoFetch : rien ne sort de la page', () => {
   it('un service inconnu de la démo répond 404', async () => {
     const demo = createDemoFetch()
     expect((await call(demo, '/box')).status).toBe(404)
-    expect((await call(demo, '/tv')).status).toBe(404)
     expect((await call(demo, '/auth', 'DELETE')).status).toBe(404)
   })
   it('une requête hors de la maison est refusée sur place', async () => {
