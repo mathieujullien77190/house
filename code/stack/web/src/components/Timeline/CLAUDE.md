@@ -7,7 +7,7 @@ Conteneur de `Timeline` de `@house/ui` (option `vertical` : `../../../../ui/src/
 - Raccourcis 10 min, 1 h, 6 h, 24 h ; molette = zoom, glisser = déplacer.
 - « Direct » zoome sur 60 s, « maintenant » au centre (vue d'arrivée). Le futur est hachuré à droite.
 - Un bloc par événement, hachuré rouge et allongé jusqu'au bord droit tant qu'il est en cours.
-- Le curseur rouge avance seul en temps réel après un clic sur l'axe ; l'image ne change qu'à chaque image gardée.
+- Le curseur rouge reste sur l'image choisie (`CameraCard` donne `rate={0}`) ; avec un `rate` non nul, il avancerait seul et l'image ne changerait qu'à chaque image gardée.
 - `initialCursor` : la frise s'ouvre sur cet instant (image d'une autre caméra).
 
 ## Bloc d'un événement
@@ -17,15 +17,15 @@ Conteneur de `Timeline` de `@house/ui` (option `vertical` : `../../../../ui/src/
 
 ## Clics
 
-- Clic sur l'axe : image de cet instant.
+- **Un rectangle par image gardée** (`buildFrames`, `frames` de `@house/ui`, deux couleurs qui alternent, l'image montrée plus franche), de son instant à l'image suivante (au plus deux écarts habituels : un trou reste vide), **quand la fenêtre est assez zoomée** pour qu'un rectangle fasse au moins `MIN_FRAME_PX` (10 px) : fenêtre ≤ `frameWindowFor(axe, frameSecondsOf(images))` (écart médian des images, `DEFAULT_FRAME_SECONDS` = 60 s sans assez d'images). Sinon la bande des images gardées (`coverage`).
+- Clic sur l'axe, rectangles visibles : l'image du rectangle cliqué (`frameAt`, son instant exact), qui reste affichée. Fenêtre trop large : le clic **zoome** autour de l'instant cliqué jusqu'à voir un rectangle par image, sans choisir d'image.
+- **Filtre** `claudeOnly` (vrai : seuls les clips repérés par Claude, `isClaudeFlagged`, restent sur la frise ; le choix est dans `CameraCard`).
 - Clic dans un bloc : le clip repart **toujours du début**. La fenêtre se recadre pour que tout le bloc occupe 90 % de l'axe (`EVENT_FOCUS_SHARE`, `focusOn`). Le curseur suit la lecture.
 
 ## Vitesse
 
-- `rate` (secondes de frise par seconde réelle, 1 par défaut), réglée par `FastScroll` (`CameraCard/CLAUDE.md`) : ×1, 2, 5, 10, 30, 60… ×600 ; `◀` passe ×1 puis recule.
-- Le curseur va de la plus ancienne image gardée au direct ; la fenêtre le suit.
-- **×0 arrête le temps** ; à la reprise le pas repart de maintenant, sans saut.
-- À ×0, `|◀` et `▶|` font défiler les images gardées une par une (`stepRef`, `stepBy` : saute à l'image avant ou après le curseur, rien au bord).
+- Plus de réglage de la vitesse dans la WebApp (`FastScroll` supprimé) : `CameraCard` donne `rate={0}` (le temps arrêté) et pas de `stepRef`.
+- La frise garde les props : `rate` (secondes de frise par seconde réelle, 1 par défaut ; négatif : il recule ; le curseur va de la plus ancienne image gardée au direct, la fenêtre le suit ; à la reprise le pas repart de maintenant, sans saut) et `stepRef` (`stepBy` : saute à l'image avant ou après le curseur, rien au bord).
 
 ## Données
 
@@ -43,7 +43,7 @@ Frise **verticale, le plus récent en haut**, vue d'une caméra en écran fixe :
 Gestes identiques sur grand écran mais lus le long de l'axe (`alongOf`, `fractionAlong`, `shiftSeconds`) ; positions rendues en % (`vertical`).
 
 - **Bloc violet** : un événement d'étiquette `eyes` (des yeux qui brillent vus pendant le mouvement, `motion/src/CLAUDE.md` §9) est violet à la place de l'orange (`TimelineMarker.eyes`, `MARKER_EYES_CLASS` de `@house/ui`). Un événement en cours reste rayé rouge.
-- **Bloc rouge** : un clip repéré par le Claude du mini PC (une personne ou un animal, champ `claude` de l'événement, pas jeté : `isClaudeFlagged` de `lib/claudeFlag.ts` ; `TimelineMarker.claude`, `MARKER_CLAUDE_CLASS` de `@house/ui`), avant toute autre couleur ; le scan tourne sur chaque nouveau clip (`remote/README.md`, « Scan des clips »), le bloc devient rouge environ 35 min après la fin du clip.
+- **Bloc rouge** : un clip repéré par le Claude du mini PC (une personne ou un animal, champ `claude` de l'événement, gardé ou jeté, il reste rouge : `isClaudeFlagged` de `lib/claudeFlag.ts` ; `TimelineMarker.claude`, `MARKER_CLAUDE_CLASS` de `@house/ui`), avant toute autre couleur ; le scan tourne sur chaque nouveau clip (`remote/README.md`, « Scan des clips »), le bloc devient rouge environ 35 min après la fin du clip.
 - **Bloc vert** : étiquette `foliage` (beaucoup de zones sur le mouvement, réglage de la caméra dans House Sync, `motion/src/CLAUDE.md` § 10). Priorité : rouge (Claude) > violet (`eyes`) > bleu (pluie) > vert > orange (mouvement ordinaire).
 - **Les couleurs vert et bleu arrivent après coup** : l'enregistreur calcule l'étiquette 30 min après la fin du mouvement, après la fusion ; avant, le bloc est orange.
 - **Bloc bleu** : étiquette `rain` (zones allongées à la verticale, `motion/src/CLAUDE.md` § 10 ter ; `TimelineMarker.rain`, `MARKER_RAIN_CLASS`). Il l'emporte sur le vert, pas sur le violet.

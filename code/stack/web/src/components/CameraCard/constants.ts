@@ -47,9 +47,22 @@ export const HD_PRELOAD_CLASS = 'pointer-events-none absolute inset-0 opacity-0'
 
 /** Le bouton qui montre le polygone de la zone où on cherche le mouvement (par défaut toute l'image), à réduire en glissant ses sommets. */
 export const ZONE_BUTTON_LABEL = 'Zone de surveillance'
-/** Le bouton qui mène à l'onglet IA, le champ de la question prêt (direct, image passée ou clip). */
-export const AI_BUTTON_LABEL = 'IA'
-export const AI_BUTTON_TITLE = 'Poser une question à l’IA'
+/** Le bouton de la caméra suivante (téléphone), au même instant : un triangle vers la droite. */
+export const NEXT_ICON_CLASS = 'size-3 fill-current'
+export const NEXT_ICON_PATH = 'M2.5 1 L8.5 5 L2.5 9 Z'
+export const NEXT_TITLE = 'Caméra suivante'
+/** Le filtre de la frise, à côté de l'heure : tous les clips, ou seulement ceux que Claude a repérés (gardé sur l'appareil). */
+export const CLIP_FILTER_LABEL = 'Clips montrés sur la frise'
+export const CLIP_FILTER_OPTIONS = [
+  { id: 'all', label: 'Tous' },
+  { id: 'claude', label: 'Claude' },
+] as const
+export const CLIP_FILTER_KEY = 'house-clips-filter'
+/** Les caméras que le scan de Claude ne regarde pas (les perruches, `remote/scan/house-claude-live.service`) : pas de filtre, tous leurs clips. */
+export const NO_CLAUDE_SCAN: string[] = ['voliere-interieur', 'voliere-exterieur']
+export const CONTROLS_CLASS = 'flex items-center gap-2'
+/** Le bouton de Claude (téléphone) : la fenêtre du chat, le champ de la question prêt (direct, image passée ou clip). */
+export const AI_BUTTON_TITLE = 'Poser une question à Claude'
 /** « L / 4K / Off » et « IA » sur une ligne. */
 export const QUALITY_ROW_CLASS = 'flex items-center gap-1'
 export const ZONE_RESET_LABEL = 'Toute l’image'

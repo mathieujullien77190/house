@@ -3,7 +3,7 @@ import RotatedMedia from '@/components/RotatedMedia'
 import { CAMERA_LAMP, CAMERA_SENSOR, CAMERA_WITH_PLUG } from '@/components/CameraCard/constants'
 import CameraIndicators from '@/components/CameraIndicators'
 import { temperatureItems } from '@/components/CameraCard/helpers'
-import { liveSrc } from '@/lib/live'
+import { liveSrc, useLiveSources } from '@/lib/live'
 import { useMobile } from '@/lib/useMobile'
 import { usePageVisible } from '@/lib/usePageVisible'
 import { useLampControl } from '@/lib/useLamp'
@@ -38,6 +38,8 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
   const mobile = useMobile()
   // Page cachée (onglet en arrière-plan, téléphone verrouillé) : le flux MJPEG est libéré (`ImageBox` sans adresse coupe la requête), il revient au retour.
   const visible = usePageVisible()
+  // La démo : une nouvelle vue 3D de la caméra redessine la vignette.
+  useLiveSources()
   // La température du détecteur de la caméra, posée sur la vignette.
   const sensorId = CAMERA_SENSOR[camera.name]
   const sensors = useSensors(apiKey, sensorId !== undefined)

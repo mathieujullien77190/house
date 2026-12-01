@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchClaudeEvents, fetchEvents, fetchSavedEvents } from '@/lib/api'
 import { useHouse } from '@/lib/useHouse'
 import { useMobile } from '@/lib/useMobile'
 import { useReadClips } from '@/lib/useReadClips'
-import { useMotionNotifications } from '@/lib/useMotionNotifications'
 import { useTheme } from '@/lib/useTheme'
+import { useAiUnread } from '@/lib/useAiUnread'
 import { isDemo } from '@/demo/env'
 import type { EventRow, TabId } from '@/types'
 import AppUI from './UI'
@@ -14,10 +14,21 @@ import { DEFAULT_TAB, DEMO_TABS, TABS } from './constants'
 const App = () => {
   const house = useHouse()
   const mobile = useMobile()
-  const notify = useMotionNotifications(house.events, house.status === 'ready', house.key)
   const theme = useTheme()
   const [tab, setTab] = useState<TabId>(DEFAULT_TAB)
   const [aiFocus, setAiFocus] = useState(0)
+  // La fenêtre du chat avec Claude (bouton de la barre ou bouton rond, ou celui d'une caméra) ; Échap la ferme.
+  const [aiOpen, setAiOpen] = useState(false)
+  useEffect(() => {
+    if (!aiOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAiOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [aiOpen])
+  // Les réponses, alertes des caméras et récaps pas encore vus sur cet appareil : la pastille du bouton de Claude ; tout est vu quand la fenêtre est ouverte.
+  const aiUnread = useAiUnread(house.key, house.status === 'ready' && !isDemo(), aiOpen)
   // La caméra dont on voit le détail (avec sa frise) ; null : la mosaïque du direct de toutes les caméras.
   const [openCamera, setOpenCamera] = useState<string | null>(null)
   // Le clip à ouvrir avec la caméra (celui de la ligne cliquée dans la mosaïque) et les clips déjà ouverts sur cet appareil.
@@ -60,8 +71,6 @@ const App = () => {
       cameras={house.cameras}
       events={events}
       mobile={mobile}
-      notify={notify.state}
-      onNotify={notify.toggle}
       theme={theme.theme}
       onTheme={theme.toggle}
       tab={tab}
@@ -77,12 +86,16 @@ const App = () => {
       demo={isDemo()}
       tabs={isDemo() ? TABS.filter((entry) => DEMO_TABS.includes(entry.id)) : TABS}
       onTab={setTab}
-      // La caméra reste ouverte : l'onglet Caméras la retrouve au retour.
+      // La fenêtre s'ouvre par-dessus la caméra, qui reste ouverte.
       onAskAi={() => {
         setAiFocus((count) => count + 1)
-        setTab('ai')
+        setAiOpen(true)
       }}
       aiFocus={aiFocus}
+      aiOpen={aiOpen}
+      onAiToggle={() => setAiOpen((open) => !open)}
+      onAiClose={() => setAiOpen(false)}
+      aiUnread={aiUnread}
       onConnect={house.connect}
     />
   )

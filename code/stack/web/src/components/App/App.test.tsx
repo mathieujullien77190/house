@@ -8,7 +8,8 @@ import App from './App'
 const h = vi.hoisted(() => ({
   house: {} as any,
   mobile: false,
-  notify: { state: 'off', toggle: () => undefined } as any,
+  unread: 0,
+  unreadArgs: [] as unknown[],
   read: { isRead: () => false, markRead: () => undefined } as any,
   card: null as any,
   mosaic: null as any,
@@ -20,7 +21,12 @@ vi.mock('@/lib/useHouse', () => ({ useHouse: () => h.house }))
 vi.mock('@/lib/api', () => ({ fetchSavedEvents: vi.fn(), fetchClaudeEvents: vi.fn(), fetchEvents: vi.fn() }))
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.mobile }))
 vi.mock('@/lib/useReadClips', () => ({ useReadClips: () => h.read }))
-vi.mock('@/lib/useMotionNotifications', () => ({ useMotionNotifications: () => h.notify }))
+vi.mock('@/lib/useAiUnread', () => ({
+  useAiUnread: (...args: unknown[]) => {
+    h.unreadArgs = args
+    return h.unread
+  },
+}))
 vi.mock('@/components/Lights', () => ({
   default: () => <div data-testid="lights" />,
 }))
@@ -99,11 +105,17 @@ beforeEach(() => {
   h.house = ready()
   h.mobile = false
   h.mounts = 0
-  h.notify = { state: 'off', toggle: vi.fn() }
+  h.unread = 0
+  h.ai = null
   h.read = { isRead: () => false, markRead: vi.fn() }
 })
 
 const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
+/** Le bouton rond de Claude (grand écran, en bas à droite) : le seul qui dit si la fenêtre est ouverte. */
+const fab = () => screen.getAllByRole('button', { name: /^Claude/ }).find((button) => button.hasAttribute('aria-expanded')) as HTMLElement
+/** Le bouton de Claude dans la barre (téléphone). */
+const barButton = () => screen.getAllByRole('button', { name: /^Claude/ }).find((button) => !button.hasAttribute('aria-expanded')) as HTMLElement
+const openAi = () => fireEvent.click(fab())
 
 describe('App : clé', () => {
   it('verrouillée : le formulaire de la clé et le message', () => {
@@ -155,18 +167,49 @@ describe('App : barre', () => {
       Object.defineProperty(window, 'location', { value: original, configurable: true })
     }
   })
-  it('le bouton des notifications : absent si non géré, actif, bloqué', () => {
-    h.notify = { state: 'unsupported', toggle: vi.fn() }
-    const { unmount } = render(<App />)
-    expect(screen.queryByRole('button', { name: /otifications/ })).toBeNull()
-    unmount()
-    h.notify = { state: 'on', toggle: vi.fn() }
-    const on = render(<App />)
-    expect(screen.getByRole('button', { name: /Notifications de mouvement activées/ })).toBeEnabled()
-    on.unmount()
-    h.notify = { state: 'denied', toggle: vi.fn() }
+  it('plus de bouton des notifications', () => {
     render(<App />)
-    expect(screen.getByRole('button', { name: /bloquées/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /otifications/ })).toBeNull()
+  })
+})
+
+describe('App : la fenêtre de Claude', () => {
+  it('le bouton rond l’ouvre et la ferme ; le bouton de la barre aussi ; la croix et Échap la ferment', () => {
+    render(<App />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(fab()).toHaveAttribute('aria-expanded', 'false')
+    expect(h.unreadArgs).toEqual(['k', true, false])
+    openAi()
+    expect(screen.getByRole('dialog', { name: 'Claude' })).toContainElement(screen.getByTestId('ai'))
+    expect(fab()).toHaveAttribute('aria-expanded', 'true')
+    // ouverte, tout est vu
+    expect(h.unreadArgs).toEqual(['k', true, true])
+    expect(h.ai.apiKey).toBe('k')
+    openAi()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(barButton())
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    act(() => h.ai.onClose())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    openAi()
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  it('la pastille des messages pas vus, sur les deux boutons', () => {
+    h.unread = 3
+    render(<App />)
+    expect(fab()).toHaveAccessibleName('Claude (3)')
+    expect(fab()).toHaveTextContent('3')
+    expect(barButton()).toHaveAccessibleName('Claude (3)')
+    expect(barButton()).toHaveTextContent('3')
+  })
+  it('pas de bouton de Claude sans clé', () => {
+    h.house = ready({ status: 'locked' })
+    render(<App />)
+    expect(screen.queryByRole('button', { name: /^Claude/ })).toBeNull()
+    expect(h.unreadArgs[1]).toBe(false)
   })
 })
 
@@ -185,23 +228,22 @@ describe('App : le thème', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(screen.getByRole('button', { name: 'Passer en thème sombre' })).toHaveTextContent('🌙')
   })
-  it('le bouton du thème reste dans la barre quand les notifications ne sont pas gérées', () => {
-    h.notify = { state: 'unsupported', toggle: vi.fn() }
+  it('le bouton du thème est à côté de celui de Claude, dans la barre', () => {
     render(<App />)
-    expect(screen.getByRole('button', { name: 'Passer en thème sombre' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Passer en thème sombre' }).parentElement).toBe(barButton().parentElement?.parentElement)
   })
 })
 
 describe('App : barre sur téléphone', () => {
-  it('le bouton des notifications est dans la barre, à gauche du sandwich', () => {
+  it('le bouton de Claude est dans la barre, à gauche du sandwich', () => {
     h.mobile = true
     render(<App />)
-    const bell = screen.getByRole('button', { name: /otifications/ })
+    const claude = barButton().parentElement as HTMLElement
     const burger = screen.getByRole('button', { name: 'Menu' })
-    expect(bell.parentElement).toBe(burger.parentElement)
+    expect(claude.parentElement).toBe(burger.parentElement)
     fireEvent.click(burger)
-    // le bouton des notifications n'est pas répété dans le menu
-    expect(within(screen.getByRole('navigation')).queryByRole('button', { name: /otifications/ })).toBeNull()
+    // il n'est pas répété dans le menu
+    expect(within(screen.getByRole('navigation')).queryByRole('button', { name: /^Claude/ })).toBeNull()
   })
 })
 
@@ -336,18 +378,19 @@ describe('App : onglets', () => {
     await act(async () => undefined)
     expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
   })
-  it('l’onglet IA ; ses liens ouvrent une page ou la caméra (un clip ancien cherché autour de son instant)', async () => {
+  it('plus d’onglet IA ; les liens de Claude ouvrent une page ou la caméra (un clip ancien cherché autour de son instant)', async () => {
     const old = { id: 'ancien', camera: 'voliere-interieur', clip: '/clips/ancien' } as EventRow
     vi.mocked(api.fetchSavedEvents).mockResolvedValue([])
     vi.mocked(api.fetchClaudeEvents).mockResolvedValue([])
     vi.mocked(api.fetchEvents).mockResolvedValueOnce([old]).mockRejectedValueOnce(new Error('x'))
     render(<App />)
-    tab('IA')
+    expect(screen.queryByRole('tab', { name: 'IA' })).toBeNull()
+    openAi()
     expect(screen.getByTestId('ai')).toHaveTextContent('0')
-    expect(h.ai.apiKey).toBe('k')
     act(() => h.ai.onTab('lights'))
     expect(screen.getByTestId('lights')).toBeInTheDocument()
-    tab('IA')
+    // sur grand écran, la fenêtre reste ouverte par-dessus la page
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     act(() => h.ai.onOpenCamera('voliere-interieur', 'ancien', 5000))
     await act(async () => undefined)
     expect(api.fetchEvents).toHaveBeenCalledWith('k', { camera: 'voliere-interieur', from: 4400, to: 5600 })
@@ -357,20 +400,18 @@ describe('App : onglets', () => {
     expect(h.card.events.map((e: EventRow) => e.id).sort()).toEqual(['ancien', 'e1'])
     // introuvable autour de son instant : la page s'ouvre quand même
     fireEvent.click(screen.getByRole('button', { name: '← Toutes les caméras' }))
-    tab('IA')
     act(() => h.ai.onOpenCamera('voliere-interieur', 'perdu', 5000))
     await act(async () => undefined)
     expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
     expect(h.card.events.map((e: EventRow) => e.id)).toEqual(['e1'])
   })
-  it('le bouton IA d’une caméra mène à l’onglet IA, le champ prêt (sur ordinateur et sur téléphone)', () => {
+  it('le bouton de Claude d’une caméra ouvre la fenêtre par-dessus la caméra, le champ prêt', () => {
     render(<App />)
     tab('Caméras')
     fireEvent.click(screen.getByText('ouvrir'))
     act(() => h.card.onAskAi())
     expect(screen.getByTestId('ai')).toHaveTextContent('1')
-    h.mobile = true
-    tab('Caméras')
+    expect(screen.getByTestId('card')).toBeInTheDocument()
     act(() => h.card.onAskAi())
     expect(screen.getByTestId('ai')).toHaveTextContent('2')
   })
@@ -403,13 +444,39 @@ describe('App : téléphone', () => {
   beforeEach(() => {
     h.mobile = true
   })
-  it('la vue d’une caméra est un écran à part, sans barre ; la flèche ramène à la mosaïque', () => {
+  it('la vue d’une caméra prend l’écran, dans la page (Home reste montée) ; la croix ramène à la mosaïque', () => {
+    render(<App />)
+    const home = screen.getByTestId('home')
+    tab('Caméras')
+    fireEvent.click(screen.getByText('ouvrir'))
+    expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
+    expect(screen.queryByRole('button', { name: '← Toutes les caméras' })).toBeNull()
+    expect(screen.queryByTestId('mosaic')).toBeNull()
+    // la vue 3D n'est pas reconstruite en fermant la caméra
+    expect(screen.getByTestId('home')).toBe(home)
+    fireEvent.click(screen.getByRole('button', { name: 'retour carte' }))
+    expect(screen.getByTestId('mosaic')).toBeInTheDocument()
+  })
+  it('la caméra suivante, dans l’ordre de la mosaïque, revient à la première après la dernière', () => {
     render(<App />)
     tab('Caméras')
     fireEvent.click(screen.getByText('ouvrir'))
-    expect(screen.queryByRole('tablist')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'retour carte' }))
-    expect(screen.getByTestId('mosaic')).toBeInTheDocument()
+    expect(h.card.next).toBe('voliere-exterieur')
+    act(() => h.card.onOpenCamera('voliere-exterieur', 900, undefined, true))
+    expect(h.card.next).toBe('voliere-interieur')
+    expect(h.card.initialCursor).toBe(900)
+    expect(h.card.initialSound).toBe(true)
+  })
+  it('un lien de Claude ferme la fenêtre pour montrer la page ou la caméra', () => {
+    render(<App />)
+    openAi()
+    act(() => h.ai.onTab('lights'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByTestId('lights')).toBeInTheDocument()
+    openAi()
+    act(() => h.ai.onOpenCamera('voliere-interieur', undefined, 900))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
   })
   it('l’écran de la caméra est recréé quand on en ouvre une autre', () => {
     render(<App />)
@@ -442,13 +509,14 @@ describe('App : téléphone', () => {
 describe('App : démo', () => {
   beforeEach(() => vi.stubEnv('VITE_DEMO', '1'))
   afterEach(() => vi.unstubAllEnvs())
-  it('un bandeau et six pages (ni Box, ni Box TV, ni Page invité) ; pas de notifications', () => {
+  it('un bandeau et six pages (ni Box, ni Box TV, ni Page invité) ; pas de Claude', () => {
     render(<App />)
     expect(screen.getByText(/Démo : données fictives/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Le projet sur GitHub' })).toHaveAttribute('href', 'https://github.com/mathieujullien77190/house')
     for (const name of ['Home', 'Caméras', 'Lumière', 'Volet', 'Clim', 'Prise']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
     for (const name of ['Box', 'Box TV', 'Page invité']) expect(screen.queryByRole('tab', { name })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Activer les notifications de mouvement' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Claude/ })).toBeNull()
+    expect(h.unreadArgs[1]).toBe(false)
     expect(screen.getByTestId('home')).toBeInTheDocument()
   })
   it('les pages s’ouvrent ; une caméra de la scène mène à la mosaïque, sans page de caméra', () => {

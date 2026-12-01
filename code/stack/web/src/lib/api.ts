@@ -395,8 +395,6 @@ const postAi = async (key: string, path: string, body?: unknown): Promise<AiStat
 }
 /** Pose une question (409 si une autre n'est pas encore répondue). */
 export const askAi = (key: string, text: string): Promise<AiState> => postAi(key, '/ai', { text })
-/** Nouvelle conversation : Claude repart sans le fil d'avant, les messages restent. */
-export const resetAi = (key: string): Promise<AiState> => postAi(key, '/ai/reset')
 /** Abandonne la question en cours. */
 export const cancelAi = (key: string): Promise<AiState> => postAi(key, '/ai/cancel')
 /** Note un point d'un récap (null : retire la note). */

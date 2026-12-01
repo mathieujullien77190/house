@@ -8,7 +8,8 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 - `<img src="/stream?camera=…">` : MJPEG relayé par l'API depuis go2rtc, session par cookie (`../../../../docs/securite.md`).
 - Sélecteur **L / 4K / Off** sur la vidéo, en haut à droite (`LiveChoice`). **4K par défaut** (`&quality=hd`, recodé par le mini PC : lourd).
-- Bouton **IA** à côté de « L / 4K / Off » (`qualityRow`, un `Tabs` d'une seule option jamais allumée, même allure), seul sur une image passée ou un clip ; sur la vidéo sur ordinateur (`videoActions`), dans les actions sur téléphone. Il mène à l'onglet IA, en bas, le champ de la question prêt (`onAskAi`, `aiFocus` de `components/App`) ; sans `onAskAi`, pas de bouton.
+- **Sur téléphone seulement**, bouton de **Claude** à côté de « L / 4K / Off », dans les actions (`qualityRow`, un `Tabs` d'une seule option jamais allumée : icône `SiClaude`, `title` « Poser une question à Claude »), seul sur une image passée ou un clip. Il ouvre la fenêtre du chat, le champ de la question prêt (`onAskAi`, `aiFocus` de `components/App`) ; sans `onAskAi`, pas de bouton. Sur grand écran, pas de bouton : le bouton rond de Claude flotte déjà en bas à droite.
+- **Sur téléphone, « Caméra suivante »** (triangle, `NEXT_ICON_*`, `NEXT_TITLE`) après le bouton de Claude : ouvre la caméra suivante dans l'ordre de la mosaïque (prop `next`, donnée par `App/UI.tsx`, la première après la dernière) au même instant (image ou clip regardés) et avec le son ; il remplace les repères des autres caméras.
 - Le 4K démarre par le flux léger affiché tout de suite ; le 4K le remplace à sa première image (`HD_PRELOAD_CLASS`, `hdReady`).
 - Sous 1024 px l'adresse ajoute `&screen=mobile` (`lib/live.ts`).
 - Caméra éteinte ou en démarrage : image noire avec le message, retour automatique du direct.
@@ -40,7 +41,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 ## Cacher les composants
 
-- `components/CleanToggle` : un œil en haut à gauche de la vidéo (à côté du rond d'enregistrement), **cache d'un coup** tout ce qui est posé sur la vidéo : repères des autres caméras et leur bouton, indicateurs (température, lampe, prise, pluie, yeux), heure, vitesse de défilement, « L / 4K », son, rond d'enregistrement, **barre d'avancement et contours du mouvement** du clip (`clean` de `ClipPlayer`, `hideControls` de `@house/ui`). Un clic sur la vidéo lance ou arrête toujours le clip.
+- `components/CleanToggle` : un œil en haut à gauche de la vidéo (à côté du rond d'enregistrement), **cache d'un coup** tout ce qui est posé sur la vidéo : repères des autres caméras et leur bouton, indicateurs (température, lampe, prise, pluie, yeux), heure, retour (✕ sur téléphone), actions (« L / 4K », Claude, caméra suivante, sauvegarde, partage, zone…), « ⛶ », son, rond d'enregistrement, **barre d'avancement et contours du mouvement** du clip (`clean` de `ClipPlayer`, `hideControls` de `@house/ui`). Un clic sur la vidéo lance ou arrête toujours le clip.
 - Montré par défaut ; l'état est celui de l'écran (la `key` par caméra le remet à zéro).
 
 ## Œil de la recherche des yeux
@@ -59,8 +60,8 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 - La boîte du média (`MEDIA_HOST_CLASS`) arrondit et rogne : images et vidéos n'ont ni bordure ni arrondi propres.
 - Les icônes posées sur la vidéo (repères, lampe, chauffage) ont le même rond que sur la carte (`components/MapIcon`).
-- `components/CameraMarkers` : une icône par **autre caméra**, sur le direct, l'image passée et les clips (pas pendant la modification de la zone).
-- Un clic ouvre cette caméra **à la même seconde et à la même vitesse** (`onOpenCamera(nom, instant, vitesse)`, `initialCursor`, `initialRate`).
+- `components/CameraMarkers` : une icône par **autre caméra**, sur le direct, l'image passée et les clips (pas pendant la modification de la zone). **Grand écran seulement** (`markersAvailable = !mobile && …`) : sur téléphone, ni repères ni leur bouton, « Caméra suivante » les remplace.
+- Un clic ouvre cette caméra **à la même seconde** et avec le son (`onOpenCamera(nom, instant, undefined, son)`, `initialCursor` ; `initialRate` n'est plus lu).
 - **Une caméra éteinte (PoE coupé, `lib/useOffCameras.ts`) a un repère grisé mais cliquable** (`inactive`) : on l'ouvre pour la rallumer.
 - Sous 1024 px, un repère hors de l'image est collé au bord (`max-lg:` + `clamp`, `CameraMarkers/constants.ts`) ; la place enregistrée ne change pas.
 - **Orientation** : `MARKER_ROTATIONS` (`CameraMarkers/constants.ts`), par caméra regardée puis caméra du repère (l'icône de base regarde à droite). Sur `voliere-toit` : `salon-de-jardin` 180°, `voliere-exterieur` 90° (vers le bas), `voliere-interieur` 270° (vers le haut). Sur `voliere-interieur` : `salon-de-jardin` 180°, `voliere-exterieur` 90°. Sur `voliere-exterieur` : `voliere-toit` 90°, `voliere-interieur` 90°. Sur `salon-de-jardin` : `voliere-exterieur` 270° (quart de tour à gauche), `voliere-toit` et `voliere-interieur` 90° (à droite).
@@ -117,7 +118,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
   - Le niveau (« Zoom ×3,2 », de ×1 à ×5, calculé de la position sur sa plage : `zoomLabel`) s'affiche en bas à gauche pendant le geste et s'efface en fondu après 1,5 s, même quand les composants sont cachés.
   - Le zoom optique n'est pas remis à zéro à la sortie : c'est l'objectif de la caméra, l'enregistrement le suit aussi.
 
-## Défilement des images
+## Frise : image choisie et filtre
 
-- `components/FastScroll` : flèches ◀ ▶ à côté des durées, une fois une image choisie (pas pendant un clip). Vitesse ×1 à ×600 (`RATES`), `rate` de la frise ; retour au direct = ×1.
-- `SnapshotImage` fond l'image suivante sur la précédente (`fadeFor`, 40 à 400 ms, plus court quand ça va vite).
+- **Plus de défilement des images** (`FastScroll` supprimé) : la frise reçoit `rate={0}` et pas de `stepRef` ; une image choisie sur la frise reste affichée (`SnapshotImage`, `fadeFor(0)`).
+- **Filtre « Tous / Claude »** (`CLIP_FILTER_OPTIONS`, `Tabs compact`) à côté de l'heure, sous la vidéo (pas en vue en grand) : « Claude » ne garde sur la frise que les clips repérés par Claude (`claudeOnly` de la frise). Choix gardé sur l'appareil pour toutes les caméras (`localStorage` `house-clips-filter`, stockage refusé : le temps de la page). Pas de filtre (tous les clips) pour les caméras que le scan ne regarde pas (`NO_CLAUDE_SCAN` : `voliere-interieur`, `voliere-exterieur`).

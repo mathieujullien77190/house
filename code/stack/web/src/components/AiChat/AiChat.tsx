@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ApiError, askAi, cancelAi, fetchAi, rateRecapPoint, resetAi } from '@/lib/api'
+import { ApiError, askAi, cancelAi, fetchAi, rateRecapPoint } from '@/lib/api'
 import { usePageVisible } from '@/lib/usePageVisible'
 import type { AiState, RecapRating } from '@/types'
 import { itemsOf } from './helpers'
@@ -28,15 +28,15 @@ const saveDraft = (text: string) => {
 const errorOf = (failure: unknown, fallback: string): string =>
   failure instanceof ApiError && failure.status === 409 ? BUSY_ERROR : failure instanceof ApiError && failure.status === 503 ? NOT_CONFIGURED_ERROR : fallback
 
-/** L'onglet IA : une conversation avec le Claude du mini PC (lecture seule), gardée par l'API ; relue souvent pendant qu'il travaille. */
-const AiChat = ({ apiKey, onTab, onOpenCamera, focusInput = 0 }: AiChatProps) => {
+/** Une conversation avec le Claude du mini PC (lecture seule), gardée par l'API ; relue souvent pendant qu'il travaille. Le chat avec Claude, dans sa fenêtre (`App` : en bas à droite sur grand écran, tout l'écran sur téléphone). */
+const AiChat = ({ apiKey, onTab, onOpenCamera, focusInput = 0, onClose }: AiChatProps) => {
   const [state, setState] = useState<AiState | null>(null)
   const [draft, setDraft] = useState(readDraft)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const visible = usePageVisible()
-  const endRef = useRef<HTMLDivElement | null>(null)
+  const listRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   // Les derniers messages et récaps seulement ; « Messages plus anciens » en montre d'autres.
   const [shown, setShown] = useState(PAGE_SIZE)
@@ -74,15 +74,19 @@ const AiChat = ({ apiKey, onTab, onOpenCamera, focusInput = 0 }: AiChatProps) =>
     return () => window.clearInterval(timer)
   }, [open])
 
-  // En bas seulement quand le champ prend la main (`onFocus`, et le bouton « IA » d'une caméra) : jamais tout seul (message, récap, sondage).
-  // La marque est sous le champ : tout en bas de la page, le champ et « Envoyer » compris.
+  // En bas à l'ouverture et quand le champ prend la main (`onFocus`, et le bouton de Claude d'une caméra) : jamais tout seul (message, récap, sondage).
+  // C'est la zone des messages qui défile (la fenêtre garde le champ en bas) ; fenêtre fermée avant la fin du clavier : plus rien à faire défiler.
   const toBottom = () => {
-    endRef.current?.scrollIntoView({ block: 'end' })
-    window.scrollTo({ top: document.documentElement.scrollHeight })
+    const list = listRef.current
+    if (list) list.scrollTop = list.scrollHeight
   }
   const loaded = state !== null
+  // À l'ouverture de la fenêtre, une fois la conversation lue : les derniers messages.
+  useEffect(() => {
+    if (loaded) toBottom()
+  }, [loaded])
 
-  // Depuis le bouton « IA » d'une caméra : une fois la conversation lue, en bas et le champ prêt (le clavier s'ouvre sur téléphone, `onFocus` redescend).
+  // Depuis le bouton de Claude d'une caméra : une fois la conversation lue, en bas et le champ prêt (le clavier s'ouvre sur téléphone, `onFocus` redescend).
   const focused = useRef(0)
   useEffect(() => {
     if (!loaded || focusInput === 0 || focused.current === focusInput) return
@@ -158,7 +162,6 @@ const AiChat = ({ apiKey, onTab, onOpenCamera, focusInput = 0 }: AiChatProps) =>
           saveDraft('')
         })
       }}
-      onReset={() => run(resetAi(apiKey), SEND_ERROR)}
       onCancel={() => run(cancelAi(apiKey), SEND_ERROR)}
       onLink={(target) => {
         if (target.kind === 'tab') onTab?.(target.tab)
@@ -169,7 +172,8 @@ const AiChat = ({ apiKey, onTab, onOpenCamera, focusInput = 0 }: AiChatProps) =>
       error={error}
       elapsed={startedAt === null ? null : Math.max(0, now / 1000 - startedAt)}
       now={now}
-      endRef={endRef}
+      listRef={listRef}
+      onClose={onClose}
       inputRef={inputRef}
     />
   )

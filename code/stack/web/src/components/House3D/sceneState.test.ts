@@ -49,7 +49,7 @@ describe('motionKindsOf', () => {
     expect(motionKindsOf([])).toEqual({})
   })
 
-  it('un clip repéré par Claude (pas jeté) : rouge, même de pluie ou de feuillage ; jeté, il redevient un clip ordinaire', () => {
+  it('un clip repéré par Claude : rouge, même de pluie ou de feuillage, gardé ou jeté', () => {
     const seen = { kind: 'animal', note: 'renard', model: 'sonnet', at: 1 } as const
     expect(
       motionKindsOf([
@@ -58,7 +58,7 @@ describe('motionKindsOf', () => {
         event('c1', 'c', { label: 'foliage', claude: { ...seen, decision: 'drop' } }),
         event('d1', 'd', { claude: { ...seen, decision: 'drop' } }),
       ]),
-    ).toEqual({ a: { kind: 'claude', id: 'a1' }, b: { kind: 'claude', id: 'b1' }, d: { kind: 'motion', id: 'd1' } })
+    ).toEqual({ a: { kind: 'claude', id: 'a1' }, b: { kind: 'claude', id: 'b1' }, c: { kind: 'claude', id: 'c1' }, d: { kind: 'claude', id: 'd1' } })
   })
 
   it('le dernier clip d’une caméra regardé : plus de warning, même si des clips plus anciens restent non lus', () => {

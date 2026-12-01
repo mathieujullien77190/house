@@ -8,7 +8,10 @@ import {
   ERROR_BUBBLE_CLASS,
   ERROR_CLASS,
   FORM_CLASS,
+  CLOSE_LABEL,
+  HEAD_ACTIONS_CLASS,
   HEAD_CLASS,
+  SCROLL_CLASS,
   HEADING_CLASS,
   INTRO_CLASS,
   INTRO_TEXT,
@@ -26,7 +29,6 @@ import {
   PENDING_TEXT,
   PLACEHOLDER,
   RESET_CLASS,
-  RESET_LABEL,
   RESET_TEXT,
   RATINGS,
   RATING_CLASS,
@@ -111,17 +113,22 @@ const Markdown = ({ text, onLink }: { text: string; onLink: (target: AiHouseTarg
   </>
 )
 
-const AiChatUI = ({ state, items, hidden, onMore, onRate, openRecaps, onToggleRecap, draft, rows, onDraft, onFocus, onSend, onReset, onCancel, onLink, busy, error, elapsed, now, endRef, inputRef }: AiChatUIProps) => {
+const AiChatUI = ({ state, items, hidden, onMore, onRate, openRecaps, onToggleRecap, draft, rows, onDraft, onFocus, onSend, onCancel, onLink, busy, error, elapsed, now, listRef, inputRef, onClose }: AiChatUIProps) => {
   const progress = state?.progress ?? null
   const open = progress !== null
   return (
     <section className={SECTION_CLASS}>
       <div className={HEAD_CLASS}>
         <SectionTitle text={TITLE_TEXT} />
-        <Button type="button" disabled={busy || open || state === null || state.messages.length === 0} onClick={onReset}>
-          {RESET_LABEL}
-        </Button>
+        <div className={HEAD_ACTIONS_CLASS}>
+          {onClose ? (
+            <Button type="button" aria-label={CLOSE_LABEL} title={CLOSE_LABEL} onClick={onClose}>
+              ✕
+            </Button>
+          ) : null}
+        </div>
       </div>
+      <div ref={listRef} className={SCROLL_CLASS}>
       <p className={INTRO_CLASS}>{INTRO_TEXT}</p>
       <div className={LIST_CLASS}>
         {state === null ? <p className={INTRO_CLASS}>{LOADING_TEXT}</p> : null}
@@ -207,6 +214,7 @@ const AiChatUI = ({ state, items, hidden, onMore, onRate, openRecaps, onToggleRe
           </div>
         ) : null}
       </div>
+      </div>
       <form
         className={FORM_CLASS}
         onSubmit={(event) => {
@@ -236,7 +244,6 @@ const AiChatUI = ({ state, items, hidden, onMore, onRate, openRecaps, onToggleRe
         </div>
         {error ? <span className={ERROR_CLASS}>{error}</span> : null}
       </form>
-      <div ref={endRef} />
     </section>
   )
 }

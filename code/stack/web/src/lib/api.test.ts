@@ -5,7 +5,6 @@ import {
   cancelAi,
   fetchAi,
   rateRecapPoint,
-  resetAi,
   cancelFade,
   checkKey,
   clearStoredKey,
@@ -230,18 +229,16 @@ describe('écritures', () => {
     const spy = stubFetch(() => reply(state))
     expect(await fetchAi('k')).toEqual(state)
     expect(await askAi('k', 'Combien ?')).toEqual(state)
-    await resetAi('k')
     await cancelAi('k')
     expect(spy.mock.calls.map(([p, i]) => [p, i?.method ?? 'GET', i?.body])).toEqual([
       ['/ai', 'GET', undefined],
       ['/ai', 'POST', JSON.stringify({ text: 'Combien ?' })],
-      ['/ai/reset', 'POST', undefined],
       ['/ai/cancel', 'POST', undefined],
     ])
     stubFetch(() => reply({}, 401))
     await expect(askAi('k', 'q')).rejects.toMatchObject({ status: 401 })
     stubFetch(() => reply({}, 409))
-    await expect(resetAi('k')).rejects.toMatchObject({ status: 409 })
+    await expect(cancelAi('k')).rejects.toMatchObject({ status: 409 })
   })
   it('rateRecapPoint envoie la note (null la retire)', async () => {
     const spy = stubFetch(() => reply({}))

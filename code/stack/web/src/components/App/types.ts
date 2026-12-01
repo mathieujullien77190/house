@@ -1,5 +1,5 @@
+import type { TabOption } from '@house/ui'
 import type { Status } from '@/lib/useHouse'
-import type { NotifyState } from '@/lib/useMotionNotifications'
 import type { Theme } from '@/lib/useTheme'
 import type { Camera, EventRow, TabId } from '@/types'
 
@@ -11,9 +11,6 @@ export interface AppUIProps {
   events: EventRow[]
   /** Écran de téléphone (sous 1024 px) : la vue d'une caméra prend tout l'écran, sans titre ni menu. */
   mobile: boolean
-  /** Les notifications de mouvement : non prises en charge, bloquées par le navigateur, coupées ou activées. */
-  notify: NotifyState
-  onNotify: () => void
   /** Le thème de la page (clair par défaut) et le bouton qui le bascule. */
   theme: Theme
   onTheme: () => void
@@ -33,11 +30,17 @@ export interface AppUIProps {
   isRead: (id: string) => boolean
   onRead: (id: string) => void
   onOpenCamera: (camera: string | null, eventId?: string, at?: number, rate?: number, sound?: boolean) => void
-  tabs: { id: TabId; label: string }[]
+  tabs: TabOption<TabId>[]
   onTab: (tab: TabId) => void
-  /** Le bouton « IA » d'une caméra : l'onglet IA, le champ de la question prêt. */
+  /** Le bouton de Claude d'une caméra : la fenêtre du chat s'ouvre, le champ de la question prêt. */
   onAskAi: () => void
-  /** Change à chaque « IA » d'une caméra : l'onglet IA descend en bas et donne la main au champ. */
+  /** Change à chaque bouton de Claude d'une caméra : le champ de la fenêtre prend la main. */
   aiFocus: number
+  /** La fenêtre du chat est ouverte. */
+  aiOpen: boolean
+  onAiToggle: () => void
+  onAiClose: () => void
+  /** Les messages du chat pas encore vus sur cet appareil (pastille sur le bouton de Claude). */
+  aiUnread: number
   onConnect: (key: string) => void
 }

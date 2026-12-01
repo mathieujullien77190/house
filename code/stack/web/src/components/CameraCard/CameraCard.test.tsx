@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { flush } from '@/test/fetch'
 import type { Camera, EventRow, HueLight, HueSensor, PlugState } from '@/types'
 import CameraCard from './CameraCard'
+import { AI_BUTTON_TITLE, CLIP_FILTER_KEY, NEXT_TITLE, NO_CLAUDE_SCAN } from './constants'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- doubles : les props des composants remplacés sont inspectées librement */
 const h = vi.hoisted(() => {
@@ -227,25 +228,28 @@ describe('CameraCard : le direct', () => {
     expect(screen.getByTestId('videoActions')).toContainElement(screen.getByRole('tab', { name: 'L' }))
     expect(screen.getByTestId('actions')).not.toContainElement(screen.getByRole('tab', { name: 'L' }))
   })
-  it('« IA » à côté de « L / 4K », sur la vidéo ou dans les actions ; seul sur un clip', () => {
+  it('sur téléphone, le bouton de Claude à côté de « L / 4K », dans les actions ; seul sur un clip ; pas sur grand écran', () => {
     const onAskAi = vi.fn()
-    const first = mount({ onAskAi, events: [event('e1')] })
-    const ia = () => screen.getByRole('tab', { name: 'IA' })
-    expect(screen.getByTestId('videoActions')).toContainElement(ia())
-    expect(ia()).toHaveAttribute('aria-selected', 'false')
-    fireEvent.click(ia())
+    const desktop = mount({ onAskAi })
+    // sur grand écran, le bouton rond de Claude flotte déjà en bas à droite (`App`)
+    expect(screen.queryByRole('tab', { name: AI_BUTTON_TITLE })).toBeNull()
+    desktop.unmount()
+    h.s.mobile = true
+    mount({ onAskAi, events: [event('e1')] })
+    const claude = () => screen.getByRole('tab', { name: AI_BUTTON_TITLE })
+    expect(screen.getByTestId('actions')).toContainElement(claude())
+    expect(claude()).toHaveAttribute('title', AI_BUTTON_TITLE)
+    expect(claude()).toHaveAttribute('aria-selected', 'false')
+    fireEvent.click(claude())
     expect(onAskAi).toHaveBeenCalledTimes(1)
     pick(event('e1'))
     expect(screen.queryByRole('tab', { name: 'L' })).toBeNull()
-    expect(screen.getByTestId('videoActions')).toContainElement(ia())
-    first.unmount()
-    h.s.mobile = true
-    mount({ onAskAi })
-    expect(screen.getByTestId('actions')).toContainElement(ia())
+    expect(screen.getByTestId('actions')).toContainElement(claude())
   })
-  it('sans onAskAi, pas de bouton « IA »', () => {
+  it('sans onAskAi, pas de bouton de Claude', () => {
+    h.s.mobile = true
     mount()
-    expect(screen.queryByRole('tab', { name: 'IA' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: AI_BUTTON_TITLE })).toBeNull()
   })
   it('caméra éteinte ou en démarrage : image noire avec le message', () => {
     h.s.power = power({ on: false })
@@ -367,8 +371,7 @@ describe('CameraCard : les repères des autres caméras', () => {
     expect(h.markersLayer.onRemove).toBe(h.s.markers.remove)
     // Le clic ouvre l'autre caméra ; en direct, sans instant (il n'y a pas d'image regardée).
     h.markersLayer.onOpen('b')
-    // et la vitesse de défilement des images (×1 au départ : le rang 10 de `RATES`) passe avec.
-    expect(open).toHaveBeenCalledWith('b', undefined, 10, false)
+    expect(open).toHaveBeenCalledWith('b', undefined, undefined, false)
     // aucune caméra éteinte : tous les repères agissent
     expect(h.markersLayer.inactive).toEqual([])
     expect(screen.getByTestId('sound')).toContainElement(screen.getByTestId('markers-toggle'))
@@ -380,7 +383,7 @@ describe('CameraCard : les repères des autres caméras', () => {
     act(() => h.timeline.onCursor(900))
     expect(screen.getByTestId('markers-layer')).toBeInTheDocument()
     h.markersLayer.onOpen('b')
-    expect(open).toHaveBeenLastCalledWith('b', 900, 10, false)
+    expect(open).toHaveBeenLastCalledWith('b', 900, undefined, false)
   })
   it('les caméras éteintes sont données à la couche : leur repère ne fait rien', () => {
     h.s.offCameras = ['b']
@@ -407,11 +410,11 @@ describe('CameraCard : les repères des autres caméras', () => {
     expect(screen.queryByTestId('markers-toggle')).toBeNull()
     expect(screen.queryByTestId('layer')).toBeNull()
   })
-  it('sur téléphone : les repères et leur bouton aussi', () => {
+  it('sur téléphone : ni repères ni leur bouton', () => {
     h.s.mobile = true
     mount({ others: ['b'], onOpenCamera: open })
-    expect(screen.getByTestId('markers-toggle')).toBeInTheDocument()
-    expect(screen.getByTestId('layer')).toBeInTheDocument()
+    expect(screen.queryByTestId('markers-toggle')).toBeNull()
+    expect(screen.queryByTestId('layer')).toBeNull()
   })
   it('caméra éteinte : le bouton reste mais pas la couche ni le son', () => {
     h.s.power = power({ on: false })
@@ -428,16 +431,16 @@ describe('CameraCard : les repères des autres caméras', () => {
     expect(screen.getByTestId('layer')).toBeInTheDocument()
     h.markersLayer.onOpen('b')
     // Sans position de lecture connue, le début du clip.
-    expect(open).toHaveBeenLastCalledWith('b', expect.any(Number), 10, false)
+    expect(open).toHaveBeenLastCalledWith('b', expect.any(Number), undefined, false)
   })
   it('pendant un clip sans position de lecture : le début de la vidéo, sinon celui de l’événement', () => {
     mount({ others: ['b'], onOpenCamera: open, events: [event('a'), event('c', { clip_started_at: null })] })
     pick(event('a'), null)
     h.markersLayer.onOpen('b')
-    expect(open).toHaveBeenLastCalledWith('b', 995, 10, false)
+    expect(open).toHaveBeenLastCalledWith('b', 995, undefined, false)
     pick(event('c', { clip_started_at: null }), null)
     h.markersLayer.onOpen('b')
-    expect(open).toHaveBeenLastCalledWith('b', 1000, 10, false)
+    expect(open).toHaveBeenLastCalledWith('b', 1000, undefined, false)
   })
   it('pendant la modification de la zone : les repères sont cachés', () => {
     mount({ others: ['b'], onOpenCamera: open })
@@ -820,78 +823,88 @@ describe('CameraCard : vue en grand, caméra tournée', () => {
   })
 })
 
-describe('CameraCard : défilement des images', () => {
-  it('les flèches sont dans la frise une fois une image choisie, pas en direct', () => {
-    mount()
-    expect(screen.queryByLabelText('Plus vite, ou en avant')).toBeNull()
+describe('CameraCard : la caméra suivante (téléphone)', () => {
+  const next = () => screen.getByRole('tab', { name: NEXT_TITLE })
+  it('dans les actions, elle ouvre la caméra suivante au même instant : direct, image passée, clip', () => {
+    h.s.mobile = true
+    const open = vi.fn()
+    mount({ next: 'b', onOpenCamera: open, events: [event('a'), event('c', { clip_started_at: null })] })
+    expect(screen.getByTestId('actions')).toContainElement(next())
+    expect(next()).toHaveAttribute('title', NEXT_TITLE)
+    fireEvent.click(next())
+    expect(open).toHaveBeenLastCalledWith('b', undefined, undefined, false)
     act(() => h.timeline.onCursor(900))
-    expect(screen.getByLabelText('Plus vite, ou en avant')).toBeInTheDocument()
-    expect(h.timeline.controls).toBeTruthy()
-    expect(screen.getByTestId('timeline')).toContainElement(screen.getByLabelText('Plus vite, ou en avant'))
+    fireEvent.click(next())
+    expect(open).toHaveBeenLastCalledWith('b', 900, undefined, false)
+    pick(event('a'), null)
+    fireEvent.click(next())
+    expect(open).toHaveBeenLastCalledWith('b', 995, undefined, false)
+    pick(event('c', { clip_started_at: null }), null)
+    fireEvent.click(next())
+    expect(open).toHaveBeenLastCalledWith('b', 1000, undefined, false)
   })
-
-  it('▶ accélère : la frise et le fondu suivent la vitesse', () => {
-    mount()
-    act(() => h.timeline.onCursor(900))
-    expect(h.timeline.rate).toBe(1)
-    fireEvent.click(screen.getByLabelText('Plus vite, ou en avant'))
-    expect(h.timeline.rate).toBe(2)
-    expect(screen.getByText('×2')).toBeInTheDocument()
-  })
-
-  it('◀ depuis ×1 arrête le temps (×0), puis fait reculer', () => {
-    mount()
-    act(() => h.timeline.onCursor(900))
-    fireEvent.click(screen.getByLabelText('Plus lent, ou en arrière'))
-    expect(h.timeline.rate).toBe(0)
-    fireEvent.click(screen.getByLabelText('Plus lent, ou en arrière'))
-    expect(h.timeline.rate).toBe(-1)
-  })
-
-  it('à ×0, les boutons « image précédente / suivante » appellent le pas de la frise', () => {
-    mount()
-    act(() => h.timeline.onCursor(900))
-    const step = vi.fn()
-    h.timeline.stepRef.current = step
-    fireEvent.click(screen.getByLabelText('Plus lent, ou en arrière'))
-    fireEvent.click(screen.getByLabelText('Image suivante'))
-    expect(step).toHaveBeenLastCalledWith(1)
-    fireEvent.click(screen.getByLabelText('Image précédente'))
-    expect(step).toHaveBeenLastCalledWith(-1)
-  })
-
-  it('le retour au direct remet la vitesse à ×1', () => {
-    mount()
-    act(() => h.timeline.onCursor(900))
-    fireEvent.click(screen.getByLabelText('Plus vite, ou en avant'))
-    act(() => h.timeline.onCursor(null))
-    act(() => h.timeline.onCursor(900))
-    expect(h.timeline.rate).toBe(1)
-  })
-
-  it('pas de flèches pendant un clip', () => {
-    mount()
-    act(() => h.timeline.onCursor(900))
-    pick(event('a'))
-    expect(screen.queryByLabelText('Plus vite, ou en avant')).toBeNull()
-  })
-
-  it('en vue en grand, les flèches passent sur la vidéo (overlay) et plus dans la frise', () => {
-    h.s.big = { ...h.s.big, big: true }
-    mount()
-    act(() => h.timeline.onCursor(900))
-    expect(h.timeline.controls).toBeUndefined()
-    expect(screen.getByTestId('overlay')).toContainElement(screen.getByLabelText('Plus vite, ou en avant'))
+  it('pas sur grand écran, ni sans caméra suivante ou sans moyen de l’ouvrir', () => {
+    const desktop = mount({ next: 'b', onOpenCamera: vi.fn() })
+    expect(screen.queryByRole('tab', { name: NEXT_TITLE })).toBeNull()
+    desktop.unmount()
+    h.s.mobile = true
+    const alone = mount({ onOpenCamera: vi.fn() })
+    expect(screen.queryByRole('tab', { name: NEXT_TITLE })).toBeNull()
+    alone.unmount()
+    mount({ next: 'b' })
+    expect(screen.queryByRole('tab', { name: NEXT_TITLE })).toBeNull()
   })
 })
 
-describe('CameraCard : défilement des images sur téléphone en vue en grand', () => {
-  it('sans indicateurs, les flèches seules sont dans l’overlay', () => {
-    h.s.mobile = true
-    h.s.big = { ...h.s.big, big: true }
+describe('CameraCard : la frise', () => {
+  it('plus de défilement des images : la frise reste à l’image choisie (vitesse 0), sans pas d’image', () => {
     mount()
     act(() => h.timeline.onCursor(900))
-    expect(screen.getByTestId('overlay')).toContainElement(screen.getByLabelText('Plus vite, ou en avant'))
+    expect(h.timeline.rate).toBe(0)
+    expect(h.timeline.stepRef).toBeUndefined()
+    expect(screen.getByTestId('snapshot')).toHaveTextContent('900')
+    act(() => h.timeline.onCursor(null))
+    expect(screen.queryByTestId('snapshot')).toBeNull()
+  })
+  it('le filtre « Tous / Claude » à côté de l’heure, gardé sur l’appareil', () => {
+    const first = mount({ camera: camera({ name: 'potager' }) })
+    const filter = (name: 'Tous' | 'Claude') => screen.getByRole('tab', { name })
+    expect(screen.getByTestId('timeline')).toContainElement(filter('Tous'))
+    expect(filter('Tous')).toHaveAttribute('aria-selected', 'true')
+    expect(h.timeline.claudeOnly).toBe(false)
+    fireEvent.click(filter('Claude'))
+    expect(h.timeline.claudeOnly).toBe(true)
+    expect(localStorage.getItem(CLIP_FILTER_KEY)).toBe('claude')
+    first.unmount()
+    // une autre caméra s'ouvre sur le même choix
+    const second = mount({ camera: camera({ name: 'portail' }) })
+    expect(h.timeline.claudeOnly).toBe(true)
+    fireEvent.click(filter('Tous'))
+    expect(localStorage.getItem(CLIP_FILTER_KEY)).toBe('all')
+    expect(h.timeline.claudeOnly).toBe(false)
+    second.unmount()
+    // en vue en grand, la frise n'a pas de commandes
+    h.s.big = { ...h.s.big, big: true }
+    mount({ camera: camera({ name: 'potager' }) })
+    expect(h.timeline.controls).toBeUndefined()
+  })
+  it('pas de filtre pour les caméras que le scan de Claude ne regarde pas (les perruches)', () => {
+    localStorage.setItem(CLIP_FILTER_KEY, 'claude')
+    mount({ camera: camera({ name: NO_CLAUDE_SCAN[0] }) })
+    expect(screen.queryByRole('tab', { name: 'Claude' })).toBeNull()
+    expect(h.timeline.claudeOnly).toBe(false)
+  })
+  it('stockage refusé : le filtre vaut « Tous » et le choix reste le temps de la page', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('privé')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('privé')
+    })
+    mount({ camera: camera({ name: 'potager' }) })
+    expect(h.timeline.claudeOnly).toBe(false)
+    fireEvent.click(screen.getByRole('tab', { name: 'Claude' }))
+    expect(h.timeline.claudeOnly).toBe(true)
   })
 })
 
@@ -933,15 +946,24 @@ describe('CameraCard : cacher les composants sur la vidéo', () => {
     fireEvent.click(eye(false))
     expect(screen.getByTestId('details')).toBeInTheDocument()
   })
-  it('en vue en grand : l’heure et la vitesse de défilement disparaissent', () => {
+  it('en vue en grand : l’heure disparaît', () => {
     h.s.big = { ...h.s.big, big: true }
     mount()
     act(() => h.timeline.onCursor(900))
     expect(screen.getByTestId('clock')).toBeInTheDocument()
-    expect(screen.getByTestId('overlay')).toBeInTheDocument()
     fireEvent.click(eye(true))
     expect(screen.queryByTestId('clock')).toBeNull()
-    expect(screen.queryByTestId('overlay')).toBeNull()
+  })
+  it('l’œil cache aussi le retour, les actions et « ⛶ » : seul lui reste', () => {
+    const onBack = vi.fn()
+    mount({ onBack })
+    expect(h.card.onBack).toBe(onBack)
+    expect(screen.getByTestId('actions')).toBeInTheDocument()
+    expect(h.card.onExpand).toBe(h.s.big.open)
+    fireEvent.click(eye(true))
+    expect(h.card.onBack).toBeUndefined()
+    expect(screen.queryByTestId('actions')).toBeNull()
+    expect(h.card.onExpand).toBeUndefined()
   })
   it('avec un clip : le lecteur reçoit clean (ni barre ni contours), puis le perd', () => {
     mount({ events: [event('a')] })

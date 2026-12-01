@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button, CameraCard as CameraCardUI, SnapshotImage as ImageBox, Tabs, ValueChips, ZoneEditor } from '@house/ui'
 import ClipPlayer from '@/components/ClipPlayer'
 import CameraIndicators from '@/components/CameraIndicators'
-import FastScroll from '@/components/FastScroll'
-import { NORMAL_RATE } from '@/components/FastScroll/constants'
-import { speedOf } from '@/components/FastScroll/helpers'
 import RecordButton from '@/components/RecordButton'
 import RotatedMedia from '@/components/RotatedMedia'
 import { setCameraPower, setClipSaved } from '@/lib/api'
 import { rememberClipDuration } from '@/lib/clipDurations'
 import { describeEvent } from '@/lib/format'
-import { liveSrc } from '@/lib/live'
+import { liveSrc, useLiveSources } from '@/lib/live'
+import { SiClaude } from 'react-icons/si'
+import { CLAUDE_ICON_CLASS } from '@/components/App/constants'
 import { usePageVisible } from '@/lib/usePageVisible'
 import { useBigView } from '@/lib/useBigView'
 import CameraMarkers from '@/components/CameraMarkers'
@@ -63,8 +62,15 @@ import {
   RECORD_NOTE_CLASS,
   RECORD_STOPPED_DETAIL,
   RECORD_STOPPED_TEXT,
-  AI_BUTTON_LABEL,
   AI_BUTTON_TITLE,
+  NEXT_ICON_CLASS,
+  NEXT_ICON_PATH,
+  NEXT_TITLE,
+  CLIP_FILTER_KEY,
+  CLIP_FILTER_LABEL,
+  CLIP_FILTER_OPTIONS,
+  NO_CLAUDE_SCAN,
+  CONTROLS_CLASS,
   QUALITY_ROW_CLASS,
   ZONE_BUTTON_LABEL,
   ZONE_FAILED_CLASS,
@@ -87,9 +93,9 @@ const CameraCard = ({
   events,
   onBack,
   onAskAi,
+  next,
   initialEventId,
   initialCursor,
-  initialRate,
   initialSound,
   onRead,
   others = [],
@@ -152,7 +158,8 @@ const CameraCard = ({
   // Les icône de caméra des autres caméras : montrés ou cachés (le bouton à côté de l'icône du son), sur grand écran comme sur téléphone (où un repère hors de l'image se colle au bord).
   const markersVisible = useMarkersVisible()
   // Les repères se voient en direct, sur une image d'un instant passé et pendant un clip : un clic ouvre l'autre caméra, **sur son image** à la même seconde (celle de l'image, ou l'endroit où en est le clip).
-  const markersAvailable = onOpenCamera !== undefined && others.length > 0
+  // Sur téléphone, pas de repères (icônes des autres caméras) : le bouton « Suivante » les remplace.
+  const markersAvailable = !mobile && onOpenCamera !== undefined && others.length > 0
   const temperatures = showTemperatures && isLive ? temperatureItems(sensors, [sensorId]) : []
   // Le rond de la lampe de la caméra (« Perruche » pour voliere-interieur), à côté de la température et seulement en direct comme elle.
   const lampId = CAMERA_LAMP[camera.name]
@@ -180,6 +187,24 @@ const CameraCard = ({
   // La zone de surveillance du mouvement : un polygone (par défaut toute l'image) qu'on réduit en glissant ses sommets sur le direct ; House API le garde.
   // Tout ce qui est posé sur la vidéo (repères, indicateurs, heure, barre d'avancement, contours) est-il montré ? Le bouton en haut à gauche le cache ou le remontre.
   const [shown, setShown] = useState(true)
+  // Le filtre de la frise (à côté de l'heure) : seulement les clips repérés par Claude ; le choix est gardé sur l'appareil, pour toutes les caméras.
+  const [claudeOnly, setClaudeOnly] = useState(() => {
+    try {
+      return localStorage.getItem(CLIP_FILTER_KEY) === 'claude'
+    } catch {
+      return false
+    }
+  })
+  // Le scan de Claude ne regarde pas les caméras des perruches : pas de filtre pour elles.
+  const scanned = !NO_CLAUDE_SCAN.includes(camera.name)
+  const changeClaudeOnly = (next: boolean) => {
+    setClaudeOnly(next)
+    try {
+      localStorage.setItem(CLIP_FILTER_KEY, next ? 'claude' : 'all')
+    } catch {
+      // stockage refusé : le choix reste le temps de la page
+    }
+  }
   const [editingZone, setEditingZone] = useState(false)
   const zone = useZone(apiKey, camera.name)
   const zoneEditing = editingZone && isLive && !placeholder && !mobile
@@ -188,12 +213,7 @@ const CameraCard = ({
   // Les caméras éteintes (PoE coupé) : leur repère sur la vidéo est grisé et ne fait rien.
   const offCameras = useOffCameras(apiKey, markersAvailable)
   const showMarkers = markersAvailable && !placeholder && markersVisible.visible && !zoneEditing && shown
-  // Le défilement des images depuis l'instant choisi sur la frise : le rang de la vitesse (×1 : temps réel, négatif : en arrière).
-  // La vitesse de défilement des images se garde d'une caméra à l'autre (ouverte depuis un repère).
-  const [rate, setRate] = useState(initialRate ?? NORMAL_RATE)
-  // Un pas d'une image (boutons de la vitesse 0) : c'est la frise qui le fait (elle connaît les images gardées).
-  const stepRef = useRef<((direction: -1 | 1) => void) | null>(null)
-  const step = (direction: -1 | 1) => stepRef.current?.(direction)
+  // Plus de défilement des images : un clic sur la frise montre l'image de cet instant, qui reste (vitesse 0).
   // Le son du direct est-il ouvert ? (gardé d'une caméra à l'autre, comme la vitesse.)
   const [soundOn, setSoundOn] = useState(initialSound ?? false)
   // Le clip enregistré à la main : le bouton « Enregistrer un clip » (en direct, caméra allumée, pas sur téléphone : ni lui ni la zone de surveillance n'y sont proposés).
@@ -211,7 +231,12 @@ const CameraCard = ({
   const lead = selected ? clipLead(selected, videoDuration) : 0
   // Ce que la vidéo couvre sur la frise : elle commence `lead` avant l'événement et dure `videoDuration`.
   const clipRange =
-    selected?.clip && videoDuration !== null ? { start: selected.started_at - lead, end: selected.started_at - lead + videoDuration } : null
+    selected?.clip && videoDuration !== null
+      ? {
+          start: selected.started_at - lead,
+          end: selected.started_at - lead + videoDuration,
+        }
+      : null
   // Sur PC les clips se lisent en H.265 (l'original) ; le téléphone ne lit pas le 4K : la copie légère H.264, sans choix.
   const clipPath = selected ? clipPathOf(selected, mobile ? 'h264' : 'original') : null
   const onReady = useCallback(() => setReadyClip(clipPath), [clipPath])
@@ -228,6 +253,8 @@ const CameraCard = ({
   // Le direct : un flux MJPEG que l'API relaie depuis go2rtc ; une seule requête, les images arrivent toutes seules.
   // Page cachée (onglet en arrière-plan, téléphone verrouillé) : les flux sont libérés (`ImageBox` sans adresse coupe la requête), ils reviennent au retour.
   const pageVisible = usePageVisible()
+  // La démo : une nouvelle vue 3D de la caméra redessine le direct.
+  useLiveSources()
   const live = pageVisible ? liveSrc(camera.name, liveQuality === 'hd', mobile) : ''
 
   // Changer de direct : la résolution lue à la première image n'est plus valable.
@@ -276,9 +303,6 @@ const CameraCard = ({
   // L'interrupteur « Sauvegardé » n'existe que sur grand écran : sur téléphone on ne sauvegarde pas un clip .
   const saveToggle = <Tabs label={SAVE_LABEL} options={[...SAVE_OPTIONS]} value={isSaved ? 'yes' : 'no'} onChange={changeSaved} compact />
 
-  // Les flèches du défilement des images : à côté de « 10 min, 1 h… » sous la vidéo, et sur la vidéo (en bas à gauche) en vue en grand, où la frise ne se voit pas.
-  const fastScroll = !selected && cursor !== null ? <FastScroll rate={rate} onRate={setRate} onStep={step} /> : undefined
-
   // Le niveau du zoom optique (« Zoom ×3,2 »), en bas à gauche de la vue en grand : montré pendant le geste, effacé en fondu un moment après.
   const zoomLevel =
     optical.stage && optical.level !== null ? (
@@ -302,17 +326,14 @@ const CameraCard = ({
   const neverClip = selected !== null && selected.ended_at !== null && now - selected.ended_at > CLIP_WAIT_SECONDS
   const pendingText = selected && !selected.clip ? (ongoing ? ONGOING_CLIP_TEXT : neverClip ? NEVER_CLIP_TEXT : NO_CLIP_TEXT) : ''
   // Le direct. En 4K : le flux 4K, chargé caché (`HD_PRELOAD_CLASS`) tant que sa première image n'est pas arrivée, avec le flux léger par-dessus ; en léger : le flux léger seul.
-  const lightImage = () => <ImageBox src={placeholder || !pageVisible ? '' : liveSrc(camera.name, false, mobile)} message={placeholder || NO_IMAGE_TEXT} upright={turned} />
+  const lightImage = () => (
+    <ImageBox src={placeholder || !pageVisible ? '' : liveSrc(camera.name, false, mobile)} message={placeholder || NO_IMAGE_TEXT} upright={turned} />
+  )
   const liveImage =
     liveQuality === 'hd' && !placeholder ? (
       <div className="relative">
         <div className={hdReady ? undefined : HD_PRELOAD_CLASS}>
-          <ImageBox
-            src={live}
-            message={NO_IMAGE_TEXT}
-            upright={turned}
-            onSize={() => setHdReady(true)}
-          />
+          <ImageBox src={live} message={NO_IMAGE_TEXT} upright={turned} onSize={() => setHdReady(true)} />
         </div>
         {hdReady ? null : lightImage()}
       </div>
@@ -322,7 +343,7 @@ const CameraCard = ({
   const still = pendingText ? (
     <ImageBox src="" message={pendingText} upright={turned} />
   ) : cursor !== null ? (
-    <SnapshotImage apiKey={apiKey} camera={camera.name} at={cursor} upright={turned} fade={fadeFor(speedOf(rate))} />
+    <SnapshotImage apiKey={apiKey} camera={camera.name} at={cursor} upright={turned} fade={fadeFor(0)} />
   ) : (
     liveImage
   )
@@ -375,16 +396,62 @@ const CameraCard = ({
     )
 
   // Le bouton « IA », à côté de « L / 4K / Off » (seul sur une image passée ou un clip), même allure : un onglet qui n'est jamais allumé.
-  const aiTab = onAskAi ? (
+  // Sur grand écran, le bouton rond de Claude flotte déjà en bas à droite : pas de bouton sur la caméra.
+  const aiTab = mobile && onAskAi ? (
     <span title={AI_BUTTON_TITLE}>
-      <Tabs<'ai' | 'none'> label={AI_BUTTON_TITLE} options={[{ id: 'ai', label: AI_BUTTON_LABEL }]} value="none" onChange={onAskAi} block tiny />
+      <Tabs<'ai' | 'none'>
+        label={AI_BUTTON_TITLE}
+        options={[
+          {
+            id: 'ai',
+            label: '',
+            icon: <SiClaude className={CLAUDE_ICON_CLASS} aria-hidden />,
+            title: AI_BUTTON_TITLE,
+          },
+        ]}
+        value="none"
+        onChange={onAskAi}
+        block
+        tiny
+      />
     </span>
   ) : null
+  // Sur téléphone : la caméra suivante, au même instant (image ou clip regardés) et à la même vitesse, comme un repère.
+  const nextTab =
+    mobile && next && onOpenCamera ? (
+      <Tabs<'next' | 'none'>
+        label={NEXT_TITLE}
+        options={[
+          {
+            id: 'next',
+            label: '',
+            title: NEXT_TITLE,
+            icon: (
+              <svg viewBox="0 0 10 10" className={NEXT_ICON_CLASS} aria-hidden="true">
+                <path d={NEXT_ICON_PATH} />
+              </svg>
+            ),
+          },
+        ]}
+        value="none"
+        onChange={() =>
+          onOpenCamera(
+            next,
+            selected ? Math.round(playhead ?? selected.clip_started_at ?? selected.started_at) : (cursor ?? undefined),
+            undefined,
+            soundOn,
+          )
+        }
+        block
+        tiny
+      />
+    ) : null
   const qualityRow =
-    liveQualityTabs || aiTab ? (
+    liveQualityTabs || aiTab || nextTab ? (
       <div className={QUALITY_ROW_CLASS}>
         {liveQualityTabs}
         {aiTab}
+        {nextTab}
       </div>
     ) : null
 
@@ -405,7 +472,8 @@ const CameraCard = ({
   return (
     <CameraCardUI
       screen={mobile}
-      onBack={onBack}
+      // L'œil (`CleanToggle`) cache tous les boutons, seul lui reste : retour, actions, « ⛶ », son, repères.
+      onBack={shown ? onBack : undefined}
       backLabel={camera.name}
       name={`${CAMERA_TITLE_PREFIX}${camera.name}`}
       // « L / 4K » : posé sur la vidéo, en haut à droite, comme sur téléphone.
@@ -427,34 +495,38 @@ const CameraCard = ({
         </div>
       }
       actions={
-        <>
-          {selected?.clip && !mobile ? saveToggle : null}
-          {/* Sur téléphone, le partage du clip regardé (la vidéo légère) : l'interrupteur « Sauvegardé » n'y est pas. */}
-          {mobile && selected && clipPath ? <ShareButton key={selected.id} path={clipPath} name={selected.id} title={describeEvent(selected)} /> : null}
-          {mobile ? qualityRow : null}
-          {mobile ? opticalTabs : null}
-          {isLive && !placeholder && !mobile ? (
-            <Button variant={zoneEditing ? 'active' : 'default'} aria-pressed={zoneEditing} onClick={() => setEditingZone((on) => !on)}>
-              {ZONE_BUTTON_LABEL}
-            </Button>
-          ) : null}
-          {recorder.failed ? <span className={ZONE_FAILED_CLASS}>{RECORD_FAILED_TEXT}</span> : null}
-          {recorder.stopped && !recorder.recording ? (
-            <span className={RECORD_NOTE_CLASS}>
-              {RECORD_STOPPED_TEXT}
-              <br />
-              {RECORD_STOPPED_DETAIL}
-            </span>
-          ) : null}
-          {zoneEditing && zone.reduced ? <Button onClick={zone.reset}>{ZONE_RESET_LABEL}</Button> : null}
-          {zoneEditing && zone.failed ? <span className={ZONE_FAILED_CLASS}>{ZONE_FAILED_TEXT}</span> : null}
-          {powerError ? <span className={ZONE_FAILED_CLASS}>{POWER_ERROR_TEXT}</span> : null}
-        </>
+        shown ? (
+          <>
+            {selected?.clip && !mobile ? saveToggle : null}
+            {/* Sur téléphone, le partage du clip regardé (la vidéo légère) : l'interrupteur « Sauvegardé » n'y est pas. */}
+            {mobile && selected && clipPath ? (
+              <ShareButton key={selected.id} path={clipPath} name={selected.id} title={describeEvent(selected)} />
+            ) : null}
+            {mobile ? qualityRow : null}
+            {mobile ? opticalTabs : null}
+            {isLive && !placeholder && !mobile ? (
+              <Button variant={zoneEditing ? 'active' : 'default'} aria-pressed={zoneEditing} onClick={() => setEditingZone((on) => !on)}>
+                {ZONE_BUTTON_LABEL}
+              </Button>
+            ) : null}
+            {recorder.failed ? <span className={ZONE_FAILED_CLASS}>{RECORD_FAILED_TEXT}</span> : null}
+            {recorder.stopped && !recorder.recording ? (
+              <span className={RECORD_NOTE_CLASS}>
+                {RECORD_STOPPED_TEXT}
+                <br />
+                {RECORD_STOPPED_DETAIL}
+              </span>
+            ) : null}
+            {zoneEditing && zone.reduced ? <Button onClick={zone.reset}>{ZONE_RESET_LABEL}</Button> : null}
+            {zoneEditing && zone.failed ? <span className={ZONE_FAILED_CLASS}>{ZONE_FAILED_TEXT}</span> : null}
+            {powerError ? <span className={ZONE_FAILED_CLASS}>{POWER_ERROR_TEXT}</span> : null}
+          </>
+        ) : undefined
       }
       media={media}
       figureRef={bigView.ref}
       expanded={bigView.big}
-      onExpand={bigView.open}
+      onExpand={shown ? bigView.open : undefined}
       onCollapse={bigView.close}
       // Pendant le dessin de la zone, les gestes du média (zoom, déplacement) laissent place aux sommets.
       portraitMedia={turned || straight}
@@ -477,7 +549,7 @@ const CameraCard = ({
               onOpenCamera?.(
                 name,
                 selected ? Math.round(playhead ?? selected.clip_started_at ?? selected.started_at) : (cursor ?? undefined),
-                rate,
+                undefined,
                 soundOn,
               )
             }
@@ -496,10 +568,9 @@ const CameraCard = ({
       }
       // Le niveau du zoom optique s'affiche pendant qu'il change puis s'efface en fondu, même quand les composants sont cachés (c'est la réponse au geste).
       overlay={
-        (shown && ((!mobile && indicators) || (bigView.big && fastScroll))) || zoomLevel ? (
+        (shown && !mobile && indicators) || zoomLevel ? (
           <div className="flex flex-col items-start gap-1">
             {shown && !mobile ? indicators : null}
-            {shown && bigView.big ? fastScroll : null}
             {zoomLevel}
           </div>
         ) : undefined
@@ -507,7 +578,6 @@ const CameraCard = ({
       timeline={
         <Timeline
           initialCursor={initialCursor}
-          stepRef={stepRef}
           fill={mobile}
           apiKey={apiKey}
           camera={camera.name}
@@ -515,19 +585,25 @@ const CameraCard = ({
           selectedEventId={selected?.id ?? ''}
           playhead={playhead}
           clipRange={clipRange}
-          rate={speedOf(rate)}
+          rate={0}
+          claudeOnly={claudeOnly && scanned}
           controls={
             bigView.big ? undefined : (
-              <>
-                {mobile ? fastScroll : null}
+              <div className={CONTROLS_CLASS}>
+                {scanned ? (
+                  <Tabs<'all' | 'claude'>
+                    label={CLIP_FILTER_LABEL}
+                    options={[...CLIP_FILTER_OPTIONS]}
+                    value={claudeOnly ? 'claude' : 'all'}
+                    onChange={(choice) => changeClaudeOnly(choice === 'claude')}
+                    compact
+                  />
+                ) : null}
                 <ValueChips values={[formatClock(shownTime)]} stretch={mobile} />
-                {mobile ? null : fastScroll}
-              </>
+              </div>
             )
           }
           onCursor={(time) => {
-            // Retour au direct : la vitesse du défilement repasse à ×1.
-            if (time === null) setRate(NORMAL_RATE)
             setCursor(time)
           }}
           onEvent={(event, at) => {

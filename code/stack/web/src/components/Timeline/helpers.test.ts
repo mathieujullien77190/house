@@ -128,11 +128,11 @@ describe('événements', () => {
       [false, false, false],
     ])
   })
-  it('buildMarkers : un clip repéré par Claude et pas jeté est marqué (bloc rouge)', () => {
+  it('buildMarkers : un clip repéré par Claude est marqué (bloc rouge), même jeté', () => {
     const seen = { kind: 'person', note: 'facteur', model: 'sonnet', at: 1 } as const
     const spotted = (id: string, decision: 'keep' | 'drop' | null): EventRow => ({ ...event(id, 950, 960), claude: { ...seen, decision } }) as EventRow
     const { markers } = buildMarkers([spotted('a', null), spotted('b', 'drop'), event('c', 950, 960)], 100, 1000, '', 1000)
-    expect(['a', 'b', 'c'].map((id) => markers.find((m) => m.event.id === id)?.claude)).toEqual([true, false, false])
+    expect(['a', 'b', 'c'].map((id) => markers.find((m) => m.event.id === id)?.claude)).toEqual([true, true, false])
   })
   it('buildMarkers : un événement déjà commencé avant la fenêtre commence à 0 ; un très court garde une largeur minimale ; au bord droit il reste dedans', () => {
     const { markers } = buildMarkers([event('before', 800, 950), event('court', 960, 960), event('bord', 1000, 1000)], 100, 1000, '', 1000)

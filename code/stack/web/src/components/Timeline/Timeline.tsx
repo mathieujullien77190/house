@@ -6,6 +6,7 @@ import { queryClient } from '@/lib/queryClient'
 import { usePageVisible } from '@/lib/usePageVisible'
 import { useDebounced } from '@/lib/useDebounced'
 import { useMobile } from '@/lib/useMobile'
+import { isClaudeFlagged } from '@/lib/claudeFlag'
 import type { EventRow } from '@/types'
 import {
   DRAG_THRESHOLD,
@@ -25,6 +26,10 @@ import {
   alongOf,
   axisLength,
   buildCoverage,
+  buildFrames,
+  frameAt,
+  frameSecondsOf,
+  frameWindowFor,
   buildMarkers,
   buildTicks,
   clampWindow,
@@ -66,6 +71,7 @@ const Timeline = ({
   selectedEventId,
   fill = false,
   rate = 1,
+  claudeOnly = false,
   controls,
   initialCursor,
   stepRef,
@@ -152,7 +158,9 @@ const Timeline = ({
     },
     queryClient,
   )
-  const events = mergeEvents(recent, history)
+  const merged = mergeEvents(recent, history)
+  // Le filtre « Claude » (à côté de l'heure) : seuls les clips repérés par Claude restent sur la frise.
+  const events = claudeOnly ? merged.filter(isClaudeFlagged) : merged
 
   // Place la fenêtre [nextEnd - nextSeconds, nextEnd]. Le futur se découvre en glissant, jusqu'à centrer « maintenant » ;
   // près du bord en direct la fenêtre s'y accroche et se remet à suivre l'heure (Infinity y va directement).
@@ -354,13 +362,22 @@ const Timeline = ({
     }
     setDragging(false)
     if (!started || started.moved) return
-    // Un simple clic : le curseur se pose à cet instant, l'image correspondante est demandée.
     const fraction = fractionAlong(alongOf(event, vertical), event.currentTarget.getBoundingClientRect(), vertical)
     // Pas d'image dans le futur : le curseur s'arrête à maintenant.
-    chooseCursor(Math.min(nowSeconds(), Math.round(timeAt(fraction, end, seconds))))
+    const at = Math.min(nowSeconds(), Math.round(timeAt(fraction, end, seconds)))
+    // Trop éloignée pour distinguer les images : le clic zoome autour de l'instant cliqué, jusqu'à voir un rectangle par image.
+    if (!framesShown) {
+      place(at + (1 - fraction) * frameWindow, frameWindow)
+      return
+    }
+    // Un clic sur un rectangle : l'image de ce rectangle (son instant exact), qui reste affichée.
+    chooseCursor(frameAt(times, at) ?? at)
   }
 
   const { markers } = buildMarkers(events, seconds, end, selectedId, nowSeconds())
+  // Les rectangles des images, seulement quand la fenêtre est assez zoomée pour qu'un rectangle fasse au moins MIN_FRAME_PX.
+  const frameWindow = clampWindow(frameWindowFor(axisSize, frameSecondsOf(times)))
+  const framesShown = axisSize > 0 && seconds <= frameWindow
   // Pendant la lecture d'un clip, le curseur suit la vidéo.
   const shownCursor = selectedId && playhead !== null ? playhead : cursor
   const nowPosition = positionOf(nowSeconds(), end, seconds)
@@ -377,7 +394,8 @@ const Timeline = ({
       live={live}
       ticks={buildTicks(seconds, end, maxTicksFor(axisSize, vertical))}
       markers={markers.map(({ event, ...marker }) => ({ id: event.id, ...marker }))}
-      coverage={buildCoverage(times, seconds, end)}
+      coverage={framesShown ? [] : buildCoverage(times, seconds, end)}
+      frames={framesShown ? buildFrames(times, seconds, end, selectedId ? null : cursor) : []}
       nowX={nowX}
       clipSpan={null}
       cursorX={cursorX !== null && cursorX >= 0 && cursorX <= 100 ? cursorX : null}

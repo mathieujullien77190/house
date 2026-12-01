@@ -6,7 +6,7 @@ import type { EventRow } from '@/types'
 import Timeline from './Timeline'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- double de la frise de @house/ui : les props sont inspectées librement */
-const ui = vi.hoisted(() => ({ props: null as any, attach: true }))
+const ui = vi.hoisted(() => ({ props: null as any, attach: true, resize: [] as (() => void)[] }))
 
 vi.mock('@house/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@house/ui')>()),
@@ -39,6 +39,8 @@ const setup = (over: Record<string, unknown> = {}) => {
   Object.defineProperty(axis, 'clientWidth', { value: 1000, configurable: true })
   Object.defineProperty(axis, 'clientHeight', { value: 400, configurable: true })
   vi.spyOn(axis, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 1000, height: 400 } as DOMRect)
+  // L'axe mesuré (ResizeObserver) : la frise sait combien de pixels fait une image.
+  act(() => ui.resize.forEach((update) => update()))
   const rerender = (next: Record<string, unknown>) =>
     view.rerender(<Timeline apiKey="k" camera="c" events={[]} clipRange={null} playhead={null} {...h} {...over} {...next} />)
   return { ...view, ...h, axis, rerender }
@@ -67,6 +69,17 @@ beforeEach(() => {
   vi.setSystemTime(NOW * 1000)
   setDesktop(true)
   ui.attach = true
+  ui.resize = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(update: () => void) {
+        ui.resize.push(update)
+      }
+      observe = () => undefined
+      disconnect = () => undefined
+    },
+  )
   HTMLElement.prototype.setPointerCapture = vi.fn()
   vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([])
   vi.mocked(api.fetchEvents).mockResolvedValue([])
@@ -126,11 +139,44 @@ describe('Timeline : données', () => {
     })
   })
 
-  it('la couverture suit les images gardées', async () => {
+  it('assez zoomée, un rectangle par image (l’image montrée marquée) ; plus large, la bande des images gardées', async () => {
     vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 20, NOW - 10])
-    setup()
+    const { axis } = setup()
     await settle()
+    // une image toutes les 10 s, 1000 px : un rectangle d'au moins 10 px jusqu'à une fenêtre de 1000 s
+    expect(ui.props.coverage).toEqual([])
+    expect(ui.props.frames.map((frame: { at: number; alt: boolean; selected: boolean }) => [frame.at, frame.alt, frame.selected])).toEqual([
+      [NOW - 20, false, false],
+      [NOW - 10, true, false],
+    ])
+    click(axis, 250)
+    expect(ui.props.frames.map((frame: { selected: boolean }) => frame.selected)).toEqual([true, false])
+    act(() => ui.props.onRange('1h'))
+    await settle(250)
+    expect(ui.props.frames).toEqual([])
     expect(ui.props.coverage.length).toBe(1)
+  })
+
+  it('trop large pour distinguer les images, un clic zoome autour de l’instant cliqué sans choisir d’image', async () => {
+    vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 20, NOW - 10])
+    const { axis, onCursor } = setup()
+    await settle()
+    act(() => ui.props.onRange('1h'))
+    await settle(250)
+    vi.mocked(api.fetchSnapshotTimes).mockClear()
+    click(axis, 500)
+    await settle(250)
+    expect(onCursor).not.toHaveBeenCalled()
+    const [, , from, to] = vi.mocked(api.fetchSnapshotTimes).mock.calls.at(-1) ?? []
+    expect(Number(to) - Number(from)).toBe(1000)
+    expect(ui.props.frames.length).toBeGreaterThan(0)
+  })
+
+  it('le filtre « Claude » ne garde que les clips repérés', async () => {
+    const seen = { kind: 'person', note: 'facteur', model: 'sonnet', at: 1, decision: null } as const
+    setup({ events: [event('a', NOW - 40), event('b', NOW - 30, NOW - 25, { claude: seen })], claudeOnly: true })
+    await settle(250)
+    expect(ui.props.markers.map((m: { id: string }) => m.id)).toEqual(['b'])
   })
 
   it('en direct, le bord droit avance avec l’heure', async () => {
@@ -421,9 +467,10 @@ describe('Timeline : gestes sur l’axe', () => {
 
 describe('Timeline : le curseur avance en temps réel', () => {
   it('une seconde par seconde, l’image change à chaque image gardée', async () => {
-    vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 100, NOW - 14])
+    vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 100, NOW - 15, NOW - 14])
     const { axis, onCursor } = setup()
     await settle()
+    // le clic tombe sur le rectangle de NOW-15
     click(axis, 250)
     onCursor.mockClear()
     await settle(1000)
@@ -555,7 +602,7 @@ describe('Timeline : vitesse du curseur (rate)', () => {
   })
 
   it('au-delà de ×1, le curseur avance plus vite, par pas de 250 ms', async () => {
-    vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 100, NOW - 14])
+    vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 100, NOW - 15, NOW - 14])
     const { axis, onCursor } = setup({ rate: 10 })
     await settle()
     click(axis, 250)
@@ -566,8 +613,8 @@ describe('Timeline : vitesse du curseur (rate)', () => {
   })
 
   it('une vitesse négative fait reculer le curseur', async () => {
-    vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 100, NOW - 20, NOW - 14])
-    const { axis, onCursor } = setup({ rate: -10 })
+    vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 100, NOW - 20, NOW - 15, NOW - 14])
+    const { axis, onCursor } = setup({ rate: -20 })
     await settle()
     click(axis, 250)
     onCursor.mockClear()

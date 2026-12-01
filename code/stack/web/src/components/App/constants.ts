@@ -2,6 +2,23 @@ import type { TabId } from '@/types'
 
 export const TITLE = 'House'
 export const TABS_LABEL = 'Pages'
+/** L'icône de Claude (bouton de la barre, bouton des caméras) : sa couleur. */
+export const CLAUDE_ICON_CLASS = 'size-[1.1em] text-[#d97757]'
+/** Le bouton de Claude dans la barre (à côté du thème) : l'icône, et le nombre de messages pas vus. */
+export const CLAUDE_TITLE = 'Claude'
+export const CLAUDE_BUTTON_CLASS = 'inline-flex items-center gap-1'
+/** Sur téléphone, le bouton de Claude est dans la barre ; sur grand écran, il flotte en bas à droite (`CLAUDE_FAB_CLASS`), la fenêtre s'ouvre juste au-dessus. */
+export const CLAUDE_BAR_CLASS = 'lg:hidden'
+export const CLAUDE_FAB_CLASS =
+  'fixed right-4 bottom-4 z-50 hidden size-14 cursor-pointer items-center justify-center rounded-full border border-line bg-card shadow-xl lg:flex'
+export const CLAUDE_FAB_OPEN_CLASS =
+  'fixed right-4 bottom-4 z-50 hidden size-14 cursor-pointer items-center justify-center rounded-full border border-accent bg-card shadow-xl lg:flex'
+export const CLAUDE_FAB_ICON_CLASS = 'size-7 text-[#d97757]'
+export const FAB_UNREAD_CLASS = 'absolute -top-1 -right-1 min-w-5 rounded-full bg-danger px-1 text-center text-[0.75rem] leading-5 text-white'
+export const UNREAD_CLASS = 'min-w-4 rounded-full bg-danger px-1 text-[0.7rem] leading-4 text-white'
+/** La fenêtre du chat : tout l'écran sur téléphone, une fenêtre en bas à droite, par-dessus la page, sur grand écran. */
+export const AI_PANEL_CLASS =
+  'fixed inset-0 z-50 flex flex-col bg-bg p-3 lg:inset-auto lg:right-4 lg:bottom-22 lg:h-[min(44rem,calc(100dvh-8rem))] lg:w-[27rem] lg:rounded-xl lg:border lg:border-line lg:shadow-2xl'
 export const DEFAULT_TAB: TabId = 'home'
 export const TABS: { id: TabId; label: string }[] = [
   { id: 'home', label: 'Home' },
@@ -13,7 +30,6 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'box', label: 'Box' },
   { id: 'tv', label: 'Box TV' },
   { id: 'guest', label: 'Page invité' },
-  { id: 'ai', label: 'IA' },
 ]
 /** Les pages de la démo (GitHub Pages) : celles qui parlent à la maison simulée ; la Box, la Box TV et la page invité n'y sont pas. */
 export const DEMO_TABS: TabId[] = ['home', 'cameras', 'lights', 'shutters', 'ac', 'plug']
@@ -23,17 +39,9 @@ export const CHECKING_TEXT = 'Vérification de la clé…'
 export const NO_CAMERA_TEXT = 'Aucune caméra : House Sync n’a encore rien écrit.'
 
 export const BACK_CLASS = 'mt-4'
-/** Le bouton des notifications n'affiche que l'icône (🔕 quand le navigateur les bloque) ; le texte est dans l'infobulle et pour les lecteurs d'écran. */
-export const NOTIFY_LABEL = { unsupported: '', denied: '🔕', off: '🔔', on: '🔔' } as const
 /** Le bouton du thème montre celui où il mène : 🌙 en clair, ☀️ en sombre. */
 export const THEME_LABEL = { light: '🌙', dark: '☀️' } as const
 export const THEME_TITLE = { light: 'Passer en thème sombre', dark: 'Passer en thème clair' } as const
-export const NOTIFY_TITLE = {
-  unsupported: '',
-  denied: 'Notifications bloquées par le navigateur',
-  off: 'Activer les notifications de mouvement',
-  on: 'Notifications de mouvement activées',
-} as const
 /** Le bandeau de la démo (GitHub Pages) : les données sont fictives et rien ne part vers une vraie maison. */
 export const DEMO_TEXT = 'Démo : données fictives, rien n’est commandé ni envoyé.'
 export const DEMO_LINK_TEXT = 'Le projet sur GitHub'

@@ -1,5 +1,6 @@
 import type { LiveSources } from '@/lib/live'
 import { orientationOf } from './data'
+import { shotOf, shotsVersion, subscribeShots } from './sceneShots'
 
 /** Un silence d'une milliseconde (WAV, 8 bits, 8 kHz) : le son du direct de la démo. */
 const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA=='
@@ -63,8 +64,10 @@ export const svgUrl = (svg: string): string => `data:image/svg+xml;charset=utf-8
 /** L'image gardée d'une caméra à un instant (secondes depuis 1970), pour la frise : l'heure y est écrite. */
 export const snapshotSvg = (camera: string, at: number): string => cameraSvg(camera, { label: clockOf(at), seed: at, animated: false })
 
-/** Les adresses des médias de la démo : un direct animé et un silence. */
+/** Les adresses des médias de la démo : le direct est ce que voit la caméra dans la vue 3D (`sceneShots.ts`, une vue toutes les 20 s), l'image fictive tant que la vue 3D ne l'a pas prise ; le son, un silence. */
 export const demoSources: LiveSources = {
-  live: (camera) => svgUrl(cameraSvg(camera, { label: 'EN DIRECT', seed: 0, animated: true })),
+  live: (camera) => shotOf(camera) ?? svgUrl(cameraSvg(camera, { label: 'EN DIRECT', seed: 0, animated: true })),
   audio: () => SILENCE,
+  subscribe: subscribeShots,
+  version: shotsVersion,
 }

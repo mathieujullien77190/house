@@ -75,3 +75,7 @@ export const MAX_REFRESH_MS = 60_000
 export const MIN_REFRESH_MS = 1000
 /** Plus vite que le temps réel, le curseur avance toutes les `FAST_TICK_MS` ms (au lieu de chaque seconde). */
 export const FAST_TICK_MS = 250
+/** Un rectangle d'image doit faire au moins ce nombre de pixels : en dessous (fenêtre trop large), pas de rectangles, et un clic zoome. */
+export const MIN_FRAME_PX = 10
+/** L'écart entre deux images quand on ne le connaît pas encore (une par minute). */
+export const DEFAULT_FRAME_SECONDS = 60

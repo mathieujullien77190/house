@@ -6,6 +6,7 @@ import AiChat from './AiChat'
 import {
   BUSY_ERROR,
   CANCEL_LABEL,
+  CLOSE_LABEL,
   EMPTY_TEXT,
   FAST_POLL_MS,
   KEYBOARD_MS,
@@ -19,7 +20,6 @@ import {
   PLACEHOLDER,
   RATE_ERROR,
   READ_ERROR,
-  RESET_LABEL,
   SEND_ERROR,
   SEND_LABEL,
   SLOW_POLL_MS,
@@ -60,8 +60,18 @@ const input = () => screen.getByPlaceholderText(PLACEHOLDER)
 beforeEach(() => {
   vi.mocked(usePageVisible).mockReturnValue(true)
   vi.mocked(api.fetchAi).mockResolvedValue(state())
-  Element.prototype.scrollIntoView = vi.fn()
-  vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+})
+
+/** Les défilements de la zone des messages (scrollTop posé) : elle fait 500 px de haut. */
+const scrolls = () => {
+  const tops: number[] = []
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => 500 })
+  Object.defineProperty(HTMLElement.prototype, 'scrollTop', { configurable: true, get: () => 0, set: (top: number) => void tops.push(top) })
+  return tops
+}
+afterEach(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight')
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollTop')
 })
 
 describe('AiChat', () => {
@@ -70,10 +80,8 @@ describe('AiChat', () => {
     vi.mocked(api.fetchAi).mockReturnValueOnce(new Promise((ok) => (resolve = ok)))
     render(<AiChat apiKey="k" />)
     expect(screen.getByText(LOADING_TEXT)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: RESET_LABEL })).toBeDisabled()
     await act(async () => resolve(state()))
     expect(screen.getByText(EMPTY_TEXT)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: RESET_LABEL })).toBeDisabled()
   })
 
   it('montre questions, réponses en Markdown, erreurs, séparateurs et liens', async () => {
@@ -113,7 +121,6 @@ describe('AiChat', () => {
     expect(onOpenCamera).toHaveBeenCalledWith('potager', '1796114472.615-potager', 1796114472)
     fireEvent.click(screen.getByRole('button', { name: 'l’image' }))
     expect(onOpenCamera).toHaveBeenLastCalledWith('potager', undefined, 1796114480)
-    expect(screen.getByRole('button', { name: RESET_LABEL })).toBeEnabled()
   })
 
   it('les liens sans gestionnaire ne font rien', async () => {
@@ -177,21 +184,15 @@ describe('AiChat', () => {
     expect(screen.getByText(SEND_ERROR)).toBeInTheDocument()
   })
 
-  it('nouvelle conversation et annulation', async () => {
+  it('question en cours et annulation', async () => {
     const working = state({ messages: [message({ status: 'working' })], progress: { id: 'm1', startedAt: 990, steps: Array.from({ length: 8 }, (_, index) => `étape ${index}`) } })
-    vi.mocked(api.fetchAi).mockResolvedValue(state({ messages: [message()] }))
-    vi.mocked(api.resetAi).mockResolvedValue(working)
+    vi.mocked(api.fetchAi).mockResolvedValue(working)
     vi.mocked(api.cancelAi).mockResolvedValue(state({ messages: [message({ status: 'error' })] }))
     vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
     render(<AiChat apiKey="k" />)
-    await screen.findByText('Combien de clips ?')
-    vi.mocked(api.fetchAi).mockResolvedValue(working)
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: RESET_LABEL })))
-    expect(api.resetAi).toHaveBeenCalledWith('k')
-    expect(screen.getByText(`${WORKING_TEXT} · 10 s`)).toBeInTheDocument()
+    await screen.findByText(`${WORKING_TEXT} · 10 s`)
     expect(screen.queryByText('› étape 1')).toBeNull()
     expect(screen.getByText('› étape 7')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: RESET_LABEL })).toBeDisabled()
     vi.mocked(api.fetchAi).mockResolvedValue(state({ messages: [message({ status: 'error' })] }))
     await act(async () => fireEvent.click(screen.getByRole('button', { name: CANCEL_LABEL })))
     expect(api.cancelAi).toHaveBeenCalledWith('k')
@@ -301,29 +302,45 @@ describe('AiChat', () => {
     })
   })
 
-  it('au focus du champ, et depuis le bouton IA d’une caméra : en bas', async () => {
+  it('à l’ouverture, au focus du champ, et depuis le bouton Claude d’une caméra : la zone des messages descend en bas', async () => {
+    const tops = scrolls()
     vi.useFakeTimers()
     try {
-      const { rerender } = render(<AiChat apiKey="k" focusInput={1} />)
-      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+      const { rerender, unmount } = render(<AiChat apiKey="k" focusInput={1} />)
+      expect(tops).toEqual([])
       await act(async () => vi.advanceTimersByTimeAsync(0))
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
+      // la conversation lue : en bas à l'ouverture, puis pour le champ donné par la caméra
+      expect(tops).toEqual([500, 500])
       expect(document.activeElement).toBe(input())
       rerender(<AiChat apiKey="k" focusInput={1} />)
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(tops).toHaveLength(2)
       rerender(<AiChat apiKey="k" focusInput={2} />)
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2)
+      expect(tops).toHaveLength(3)
       // le focus donné par la caméra ouvre aussi le clavier : en bas encore pendant son ouverture
       await act(async () => vi.advanceTimersByTimeAsync(Math.max(...KEYBOARD_MS)))
-      const before = vi.mocked(Element.prototype.scrollIntoView).mock.calls.length
+      const before = tops.length
       fireEvent.blur(input())
       fireEvent.focus(input())
       await act(async () => vi.advanceTimersByTimeAsync(Math.max(...KEYBOARD_MS)))
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(before + 1 + KEYBOARD_MS.length)
-      expect(window.scrollTo).toHaveBeenCalled()
+      expect(tops).toHaveLength(before + 1 + KEYBOARD_MS.length)
+      // la fenêtre fermée pendant l'ouverture du clavier : plus rien à faire défiler
+      fireEvent.focus(input())
+      unmount()
+      await act(async () => vi.advanceTimersByTimeAsync(Math.max(...KEYBOARD_MS)))
+      expect(tops).toHaveLength(before + 1 + KEYBOARD_MS.length)
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('la croix ferme la fenêtre ; sans onClose, pas de croix', async () => {
+    const onClose = vi.fn()
+    const { rerender } = render(<AiChat apiKey="k" onClose={onClose} />)
+    await screen.findByText(EMPTY_TEXT)
+    fireEvent.click(screen.getByRole('button', { name: CLOSE_LABEL }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    rerender(<AiChat apiKey="k" />)
+    expect(screen.queryByRole('button', { name: CLOSE_LABEL })).toBeNull()
   })
 
   it('stockage refusé : le brouillon reste en mémoire', async () => {

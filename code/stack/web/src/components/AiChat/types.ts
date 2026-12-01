@@ -7,8 +7,10 @@ export interface AiChatProps {
   onTab?: (tab: TabId) => void
   /** Un lien de Claude vers une caméra : un clip (`eventId`) et/ou l'image d'un instant (`at`, secondes). */
   onOpenCamera?: (camera: string, eventId?: string, at?: number) => void
-  /** Plus de 0 (et change) : arrivée depuis le bouton « IA » d'une caméra, la conversation descend en bas et le champ prend la main. */
+  /** Plus de 0 (et change) : arrivée depuis le bouton de Claude d'une caméra, la conversation descend en bas et le champ prend la main. */
   focusInput?: number
+  /** La croix de la fenêtre du chat. */
+  onClose?: () => void
 }
 
 /** Où mène un lien d'une réponse : `house:tab/<page>`, `house:clip/<caméra>/<id>?at=`, `house:camera/<caméra>?at=`, ou une page web. */
@@ -48,7 +50,6 @@ export interface AiChatUIProps {
   /** Le champ prend la main (le clavier du téléphone s'ouvre) : la conversation redescend en bas. */
   onFocus: () => void
   onSend: () => void
-  onReset: () => void
   onCancel: () => void
   /** Un clic sur un lien de la maison (page, clip, image d'une caméra). */
   onLink: (target: AiHouseTarget) => void
@@ -59,6 +60,8 @@ export interface AiChatUIProps {
   /** Secondes depuis le début du travail de Claude sur la question en cours (null : pas commencé). */
   elapsed: number | null
   now: number
-  endRef: RefObject<HTMLDivElement | null>
+  /** La zone des messages, qui défile seule dans la fenêtre. */
+  listRef: RefObject<HTMLDivElement | null>
+  onClose?: () => void
   inputRef: RefObject<HTMLTextAreaElement | null>
 }

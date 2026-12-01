@@ -1,9 +1,11 @@
 import { isClaudeFlagged } from '@/lib/claudeFlag'
-import type { TimelineSegment, TimelineTick } from '@house/ui'
+import type { TimelineFrame, TimelineSegment, TimelineTick } from '@house/ui'
 import { describeEvent } from '@/lib/format'
 import type { EventRow } from '@/types'
 import {
   COVERAGE_GAP,
+  DEFAULT_FRAME_SECONDS,
+  MIN_FRAME_PX,
   FUTURE_SHARE,
   MARKER_LEAD_SECONDS,
   MARKER_TAIL_SECONDS,
@@ -184,3 +186,35 @@ export const axisLength = (axis: { clientWidth: number; clientHeight: number }, 
  */
 export const shiftSeconds = (delta: number, length: number, seconds: number, vertical: boolean): number =>
   (vertical ? 1 : -1) * (delta / (length || 1)) * seconds
+
+/** L'écart habituel entre deux images (médiane), DEFAULT_FRAME_SECONDS sans assez d'images. */
+export const frameSecondsOf = (times: number[]): number => {
+  const gaps = times
+    .slice(1)
+    .map((time, index) => time - times[index])
+    .filter((gap) => gap > 0)
+    .sort((a, b) => a - b)
+  return gaps.length === 0 ? DEFAULT_FRAME_SECONDS : gaps[Math.floor(gaps.length / 2)]
+}
+
+/** La fenêtre la plus large (secondes) où une image fait au moins MIN_FRAME_PX sur cet axe ; 0 tant que l'axe n'est pas mesuré. */
+export const frameWindowFor = (axisPixels: number, frameSeconds: number): number => (axisPixels > 0 ? Math.floor((axisPixels / MIN_FRAME_PX) * frameSeconds) : 0)
+
+/** Un rectangle par image de la fenêtre : de son instant à l'image suivante (au plus deux écarts habituels : un trou reste vide), deux couleurs qui alternent. */
+export const buildFrames = (times: number[], seconds: number, end: number, shown: number | null): TimelineFrame[] => {
+  const step = frameSecondsOf(times)
+  return times.flatMap((time, index) => {
+    const next = times[index + 1]
+    const until = next !== undefined && next - time <= step * 2 ? next : time + step
+    const x = Math.max(0, positionOf(time, end, seconds))
+    const right = Math.min(100, positionOf(until, end, seconds))
+    return right > x ? [{ x, width: right - x, at: time, alt: index % 2 === 1, selected: time === shown }] : []
+  })
+}
+
+/** L'image dont le rectangle contient cet instant (la dernière avant lui, si elle n'est pas trop loin), sinon la plus proche. */
+export const frameAt = (times: number[], at: number): number | null => {
+  const step = frameSecondsOf(times)
+  const before = [...times].reverse().find((time) => time <= at)
+  return before !== undefined && at - before <= step * 2 ? before : nearestTime(times, at)
+}

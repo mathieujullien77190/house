@@ -1,9 +1,8 @@
-export const TITLE_TEXT = 'IA'
+export const TITLE_TEXT = 'Claude'
 export const INTRO_TEXT =
   'Pose n’importe quelle question sur la maison : le Claude du mini PC lit la doc, le code et la base, et peut lancer ses propres scripts pour trouver la réponse. Il ne modifie rien.'
 export const PLACEHOLDER = 'Ta question… (Ctrl+Entrée pour envoyer)'
 export const SEND_LABEL = 'Envoyer'
-export const RESET_LABEL = 'Nouvelle conversation'
 export const CANCEL_LABEL = 'Annuler'
 export const LOADING_TEXT = 'Chargement de la conversation…'
 export const EMPTY_TEXT = 'Aucun message pour l’instant.'
@@ -43,7 +42,11 @@ export const RECAP_POINT_CLASS = 'flex flex-col gap-1 border-t border-line pt-2'
 export const RATINGS_CLASS = 'flex flex-wrap gap-1'
 export const RATING_CLASS = 'cursor-pointer rounded-full border border-line px-2 py-0.5 text-[0.75rem] text-muted'
 export const RATING_ON_CLASS = 'cursor-pointer rounded-full border border-accent bg-accent/15 px-2 py-0.5 text-[0.75rem] text-fg'
-export const SECTION_CLASS = 'mt-4 flex flex-col gap-3'
+/** La fenêtre du chat : le haut (titre, boutons), les messages qui défilent seuls, le champ en bas. */
+export const SECTION_CLASS = 'flex h-full min-h-0 flex-col gap-2'
+export const SCROLL_CLASS = 'min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1'
+export const CLOSE_LABEL = 'Fermer'
+export const HEAD_ACTIONS_CLASS = 'flex items-center gap-2'
 export const INTRO_CLASS = 'text-[0.85rem] text-muted'
 export const LIST_CLASS = 'flex flex-col gap-3'
 export const USER_CLASS = 'ml-auto max-w-[85%] rounded-lg bg-accent/15 px-3 py-2 text-fg whitespace-pre-wrap [overflow-wrap:anywhere] lg:max-w-[70%]'
@@ -62,7 +65,7 @@ export const CODE_BLOCK_CLASS = 'overflow-x-auto rounded-md bg-bg p-2 font-mono 
 /** Un lien d'une réponse (page, clip, image d'une caméra, page web). */
 export const LINK_CLASS = 'cursor-pointer font-medium text-accent underline underline-offset-2'
 export const CODE_CLASS = 'rounded bg-bg px-1 font-mono text-[0.85em]'
-export const FORM_CLASS = 'sticky bottom-0 flex flex-col gap-1 bg-bg pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+export const FORM_CLASS = 'flex flex-col gap-1 pt-1 pb-[env(safe-area-inset-bottom)]'
 /** Le champ et « Envoyer » sur une ligne : le bouton reste au-dessus du clavier du téléphone, avec le champ. */
 export const ROW_CLASS = 'flex items-end gap-2'
 export const TEXTAREA_CLASS = 'max-h-40 min-w-0 flex-1 resize-none rounded-md border border-line bg-card p-2 text-fg'
