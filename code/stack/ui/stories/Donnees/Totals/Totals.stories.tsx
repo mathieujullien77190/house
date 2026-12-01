@@ -21,7 +21,7 @@ export const Backup: StoryObj<typeof Totals> = {
   args: {
     totals: [
       { id: 'clips', value: '49.2 Mo', label: '6 vidéo(s) sur le disque backup' },
-      { id: 'snapshots', value: '1.7 Mo', label: '48 image(s) par minute' },
+      { id: 'snapshots', value: '1.7 Mo', label: '48 image(s)' },
       { id: 'db', value: '36.0 Ko', label: 'base SQLite · 7 événement(s)' },
     ],
   },

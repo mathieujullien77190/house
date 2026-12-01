@@ -1,0 +1,1 @@
+Un schéma d’architecture en blocs et en flèches, entièrement décrit par des données (`ArchView`) : cadres, blocs, disques, flèches et libellés. Le trajet du direct est en violet, le tunnel VPN en bleu à longs tirets ; sur téléphone, le schéma garde une largeur lisible et défile dans son bloc.

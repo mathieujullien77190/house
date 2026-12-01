@@ -7,7 +7,7 @@ const preview: Preview = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    options: { storySort: { order: ['Base', 'Formulaires', 'Données', 'Médias', 'Caméras', 'Pages'] } },
+    options: { storySort: { order: ['Base', 'Formulaires', 'Données', 'Médias', 'Caméras', 'Pages', 'Documentation'] } },
     // La doc sur fond foncé, comme les jetons sombres de storybook.css.
     docs: { theme: themes.dark, source: { language: 'tsx' } },
     backgrounds: { disable: true },

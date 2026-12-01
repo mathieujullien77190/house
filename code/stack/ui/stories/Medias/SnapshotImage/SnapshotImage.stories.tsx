@@ -19,7 +19,7 @@ export const Missing: StoryObj<typeof SnapshotImage> = {
   parameters: source(missingCode),
   render: () => (
     <div className="max-w-[720px]">
-      <SnapshotImage src="" message="Pas d’image gardée à cet instant (une par minute, quelques jours)." />
+      <SnapshotImage src="" message="Pas d’image gardée à cet instant (une toutes les 10 s, quelques jours)." />
     </div>
   ),
 }

@@ -1,3 +1,5 @@
+import type { TimelineClaudeKind } from './types'
+
 export const RANGE_LABEL = 'Fenêtre'
 export const NOW_LABEL = 'Direct'
 
@@ -24,9 +26,24 @@ export const MARKER_FOLIAGE_CLASS = 'border-[#16a34a] bg-[#22c55e]/60'
 export const MARKER_FOLIAGE_SELECTED_CLASS = 'border-[#16a34a] bg-[#22c55e]'
 export const MARKER_RAIN_CLASS = 'border-[#2563eb] bg-[#3b82f6]/60'
 export const MARKER_RAIN_SELECTED_CLASS = 'border-[#2563eb] bg-[#3b82f6]'
-/** Repéré par Claude (une personne ou un animal) : rouge. */
-export const MARKER_CLAUDE_CLASS = 'border-[#dc2626] bg-[#ef4444]/60'
-export const MARKER_CLAUDE_SELECTED_CLASS = 'border-[#dc2626] bg-[#ef4444]'
+/**
+ * Repéré par Claude, une couleur par catégorie (avant toute autre couleur) : humain rouge, oiseau cyan, chat jaune, autre animal marron,
+ * autre fuchsia à pois blancs (le motif le distingue du violet des yeux). Bordure franche, fond à 60 % (franc une fois choisi), lisibles en clair et en sombre.
+ */
+export const MARKER_CLAUDE_CLASS: Record<TimelineClaudeKind, string> = {
+  person: 'border-[#dc2626] bg-[#ef4444]/60',
+  bird: 'border-[#0891b2] bg-[#22d3ee]/60',
+  cat: 'border-[#ca8a04] bg-[#facc15]/60',
+  animal: 'border-[#b07a4a] bg-[#8b5a2b]/60',
+  other: 'border-[#c026d3] bg-[#e879f9]/60 bg-[radial-gradient(circle,#ffffffcc_1px,transparent_1.5px)] [background-size:6px_6px]',
+}
+export const MARKER_CLAUDE_SELECTED_CLASS: Record<TimelineClaudeKind, string> = {
+  person: 'border-[#dc2626] bg-[#ef4444]',
+  bird: 'border-[#0891b2] bg-[#22d3ee]',
+  cat: 'border-[#ca8a04] bg-[#facc15]',
+  animal: 'border-[#b07a4a] bg-[#8b5a2b]',
+  other: 'border-[#c026d3] bg-[#e879f9] bg-[radial-gradient(circle,#ffffffcc_1px,transparent_1.5px)] [background-size:6px_6px]',
+}
 export const MARKER_ONGOING_CLASS = 'border-danger bg-[repeating-linear-gradient(45deg,var(--color-danger)_0_6px,transparent_6px_12px)] animate-pulse'
 export const CURSOR_CLASS = 'pointer-events-none absolute z-20 top-0 h-full w-0.5 -translate-x-1/2 bg-danger'
 

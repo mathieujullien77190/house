@@ -6,6 +6,9 @@ export interface TimelineTick {
   label: string
 }
 
+/** Ce que Claude a vu dans un clip : humain, oiseau, chat, autre animal, autre (inhabituel). */
+export type TimelineClaudeKind = 'person' | 'bird' | 'cat' | 'animal' | 'other'
+
 /** Un bloc sur l'axe : position et largeur en %. */
 export interface TimelineMarker {
   id: string
@@ -23,8 +26,8 @@ export interface TimelineMarker {
   foliage?: boolean
   /** De la pluie (zones allongées à la verticale) : bloc bleu. */
   rain?: boolean
-  /** Une personne ou un animal vu par Claude dans le clip : bloc rouge, avant toute autre couleur. */
-  claude?: boolean
+  /** La catégorie vue par Claude dans le clip : bloc de sa couleur (`MARKER_CLAUDE_CLASS`), avant toute autre couleur ; null ou absent : rien de repéré. */
+  claude?: TimelineClaudeKind | null
 }
 
 /** Une plage couverte (des images existent) : position et largeur en %. */

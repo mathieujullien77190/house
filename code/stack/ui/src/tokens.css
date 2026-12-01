@@ -1,5 +1,5 @@
 /*
- * Les couleurs de la maison, clairs ou sombres selon le système : les mêmes jetons que le site.
+ * Les couleurs de la maison, clairs ou sombres selon le système (ou le thème imposé par l'app).
  * Chaque app les importe après Tailwind : @import 'tailwindcss'; @import '@house/ui/tokens.css';
  */
 :root {

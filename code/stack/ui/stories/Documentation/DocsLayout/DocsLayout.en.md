@@ -1,0 +1,1 @@
+The frame of a documentation: the table of contents by sections and groups with a search box, the page, and its neighbours at the bottom. From 1024 px the contents stay on the left; on a phone they fold behind a button that shows the current page, and the parent closes them when a page is chosen.

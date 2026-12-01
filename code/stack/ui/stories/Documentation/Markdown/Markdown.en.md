@@ -1,0 +1,1 @@
+Plain Markdown rendered without a library: headings, paragraphs, lists (one nesting level), bold, italics, code, tables, callouts and links. A `{{schema:id}}` line receives what the parent passes in `schemas`, and an `#id` link calls `onLink` instead of changing the address.

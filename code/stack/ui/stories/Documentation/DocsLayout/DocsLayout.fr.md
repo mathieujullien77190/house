@@ -1,0 +1,1 @@
+Le cadre d’une documentation : le sommaire par rubriques et groupes avec une recherche, la page, et ses voisines en bas. Dès 1024 px le sommaire reste à gauche ; sur téléphone il se replie derrière un bouton qui rappelle la page affichée, et le parent le referme quand on choisit une page.

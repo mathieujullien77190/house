@@ -60,10 +60,13 @@ describe('helpers', () => {
   })
 
   it('markerClass : rouge pour un clip repéré par Claude, avant toute autre couleur sauf « en cours »', () => {
-    expect(markerClass(marker({ claude: true }))).toContain(MARKER_CLAUDE_CLASS)
-    expect(markerClass(marker({ claude: true, selected: true }))).toContain(MARKER_CLAUDE_SELECTED_CLASS)
-    expect(markerClass(marker({ claude: true, eyes: true, rain: true }))).toContain(MARKER_CLAUDE_CLASS)
-    expect(markerClass(marker({ claude: true, ongoing: true }))).toContain(MARKER_ONGOING_CLASS)
+    for (const kind of ['person', 'bird', 'cat', 'animal', 'other'] as const) {
+      expect(markerClass(marker({ claude: kind }))).toContain(MARKER_CLAUDE_CLASS[kind])
+      expect(markerClass(marker({ claude: kind, selected: true }))).toContain(MARKER_CLAUDE_SELECTED_CLASS[kind])
+    }
+    expect(markerClass(marker({ claude: 'cat', eyes: true, rain: true }))).toContain(MARKER_CLAUDE_CLASS.cat)
+    expect(markerClass(marker({ claude: null, eyes: true }))).toContain(MARKER_EYES_CLASS)
+    expect(markerClass(marker({ claude: 'person', ongoing: true }))).toContain(MARKER_ONGOING_CLASS)
   })
 
   it('markerClass : une classe de base différente à la verticale', () => {

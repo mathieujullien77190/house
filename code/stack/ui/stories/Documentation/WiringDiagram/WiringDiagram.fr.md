@@ -1,0 +1,1 @@
+Un schéma de câblage décrit par des données (`WiringView`) : des pièces (cartes, modules, appareils, alimentations), des broches et des fils de leur vraie couleur. Les fils passent sous les pièces et les broches par-dessus, et chaque fil a son infobulle (« GPIO 1 → signal »).
