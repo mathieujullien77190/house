@@ -1,4 +1,5 @@
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
+import { WiFog } from 'react-icons/wi'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useHomeTemperature } from '@/lib/useHomeTemperature'
 import { useWeather } from '@/lib/useWeather'
@@ -7,6 +8,8 @@ import {
   ARROW_NEXT_LABEL,
   ARROW_PREVIOUS_LABEL,
   BUTTON_CLASS,
+  FOG_ICON,
+  FOG_ICON_CLASS,
   HOUR_CLASS,
   HOUR_ICON_CLASS,
   HOUR_NOW_CLASS,
@@ -33,6 +36,9 @@ import {
 } from './constants'
 import { describeWeather, hourLabel, rainText, windText } from './helpers'
 import type { WeatherProps } from './types'
+
+/** Le dessin d'un temps : l'emoji, sauf le brouillard, dessiné (`FOG_ICON_CLASS`). */
+const iconOf = (icon: string) => (icon === FOG_ICON ? <WiFog className={FOG_ICON_CLASS} /> : icon)
 
 /**
  * Le temps qu'il fait chez soi, dans la barre du haut : un petit dessin (soleil, nuage, pluie…), la température et le lieu. Lu par le navigateur sur Open-Meteo
@@ -97,7 +103,7 @@ const Weather = ({ apiKey }: WeatherProps) => {
         onClick={() => setOpen((value) => !value)}
       >
         <span className={ICON_CLASS} aria-hidden="true">
-          {icon}
+          {iconOf(icon)}
         </span>
         <span className={TEMPERATURE_CLASS} aria-hidden="true">
           {degrees}°
@@ -138,7 +144,7 @@ const Weather = ({ apiKey }: WeatherProps) => {
                 >
                   <span className={HOUR_TIME_CLASS}>{index === 0 ? 'Maintenant' : hourLabel(hour.time)}</span>
                   <span className={HOUR_ICON_CLASS} aria-hidden="true">
-                    {described.icon}
+                    {iconOf(described.icon)}
                   </span>
                   <span className={HOUR_TEMPERATURE_CLASS}>{Math.round(hour.temperature)}°</span>
                   <span className={hour.rainChance >= RAINY_CHANCE ? HOUR_RAINY_CLASS : HOUR_RAIN_CLASS}>{rainText(hour.rainChance)}</span>

@@ -46,6 +46,17 @@ describe('Weather', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('le brouillard est dessiné (pas l’emoji), dans la barre comme dans la prévision', () => {
+    h.weather = { ...WEATHER, code: 45, hours: [{ ...WEATHER.hours[0], code: 48 }, WEATHER.hours[1]] }
+    render(<Weather apiKey="k" />)
+    expect(button().querySelectorAll('svg')).toHaveLength(1)
+    expect(button()).not.toHaveTextContent('🌫️')
+    open()
+    const panel = screen.getByRole('region', { name: PANEL_LABEL })
+    expect(panel.querySelectorAll('svg').length).toBeGreaterThanOrEqual(1)
+    expect(panel).not.toHaveTextContent('🌫️')
+  })
+
   it('fermée : le temps d’aujourd’hui seulement', () => {
     render(<Weather apiKey="k" />)
     expect(button()).toHaveAttribute('aria-expanded', 'false')

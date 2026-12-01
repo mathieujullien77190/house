@@ -1,3 +1,4 @@
+import { FOG_ICON } from './constants'
 import { describeWeather, hourLabel, rainText } from './helpers'
 
 describe('describeWeather', () => {
@@ -7,8 +8,8 @@ describe('describeWeather', () => {
     [1, true, '⛅', 'Éclaircies'],
     [2, false, '☁️', 'Nuageux'],
     [3, true, '☁️', 'Couvert'],
-    [45, true, '🌫️', 'Brouillard'],
-    [48, true, '🌫️', 'Brouillard'],
+    [45, true, FOG_ICON, 'Brouillard'],
+    [48, true, FOG_ICON, 'Brouillard'],
     [53, true, '💧', 'Bruine'],
     [61, true, '🌦️', 'Pluie faible'],
     [80, true, '🌦️', 'Pluie faible'],

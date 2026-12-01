@@ -31,6 +31,9 @@ export const HOUR_CLASS = 'flex min-w-[4.5rem] shrink-0 flex-col items-center ga
 export const HOUR_NOW_CLASS = 'bg-line/40'
 export const HOUR_TIME_CLASS = 'text-[0.75rem] text-muted'
 export const HOUR_ICON_CLASS = 'text-[1.4rem] leading-none'
+/** Le brouillard : l'emoji 🌫️ ressemble à un nuage sur Windows, il est donc dessiné (trois traits sous un nuage, `WiFog`), pareil partout, à la taille d'un emoji. */
+export const FOG_ICON = '🌫️'
+export const FOG_ICON_CLASS = 'inline-block size-[1.35em] text-muted'
 export const HOUR_TEMPERATURE_CLASS = 'font-semibold tabular-nums'
 export const HOUR_RAIN_CLASS = 'text-[0.7rem] tabular-nums text-muted'
 export const HOUR_RAINY_CLASS = 'text-[0.7rem] font-semibold tabular-nums text-accent'
