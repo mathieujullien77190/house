@@ -1,6 +1,7 @@
 import { Button, Notice, Page, TopBar } from '@house/ui'
 import Weather from '@/components/Weather'
 import AcPanel from '@/components/AcPanel'
+import AiChat from '@/components/AiChat'
 import BoxPanel from '@/components/BoxPanel'
 import CameraCard from '@/components/CameraCard'
 import CameraMosaic from '@/components/CameraMosaic'
@@ -57,6 +58,8 @@ const AppUI = ({
   onOpenCamera,
   tabs,
   onTab,
+  onAskAi,
+  aiFocus,
   onConnect,
 }: AppUIProps) => {
   const ready = status === 'ready'
@@ -79,6 +82,7 @@ const AppUI = ({
         onRead={onRead}
         others={cameras.filter((other) => other.name !== current.name).map((other) => other.name)}
         onOpenCamera={(name, at, rate, sound) => onOpenCamera(name, undefined, at, rate, sound)}
+        onAskAi={onAskAi}
         onBack={() => onOpenCamera(null)}
       />
     )
@@ -166,6 +170,7 @@ const AppUI = ({
                   onRead={onRead}
                   others={cameras.filter((other) => other.name !== current.name).map((other) => other.name)}
                   onOpenCamera={(name, at, rate, sound) => onOpenCamera(name, undefined, at, rate, sound)}
+                  onAskAi={onAskAi}
                 />
               </>
             ) : (
@@ -183,6 +188,18 @@ const AppUI = ({
           {tab === 'box' ? <BoxPanel apiKey={apiKey} /> : null}
           {tab === 'tv' ? <TvPanel apiKey={apiKey} /> : null}
           {tab === 'guest' ? <GuestPanel apiKey={apiKey} /> : null}
+          {tab === 'ai' ? (
+            <AiChat
+              apiKey={apiKey}
+              focusInput={aiFocus}
+              onTab={onTab}
+              // Un lien de Claude vers un clip ou l'image d'un instant : la page de la caméra, sur ce clip ou à cet instant.
+              onOpenCamera={(camera, eventId, at) => {
+                onTab('cameras')
+                onOpenCamera(camera, eventId, at)
+              }}
+            />
+          ) : null}
         </>
       ) : null}
     </Page>

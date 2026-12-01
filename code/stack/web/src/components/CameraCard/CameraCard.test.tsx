@@ -227,6 +227,26 @@ describe('CameraCard : le direct', () => {
     expect(screen.getByTestId('videoActions')).toContainElement(screen.getByRole('tab', { name: 'L' }))
     expect(screen.getByTestId('actions')).not.toContainElement(screen.getByRole('tab', { name: 'L' }))
   })
+  it('« IA » à côté de « L / 4K », sur la vidéo ou dans les actions ; seul sur un clip', () => {
+    const onAskAi = vi.fn()
+    const first = mount({ onAskAi, events: [event('e1')] })
+    const ia = () => screen.getByRole('tab', { name: 'IA' })
+    expect(screen.getByTestId('videoActions')).toContainElement(ia())
+    expect(ia()).toHaveAttribute('aria-selected', 'false')
+    fireEvent.click(ia())
+    expect(onAskAi).toHaveBeenCalledTimes(1)
+    pick(event('e1'))
+    expect(screen.queryByRole('tab', { name: 'L' })).toBeNull()
+    expect(screen.getByTestId('videoActions')).toContainElement(ia())
+    first.unmount()
+    h.s.mobile = true
+    mount({ onAskAi })
+    expect(screen.getByTestId('actions')).toContainElement(ia())
+  })
+  it('sans onAskAi, pas de bouton « IA »', () => {
+    mount()
+    expect(screen.queryByRole('tab', { name: 'IA' })).toBeNull()
+  })
   it('caméra éteinte ou en démarrage : image noire avec le message', () => {
     h.s.power = power({ on: false })
     const first = mount()

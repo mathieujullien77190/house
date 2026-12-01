@@ -47,6 +47,11 @@ export const HD_PRELOAD_CLASS = 'pointer-events-none absolute inset-0 opacity-0'
 
 /** Le bouton qui montre le polygone de la zone où on cherche le mouvement (par défaut toute l'image), à réduire en glissant ses sommets. */
 export const ZONE_BUTTON_LABEL = 'Zone de surveillance'
+/** Le bouton qui mène à l'onglet IA, le champ de la question prêt (direct, image passée ou clip). */
+export const AI_BUTTON_LABEL = 'IA'
+export const AI_BUTTON_TITLE = 'Poser une question à l’IA'
+/** « L / 4K / Off » et « IA » sur une ligne. */
+export const QUALITY_ROW_CLASS = 'flex items-center gap-1'
 export const ZONE_RESET_LABEL = 'Toute l’image'
 export const ZONE_FAILED_TEXT = 'Zone non enregistrée'
 export const ZONE_FAILED_CLASS = 'text-[0.8rem] text-danger'

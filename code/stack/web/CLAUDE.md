@@ -18,7 +18,7 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 - `lib/useLampPlan.ts` : les lampes Hue à leur place (`LAMP_PLACES` de `components/Lights/constants.ts`, sinon l'ancien plan des lumières), pour la vue 3D.
 - `lib/useClipThumb.ts`, `lib/useClipDuration.ts` : vignette (image fixe) et durée d'un clip, sans garder de vidéo ouverte (`components/SavedClips/CLAUDE.md`).
 - `lib/useTv.ts` : la télécommande du Freebox Player (état, touches, association par code affiché sur la TV), pour l'onglet Box TV.
-- `components/App` : barre du haut (`TopBar` de `@house/ui`), clé (`KeyForm`), neuf onglets (`TABS`, dont Box TV et Page invité). Ouvre sur **Home** (`DEFAULT_TAB`), qui reste montée (cachée, sans sondage) sur les autres onglets.
+- `components/App` : barre du haut (`TopBar` de `@house/ui`), clé (`KeyForm`), dix onglets (`TABS`, dont Box TV, Page invité et IA). Ouvre sur **Home** (`DEFAULT_TAB`), qui reste montée (cachée, sans sondage) sur les autres onglets.
 
 ## Barre du haut
 
@@ -39,6 +39,7 @@ Projet Vite + React + TypeScript à part, mêmes conventions que le site (style 
 | Détail d'une caméra, frise | `CameraCard/`, `Timeline/` |
 | Lumière, Volet, Clim, Prise, Box, Box TV | `Lights/`, `ShuttersPanel/`, `AcPanel/`, `PlugPanel/`, `BoxPanel/`, `TvPanel/` |
 | Page invité (QR code, aperçu) et la page `/chezmatou` | `GuestPanel/`, `ChezMatou/` |
+| Onglet IA : conversation avec le Claude du mini PC, récaps de la nuit et de la journée | `AiChat/` |
 
 Chemins : `src/components/<nom>/CLAUDE.md`.
 

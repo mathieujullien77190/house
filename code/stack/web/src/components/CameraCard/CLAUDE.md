@@ -8,6 +8,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 - `<img src="/stream?camera=…">` : MJPEG relayé par l'API depuis go2rtc, session par cookie (`../../../../docs/securite.md`).
 - Sélecteur **L / 4K / Off** sur la vidéo, en haut à droite (`LiveChoice`). **4K par défaut** (`&quality=hd`, recodé par le mini PC : lourd).
+- Bouton **IA** à côté de « L / 4K / Off » (`qualityRow`, un `Tabs` d'une seule option jamais allumée, même allure), seul sur une image passée ou un clip ; sur la vidéo sur ordinateur (`videoActions`), dans les actions sur téléphone. Il mène à l'onglet IA, en bas, le champ de la question prêt (`onAskAi`, `aiFocus` de `components/App`) ; sans `onAskAi`, pas de bouton.
 - Le 4K démarre par le flux léger affiché tout de suite ; le 4K le remplace à sa première image (`HD_PRELOAD_CLASS`, `hdReady`).
 - Sous 1024 px l'adresse ajoute `&screen=mobile` (`lib/live.ts`).
 - Caméra éteinte ou en démarrage : image noire avec le message, retour automatique du direct.

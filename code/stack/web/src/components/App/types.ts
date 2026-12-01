@@ -35,5 +35,9 @@ export interface AppUIProps {
   onOpenCamera: (camera: string | null, eventId?: string, at?: number, rate?: number, sound?: boolean) => void
   tabs: { id: TabId; label: string }[]
   onTab: (tab: TabId) => void
+  /** Le bouton « IA » d'une caméra : l'onglet IA, le champ de la question prêt. */
+  onAskAi: () => void
+  /** Change à chaque « IA » d'une caméra : l'onglet IA descend en bas et donne la main au champ. */
+  aiFocus: number
   onConnect: (key: string) => void
 }

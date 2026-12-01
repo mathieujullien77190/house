@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { TvKey, TvState, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, HueAutomation, HueRoom, HueSensor, HueState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { AiState, RecapRating, TvKey, TvState, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, HueAutomation, HueRoom, HueSensor, HueState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -380,3 +380,32 @@ const recordingCall = async (key: string, camera: string, method: 'POST' | 'DELE
 }
 export const startRecording = (key: string, camera: string): Promise<void> => recordingCall(key, camera, 'POST')
 export const stopRecording = (key: string, camera: string): Promise<void> => recordingCall(key, camera, 'DELETE')
+
+/** La conversation de l'onglet IA avec le Claude du mini PC. */
+export const fetchAi = async (key: string): Promise<AiState> => (await request(key, '/ai')).json()
+const postAi = async (key: string, path: string, body?: unknown): Promise<AiState> => {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (res.status === 401) throw new ApiError(401, 'clé refusée')
+  if (!res.ok) throw new ApiError(res.status, `${path} : HTTP ${res.status}`)
+  return res.json()
+}
+/** Pose une question (409 si une autre n'est pas encore répondue). */
+export const askAi = (key: string, text: string): Promise<AiState> => postAi(key, '/ai', { text })
+/** Nouvelle conversation : Claude repart sans le fil d'avant, les messages restent. */
+export const resetAi = (key: string): Promise<AiState> => postAi(key, '/ai/reset')
+/** Abandonne la question en cours. */
+export const cancelAi = (key: string): Promise<AiState> => postAi(key, '/ai/cancel')
+/** Note un point d'un récap (null : retire la note). */
+export const rateRecapPoint = async (key: string, recap: string, point: string, rating: RecapRating | null): Promise<void> => {
+  const res = await fetch(`/recaps/${encodeURIComponent(recap)}/points/${encodeURIComponent(point)}`, {
+    method: 'PUT',
+    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rating }),
+  })
+  if (res.status === 401) throw new ApiError(401, 'clé refusée')
+  if (!res.ok) throw new ApiError(res.status, `/recaps : HTTP ${res.status}`)
+}

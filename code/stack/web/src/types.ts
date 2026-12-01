@@ -88,7 +88,7 @@ export interface CameraZoom {
   max: number
 }
 
-export type TabId = 'home' | 'cameras' | 'lights' | 'shutters' | 'ac' | 'plug' | 'box' | 'tv' | 'guest'
+export type TabId = 'home' | 'cameras' | 'lights' | 'shutters' | 'ac' | 'plug' | 'box' | 'tv' | 'guest' | 'ai'
 
 /** Les touches de la télécommande du Freebox Player (liste de l'API Freebox). */
 export type TvKey =
@@ -376,3 +376,37 @@ export interface Camera {
   motion?: boolean
 }
 
+/** Un message de l'onglet IA : une question, une réponse de Claude, ou le début d'une nouvelle conversation. */
+export interface AiMessage {
+  id: string
+  role: 'user' | 'assistant' | 'reset'
+  text: string
+  /** Secondes depuis 1970. */
+  at: number
+  status?: 'pending' | 'working' | 'done' | 'error'
+}
+
+/** La note d'un point de récap (un clic sur 👍 ou 👎). */
+export type RecapRating = 'interesting' | 'boring'
+
+/** Un récap de la nuit (à 8 h) ou de la journée (à 20 h) par le Claude du mini PC : des points que l'utilisateur note. */
+export interface Recap {
+  id: string
+  kind: 'night' | 'day'
+  from: number
+  to: number
+  /** Quand Claude l'a écrit (secondes). */
+  at: number
+  title: string
+  summary: string
+  /** `more` : Claude le juge pas intéressant, rangé sous « Voir plus ». */
+  points: { id: string; text: string; rating: RecapRating | null; more?: boolean }[]
+}
+
+/** La conversation de l'onglet IA et ce que Claude fait pour la question en cours. */
+export interface AiState {
+  messages: AiMessage[]
+  /** Les derniers récaps, le plus récent d'abord ; montrés dans la conversation à leur heure. */
+  recaps: Recap[]
+  progress: { id: string; startedAt: number | null; steps: string[] } | null
+}

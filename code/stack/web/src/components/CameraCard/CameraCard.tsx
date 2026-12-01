@@ -63,6 +63,9 @@ import {
   RECORD_NOTE_CLASS,
   RECORD_STOPPED_DETAIL,
   RECORD_STOPPED_TEXT,
+  AI_BUTTON_LABEL,
+  AI_BUTTON_TITLE,
+  QUALITY_ROW_CLASS,
   ZONE_BUTTON_LABEL,
   ZONE_FAILED_CLASS,
   ZONE_FAILED_TEXT,
@@ -83,6 +86,7 @@ const CameraCard = ({
   camera,
   events,
   onBack,
+  onAskAi,
   initialEventId,
   initialCursor,
   initialRate,
@@ -370,6 +374,20 @@ const CameraCard = ({
       />
     )
 
+  // Le bouton « IA », à côté de « L / 4K / Off » (seul sur une image passée ou un clip), même allure : un onglet qui n'est jamais allumé.
+  const aiTab = onAskAi ? (
+    <span title={AI_BUTTON_TITLE}>
+      <Tabs<'ai' | 'none'> label={AI_BUTTON_TITLE} options={[{ id: 'ai', label: AI_BUTTON_LABEL }]} value="none" onChange={onAskAi} block tiny />
+    </span>
+  ) : null
+  const qualityRow =
+    liveQualityTabs || aiTab ? (
+      <div className={QUALITY_ROW_CLASS}>
+        {liveQualityTabs}
+        {aiTab}
+      </div>
+    ) : null
+
   // Les boutons du zoom optique (×1 à ×5), sur le direct d'une caméra à objectif motorisé seulement (l'API a répondu) : le niveau le plus proche est allumé.
   // Pendant le zoom et 20 s après le retour au grand angle, l'API met en pause la détection de mouvement de la caméra (`api/src/services/zoomPauseService.ts`).
   const opticalTabs =
@@ -392,9 +410,9 @@ const CameraCard = ({
       name={`${CAMERA_TITLE_PREFIX}${camera.name}`}
       // « L / 4K » : posé sur la vidéo, en haut à droite, comme sur téléphone.
       videoActions={
-        mobile || !shown ? undefined : liveQualityTabs || opticalTabs ? (
+        mobile || !shown ? undefined : qualityRow || opticalTabs ? (
           <>
-            {liveQualityTabs}
+            {qualityRow}
             {opticalTabs}
           </>
         ) : undefined
@@ -413,7 +431,7 @@ const CameraCard = ({
           {selected?.clip && !mobile ? saveToggle : null}
           {/* Sur téléphone, le partage du clip regardé (la vidéo légère) : l'interrupteur « Sauvegardé » n'y est pas. */}
           {mobile && selected && clipPath ? <ShareButton key={selected.id} path={clipPath} name={selected.id} title={describeEvent(selected)} /> : null}
-          {mobile ? liveQualityTabs : null}
+          {mobile ? qualityRow : null}
           {mobile ? opticalTabs : null}
           {isLive && !placeholder && !mobile ? (
             <Button variant={zoneEditing ? 'active' : 'default'} aria-pressed={zoneEditing} onClick={() => setEditingZone((on) => !on)}>

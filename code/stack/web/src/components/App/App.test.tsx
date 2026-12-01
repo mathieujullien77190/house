@@ -13,10 +13,11 @@ const h = vi.hoisted(() => ({
   card: null as any,
   mosaic: null as any,
   mounts: 0,
+  ai: null as any,
 }))
 
 vi.mock('@/lib/useHouse', () => ({ useHouse: () => h.house }))
-vi.mock('@/lib/api', () => ({ fetchSavedEvents: vi.fn(), fetchClaudeEvents: vi.fn() }))
+vi.mock('@/lib/api', () => ({ fetchSavedEvents: vi.fn(), fetchClaudeEvents: vi.fn(), fetchEvents: vi.fn() }))
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.mobile }))
 vi.mock('@/lib/useReadClips', () => ({ useReadClips: () => h.read }))
 vi.mock('@/lib/useMotionNotifications', () => ({ useMotionNotifications: () => h.notify }))
@@ -41,6 +42,12 @@ vi.mock('@/components/AcPanel', () => ({ default: () => <div data-testid="ac" />
 vi.mock('@/components/PlugPanel', () => ({ default: () => <div data-testid="plug" /> }))
 vi.mock('@/components/BoxPanel', () => ({ default: () => <div data-testid="box" /> }))
 vi.mock('@/components/GuestPanel', () => ({ default: () => <div data-testid="guest" /> }))
+vi.mock('@/components/AiChat', () => ({
+  default: (p: any) => {
+    h.ai = p
+    return <div data-testid="ai">{p.focusInput}</div>
+  },
+}))
 vi.mock('@/components/TvPanel', () => ({
   default: (p: { onBack?: () => void }) => (
     <div data-testid="tv">{p.onBack ? <button onClick={p.onBack}>retour tv</button> : null}</div>
@@ -328,6 +335,44 @@ describe('App : onglets', () => {
     act(() => h.mosaic.onOpen('voliere-interieur', 'inconnu'))
     await act(async () => undefined)
     expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
+  })
+  it('l’onglet IA ; ses liens ouvrent une page ou la caméra (un clip ancien cherché autour de son instant)', async () => {
+    const old = { id: 'ancien', camera: 'voliere-interieur', clip: '/clips/ancien' } as EventRow
+    vi.mocked(api.fetchSavedEvents).mockResolvedValue([])
+    vi.mocked(api.fetchClaudeEvents).mockResolvedValue([])
+    vi.mocked(api.fetchEvents).mockResolvedValueOnce([old]).mockRejectedValueOnce(new Error('x'))
+    render(<App />)
+    tab('IA')
+    expect(screen.getByTestId('ai')).toHaveTextContent('0')
+    expect(h.ai.apiKey).toBe('k')
+    act(() => h.ai.onTab('lights'))
+    expect(screen.getByTestId('lights')).toBeInTheDocument()
+    tab('IA')
+    act(() => h.ai.onOpenCamera('voliere-interieur', 'ancien', 5000))
+    await act(async () => undefined)
+    expect(api.fetchEvents).toHaveBeenCalledWith('k', { camera: 'voliere-interieur', from: 4400, to: 5600 })
+    expect(screen.getByRole('tab', { name: 'Caméras' })).toHaveAttribute('aria-selected', 'true')
+    expect(h.card.initialEventId).toBe('ancien')
+    expect(h.card.initialCursor).toBe(5000)
+    expect(h.card.events.map((e: EventRow) => e.id).sort()).toEqual(['ancien', 'e1'])
+    // introuvable autour de son instant : la page s'ouvre quand même
+    fireEvent.click(screen.getByRole('button', { name: '← Toutes les caméras' }))
+    tab('IA')
+    act(() => h.ai.onOpenCamera('voliere-interieur', 'perdu', 5000))
+    await act(async () => undefined)
+    expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
+    expect(h.card.events.map((e: EventRow) => e.id)).toEqual(['e1'])
+  })
+  it('le bouton IA d’une caméra mène à l’onglet IA, le champ prêt (sur ordinateur et sur téléphone)', () => {
+    render(<App />)
+    tab('Caméras')
+    fireEvent.click(screen.getByText('ouvrir'))
+    act(() => h.card.onAskAi())
+    expect(screen.getByTestId('ai')).toHaveTextContent('1')
+    h.mobile = true
+    tab('Caméras')
+    act(() => h.card.onAskAi())
+    expect(screen.getByTestId('ai')).toHaveTextContent('2')
   })
   it('ouvrir sans clip, puis une caméra qui n’existe plus : la mosaïque', () => {
     render(<App />)

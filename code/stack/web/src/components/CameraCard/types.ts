@@ -19,6 +19,8 @@ export interface CameraCardProps {
   others?: string[]
   /** Ouvre une autre caméra (un clic sur son icône de caméra) ; `at` : l'instant de l'image regardée (secondes), que l'autre caméra montre aussi. */
   onOpenCamera?: (name: string, at?: number, rate?: number, sound?: boolean) => void
+  /** Le bouton « IA » : l'onglet IA, en bas, le champ de la question prêt ; absent : pas de bouton. */
+  onAskAi?: () => void
   /** L'instant (secondes) de l'image à montrer dès l'arrivée, depuis l'image d'une autre caméra ; sans lui, le direct. */
   initialCursor?: number
   /** Le rang (dans `RATES`) de la vitesse de défilement des images à garder en arrivant, depuis une autre caméra ; sans lui, le temps réel. */

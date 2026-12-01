@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fetchClaudeEvents, fetchSavedEvents } from '@/lib/api'
+import { fetchClaudeEvents, fetchEvents, fetchSavedEvents } from '@/lib/api'
 import { useHouse } from '@/lib/useHouse'
 import { useMobile } from '@/lib/useMobile'
 import { useReadClips } from '@/lib/useReadClips'
@@ -17,6 +17,7 @@ const App = () => {
   const notify = useMotionNotifications(house.events, house.status === 'ready', house.key)
   const theme = useTheme()
   const [tab, setTab] = useState<TabId>(DEFAULT_TAB)
+  const [aiFocus, setAiFocus] = useState(0)
   // La caméra dont on voit le détail (avec sa frise) ; null : la mosaïque du direct de toutes les caméras.
   const [openCamera, setOpenCamera] = useState<string | null>(null)
   // Le clip à ouvrir avec la caméra (celui de la ligne cliquée dans la mosaïque) et les clips déjà ouverts sur cet appareil.
@@ -46,6 +47,8 @@ const App = () => {
     fetchSavedEvents(house.key)
       .then(find, () => null)
       .then((row) => row ?? fetchClaudeEvents(house.key).then(find, () => null))
+      // Un clip ancien ni sauvegardé ni repéré (un lien de l'onglet IA) : cherché parmi ceux de la caméra autour de son instant.
+      .then((row) => row ?? (at === undefined ? null : fetchEvents(house.key, { camera, from: at - 600, to: at + 600 }).then(find, () => null)))
       .then(show)
   }
   const events = openRow && !house.events.some((event) => event.id === openRow.id) ? [...house.events, openRow] : house.events
@@ -74,6 +77,12 @@ const App = () => {
       demo={isDemo()}
       tabs={isDemo() ? TABS.filter((entry) => DEMO_TABS.includes(entry.id)) : TABS}
       onTab={setTab}
+      // La caméra reste ouverte : l'onglet Caméras la retrouve au retour.
+      onAskAi={() => {
+        setAiFocus((count) => count + 1)
+        setTab('ai')
+      }}
+      aiFocus={aiFocus}
       onConnect={house.connect}
     />
   )
