@@ -40,7 +40,13 @@ Le Claude du mini PC regarde chaque nouveau clip du jardin et dit ce qu'il y voi
 6. Un clip où Claude répond clairement « rien » est **signalé vide** (voir plus bas). Un doute (« forme sombre ») n'est jamais signalé vide.
 7. Enfin, chaque clip qu'il a regardé (une catégorie, rien ou doute) est **marqué regardé** : la WebApp peut le montrer.
 
+8. Son résultat est **journalisé** : une ligne par clip regardé dans la table `claude_scans` de la base (l'heure, la caméra, **positif** s'il a vu quelque chose, **négatif** s'il n'a rien vu, ou doute). Un clip qu'il n'a pas pu lire n'y est pas.
+
 Claude ne lit jamais le disque directement : il passe par House API avec **sa propre clé**, qui ne permet que de lister les clips, les lire et en marquer un (repéré, vide ou regardé).
+
+## Le journal des analyses
+
+Chaque fois que Claude regarde un clip, une ligne est ajoutée à la table `claude_scans`, visible dans l'onglet [Base](../../4-applications/house-sync/sync-base/README.md) de House Sync : **l'heure** où il l'a regardé, **la caméra**, et le résultat : **positif** (il a vu quelque chose : humain, oiseau, chat, autre animal ou autre), **négatif** (rien) ou **doute**. Le journal est gardé : le ménage de la durée de garde ne l'efface pas, même quand le clip est supprimé. Les analyses d'avant le journal ne sont reprises que pour les clips où Claude avait vu quelque chose ou les avait dits vides.
 
 ## Les clips vides sont supprimés
 

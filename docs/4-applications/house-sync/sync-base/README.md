@@ -16,7 +16,7 @@ Un seul grand bloc, avec à droite le chemin du fichier de la base. Dedans, une 
 
 Au-dessus des lignes, selon la table :
 
-- **Caméra** (« Toutes » ou une caméra) et **Date** : `events`, `snapshots`, `merges`.
+- **Caméra** (« Toutes » ou une caméra) et **Date** : `events`, `snapshots`, `merges`, `claude_scans`.
 - **Matériel Hue** (une lampe ou un détecteur) et **Date** : `hue_events`.
 - Un nom d'appareil et **Date** : `box_connections`.
 - **Date** seule : `heating_log`, `shutter_log`, `temperature_log`.
@@ -36,7 +36,7 @@ Au-dessus des lignes, selon la table :
 
 Les adresses IP et les identifiants restent sur une seule ligne ; si la table est trop large, elle défile dans son bloc.
 
-Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy`) et du chauffage (`heating_log`), la ligne ne montre que les colonnes principales ; **un clic sur la ligne** ouvre le détail des autres colonnes, un second clic le referme.
+Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy`), du chauffage (`heating_log`) et des analyses de Claude (`claude_scans`), la ligne ne montre que les colonnes principales ; **un clic sur la ligne** ouvre le détail des autres colonnes, un second clic le referme.
 
 ## Les tables
 
@@ -48,6 +48,7 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 | `snapshots` | les images gardées à intervalle régulier, avec leur code permanent (`aa`, `bz`, `daa`…) |
 | `hue_events` | le journal des lampes Hue : allumages, scènes, interrupteurs, mouvements, avec une origine devinée |
 | `merges` | table vide : plus aucun clip n'y est inscrit |
+| `claude_scans` | le journal des analyses de Claude : une ligne par clip regardé, avec l'heure où il l'a regardé (`scanned_at`), la caméra, le début du clip (`clip_started_at`) et le résultat : `positive` (il a vu quelque chose, `kind` dit quoi : `person`, `bird`, `cat`, `animal`, `other`), `negative` (rien) ou `doubt` (doute) ; `note` et `model` en complément. Les plus récentes d'abord, jamais effacée par le ménage |
 | `settings` | les réglages de chaque caméra (ceux de l'onglet [Réglages](../sync-reglages/README.md)) |
 | `heating_log` | chaque activation du chauffage de la volière : début, origine, minutes, température, coût |
 | `shutter_log` | chaque ordre de volet : heure, volet, ordre, réussi ou non (`ok` à 0 : l'ESP32 ne répondait pas) |
@@ -56,6 +57,10 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 | `lamp_energy` | la même chose pour chaque lampe Hue |
 | `machine_energy` | la même chose pour le processeur du mini PC |
 | `temperature_log` | une ligne par heure : météo, chaque clim, chaque détecteur Hue |
+
+### Le journal des analyses de Claude
+
+`claude_scans` s'alimente toute seule : à chaque clip regardé, une ligne apparaît en 1 minute environ (le temps que House Sync recopie le résultat). Les clips que Claude n'a pas pu lire n'y sont pas : il les reprend plus tard. À la mise en service, ont été reprises les analyses déjà connues : les clips où Claude avait vu quelque chose et ceux qu'il avait dits vides ; les clips seulement marqués regardés, dont on ne sait ni l'heure ni le résultat, n'y sont pas. Voir [le scan des clips](../../../2-cameras/cameras-claude/README.md).
 
 ### Le chauffage : les sommes
 

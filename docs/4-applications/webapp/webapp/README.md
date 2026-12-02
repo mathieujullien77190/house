@@ -133,10 +133,10 @@ Quand l'onglet du navigateur passe en arrière-plan ou que le téléphone est ve
 
 ## La démo publique
 
-Une copie de la WebApp, avec des **données fictives**, est publiée sur GitHub Pages. Elle s'annonce par un bandeau « Démo : données fictives, rien n'est commandé ni envoyé. » et un lien « Le projet sur GitHub ».
+La même WebApp peut tourner avec des **données fictives**, choisies au chargement de la page : elle est publiée ainsi sur GitHub Pages, et sur l'écran de la clé un bouton « Voir la démo » la lance chez soi (« Quitter la démo », dans le bandeau, revient à la vraie maison). Elle s'annonce par un bandeau « Démo : données fictives, rien n'est commandé ni envoyé. » et un lien « Le projet sur GitHub ».
 
-- Six pages y marchent : Home (avec la vue 3D), Caméras, Lumière, Volet, Clim, Prise. Pas la Box, l'onglet Invité ni le chat de Claude.
-- Pas de page de caméra : un clic sur une vignette reste sur la mosaïque. Les images sont des dessins ou des vues de la scène 3D, jamais une vraie image.
+- Sept pages y marchent : Home (avec la vue 3D), Caméras, Lumière, Volet, Clim, Prise et [Automatisations](../webapp-automatisations/README.md). Pas la Box, l'onglet Invité ni le chat de Claude.
+- La page d'une caméra s'ouvre. Chaque caméra montre une **photo fixe** (jardin ou volière, prise un jour), toujours la même : dans le direct, la mosaïque, la page de la caméra et sa frise, quel que soit l'instant choisi. Il n'y a pas de clip, et le zoom optique est absent.
 - La démo est en thème sombre par défaut. Ce qu'on y change (une lampe, un volet) reste changé jusqu'au rechargement, sans rien envoyer à la maison.
 
 ---

@@ -69,7 +69,7 @@ Trois lignes :
 
 Les récaps : [Récaps de Claude](../webapp-recaps/README.md). Le chat et ses alertes : [Chat de Claude](../webapp-chat/README.md). Le scan des clips : [Claude et les clips](../../../2-cameras/cameras-claude/README.md).
 
-> L'onglet n'existe pas dans la démo en ligne.
+> Dans la démo, l'onglet marche avec des règles fictives : les ON / OFF ne commandent rien et reviennent au rechargement.
 
 ---
 

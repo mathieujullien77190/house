@@ -79,14 +79,16 @@ Deux camemberts :
 
 ## Consommation électrique (estimation)
 
-Un arbre qui se déplie, **tous les groupes fermés au départ**. Chaque ligne montre trois chiffres : puissance actuelle, énergie depuis le début du suivi, coût (« 7,0 W · 1,000 kWh · 0,16 € »).
+Un arbre qui se déplie, **tous les groupes fermés au départ**. Chaque ligne d'appareil montre quatre chiffres : puissance actuelle, énergie depuis le début du suivi, coût et temps allumé (« 7,0 W · 1,000 kWh · 0,16 € · allumé 3 j 04 h 12 »). Un groupe montre les trois premiers, plus le nombre d'appareils allumés en ce moment (« 6 / 8 allumés »).
 
 - **Consommation électrique (estimation)** : la somme de tout.
   - **Caméras** : une ligne par caméra, d'après la puissance mesurée par le switch PoE.
   - **Lampes Hue** : une ligne par lampe, puissance estimée d'après sa luminosité et son modèle.
   - **Mini PC (processeur seul)** : la puissance du processeur seulement (ni disque, ni carte mère, ni ventilateur : la vraie consommation est plus haute).
   - **Chauffage (prise volière)** : 2000 W pendant une activation, 0 sinon.
-- Un groupe additionne ses lignes ; une puissance inconnue s'écrit « — W » et compte pour 0.
+- Un groupe additionne ses lignes ; une puissance inconnue s'écrit « — W » et compte pour 0. Les durées ne s'additionnent pas.
+- **Allumé** veut dire : pour une caméra, alimentée par le switch avec une puissance mesurée au-dessus de 0 ; pour une lampe, allumée (une lampe éteinte mais joignable, en veille, n'est pas allumée) ; pour le mini PC, en marche tant que House Sync tourne ; pour le chauffage, la durée des activations commandées.
+- Le temps allumé n'est compté que depuis le début de son suivi : passer la souris sur « allumé … » donne « depuis le … ». Avant cette date il n'a pas été mesuré et rien n'est deviné (« allumé — » tant qu'aucun relevé n'existe). Pour le chauffage, il remonte à la première activation. Une caméra à puissance estimée n'a pas de temps allumé.
 - Une source qui ne répond pas n'a pas de branche ; aucune source : « Consommation électrique (estimation) indisponible. »
 - Les coûts suivent le tarif heures creuses / heures pleines de la maison (0,1589 et 0,2142 €/kWh, heures creuses de 23:10 à 07:10).
 - Une caméra pas encore mesurée par son switch reçoit la puissance d'une caméra du même modèle : c'est une estimation.

@@ -75,7 +75,7 @@ Sur grand écran, une petite icône d'appareil photo marque, sur l'image, l'endr
 
 « ⛶ » met la vidéo en plein écran, en paysage (un téléphone tenu droit voit la vue tournée d'un quart de tour ; une caméra en portrait reste droite). « ✕ » (« Réduire ») en sort.
 
-- **L'heure** s'affiche en bas à droite, avec les secondes : maintenant pour le direct, l'heure de la lecture pendant un clip, l'instant de l'image sinon.
+- **La date et l'heure** s'affichent en bas à droite (« 02/12/2026 18:30:05 »), avec les secondes : maintenant pour le direct, l'heure de la lecture pendant un clip, l'instant de l'image sinon.
 - **Zoom numérique** jusqu'à ×6 : pincer, déplacer avec les doigts, **double toucher** (×5 sur le point touché, un second double toucher revient). La molette zoome seulement en vue en grand. Le zoom revient à ×1 à l'entrée, à la sortie et au changement d'image. Sur téléphone, le pincement marche aussi sur la vidéo hors vue en grand.
 - Le zoom optique, lui, n'est pas remis à zéro : c'est l'objectif de la caméra, l'enregistrement le suit aussi.
 
@@ -87,7 +87,7 @@ La frise est la ligne du temps sous la vidéo : **horizontale** sur grand écran
 
 - **« 10 min », « 1 h », « 6 h », « 24 h »** (« Fenêtre ») : la durée visible de la frise.
 - **« Direct »** : revient au direct et zoome sur 60 s, « maintenant » au centre (c'est aussi la vue d'arrivée).
-- Sur grand écran, hors vue en grand, l'heure de l'instant regardé s'affiche à côté des durées.
+- Sur grand écran, hors vue en grand, la date et l'heure de l'instant regardé (« 02/12 18:30:05 ») s'affichent à côté des durées.
 
 ### Ce qu'on y voit
 
