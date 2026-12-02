@@ -120,7 +120,44 @@ test('classify note l’étiquette (les yeux gardent la leur), unlabelled liste 
   assert.equal(c.labelled_at, undefined)
 })
 
-test('un événement absorbé par l’ancienne fusion (merged_into) reste caché : ni listé, ni clip, ni étiquette', () => {
+test('merge garde le premier, étend sa fin, efface son clip et ses fichiers, et absorbe les autres', () => {
+  const events = store()
+  const a = events.open('voliere-exterieur', 100)
+  events.close(a.id, 110)
+  events.markClip(a.id, 95)
+  events.markAudio(a.id)
+  events.markShapes(a.id)
+  events.classify(a.id, 'rain', 400, 'stats')
+  const b = events.open('voliere-exterieur', 115)
+  events.close(b.id, 125)
+  events.markClip(b.id, 110)
+  events.merge([a.id], 5000)
+  assert.equal(events.get(a.id)?.merged_at, undefined, 'un groupe d’un seul n’est pas une fusion')
+  events.merge([a.id, b.id, 'inconnu'], 5000)
+  assert.deepEqual(events.list().map((e) => e.id), [a.id])
+  const kept = events.get(a.id)
+  assert.equal(kept?.end_time, 125)
+  assert.equal(kept?.has_clip, false)
+  assert.equal(kept?.clip_start, undefined)
+  assert.equal(kept?.has_audio, undefined)
+  assert.equal(kept?.has_shapes, undefined)
+  assert.equal(kept?.labelled_at, undefined, 'l’étiquette se recalcule sur tout le mouvement')
+  assert.equal(kept?.labelled_from, undefined)
+  assert.deepEqual(events.withoutClip().map((e) => e.id), [a.id])
+  assert.deepEqual(events.unlabelled(10_000).map((e) => e.id), [a.id])
+  assert.equal(events.get(b.id)?.merged_into, a.id)
+  assert.equal(events.get(b.id)?.has_clip, false)
+  assert.deepEqual(events.list({ mergedAfter: 4000 }).map((e) => e.id).sort(), [a.id, b.id].sort())
+  assert.equal(events.list({ mergedAfter: 6000 }).length, 0)
+  // Un événement encore ouvert compte jusqu’à son début.
+  const c = events.open('voliere-exterieur', 130)
+  const d = events.open('voliere-exterieur', 140)
+  events.close(d.id, 150)
+  events.merge([c.id, d.id], 6000)
+  assert.equal(events.get(c.id)?.end_time, 150)
+})
+
+test('un événement absorbé par une fusion (merged_into) reste caché : ni listé, ni clip, ni étiquette', () => {
   const file = `${mkdtempSync(`${tmpdir()}/events-`)}/events.json`
   const kept = { id: '100.000-cam', camera: 'cam', label: 'motion', start_time: 100, end_time: 130, has_clip: true, merged_at: 500 }
   const absorbed = { id: '120.000-cam', camera: 'cam', label: 'motion', start_time: 120, end_time: 130, has_clip: false, merged_into: kept.id, merged_at: 500 }

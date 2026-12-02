@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { memoryDoc } from '../testing/helpers.ts'
-import { createClaudeClipsStore, isClaudeDecision, isClaudeKind, MAX_CLAUDE_CLIPS, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE, NO_CLAUDE_CLIPS } from './claudeClipsStore.ts'
+import { createClaudeClipsStore, isClaudeDecision, isClaudeKind, KIND_IMPORTANCE, MAX_CLAUDE_CLIPS, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE, mostImportant, NO_CLAUDE_CLIPS, type ClaudeClip, type ClaudeKind } from './claudeClipsStore.ts'
 
 test('repérer un clip ; un ancien jugement est gardé au nouveau marquage', () => {
   let now = 10
@@ -78,4 +78,19 @@ test('les gardes de forme et l’absence de document', () => {
   assert.deepEqual([isClaudeDecision('keep'), isClaudeDecision('drop'), isClaudeDecision(null)], [true, true, false])
   assert.deepEqual(NO_CLAUDE_CLIPS.all(), {})
   assert.throws(() => NO_CLAUDE_CLIPS.mark('e1', 'animal', '', 'm'), /non configurés/)
+})
+
+test('mostImportant : humain, autre animal, oiseau, chat, autre, dans cet ordre, quel que soit l’ordre des clips', () => {
+  const clip = (kind: ClaudeKind, model: string = kind): ClaudeClip => ({ kind, note: kind, model, at: 1, decision: null })
+  const order: ClaudeKind[] = ['person', 'animal', 'bird', 'cat', 'other']
+  assert.deepEqual([...KIND_IMPORTANCE], order)
+  for (let high = 0; high < order.length; high += 1) {
+    for (let low = high + 1; low < order.length; low += 1) {
+      assert.equal(mostImportant([clip(order[high]), clip(order[low])])?.kind, order[high])
+      assert.equal(mostImportant([clip(order[low]), clip(order[high])])?.kind, order[high])
+    }
+  }
+  assert.equal(mostImportant([clip('cat', 'premier'), undefined, clip('cat', 'second')])?.model, 'premier', 'à égalité, le premier')
+  assert.equal(mostImportant([undefined, undefined]), null)
+  assert.equal(mostImportant([]), null)
 })

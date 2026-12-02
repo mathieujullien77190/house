@@ -40,6 +40,8 @@ export interface Detection {
   setPause: (camera: string, paused: boolean) => void
   /** Vrai tant que les analyses de la caméra sont en pause. */
   paused: (camera: string) => boolean
+  /** Ce que House Sync dit de ses clips (fusion) : les identifiants sauvegardés (jamais fusionnés) et ceux qu'il a supprimés (plus rien à fusionner). */
+  setMergeGuard: (saved: string[], gone: string[]) => void
 }
 
 /** L'enregistrement lancé à la main, caméra par caméra : un mouvement fictif qu'on ouvre puis qu'on ferme, dont le clip se fait comme les autres. */
@@ -51,8 +53,8 @@ export interface Recording {
   stop: (camera: string) => { id: string; started_at: number; ended_at: number } | null
 }
 
-/** La taille maximale du corps d'une demande de zone (1000 sommets tiennent dans environ 30 Ko). */
-const MAX_BODY = 64 * 1024
+/** La taille maximale du corps d'une demande de zone (1000 sommets tiennent dans environ 30 Ko) ou de clips sauvegardés et supprimés (quelques milliers d'identifiants). */
+const MAX_BODY = 256 * 1024
 
 const readBytes = (req: IncomingMessage, max: number): Promise<Buffer | null> =>
   new Promise((resolve) => {
@@ -173,6 +175,23 @@ export const startServer = (
       detection.setZone(zone[1], points)
       return json(res, 200, { camera: zone[1], points })
     }
+    // PUT /api/merge-guard avec {"saved": [id, ...], "gone": [id, ...]} : House Sync, chaque minute. Sans lui (jamais reçu, ou depuis plus de 5 min), rien n'est fusionné.
+    if (req.method === 'PUT' && pathname === '/api/merge-guard') {
+      const body = await readBody(req)
+      let parsed: unknown
+      try {
+        parsed = body === null ? undefined : JSON.parse(body)
+      } catch {
+        parsed = undefined
+      }
+      const { saved, gone } = typeof parsed === 'object' && parsed !== null ? (parsed as { saved?: unknown; gone?: unknown }) : { saved: undefined, gone: undefined }
+      const ids = (value: unknown): string[] | null => (Array.isArray(value) && value.every((id) => typeof id === 'string') ? (value as string[]) : null)
+      const savedIds = ids(saved)
+      const goneIds = ids(gone)
+      if (savedIds === null || goneIds === null) return json(res, 400, { error: 'saved and gone must be lists of ids' })
+      detection.setMergeGuard(savedIds, goneIds)
+      return json(res, 200, { saved: savedIds.length, gone: goneIds.length })
+    }
     // GET, POST et DELETE /api/cameras/<caméra>/record : l'état de l'enregistrement lancé à la main, son début, son arrêt (le clip se fait ensuite comme celui d'un mouvement).
     const record = /^\/api\/cameras\/([\w-]+)\/record$/.exec(pathname)
     if (record) {
@@ -207,6 +226,7 @@ export const startServer = (
           hasClip: flag(searchParams.get('has_clip')),
           inProgress: flag(searchParams.get('in_progress')),
           limit: num(searchParams.get('limit')),
+          mergedAfter: num(searchParams.get('merged_after')),
           labelledAfter: num(searchParams.get('labelled_after')),
         }),
       )

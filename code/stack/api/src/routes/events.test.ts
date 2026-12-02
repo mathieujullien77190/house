@@ -1,18 +1,31 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
+import { Router } from 'express'
 import type { BackupFiles } from '../lib/backupFiles.ts'
 import type { EventsQuery, EventsService } from '../services/eventsService.ts'
 import { call, routerApp, withServer } from '../testing/helpers.ts'
 import { eventsRouter } from './events.ts'
 
+/** Comme `claudeKey` : l'en-tête `x-claude` marque une requête du service du mini PC. */
+const CLAUDE = { 'x-claude': '1' }
+const claudeMark = () => {
+  const router = Router()
+  router.use((req, res, next) => {
+    res.locals.claude = req.header('x-claude') === '1'
+    next()
+  })
+  return router
+}
+
 const setup = () => {
   const queries: EventsQuery[] = []
   const saves: [string, boolean][] = []
   const notes: [string, string][] = []
-  const emojis: [string, string | null][] = []
+  const names: [string, string | null][] = []
+  const proposals: [string, string][] = []
   const reads: [string, boolean][] = []
   const marks: string[][] = []
-  const state = { clip: 'clips/a.mp4' as string | null, audio: 'clips/a.aac' as string | null, shapes: 'clips/a.shapes.json' as string | null, saved: true, fail: false, empty: true as boolean | null, emptyOn: true }
+  const state = { clip: 'clips/a.mp4' as string | null, audio: 'clips/a.aac' as string | null, shapes: 'clips/a.shapes.json' as string | null, saved: true, named: false, fail: false, empty: true as boolean | null, emptyOn: true }
   const events = {
     list: (query: EventsQuery) => {
       queries.push(query)
@@ -26,10 +39,15 @@ const setup = () => {
       saves.push([id, saved])
       return state.saved
     },
-    setEmoji: (id: string, emoji: string | null) => {
+    setName: (id: string, name: string | null) => {
       if (state.fail) throw new Error('disque plein')
-      emojis.push([id, emoji])
-      return state.saved
+      names.push([id, name])
+      return state.saved ? (name ?? '').trim() : null
+    },
+    proposeName: (id: string, name: string) => {
+      if (state.fail) throw new Error('disque plein')
+      proposals.push([id, name])
+      return state.saved ? { name, stored: !state.named } : null
     },
     setRead: (id: string, read: boolean) => {
       if (state.fail) throw new Error('disque plein')
@@ -58,7 +76,7 @@ const setup = () => {
     },
   } as unknown as EventsService
   const files = { send: (res, path, type) => void res.send(`${path}|${type}`) } as BackupFiles
-  return { app: routerApp(eventsRouter(events, files, undefined, () => state.emptyOn)), queries, saves, notes, emojis, reads, marks, state }
+  return { app: routerApp(claudeMark(), eventsRouter(events, files, undefined, () => state.emptyOn)), queries, saves, notes, names, proposals, reads, marks, state }
 }
 
 test('GET /events : les paramètres sont lus et la limite arrondie vers le bas', async () => {
@@ -151,24 +169,38 @@ test('PUT /clips/:id/note : poser ou vider la note', async () => {
   })
 })
 
-test('PUT /clips/:id/emoji : poser ou retirer l’emoji', async () => {
-  const { app, emojis, state } = setup()
+test('PUT /clips/:id/name : l’utilisateur pose, change ou retire le nom', async () => {
+  const { app, names, state } = setup()
   await withServer(app, async (url) => {
-    assert.deepEqual((await call(`${url}/clips/e1/emoji`, 'PUT', { emoji: '🦊' })).body, { id: 'e1', emoji: '🦊' })
-    assert.deepEqual((await call(`${url}/clips/e1/emoji`, 'PUT', { emoji: null })).body, { id: 'e1', emoji: '' })
-    assert.deepEqual(emojis, [['e1', '🦊'], ['e1', null]])
-    for (const body of [{ emoji: 'renard' }, { emoji: '' }, { emoji: 3 }, {}, { emoji: 'a🦊' }]) assert.equal((await call(`${url}/clips/e1/emoji`, 'PUT', body)).status, 400)
-    assert.equal((await call(`${url}/clips/e1/emoji`, 'PUT')).status, 400)
-    assert.equal((await call(`${url}/clips/a%20b/emoji`, 'PUT', { emoji: '🦊' })).status, 400)
+    assert.deepEqual((await call(`${url}/clips/e1/name`, 'PUT', { name: ' corneille ' })).body, { id: 'e1', name: 'corneille' })
+    assert.deepEqual((await call(`${url}/clips/e1/name`, 'PUT', { name: null })).body, { id: 'e1', name: '' })
+    assert.deepEqual(names, [['e1', ' corneille '], ['e1', null]])
+    for (const body of [{ name: 3 }, {}, { name: 'x'.repeat(121) }]) assert.equal((await call(`${url}/clips/e1/name`, 'PUT', body)).status, 400)
+    assert.equal((await call(`${url}/clips/e1/name`, 'PUT')).status, 400)
+    assert.equal((await call(`${url}/clips/a%20b/name`, 'PUT', { name: 'chat' })).status, 400)
     state.saved = false
-    assert.deepEqual((await call(`${url}/clips/e1/emoji`, 'PUT', { emoji: '🦊' })).body, { error: 'clip not found' })
+    assert.deepEqual((await call(`${url}/clips/e1/name`, 'PUT', { name: 'chat' })).body, { error: 'clip not found' })
     state.fail = true
     const log = mock.method(console, 'error', () => undefined)
     try {
-      assert.equal((await call(`${url}/clips/e1/emoji`, 'PUT', { emoji: '🦊' })).status, 500)
+      assert.equal((await call(`${url}/clips/e1/name`, 'PUT', { name: 'chat' })).status, 500)
     } finally {
       log.mock.restore()
     }
+  })
+})
+
+test('PUT /clips/:id/name avec la clé de Claude : une proposition, jamais un remplacement', async () => {
+  const { app, names, proposals, state } = setup()
+  await withServer(app, async (url) => {
+    assert.deepEqual((await call(`${url}/clips/e1/name`, 'PUT', { name: 'corneille' }, CLAUDE)).body, { id: 'e1', name: 'corneille', stored: true })
+    state.named = true
+    assert.deepEqual((await call(`${url}/clips/e1/name`, 'PUT', { name: 'pie' }, CLAUDE)).body, { id: 'e1', name: 'pie', stored: false })
+    assert.deepEqual(proposals, [['e1', 'corneille'], ['e1', 'pie']])
+    assert.deepEqual(names, [])
+    for (const body of [{ name: null }, { name: '  ' }, { name: 3 }, {}]) assert.equal((await call(`${url}/clips/e1/name`, 'PUT', body, CLAUDE)).status, 400)
+    state.saved = false
+    assert.equal((await call(`${url}/clips/e1/name`, 'PUT', { name: 'chat' }, CLAUDE)).status, 404)
   })
 })
 

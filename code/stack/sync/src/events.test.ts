@@ -1,6 +1,6 @@
 // Tests des événements : terminés avec clip, en cours, étiquettes.
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { createClips } from './clips.ts'
 import { createEvents } from './events.ts'
@@ -110,6 +110,98 @@ test('syncOngoingEvents : insère les événements en cours, termine ou efface c
 test('syncOngoingEvents : un refus de l\'enregistreur remonte', async () => {
   const { events } = setup(() => new Response('', { status: 500 }))
   await assert.rejects(events.syncOngoingEvents(BASE, ['cam']), /events in progress : HTTP 500/)
+})
+
+test('syncMerges : l\u2019absorbé quitte la base et le disque (noté dans merges), le survivant est recopié, la liste des clips à garder part à l\u2019enregistreur', async () => {
+  const ref: { ctx?: TestContext } = {}
+  const c = () => ref.ctx as TestContext
+  const { ctx, events } = setup((path) => {
+    if (path === '/api/merge-guard') return Response.json({})
+    if (path.startsWith('/api/events?merged_after=')) {
+      return Response.json([
+        ev(c(), 'absorbe', { merged_into: 'survivant', merged_at: 1234 }),
+        ev(c(), 'absorbe2', { merged_into: 'survivant', end_time: null }),
+        ev(c(), 'inconnu', { merged_into: 'survivant' }),
+        ev(c(), 'sauve', { merged_into: 'survivant' }),
+        ev(c(), 'orphelin', { merged_into: 'disparu' }),
+        ev(c(), 'survivant', { end_time: now(c()) - 500 }),
+        ev(c(), 'complet', { end_time: now(c()) - 900 }),
+        ev(c(), 'sans-clip', { has_clip: false }),
+        ev(c(), 'en-cours', { end_time: null }),
+        ev(c(), 'nouveau-fichier', { end_time: now(c()) - 300 }),
+        ev(c(), 'indispo', { end_time: now(c()) - 300 }),
+        ev(c(), '../louche'),
+        ev(c(), 'ailleurs', { camera: 'autre', merged_into: 'x' }),
+        ev(c(), 'jamais-vu'),
+      ])
+    }
+    if (path.includes('/nouveau-fichier/clip.mp4')) return new Response('V', { headers: { 'X-Clip-Start': '9' } })
+    if (path.includes('/survivant/clip.mp4')) return new Response('V', { headers: { 'X-Clip-Start': '9' } })
+    return new Response('', { status: 503 })
+  })
+  ref.ctx = ctx
+  seed(ctx, 'absorbe')
+  seed(ctx, 'absorbe2')
+  seed(ctx, 'sauve')
+  seed(ctx, 'orphelin')
+  for (const suffix of ['.mp4', '.h264.mp4', '.aac', '.shapes.json']) writeFileSync(`${ctx.dir}/clips/cam/absorbe${suffix}`, 'x')
+  seed(ctx, 'survivant')
+  seed(ctx, 'complet')
+  seed(ctx, 'sans-clip')
+  seed(ctx, 'en-cours')
+  seed(ctx, 'nouveau-fichier', { ended_at: null })
+  seed(ctx, 'indispo')
+  ctx.db.exec("UPDATE events SET clip_web_path = 'w', clip_audio_path = 'a', clip_shapes_path = 's' WHERE id = 'survivant'")
+  putState(ctx.db, 'saved-clips', JSON.stringify({ ids: ['sauve'] }))
+  putState(ctx.db, 'claude-empty-clips', JSON.stringify({ clips: { [`${now(ctx) - 100}.5-cam`]: { at: 1, model: 'sonnet' }, '5-cam': { at: 1, model: 'sonnet' } } }))
+  assert.equal(await events.syncMerges(BASE, ['cam']), 4)
+  assert.equal(row(ctx, 'absorbe'), undefined)
+  assert.equal(row(ctx, 'absorbe2'), undefined)
+  assert.notEqual(row(ctx, 'sauve'), undefined, 'un absorbé sauvegardé reste tel quel')
+  assert.notEqual(row(ctx, 'orphelin'), undefined, 'sans survivant dans la base, rien n\u2019est retiré')
+  for (const suffix of ['.mp4', '.h264.mp4', '.aac', '.shapes.json']) assert.equal(existsSync(`${ctx.dir}/clips/cam/absorbe${suffix}`), false)
+  const merges = ctx.db.prepare('SELECT absorbed_id, kept_id, merged_at, absorbed_ended_at FROM merges ORDER BY absorbed_id').all()
+  assert.deepEqual(merges.map((m) => [m.absorbed_id, m.kept_id, m.merged_at === 1234 || m.absorbed_id === 'absorbe2' ? 'ok' : 'x', m.absorbed_ended_at === null]), [
+    ['absorbe', 'survivant', 'ok', false],
+    ['absorbe2', 'survivant', 'ok', true],
+  ])
+  assert.equal(row(ctx, 'survivant')?.clip_path, 'clips/cam/survivant.mp4')
+  assert.equal(row(ctx, 'survivant')?.clip_web_path, null)
+  assert.equal(row(ctx, 'survivant')?.clip_audio_path, null)
+  assert.equal(row(ctx, 'survivant')?.clip_shapes_path, null)
+  assert.equal(row(ctx, 'complet')?.clip_path, null)
+  assert.equal(row(ctx, 'nouveau-fichier')?.clip_path, 'clips/cam/nouveau-fichier.mp4')
+  assert.equal(row(ctx, 'indispo')?.clip_path, null)
+  assert.equal(row(ctx, 'jamais-vu'), undefined)
+  // La liste envoyée : les identifiants récents seulement.
+  const guard = ctx.calls.find((call) => call.url.endsWith('/api/merge-guard'))
+  assert.equal(guard?.method, 'PUT')
+  assert.deepEqual(JSON.parse(guard?.body ?? '{}'), { saved: [], gone: [`${now(ctx) - 100}.5-cam`] })
+})
+
+test('syncMerges : sans liste lisible des clips sauvegardés ou vides, rien n\u2019est envoyé et aucun absorbé n\u2019est retiré', async () => {
+  const ref: { ctx?: TestContext } = {}
+  const { ctx, events } = setup((path) => (path.startsWith('/api/events?merged_after=') ? Response.json([ev(ref.ctx as TestContext, 'absorbe', { merged_into: 'survivant' })]) : new Response('', { status: 503 })))
+  ref.ctx = ctx
+  seed(ctx, 'absorbe')
+  seed(ctx, 'survivant')
+  putState(ctx.db, 'saved-clips', '{pas du json')
+  assert.equal(await events.syncMerges(BASE, ['cam']), 0)
+  assert.notEqual(row(ctx, 'absorbe'), undefined)
+  putState(ctx.db, 'saved-clips', JSON.stringify({ ids: [] }))
+  putState(ctx.db, 'claude-empty-clips', '{pas du json')
+  assert.equal(await events.syncMerges(BASE, ['cam']), 1)
+  assert.equal(ctx.calls.filter((call) => call.url.endsWith('/api/merge-guard')).length, 0, 'une liste illisible : rien n’est envoyé')
+})
+
+test('syncMerges : un refus de l\u2019enregistreur remonte, une liste non reçue n\u2019empêche rien', async () => {
+  const { events } = setup(() => new Response('', { status: 500 }))
+  await assert.rejects(events.syncMerges(BASE, ['cam']), /events fusionnés : HTTP 500/)
+  const down = setup((path) => {
+    if (path === '/api/merge-guard') throw new Error('coupé')
+    return Response.json([])
+  })
+  assert.equal(await down.events.syncMerges(BASE, ['cam']), 0)
 })
 
 test('syncLabels : recopie l\'étiquette calculée, efface le fichier des contours à recopier, ignore les inconnus et les noms louches', async () => {

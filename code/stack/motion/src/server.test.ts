@@ -25,6 +25,7 @@ const withServer = async (work: (url: string, changes: string[]) => Promise<void
       else paused.delete(camera)
     },
     paused: (camera) => paused.has(camera),
+    setMergeGuard: (saved, gone) => void changes.push(`garde ${saved.join('+')} / ${gone.join('+')}`),
   }
   const recording: Recording = { status: () => ({ recording: false, id: null, started_at: null }), start: () => ({ id: 'x', started_at: 0 }), stop: () => null }
   const server = startServer(loadConfig({ CAMERAS: 'pommier,portail', PORT: '0' }), {} as EventStore, detection, recording, nothing)
@@ -71,5 +72,22 @@ test('pause : caméra inconnue 404, valeur absente ou fausse 400, autre méthode
     assert.equal((await call(`${url}/api/cameras/pommier/pause?enabled=oui`, 'PUT')).status, 400)
     assert.equal((await call(`${url}/api/cameras/pommier/pause?enabled=1`, 'POST')).status, 405)
     assert.deepEqual(changes, [])
+  })
+})
+
+test('fusion : House Sync dit ses clips sauvegardés et supprimés (PUT /api/merge-guard)', async () => {
+  await withServer(async (url, changes) => {
+    const put = async (body: string) => {
+      const response = await fetch(`${url}/api/merge-guard`, { method: 'PUT', body })
+      return { status: response.status, body: await response.json() }
+    }
+    assert.deepEqual(await put('{"saved": ["a", "b"], "gone": ["c"]}'), { status: 200, body: { saved: 2, gone: 1 } })
+    assert.deepEqual(await put('{"saved": [], "gone": []}'), { status: 200, body: { saved: 0, gone: 0 } })
+    assert.equal((await put('{"saved": ["a"]}')).status, 400)
+    assert.equal((await put('{"saved": ["a"], "gone": [1]}')).status, 400)
+    assert.equal((await put('{"saved": "a", "gone": []}')).status, 400)
+    assert.equal((await put('pas du json')).status, 400)
+    assert.equal((await put('null')).status, 400)
+    assert.deepEqual(changes, ['garde a+b / c', 'garde  / '])
   })
 })

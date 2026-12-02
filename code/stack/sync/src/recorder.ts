@@ -12,6 +12,9 @@ export type RecorderEvent = {
   has_clip: boolean
   /** Lancé à la main (bouton « Enregistrer » de la WebApp) : son clip est toujours copié, quel que soit le réglage de la caméra. */
   manual?: boolean
+  /** Fusion : l'événement qui en a absorbé un autre (merged_at seul), ou celui qui a été absorbé (merged_into et merged_at). */
+  merged_into?: string
+  merged_at?: number
   /** Secondes depuis 1970 où l'enregistreur a calculé l'étiquette (pluie, feuillage, mouvement) ; absent tant qu'il ne l'a pas fait. */
   labelled_at?: number
 }

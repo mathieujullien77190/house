@@ -24,6 +24,20 @@ export const createEventsRepository = (db: Database) => ({
   /** Les événements de ces identifiants, plus récents d'abord (ceux qui n'existent plus sont ignorés). */
   byIds: (ids: string[]): EventRow[] =>
     ids.length === 0 ? [] : db.all<EventRow>(`SELECT * FROM events WHERE id IN (${ids.map(() => '?').join(', ')}) ORDER BY started_at DESC`, ...ids),
+  /**
+   * Les clips absorbés par chaque clip de ces identifiants (fusion des clips qui se recouvrent, table `merges` écrite par House Sync) : {survivant: [absorbés, du plus ancien au plus récent]}.
+   * Un clip sans clip absorbé n'y figure pas.
+   */
+  absorbedBy: (ids: string[]): Record<string, string[]> => {
+    const members: Record<string, string[]> = {}
+    if (ids.length === 0) return members
+    const rows = db.all<{ absorbed_id: string; kept_id: string }>(
+      `SELECT absorbed_id, kept_id FROM merges WHERE kept_id IN (${ids.map(() => '?').join(', ')}) ORDER BY absorbed_started_at, absorbed_id`,
+      ...ids,
+    )
+    for (const row of rows) (members[row.kept_id] ??= []).push(row.absorbed_id)
+    return members
+  },
   /** Le dernier événement de chaque caméra. */
   lastPerCamera: (): EventRow[] =>
     db.all<EventRow>(

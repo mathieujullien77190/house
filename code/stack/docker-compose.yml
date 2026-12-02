@@ -83,8 +83,13 @@ services:
       # 6 h de segments gardées : House Sync a le temps de copier les clips s'il est arrêté un moment.
       RETENTION_HOURS: "6"
       # L'étiquette (pluie, feuillage) d'un mouvement est calculée quand il est fini depuis ce nombre de secondes (60 par défaut) : ses zones sont
-      # toutes notées 4 s environ après la fin et son clip est fait en 20 s ; le scan par Claude attend cette étiquette. Plus de fusion des clips (1er déc 2026).
+      # toutes notées 4 s environ après la fin et son clip est fait en 20 s ; le scan par Claude attend cette étiquette.
       LABEL_DELAY_SECONDS: "60"
+      # Fusion après coup : des clips d'une même caméra qui se chevauchent sont réunis en un seul quand le dernier a cet âge (minutes, vérifié chaque minute) ;
+      # le plus ancien survit et son clip est refait. Une chaîne couvre au plus MAX_MERGED_SECONDS (du début du premier à la fin du dernier) : la suite fait une autre chaîne.
+      # Jamais fusionnés : un groupe qui contient un clip sauvegardé (House Sync le dit à motion chaque minute), lancé à la main ou violet (yeux). Retirée le 1er déc 2026, remise le 2 déc 2026.
+      MERGE_DELAY_MINUTES: "30"
+      MAX_MERGED_SECONDS: "600"
       # Le son de ces caméras, gardé seulement avec leurs clips de mouvement (un fichier .aac par clip, à part de la vidéo qui reste sans son) :
       # de petits fichiers de 10 s, gardés comme les segments vidéo (6 h), dont on tire le son de chaque clip.
       AUDIO_CAMERAS: voliere-interieur

@@ -395,6 +395,20 @@ test('purgeEmptyClips : supprime les clips signalés vides (fichiers et événem
   assert.equal(await clips.purgeEmptyClips(), 0)
 })
 
+test('purgeEmptyClips : un clip fusionné dont un clip absorbé est repéré par Claude n\u2019est pas supprimé', async () => {
+  const { ctx, clips } = setup()
+  withFiles(ctx, 'survivant')
+  withFiles(ctx, 'seul')
+  const merge = ctx.db.prepare('INSERT INTO merges (absorbed_id, kept_id, camera, absorbed_started_at, absorbed_ended_at, merged_at) VALUES (?, ?, ?, ?, ?, ?)')
+  merge.run('membre', 'survivant', 'cam', 1, 2, 3)
+  merge.run('autre-membre', 'seul', 'cam', 1, 2, 3)
+  putState(ctx.db, 'claude-clips', JSON.stringify({ clips: { membre: { kind: 'cat' } } }))
+  putState(ctx.db, 'claude-empty-clips', emptyDoc(['survivant', 'seul']))
+  assert.equal(await clips.purgeEmptyClips(), 1)
+  assert.notEqual(eventRow(ctx, 'survivant'), undefined)
+  assert.equal(eventRow(ctx, 'seul'), undefined)
+})
+
 test('purgeEmptyClips : une liste illisible ne supprime rien (une seule ligne de journal) ; un fichier qui résiste garde la ligne', async () => {
   const { ctx, clips } = setup()
   withFiles(ctx, 'vide')

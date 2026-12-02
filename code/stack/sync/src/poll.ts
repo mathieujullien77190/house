@@ -37,11 +37,13 @@ export const createPoller = (
       const cameras = [...byRecorder.values()].flat()
       let copied = 0
       let ongoing = 0
+      let merged = 0
       for (const [base, own] of byRecorder) {
         // Un enregistreur qui échoue ne bloque pas les autres.
         try {
           copied += await events.syncEvents(base, own)
           ongoing += await events.syncOngoingEvents(base, own)
+          merged += await events.syncMerges(base, own)
           await events.syncLabels(base, own)
           await control.syncDetection(base, own)
           await control.syncLiveFps(own)
@@ -65,7 +67,7 @@ export const createPoller = (
         purged.merges ? `, ${purged.merges} vieille(s) ligne(s) de fusion effacée(s)` : '',
       ].join('')
       ctx.log(
-        `${cameras.length} caméra(s), ${copied} nouvel(aux) événement(s)${ongoing ? `, ${ongoing} en cours` : ''}${repaired ? `, ${repaired} clip(s) récupéré(s)` : ''}${taken ? `, ${taken} image(s)` : ''}${removed}`,
+        `${cameras.length} caméra(s), ${copied} nouvel(aux) événement(s)${ongoing ? `, ${ongoing} en cours` : ''}${merged ? `, ${merged} fusionné(s)` : ''}${repaired ? `, ${repaired} clip(s) récupéré(s)` : ''}${taken ? `, ${taken} image(s)` : ''}${removed}`,
       )
     } catch (error) {
       ctx.log(`Enregistreur : ${messageOf(error)}`)

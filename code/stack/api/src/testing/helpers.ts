@@ -62,6 +62,7 @@ export const SCHEMA = `
     id TEXT, camera TEXT, label TEXT, started_at INTEGER, ended_at INTEGER, clip_path TEXT,
     clip_started_at INTEGER, clip_web_path TEXT, clip_audio_path TEXT, clip_shapes_path TEXT, orientation TEXT, labelled_at INTEGER
   );
+  CREATE TABLE merges (absorbed_id TEXT PRIMARY KEY, kept_id TEXT NOT NULL, camera TEXT, absorbed_started_at INTEGER, absorbed_ended_at INTEGER, merged_at INTEGER);
   CREATE TABLE snapshots (camera TEXT, taken_at INTEGER, path TEXT, code TEXT);
   CREATE TABLE house_state (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
   CREATE TABLE box_known (mac TEXT PRIMARY KEY, name TEXT NOT NULL, ip TEXT);

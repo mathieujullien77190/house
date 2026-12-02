@@ -43,7 +43,7 @@ export const ROUTES: RouteDoc[] = [
     path: '/events',
     group: 'Caméra',
     summary: 'Les événements de mouvement',
-    description: 'Sans paramètre : les 200 derniers, du plus récent au plus ancien. Un événement porte saved, clip, clip_h264, clip_audio, clip_shapes, note, emoji, read (clip lu, sur n’importe quel appareil), orientation, labelled (étiquette pluie, feuillage ou mouvement calculée par l’enregistreur : label ne changera plus), checked (le scan de Claude a regardé le clip ou l’a repéré ; faux pour un clip qu’il dit vide, qui va être supprimé).',
+    description: 'Sans paramètre : les 200 derniers, du plus récent au plus ancien. Un événement porte saved, clip, clip_h264, clip_audio, clip_shapes, note, name, read (clip lu, sur n’importe quel appareil), orientation, labelled (étiquette pluie, feuillage ou mouvement calculée par l’enregistreur : label ne changera plus), checked (le scan de Claude a regardé le clip ou l’a repéré ; faux pour un clip qu’il dit vide, qui va être supprimé).',
     secured: true,
     query: [
       { name: 'last', description: '1 : le dernier événement de chaque caméra', schema: { type: 'string', enum: ['1'] } },
@@ -86,14 +86,14 @@ export const ROUTES: RouteDoc[] = [
   },
   {
     method: 'put',
-    path: '/clips/{id}/emoji',
+    path: '/clips/{id}/name',
     group: 'Caméra',
-    summary: 'L’emoji d’un clip',
-    description: 'Un seul pictogramme ; null le retire. Il s’affiche sur la carte de la maison.',
+    summary: 'Le nom d’un clip sauvegardé',
+    description: '60 caractères au plus ; vide ou null : retire le nom. Avec la clé de Claude : proposition, posée seulement si le clip n’a pas de nom (stored: false sinon).',
     secured: true,
     params: CLIP,
-    body: { description: 'Le pictogramme.', schema: { type: 'object', properties: { emoji: { type: 'string', nullable: true } }, required: ['emoji'] }, example: { emoji: '🦊' } },
-    ok: { description: 'Le pictogramme gardé.', example: { id: 'e1', emoji: '🦊' } },
+    body: { description: 'Le nom.', schema: { type: 'object', properties: { name: { type: 'string', nullable: true } }, required: ['name'] }, example: { name: 'chat noir et blanc' } },
+    ok: { description: 'Le nom gardé.', example: { id: 'e1', name: 'chat noir et blanc' } },
     errors: [400, 404],
   },
   {

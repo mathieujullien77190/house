@@ -59,8 +59,8 @@ export interface EventDto {
   saved: boolean
   /** La note du clip (« renard »), posée depuis la Home ; vide s'il n'y en a pas. */
   note: string
-  /** L'emoji du clip (🦊), montré sur la carte de la maison ; vide s'il n'y en a pas. */
-  emoji: string
+  /** Le nom du clip sauvegardé (« chat noir et blanc »), que l'utilisateur change et que Claude propose ; vide s'il n'y en a pas encore. */
+  name: string
   /** Le clip a été lu (ouvert dans la WebApp, sur n'importe quel appareil). */
   read: boolean
   /** Repéré par le Claude du mini PC (une personne ou un animal), avec sa note et la décision de l'utilisateur ; null sinon. */

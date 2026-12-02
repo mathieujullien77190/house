@@ -22,6 +22,10 @@ export interface Config {
   postSeconds: number
   /** Les contours du mouvement sont notés sur le flux léger, qui arrive plus tard que la vidéo 4K : on les avance de ce nombre de secondes dans le fichier du clip. */
   shapesDelaySeconds: number
+  /** Des clips qui se recouvrent sont fusionnés en un seul quand le dernier a cet âge (secondes, MERGE_DELAY_MINUTES, 30). */
+  mergeDelaySeconds: number
+  /** Une chaîne fusionnée ne couvre pas plus que cela, du début du premier à la fin du dernier (secondes, MAX_MERGED_SECONDS, 600). */
+  maxMergedSeconds: number
   /**
    * L'étiquette (pluie, feuillage) d'un mouvement est calculée quand il est fini depuis ce nombre de secondes (LABEL_DELAY_SECONDS, 60) :
    * ses zones sont toutes notées `shapesDelaySeconds` + 1 s après sa fin, et son clip est fait en `postSeconds` + un segment + 3 s.
@@ -59,6 +63,8 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => ({
   preSeconds: number(env.PRE_SECONDS, 5),
   postSeconds: number(env.POST_SECONDS, 5),
   shapesDelaySeconds: number(env.SHAPES_DELAY_SECONDS, 2.77),
+  mergeDelaySeconds: number(env.MERGE_DELAY_MINUTES, 30) * 60,
+  maxMergedSeconds: number(env.MAX_MERGED_SECONDS, 600),
   labelDelaySeconds: number(env.LABEL_DELAY_SECONDS, 60),
   audioCameras: (env.AUDIO_CAMERAS ?? '').split(',').map((name) => name.trim()).filter(Boolean),
   audioSegmentSeconds: number(env.AUDIO_SEGMENT_SECONDS, 10),

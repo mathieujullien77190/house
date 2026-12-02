@@ -23,10 +23,35 @@ Vue d'ensemble et réglages : `../CLAUDE.md`. Par caméra de `CAMERAS` :
 - **Copie légère** `<id>.h264.mp4` : H.264 720p, 300 kb/s à 1 Mb/s (`buildWebClip`, `libx264 veryfast crf 28`, écrite en `.part.mp4` puis renommée). Nécessaire : la 4K H.265 n'est lue que par Safari et quelques Chrome.
 - Les clips sans copie la reçoivent au démarrage ; un clip illisible n'est pas réessayé avant le prochain démarrage ; les segments vides sont sautés.
 
-## 4. Fusion : retirée
+## 4. Fusion après coup (`merge.ts`)
 
-- La fusion des clips qui se recouvrent (`merge.ts`, `MERGE_DELAY_MINUTES`, `MAX_MERGED_SECONDS`, `GET /api/events?merged_after=`) a été **retirée le 1er déc 2026** : elle obligeait à attendre 30 min avant l'étiquette et le scan par Claude. Un mouvement qui reprend peu après un autre donne deux clips qui se chevauchent un peu (marges 5 s, segments 10 s), et ils restent deux.
-- Anciens événements : un absorbé d'avant (`merged_into` rempli dans `events.json`) reste caché (ni listé, ni clip, ni étiquette) jusqu'à ce que la rétention (6 h) l'efface ; `merged_at` est ignoré. Rien d'autre ne lit ces champs.
+Retirée le 1er déc 2026 (elle retardait l'étiquette et le scan par Claude), **remise le 2 déc 2026** : l'étiquette et le scan restent à 60 s, et la fusion vient ensuite. Un mouvement qui reprend peu après un autre donne deux clips qui se chevauchent un peu (marges 5 s, segments 10 s) ; ils sont réunis en un seul **30 min après la fin du dernier**.
+
+- **Chaîne** (`findMergeGroups`) : des événements d'une **même caméra** forment une chaîne tant que le clip du suivant commence avant la fin possible du précédent (fin + marge d'après + un segment ; sans `clip_start`, 25 s avant le mouvement). Un événement encore ouvert coupe la chaîne. Une chaîne couvre au plus `MAX_MERGED_SECONDS` (600 s, du début du premier à la fin du dernier) : la suite fait une autre chaîne (30 nov 2026 : 23 clips s'étaient fusionnés en 1 h 15).
+- **Quand** : `mergeOverlaps` (`index.ts`), **chaque minute** ; un groupe est fusionné quand son dernier événement est fini depuis `MERGE_DELAY_MINUTES` (30, compose).
+- **Le plus ancien survit** (même identifiant) : fin repoussée à la fin du dernier, clips effacés (original, copie légère, son, contours) et **refaits au tour suivant pour toute la plage**, étiquette (pluie, feuillage) recalculée sur le tout (`labelled_at` effacé, puis posé de nouveau). Les autres sont **absorbés** (`merged_into`, `merged_at`) : plus listés, sans clip, gardés pour que House Sync les retire (`GET /api/events?merged_after=`, § 8).
+- **Jamais fusionnés** : un groupe qui contient un clip **sauvegardé** (clips à garder, dont ceux enregistrés à la main), un clip **lancé à la main** ou un clip **violet** (`eyes`). Le groupe entier reste tel quel. L'enregistreur ne connaît pas les clips sauvegardés : House Sync lui envoie chaque minute `PUT /api/merge-guard` `{"saved": [id…], "gone": [id…]}` (les identifiants récents seulement, 8 h). **Sans cette liste récente (jamais reçue, ou depuis plus de 5 min), rien n'est fusionné.**
+- **Clips supprimés** (`gone`) : un clip que House Sync a supprimé parce que Claude n'y voyait rien n'existe plus : il n'entre dans aucune chaîne (il ne relie pas ses voisins) et rien n'est fusionné avec lui.
+- **Catégorie** : l'enregistreur ne sait rien de ce que Claude voit. La catégorie du clip fusionné est **calculée par House API** à partir des clips fusionnés (`api/src/routes/CLAUDE.md`) ; House Sync garde le lien dans sa table `merges` (`sync/src/CLAUDE.md`).
+- Anciens événements d'avant le 1er déc 2026 : un absorbé d'avant reste caché comme un absorbé d'aujourd'hui.
+
+## 4 bis. Rattrapage pour les anciens clips (à la main, `retroMerge.ts`)
+
+La fusion normale refait le clip depuis les **segments**, gardés 6 h. Pour un clip plus vieux, il ne reste que les fichiers clip : `retro-merge.ts` les fusionne **d'après ces fichiers**. **Jamais lancé automatiquement** (pas de minuteur) ; l'utilisateur le déclenche après le rattrapage du scan.
+
+```
+cd ~/house/code/phase0
+docker compose run --rm --no-deps --user "$(id -u)" -v "$PWD/data/backup:/backup" motion node src/retro-merge.ts --dry-run   # liste, ne touche à rien
+docker compose run --rm --no-deps --user "$(id -u)" -v "$PWD/data/backup:/backup" motion node src/retro-merge.ts             # fait
+```
+
+Options : `--dry-run`, `--camera <nom>`, `--before <secondes depuis 1970>` (défaut : il y a 7 h, donc ce que la fusion normale ne peut plus faire). Avant le vrai passage : copie cohérente de `events.db` (`sqlite3.backup`), comme pour tout changement de la base.
+
+- **Mêmes règles** que la fusion normale (`findMergeGroups`, mêmes marges, `MAX_MERGED_SECONDS`, délai de 30 min) : même caméra, groupe avec un clip sauvegardé (`saved-clips` de `house_state`, liste illisible : rien n'est fait) ou violet jamais fusionné, chaîne de 10 min au plus. Un événement sans fichier clip ou sans `clip_started_at` n'entre pas dans une chaîne.
+- **Sans doublon d'image** : l'assemblage (`ffmpeg -f concat -c copy`, sans transcodage) donne à chaque clip suivant un `inpoint` : ce que le précédent couvre déjà (d'après `clip_started_at` et la durée lue par `ffprobe`) est rogné. Un clip entièrement couvert n'ajoute rien. Les coupes tombent sur les images clés (segments de 10 s alignés) ; au pire quelques images en trop ou en moins.
+- Le survivant (le plus ancien) reçoit le clip assemblé, sa copie légère H.264 (`buildWebClip`, refaite), le son **si tous les clips en ont** (sinon abandonné : il ne serait plus calé), les contours de tous (décalés du début de chaque clip). Sa fin est celle du dernier ; son étiquette (couleur) ne change pas. Les absorbés vont dans la table `merges` et leurs événements sont retirés : **l'API en tire la catégorie la plus importante**, les notes du gagnant (§ 4).
+- **Aucun original supprimé** : tous les fichiers des clips du groupe, le survivant d'avant compris (clip, copie légère, son, contours), sont **déplacés** dans `data/backup/manual/merged-originals/<AAAAMMJJ>/<caméra>/`. Ordre : fichiers temporaires construits, originaux déplacés, nouveaux fichiers en place, puis la base (une transaction). Un échec avant le déplacement laisse tout tel quel ; si la base échoue après, le journal le dit et les originaux sont dans ce dossier.
+- Écrit dans `events.db` pendant que House Sync tourne (attente de 10 s si la base est occupée). Rien d'autre n'est modifié. Code `retroMerge.ts` (ffmpeg et horloge injectés, testé à 100 % dans `retroMerge.test.ts`), `retro-merge.ts` (branchement, non testé : ffmpeg réel).
 
 ## 5. Commandes de House Sync
 
@@ -63,8 +88,9 @@ Vue d'ensemble et réglages : `../CLAUDE.md`. Par caméra de `CAMERAS` :
 
 Forme de l'ancienne API Frigate, gardée pour que House Sync n'ait pas changé.
 
-- `GET /api/config`, `GET /api/events` (`after`, `before`, `has_clip`, `in_progress`, `limit`, `labelled_after` : ceux dont l'étiquette a été calculée après cet instant, § 10), `GET /api/events/<id>`. Chaque événement porte `labelled_at` une fois étiqueté.
+- `GET /api/config`, `GET /api/events` (`after`, `before`, `has_clip`, `in_progress`, `limit`, `merged_after` : les événements fusionnés après cet instant, absorbés compris, au lieu de la liste normale, § 4 ; `labelled_after` : ceux dont l'étiquette a été calculée après cet instant, § 10), `GET /api/events/<id>`. Chaque événement porte `labelled_at` une fois étiqueté.
 - `/clip.mp4` (original), `/clip.h264.mp4` (copie légère, 404 tant que non faite), `/clip.aac` (404 sans son).
+- `PUT /api/merge-guard` (House Sync, § 4).
 - `GET /api/<caméra>/latest.jpg?h=` : image du flux principal prise par go2rtc.
 
 ## 9. Recherche des yeux (`eyes.ts`)

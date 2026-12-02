@@ -9,6 +9,7 @@ import { audioClipPath, buildAudioClip, pruneAudio, recordAudio } from './audio.
 import { buildClip, buildWebClip, webClipPath } from './clips.ts'
 import { loadConfig } from './config.ts'
 import { createEventStore } from './events.ts'
+import { findMergeGroups } from './merge.ts'
 import { pruneSegments, recordSegments } from './segments.ts'
 import { detectorForLevel, DEFAULT_SENSITIVITY, isSensitivity } from './sensitivity.ts'
 import { clipToZone, parsePolygon, polygonMask, type Point } from './zone.ts'
@@ -252,6 +253,9 @@ startServer(
     },
     setPause,
     paused: (camera) => paused.has(camera),
+    setMergeGuard: (saved, gone) => {
+      mergeGuard = { saved: new Set(saved), gone: new Set(gone), at: Date.now() }
+    },
     setEyes: (camera, enabled) => {
       if (eyesOn.get(camera) !== enabled) log(`${camera} : recherche des yeux ${enabled ? 'allumée' : 'éteinte'}`)
       eyesOn.set(camera, enabled)
@@ -399,6 +403,29 @@ const makeClips = async () => {
   await makeWebClips()
 }
 
+// Ce que House Sync dit de ses clips, chaque minute (`PUT /api/merge-guard`) : les clips sauvegardés ne sont jamais fusionnés, ceux qu'il a supprimés (Claude n'y voyait rien) n'existent plus.
+// Sans cette liste récente (jamais reçue, ou depuis plus de MERGE_GUARD_MAX_AGE_MS), rien n'est fusionné : on ne sait pas ce qu'il faut laisser tel quel.
+const MERGE_GUARD_MAX_AGE_MS = 5 * 60_000
+let mergeGuard: { saved: Set<string>; gone: Set<string>; at: number } | null = null
+
+// Les événements dont les clips se recouvrent (un mouvement qui reprend à quelques secondes d'écart) et dont le dernier a
+// `mergeDelaySeconds` (30 min) sont fusionnés en un seul : les anciens clips sont effacés, celui du survivant (le plus ancien) se refait au prochain tour
+// pour toute la plage, avec sa copie légère, son son et ses contours ; l'étiquette (pluie, feuillage) se recalcule sur le tout. Chaque chaîne couvre au plus `maxMergedSeconds`.
+const mergeOverlaps = () => {
+  if (!mergeGuard || Date.now() - mergeGuard.at > MERGE_GUARD_MAX_AGE_MS) return
+  const now = Date.now() / 1000
+  for (const group of findMergeGroups(store.list({ limit: 100_000 }), now, config, config.mergeDelaySeconds, mergeGuard, config.maxMergedSeconds)) {
+    for (const id of group) {
+      rmSync(`${config.clipsDir}/${id}.mp4`, { force: true })
+      rmSync(webClipPath(`${config.clipsDir}/${id}.mp4`), { force: true })
+      rmSync(audioClipPath(`${config.clipsDir}/${id}.mp4`), { force: true })
+      rmSync(shapesClipPath(`${config.clipsDir}/${id}.mp4`), { force: true })
+    }
+    store.merge(group, now)
+    log(`${group.length} événements fusionnés en ${group[0]}`)
+  }
+}
+
 // L'étiquette attend que toutes les zones du mouvement soient notées : elles le sont à l'arrivée du flux léger, au plus tard
 // `shapesDelaySeconds` + 1 s après la fin (la fenêtre lue ci-dessous) ; on garde cette marge en plus, au cas où ffmpeg livre une image en retard.
 const ZONES_SETTLE_SECONDS = 5
@@ -443,8 +470,9 @@ const classifyEvents = () => {
   }
 }
 
-// Chaque minute : on jette les segments, les événements et les clips plus vieux que la rétention.
+// Chaque minute : on fusionne, puis on jette les segments, les événements et les clips plus vieux que la rétention.
 setInterval(() => {
+  mergeOverlaps()
   const before = Date.now() / 1000 - config.retentionSeconds
   for (const camera of config.cameras) pruneSegments(`${config.recordingsDir}/${camera}`, before)
   for (const camera of config.audioCameras) pruneAudio(audioDirOf(camera), before)

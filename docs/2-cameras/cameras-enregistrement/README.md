@@ -51,7 +51,12 @@ Un mouvement sans clip ne servirait à rien, et l'arrêt économise le mini PC. 
 
 ## Clips qui se suivent
 
-Un mouvement qui reprend peu après le précédent donne deux clips qui se chevauchent un peu (les 5 s de marge). Ils restent **deux clips**. Un clip ne change pas une fois fait ; seule sa couleur (vert, bleu) arrive 1 à 2 minutes après la fin.
+Un mouvement qui reprend peu après le précédent donne deux clips qui se chevauchent un peu (les 5 s de marge). Les clips qui se chevauchent sont **fusionnés 30 minutes après** la fin du dernier, en un seul clip qui va du début du premier à la fin du dernier ; la **catégorie la plus importante** l'emporte (voir [Claude et les clips](../cameras-claude/README.md)).
+
+- Une même caméra seulement, et une suite de clips fusionnée ne dépasse pas **10 minutes** : le reste fait un autre clip.
+- **Jamais fusionnés** : un groupe qui contient un clip **sauvegardé** (dont ceux enregistrés à la main) ou un clip **violet** (yeux qui brillent) reste tel quel, clip par clip. Les clips déjà supprimés parce que Claude n'y voyait rien ne comptent pas.
+- Avant la fusion, chaque clip a déjà sa couleur (vert, bleu) 1 à 2 minutes après sa fin et est regardé par Claude ; après, le clip fusionné est refait et sa couleur recalculée sur le tout.
+- **Les anciens clips** (plus de 6 h : l'enregistreur n'a plus les morceaux d'origine) se fusionnent par une commande lancée à la main, qui assemble les fichiers de clip sans doublon d'image. Elle ne supprime aucun original : ils sont rangés dans `data/backup/manual/merged-originals/` ; l'option `--dry-run` montre ce qui serait fait. Détail : `code/stack/motion/src/CLAUDE.md` (§ 4 bis).
 
 ## Clip à la main
 

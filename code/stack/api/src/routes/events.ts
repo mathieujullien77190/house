@@ -2,7 +2,7 @@
 // cette fenêtre, au plus 1000 (?limit= pour moins) ; sinon les 200 derniers) et clips/:id (la vidéo d'un événement).
 import express, { Router, type RequestHandler } from 'express'
 import type { BackupFiles } from '../lib/backupFiles.ts'
-import { isEmoji } from '../lib/clipEmojisStore.ts'
+import { MAX_NAME_LENGTH } from '../lib/clipNamesStore.ts'
 import { MAX_NOTE_LENGTH } from '../lib/clipNotesStore.ts'
 import { isClaudeKind, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE, type ClaudeKind } from '../lib/claudeClipsStore.ts'
 import { isScanResult, type ScanReport } from '../lib/claudeScanLog.ts'
@@ -81,14 +81,23 @@ export const eventsRouter = (events: EventsService, files: BackupFiles, onSpotte
       next(error)
     }
   })
-  // L'emoji d'un clip : { emoji: "🦊" } (un seul pictogramme) ou { emoji: null } pour le retirer. Il s'affiche sur la carte de la maison.
-  router.put('/clips/:id/emoji', express.json({ limit: '2kb' }), (req, res, next) => {
+  // Le nom d'un clip sauvegardé : { name: "chat noir et blanc" } (60 caractères au plus ; vide ou null : retiré). L'utilisateur le change quand il veut. Claude (sa clé) le propose : posé si le clip n'a pas de nom ou si le nom est le sien,
+  // jamais par-dessus celui de l'utilisateur (`stored: false`) ; un nom vide est refusé.
+  router.put('/clips/:id/name', express.json({ limit: '2kb' }), (req, res, next) => {
     const id = String(req.params.id)
-    const emoji = (req.body as { emoji?: unknown } | undefined)?.emoji
-    if (!EVENT_ID.test(id) || !(emoji === null || (typeof emoji === 'string' && isEmoji(emoji)))) return void res.status(400).json({ error: 'body must be {"emoji": "🦊"} or {"emoji": null}' })
+    const name = (req.body as { name?: unknown } | undefined)?.name
+    const byClaude = res.locals.claude === true
+    const valid = typeof name === 'string' ? name.length <= MAX_NAME_LENGTH * 2 && (!byClaude || name.trim() !== '') : name === null && !byClaude
+    if (!EVENT_ID.test(id) || !valid) return void res.status(400).json({ error: 'body must be {"name": "text"} or {"name": null}' })
     try {
-      if (!events.setEmoji(id, emoji)) return void res.status(404).json({ error: 'clip not found' })
-      res.json({ id, emoji: emoji ?? '' })
+      if (byClaude) {
+        const proposed = events.proposeName(id, name as string)
+        if (!proposed) return void res.status(404).json({ error: 'clip not found' })
+        return void res.json({ id, ...proposed })
+      }
+      const kept = events.setName(id, name as string | null)
+      if (kept === null) return void res.status(404).json({ error: 'clip not found' })
+      res.json({ id, name: kept })
     } catch (error) {
       next(error)
     }

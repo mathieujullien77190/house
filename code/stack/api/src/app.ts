@@ -16,7 +16,7 @@ import { createHueClient, type HueClient } from './lib/hueClient.ts'
 import { createPositionsStore } from './lib/positionsStore.ts'
 import { createMarkersStore } from './lib/markersStore.ts'
 import { createZonesStore } from './lib/zonesStore.ts'
-import { createClipEmojisStore } from './lib/clipEmojisStore.ts'
+import { createClipNamesStore } from './lib/clipNamesStore.ts'
 import { createClipReadStore } from './lib/clipReadStore.ts'
 import { createClipNotesStore } from './lib/clipNotesStore.ts'
 import { createClaudeClipsStore } from './lib/claudeClipsStore.ts'
@@ -80,7 +80,7 @@ export const createApp = (config: Config): Express => {
   const live = createLiveService(config.go2rtcUrls, cameras)
   const savedClips = createSavedClipsStore(createDocStore(db, 'saved-clips'))
   const clipNotes = createClipNotesStore(createDocStore(db, 'clip-notes'))
-  const clipEmojis = createClipEmojisStore(createDocStore(db, 'clip-emojis'))
+  const clipNames = createClipNamesStore(createDocStore(db, 'clip-names'))
   const journalPost = createJournalPost(
     config.syncUrl && config.caCert && existsSync(config.caCert) ? { url: config.syncUrl, key: config.apiKey, ca: readFileSync(config.caCert, 'utf8'), servername: config.syncServername } : null,
     (message) => console.error(message),
@@ -139,7 +139,7 @@ export const createApp = (config: Config): Express => {
   acSchedule?.start()
   const services = {
     cameras: createCamerasService(cameras, (camera) => zoomPause?.paused(camera) ?? false),
-    events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipEmojis, createClipReadStore(createDocStore(db, 'clip-read')), createClaudeClipsStore(createDocStore(db, 'claude-clips')), createClaudeEmptyClips(createDocStore(db, 'claude-empty-clips')), createClaudeCheckedStore(createDocStore(db, 'claude-checked')), createClaudeScanLog(createDocStore(db, 'claude-scan-log'))),
+    events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipNames, createClipReadStore(createDocStore(db, 'clip-read')), createClaudeClipsStore(createDocStore(db, 'claude-clips')), createClaudeEmptyClips(createDocStore(db, 'claude-empty-clips')), createClaudeCheckedStore(createDocStore(db, 'claude-checked')), createClaudeScanLog(createDocStore(db, 'claude-scan-log'))),
     snapshots: createSnapshotsService(createSnapshotsRepository(db)),
     live,
     viewers,

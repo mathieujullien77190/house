@@ -10,7 +10,7 @@ Script TypeScript Node 24 (`src/index.ts`, simple point d'entrée), sans dépend
 
 ## Services de la page
 
-`web/dist` est public. Le reste exige la session (clé et cookie : `../docs/securite.md`).
+`web/dist` est public (il contient le texte de l'onglet Documentation, compilé depuis `../../docs` : voir `web/CLAUDE.md`). Le reste exige la session (clé et cookie : `../docs/securite.md`).
 
 - `POST /login` avec `HOUSE_KEY` = `API_KEY` : clé de moins de 8 caractères = aucune session ; 10 essais ratés par adresse en 15 min puis 429 (`attempts.ts`, `session.ts`).
 - `GET`/`PUT /api/settings` (dont, par caméra, durée de garde, images/s de la page invité « Chez Matou » et recherche des yeux), `/api/servos`, `/api/lan-access`, `/api/sunset-lights` : réglages (`src/CLAUDE.md`).

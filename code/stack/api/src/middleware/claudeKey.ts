@@ -1,5 +1,5 @@
 // La clé du Claude du mini PC (CLAUDE_KEY, en-tête X-Claude-Key, comparée en temps constant) : elle ne vaut que pour lister les
-// événements, lire un clip, marquer un clip repéré (ou vide) et regardé (`remote/scan/`). Toute autre route avec cette clé : 403. Sans en-tête, la
+// événements, lire un clip, marquer un clip repéré (ou vide) et regardé, proposer le nom d'un clip sauvegardé (`remote/scan/`). Toute autre route avec cette clé : 403. Sans en-tête, la
 // demande passe à la clé de la WebApp (`requireKey`). Sans CLAUDE_KEY (ou trop courte), l'en-tête est ignoré.
 import { timingSafeEqual } from 'node:crypto'
 import type { RequestHandler } from 'express'
@@ -15,6 +15,8 @@ const ALLOWED: [string, RegExp][] = [
   ['PUT', /^\/clips\/[\w.-]+\/claude$/],
   // Le clip a été regardé (quoi que le scan y ait vu) : la WebApp le montre.
   ['PUT', /^\/clips\/[\w.-]+\/checked$/],
+  // Le nom d'un clip sauvegardé, proposé seulement s'il n'en a pas (la route refuse d'écraser celui de l'utilisateur).
+  ['PUT', /^\/clips\/[\w.-]+\/name$/],
   // Le service de l'onglet IA (`remote/ai/`) : prendre la question, dire où il en est, rendre la réponse.
   ['GET', /^\/ai\/next$/],
   ['PUT', /^\/ai\/[\w-]+\/(start|progress|answer)$/],

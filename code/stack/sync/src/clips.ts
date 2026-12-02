@@ -276,6 +276,8 @@ export const createClips = (ctx: Context, rec: Recorder) => {
     'SELECT id, camera, ended_at, clip_path, clip_web_path, clip_audio_path, clip_shapes_path FROM events WHERE id IN (SELECT value FROM json_each(?))',
   )
   const deleteEvent = db.prepare('DELETE FROM events WHERE id = ?')
+  // Les clips absorbés par celui-ci (fusion) : si l'un d'eux est repéré par Claude, le survivant ne part pas avec eux.
+  const absorbedBy = db.prepare('SELECT absorbed_id FROM merges WHERE kept_id = ?')
   let emptyUnreadable = false
   const purgeEmptyClips = async (): Promise<number> => {
     const emptyIds = readClaudeEmptyIds(db)
@@ -305,6 +307,7 @@ export const createClips = (ctx: Context, rec: Recorder) => {
     for (const row of rows) {
       // Toute couleur (orange, violet, bleu, vert) : le scan les regarde toutes depuis le 1er déc 2026 ; jamais un clip sauvegardé, repéré ou en cours.
       if (saved.has(row.id) || spotted.has(row.id) || row.ended_at === null) continue
+      if ((absorbedBy.all(row.id) as { absorbed_id: string }[]).some((member) => spotted.has(member.absorbed_id))) continue
       let failed = false
       for (const path of [row.clip_path, row.clip_web_path, row.clip_audio_path, row.clip_shapes_path]) {
         if (!path || !/^clips\/[\w-]+\/[\w.-]+\.(mp4|aac|json)$/.test(path)) continue

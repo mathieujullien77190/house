@@ -22,11 +22,10 @@ export interface MotionRecord {
   has_shapes?: boolean
   /** Secondes depuis 1970 : le début réel du clip (le segment qui précède l'événement), connu une fois le clip fait. */
   clip_start?: number
-  /**
-   * Ancienne fusion des clips (retirée le 1er déc 2026) : l'événement qui avait absorbé celui-ci. Un absorbé d'avant reste caché (plus listé,
-   * pas de clip, pas d'étiquette) jusqu'à ce que la rétention l'efface ; plus rien ne remplit ce champ.
-   */
+  /** Fusion : l'identifiant de l'événement qui a absorbé celui-ci (il n'a plus de clip et n'est plus listé). */
   merged_into?: string
+  /** Fusion : secondes depuis 1970 où l'événement a été fusionné (absorbé ou survivant), pour que House Sync le sache. */
+  merged_at?: number
   /** Secondes depuis 1970 où l'étiquette (pluie, feuillage, mouvement) a été calculée sur tout le mouvement ; vide tant qu'elle ne l'est pas. */
   labelled_at?: number
   /** D'où viennent les zones qui ont servi au calcul : `stats` (le journal des hauteurs), `shapes` (le journal des contours, 8 zones par image, pour les clips d'avant `stats`) ou `none` (aucune zone gardée). */
@@ -39,6 +38,8 @@ export interface EventQuery {
   hasClip?: boolean
   inProgress?: boolean
   limit?: number
+  /** Seulement les événements fusionnés après cet instant (absorbés compris), au lieu de la liste normale. */
+  mergedAfter?: number
   /** Seulement les événements dont l'étiquette a été calculée après cet instant (House Sync recopie les étiquettes qui changent après coup). */
   labelledAfter?: number
 }
@@ -135,7 +136,34 @@ export const createEventStore = (file: string) => {
         save()
       }
     },
-    /** Les événements terminés avant `before` (secondes), dont l'étiquette n'a pas encore été calculée sur tout le mouvement (un absorbé d'avant reste à part). */
+    /**
+     * Fusionne des événements voisins (du plus ancien au plus récent) : le premier survit, finit à la fin du dernier et
+     * perd son clip (il se refait avec la plage entière) ; les autres sont absorbés (gardés pour que House Sync les retire).
+     */
+    merge: (ids: string[], at: number) => {
+      const group = ids.map((id) => events.find((e) => e.id === id)).filter((e): e is MotionRecord => e !== undefined)
+      if (group.length < 2) return
+      const [first, ...others] = group
+      first.end_time = Math.max(...group.map((e) => e.end_time ?? e.start_time))
+      first.has_clip = false
+      delete first.clip_start
+      delete first.has_audio
+      delete first.has_shapes
+      first.merged_at = at
+      // Le mouvement fusionné est plus long : son étiquette se recalcule sur le tout.
+      delete first.labelled_at
+      delete first.labelled_from
+      for (const other of others) {
+        other.merged_into = first.id
+        other.merged_at = at
+        other.has_clip = false
+        delete other.clip_start
+        delete other.has_audio
+        delete other.has_shapes
+      }
+      save()
+    },
+    /** Les événements terminés avant `before` (secondes), non absorbés, dont l'étiquette n'a pas encore été calculée sur tout le mouvement. */
     unlabelled: (before: number): MotionRecord[] =>
       events.filter((e) => e.end_time !== null && e.end_time <= before && e.merged_into === undefined && (e.labelled_at === undefined || e.labelled_from === undefined)),
     /** Note l'étiquette calculée sur tout le mouvement. Des yeux vus gardent la leur (violet) : seul l'instant est noté. */
@@ -151,7 +179,13 @@ export const createEventStore = (file: string) => {
     /** Les événements qui filtrent, du plus récent au plus ancien (comme l'API que House Sync lisait). */
     list: (query: EventQuery = {}): MotionRecord[] =>
       events
-        .filter((e) => e.merged_into === undefined && (query.labelledAfter === undefined || (e.labelled_at ?? 0) > query.labelledAfter))
+        .filter((e) =>
+          query.labelledAfter !== undefined
+            ? e.merged_into === undefined && (e.labelled_at ?? 0) > query.labelledAfter
+            : query.mergedAfter === undefined
+              ? e.merged_into === undefined
+              : (e.merged_at ?? 0) > query.mergedAfter,
+        )
         .filter(
           (e) => (query.after === undefined || e.start_time > query.after) && (query.before === undefined || e.start_time < query.before),
         )

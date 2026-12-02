@@ -124,3 +124,17 @@ test('les images d’une longue fenêtre : une par tranche, sur toute la fenêtr
     db.close()
   }
 })
+
+test('les clips absorbés par un clip fusionné, du plus ancien au plus récent', async () => {
+  await withTempDir((dir) => {
+    const db = openFixture(dir, FIXTURE_ROWS + "INSERT INTO merges VALUES ('b', 'e1', 'cam-a', 120, 130, 500), ('a', 'e1', 'cam-a', 110, 115, 500), ('c', 'e3', 'cam-b', 140, 150, 500);")
+    try {
+      const events = createEventsRepository(db)
+      assert.deepEqual(events.absorbedBy([]), {})
+      assert.deepEqual(events.absorbedBy(['e1', 'e2']), { e1: ['a', 'b'] })
+      assert.deepEqual(events.absorbedBy(['e3', 'e1']), { e1: ['a', 'b'], e3: ['c'] })
+    } finally {
+      db.close()
+    }
+  })
+})

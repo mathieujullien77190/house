@@ -58,7 +58,7 @@ export const initDatabase = (db: DatabaseSync, dataDir: string, now: () => numbe
     live_fps INTEGER,
     light_fps INTEGER
   );
-  -- Ancienne fusion des clips (retirée le 1er déc 2026) : plus écrite ; ses lignes partent au ménage de la durée de garde.
+  -- Fusion des clips qui se recouvrent (retirée le 1er déc 2026, remise le 2 déc 2026) : une ligne par clip absorbé ; lue par House API (catégorie du survivant), effacée par le ménage de la durée de garde.
   CREATE TABLE IF NOT EXISTS merges (
     absorbed_id TEXT PRIMARY KEY,
     kept_id TEXT NOT NULL,

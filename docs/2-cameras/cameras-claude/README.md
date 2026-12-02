@@ -15,7 +15,8 @@ Le Claude du mini PC regarde chaque nouveau clip du jardin et dit ce qu'il y voi
 | **Autre** : quelque chose de franchement inhabituel, ni personne ni animal | fuchsia à petits pois blancs | ❓ | oui |
 
 - **Autre** reste rare : jamais pour la pluie, le vent, les insectes, les ombres, les phares ou les feuilles (par exemple un drone, de la fumée, un objet qui bouge seul).
-- Plusieurs choses dans un clip : une seule catégorie, dans l'ordre humain, autre animal, autre, chat, oiseau.
+- Plusieurs choses dans un clip : une seule catégorie, dans l'ordre d'importance **humain, autre animal, oiseau, chat, autre**.
+- **Clips fusionnés** : les clips qui se chevauchent sont fusionnés 30 minutes après ([Enregistrement et détection](../cameras-enregistrement/README.md)). Le clip fusionné prend la **catégorie la plus importante** parmi ses clips qui en ont une (même ordre), avec la note de ce clip. Si aucun n'a été regardé, il est regardé comme un nouveau clip. Un clip en doute et un clip « rien » supprimé : le clip fusionné reste regardé, rien de repéré. Le journal des analyses garde une ligne par clip regardé, aussi pour ceux qui ont été absorbés.
 
 ## Quels clips sont regardés
 
@@ -53,6 +54,10 @@ Chaque fois que Claude regarde un clip, une ligne est ajoutée à la table `clau
 - Quand Claude est **sûr** de ne rien voir dans un clip (de toute couleur), House API note la décision et **House Sync supprime**, quelques secondes plus tard, le clip (ses deux versions, son son et ses contours) **et son événement** : il disparaît de la frise. Une ligne est écrite dans le journal de House Sync pour chaque clip supprimé.
 - **Jamais supprimés** : un clip **sauvegardé** (dont ceux enregistrés à la main), un clip encore **en cours**, un clip **repéré** (quelle que soit sa catégorie), un clip où Claude a **douté**, un clip qu'il n'a **pas pu regarder** (erreur, réponse illisible ou absente), et les clips qu'il ne regarde pas (caméras des perruches : ils suivent le ménage habituel).
 - L'enregistreur garde encore sa propre copie 6 heures, comme pour tout clip, puis l'efface ; House Sync ne la recopie pas.
+
+## Le nom des clips sauvegardés
+
+À chaque passage, Claude regarde aussi les clips **sauvegardés qui n'ont pas encore de nom** et leur propose une description très simple (un à quatre mots : « chat noir et blanc », « corneille »). Le nom apparaît dans la minute qui suit la sauvegarde, sous le clip dans [Clips sauvegardés](../../4-applications/webapp/webapp-cameras/README.md) ; tu peux le changer, et Claude ne remplace jamais un nom que tu as écrit. Sans clip à nommer, il n'est pas appelé.
 
 ## Dans la WebApp
 
