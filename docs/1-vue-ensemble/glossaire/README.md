@@ -25,7 +25,8 @@ Les mots techniques qu'on croise dans cette documentation et les applications, p
 - **ffmpeg** : le programme qui lit, coupe, assemble et recode les vidéos (enregistreur, go2rtc, scan de Claude).
 - **Frise** : la ligne du temps d'une caméra dans la WebApp, avec un bloc de couleur par événement.
 - **go2rtc** : le conteneur qui ouvre une seule connexion vers chaque caméra et partage son flux.
-- **H.264, H.265** : deux formats de vidéo compressée. Le H.265 (HEVC) est plus compact et sert au 4K des caméras, mais peu de navigateurs le lisent ; le H.264 est lu partout, d'où la **copie légère** de chaque clip en H.264 720p.
+- **Fusion (des clips)** : des clips d'une même caméra qui se chevauchent sont réunis en un seul 30 minutes après le dernier ; la catégorie la plus importante de Claude l'emporte (humain, autre animal, oiseau, chat, autre). Les clips sauvegardés et violets ne sont jamais fusionnés.
+- **Événement** : deux formats de vidéo compressée. Le H.265 (HEVC) est plus compact et sert au 4K des caméras, mais peu de navigateurs le lisent ; le H.264 est lu partout, d'où la **copie légère** de chaque clip en H.264 720p.
 - **HTTPS** : HTTP chiffré. Toutes les pages de la maison sont en HTTPS.
 - **Hue** : les lampes connectées Philips. Elles parlent **Zigbee** au **pont Hue**, qui est sur le réseau de la maison.
 - **Infrarouge (IR)** : la lumière invisible des LED des caméras la nuit. Les gouttes, le brouillard et les yeux des animaux la renvoient très fort.

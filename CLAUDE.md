@@ -18,7 +18,7 @@ Téléphone, hors de la maison
 ## Deux documentations
 
 - **Pour le développeur** : les `CLAUDE.md` (un par dossier) et `code/stack/docs/*.md`. Ils décrivent le code, ses règles et ses pièges.
-- **Pour l'utilisateur** : le dossier **`docs/`** à la racine, des `README.md` qui renvoient les uns aux autres (lisibles sur GitHub : `docs/README.md`, une rubrique par dossier, une page par sujet, schémas en Mermaid). Elle explique le système, chaque écran (boutons, indicateurs, couleurs, réglages), les montages électroniques et l'exploitation, en français simple, sans nom de fichier source ni secret, sans coût ni prix d'achat. Règles : `code/stack/sync/web/CLAUDE.md`, « Documentation ».
+- **Pour l'utilisateur** : le dossier **`docs/`** à la racine, des `README.md` qui renvoient les uns aux autres (lisibles sur GitHub **et affichés dans l'onglet Documentation de House Sync, généré à partir d'eux** : `docs/README.md`, une rubrique par dossier, une page par sujet, schémas en Mermaid). Elle explique le système, chaque écran (boutons, indicateurs, couleurs, réglages), les montages électroniques et l'exploitation, en français simple, sans nom de fichier source ni secret, sans coût ni prix d'achat. Règles : `code/stack/sync/web/CLAUDE.md`, « Documentation ».
 
 ## Où est la doc pour développeur
 

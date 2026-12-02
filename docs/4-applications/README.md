@@ -26,6 +26,7 @@ Un écran par page : la WebApp, House Sync et la page Chez Matou.
   - [Onglet Docker](house-sync/sync-docker/README.md) : une fiche par conteneur de la maison.
   - [Onglet Automatisations](house-sync/sync-automatisations/README.md) : tout ce qui tourne tout seul, service par service.
   - [Onglet Réglages](house-sync/sync-reglages/README.md) : tous les réglages de House Sync et des caméras.
+  - [Onglet Documentation](house-sync/sync-documentation/README.md) : cette documentation, lisible dans House Sync.
 - **Chez Matou**
   - [Chez Matou, la page invité](chez-matou/chez-matou/README.md) : la page simple pour un invité de la maison.
 

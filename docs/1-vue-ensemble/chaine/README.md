@@ -122,7 +122,7 @@ Détail : [scan des clips par Claude](../../2-cameras/cameras-claude/README.md),
 ## Qui écrit quoi
 
 - **House Sync** écrit seul les observations : événements, clips, images, journaux (lampes, chauffage, volets), mesures d'énergie et de température, connexions de la box.
-- **House API** n'écrit que les actions de l'utilisateur : clip sauvegardé, note, emoji, zone de surveillance, position des lampes, réglages du chauffage, conversation avec Claude…
+- **House API** n'écrit que les actions de l'utilisateur : clip sauvegardé, note, nom du clip, zone de surveillance, position des lampes, réglages du chauffage, conversation avec Claude…
 - **motion** garde ses segments et ses clips (6 h) dans son propre dossier.
 
 ## L'accès

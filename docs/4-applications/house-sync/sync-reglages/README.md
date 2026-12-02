@@ -152,4 +152,4 @@ La WebApp utilise ces mêmes réglages à chaque ordre de volet.
 
 ---
 
-Précédente : [Onglet Automatisations](../sync-automatisations/README.md) · Suivante : [Chez Matou, la page invité](../../chez-matou/chez-matou/README.md)
+Précédente : [Onglet Automatisations](../sync-automatisations/README.md) · Suivante : [Onglet Documentation](../sync-documentation/README.md)

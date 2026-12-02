@@ -54,4 +54,4 @@ Rien d'autre : ni clips, ni box, ni télévision, ni prise, ni réglages. La pag
 
 ---
 
-Précédente : [Onglet Réglages](../../house-sync/sync-reglages/README.md) · Suivante : [Volets Somfy : ESP32 + CC1101](../../../5-electronique/elec-volets-somfy/README.md)
+Précédente : [Onglet Documentation](../../house-sync/sync-documentation/README.md) · Suivante : [Volets Somfy : ESP32 + CC1101](../../../5-electronique/elec-volets-somfy/README.md)
