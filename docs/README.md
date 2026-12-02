@@ -11,6 +11,6 @@ Pour commencer : [La maison et son système](1-vue-ensemble/systeme/README.md).
 - [Maison](3-maison/README.md) : Les lumières, les volets, les clims, le chauffage, la box avec les invités et la mangeoire.
 - [Applications](4-applications/README.md) : Un écran par page : la WebApp, House Sync et la page Chez Matou.
 - [Schémas électroniques](5-electronique/README.md) : Le câblage des boîtiers et du réseau PoE, broche par broche.
-- [Exploitation](6-exploitation/README.md) : Le déploiement, la sécurité, la session Claude, les données, la coupure de courant et le dépannage.
+- [Exploitation](6-exploitation/README.md) : Le déploiement, la sécurité, Claude sur le mini PC, les données, la coupure de courant et le dépannage.
 
 [← Retour au dépôt](../README.md)

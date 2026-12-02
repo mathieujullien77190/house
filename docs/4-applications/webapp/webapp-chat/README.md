@@ -72,7 +72,7 @@ Les alertes se coupent dans l'onglet Automatisations, groupe « Claude », ligne
 - Il tourne sur le mini PC, hors Docker, avec l'abonnement Claude (pas de clé API), modèle Opus.
 - Il **lit** la doc, le code et la base ; il peut écrire et lancer des scripts dans son propre dossier de travail.
 - Il **ne peut rien modifier** : le disque est en lecture seule pour lui, il n'a pas `sudo`, et il ne joint pas les appareils de la maison (prise, lampes, caméras). Il ne peut donc ni allumer une lampe ni effacer un clip.
-- Ce n'est pas la session Claude de développement du mini PC (celle qu'on ouvre depuis l'appli Claude) : voir [Session Claude](../../../6-exploitation/session-claude/README.md).
+- Il tourne sur le mini PC, en lecture seule, sans session ouverte à distance : voir [Claude sur le mini PC](../../../6-exploitation/claude-mini-pc/README.md).
 
 ## Messages d'erreur
 

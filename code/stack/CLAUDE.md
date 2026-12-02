@@ -19,7 +19,7 @@ Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des
 - Segments et clips partagent les mêmes dossiers (`data/recordings/<caméra>`, `data/clips`).
 - Plusieurs machines : `RECORDER_URLS` (House Sync) et `GO2RTC_URLS` (API), une unité go2rtc + motion par machine.
 
-**Sur le mini PC, ce dossier s'appelle `~/house/code/phase0`** (ancien nom jamais renommé : `power/` et la session Claude de `remote/` en dépendent). Ce n'est pas un dépôt git, on y envoie les fichiers à la main. Copie lecture seule du dépôt : `~/house-repo`.
+**Sur le mini PC, ce dossier s'appelle `~/house/code/phase0`** (ancien nom jamais renommé : `power/` et `remote/` (le compte `claude`) en dépendent). Ce n'est pas un dépôt git, on y envoie les fichiers à la main. Copie lecture seule du dépôt : `~/house-repo`.
 
 ## Où est le détail
 
@@ -31,7 +31,7 @@ Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des
 | Lumières Hue, `hue_events` | `docs/hue.md` |
 | Mangeoire (carte ESP32-S3 caméra + 2 servos, montage) | `docs/mangeoire.md` |
 | Firmware de la mangeoire (PlatformIO, hors Docker) | `mangeoire/CLAUDE.md` |
-| Session Claude du mini PC | `remote/README.md` (`claude-rules.md` n'est pas un `CLAUDE.md` exprès) |
+| Claude du mini PC (scan, chat, récaps ; lecture seule) | `remote/README.md` (`claude-rules.md` n'est pas un `CLAUDE.md` exprès) |
 | Un service | `CLAUDE.md` de son dossier |
 
 Règle « le code fait foi » et mise à jour de la doc : `../../CLAUDE.md`.

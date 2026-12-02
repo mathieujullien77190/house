@@ -77,7 +77,7 @@ Voir [Automatisations](../../4-applications/webapp/webapp-automatisations/README
 ## Pour aller plus loin
 
 - Le chat avec Claude : [chat de Claude](../../4-applications/webapp/webapp-chat/README.md). Les récaps de la nuit et de la journée : [récaps](../../4-applications/webapp/webapp-recaps/README.md).
-- Comment la session de Claude tourne sur le mini PC, en lecture seule : [session Claude](../../6-exploitation/session-claude/README.md).
+- Comment Claude tourne sur le mini PC, en lecture seule : [Claude sur le mini PC](../../6-exploitation/claude-mini-pc/README.md).
 - Journal du scan, sur le mini PC : `journalctl -u house-claude-live`. La consommation de chaque passage y est écrite à la fin.
 
 ---

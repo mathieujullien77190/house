@@ -1,6 +1,6 @@
 # House – système domotique de la maison
 
-Dépôt du **système domotique** de la maison (caméras, lumières, volets, clims, prise). Tout est dans `code/stack/` : la **pile** Docker en service sur le mini PC (go2rtc, enregistreur `motion`, House Sync, House API et sa WebApp), le paquet de composants `@house/ui`, la session Claude du mini PC. À côté, `code/volet-clim/` (boîtier ESP32 pour un proche). La racine ne garde que cette doc, `.github/` et `.claude/`.
+Dépôt du **système domotique** de la maison (caméras, lumières, volets, clims, prise). Tout est dans `code/stack/` : la **pile** Docker en service sur le mini PC (go2rtc, enregistreur `motion`, House Sync, House API et sa WebApp), le paquet de composants `@house/ui`, le Claude du mini PC (scan des clips, chat, récaps ; lecture seule). À côté, `code/volet-clim/` (boîtier ESP32 pour un proche). La racine ne garde que cette doc, `.github/` et `.claude/`.
 
 ```
 Caméras Reolink RLC-810A / RLC-811A (PoE, un RJ45 chacune)
@@ -33,7 +33,7 @@ Téléphone, hors de la maison
 | Lumières Hue | `code/stack/docs/hue.md` |
 | Mangeoire de la volière (projet : montage, broches) | `code/stack/docs/mangeoire.md` |
 | Démo en ligne de la WebApp (GitHub Pages, données fictives) | `code/stack/web/CLAUDE.md` (« Démo »), `.github/workflows/pages.yml` |
-| Session Claude du mini PC | `code/stack/remote/README.md` |
+| Claude du mini PC (scan, chat, récaps) | `code/stack/remote/README.md` |
 | Boîtier volet + clim (ESP32, Somfy RTS + infrarouge, pour un proche) | `code/volet-clim/CLAUDE.md` |
 
 ## Règles
