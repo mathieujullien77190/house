@@ -3,7 +3,7 @@ import { readdir, stat, statfs } from 'node:fs/promises'
 import type { DatabaseSync } from 'node:sqlite'
 import { cameraOrderSql, compareCameras } from './cameraOrder.ts'
 
-export const TABLES = ['events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'claude_scans', 'settings', 'heating_log', 'shutter_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'temperature_log']
+export const TABLES = ['claude_scans', 'events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'heating_log', 'shutter_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'temperature_log']
 export const MAX_PAGE_SIZE = 100
 
 export interface BackupFile {

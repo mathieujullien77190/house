@@ -7,6 +7,17 @@ export const MAIN_COLUMNS: Record<string, string[]> = {
   heating_log: ['id', 'started_at', 'origin', 'minutes', 'temperature', 'cost'],
   claude_scans: ['scanned_at', 'camera', 'result', 'kind', 'clip_started_at'],
 }
+/** Les tables dépliées au chargement de l'onglet Base (les autres sont repliées) : le journal des analyses de Claude, la table qu'on regarde le plus. */
+export const OPEN_BY_DEFAULT: readonly string[] = ['claude_scans']
+/** `claude_scans.result` : positif (Claude a vu quelque chose), négatif (rien), doute. */
+export const RESULT_LABELS: Record<string, string> = { positive: 'positif', negative: 'négatif', doubt: 'doute' }
+export const RESULT_CLASSES: Record<string, string> = {
+  positive: 'inline-block whitespace-nowrap rounded-full bg-green/15 px-2 font-semibold text-green',
+  negative: 'inline-block whitespace-nowrap rounded-full bg-muted/15 px-2 text-muted',
+  doubt: 'inline-block whitespace-nowrap rounded-full bg-orange/15 px-2 font-semibold text-orange',
+}
+/** `claude_scans.kind` : la catégorie vue, avec la même icône que dans la WebApp. */
+export const KIND_LABELS: Record<string, string> = { person: '👤 humain', bird: '🐦 oiseau', cat: '🐈 chat', animal: '🦊 autre animal', other: '❓ autre' }
 export const DETAILS_CLASS = 'm-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 font-mono text-[0.78rem]'
 export const DETAIL_LABEL_CLASS = 'm-0 text-muted'
 export const DETAIL_VALUE_CLASS = 'm-0 [overflow-wrap:anywhere]'

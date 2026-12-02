@@ -6,16 +6,16 @@ import { useFilter } from '@/lib/useFilter'
 import type { FilteredPage, Row } from '@/types'
 import { sumsText } from './helpers'
 import { renderCell } from './UI'
-import { CLEAR_LABEL, DATE_LABEL, DETAIL_LABEL_CLASS, DETAIL_VALUE_CLASS, DETAILS_CLASS, MAIN_COLUMNS, MATCH_ALL, MATCH_LABELS, PAGE_SIZE } from './constants'
+import { CLEAR_LABEL, DATE_LABEL, DETAIL_LABEL_CLASS, DETAIL_VALUE_CLASS, DETAILS_CLASS, MAIN_COLUMNS, MATCH_ALL, MATCH_LABELS, OPEN_BY_DEFAULT, PAGE_SIZE } from './constants'
 import type { TableSectionProps } from './types'
 
 /**
- * Une table de la base, paginée, repliée par défaut (toutes les tables) : elle ne charge sa page qu'une fois dépliée,
+ * Une table de la base, paginée, repliée par défaut (sauf `OPEN_BY_DEFAULT` : le journal des analyses de Claude) : elle ne charge sa page qu'une fois dépliée,
  * et la recharge quand la page de House Sync se rafraîchit.
  */
 const TableSection = ({ table, refreshTick, onOpen }: TableSectionProps) => {
   const [page, setPage] = useState(0)
-  const [collapsed, setCollapsed] = useState(true)
+  const [collapsed, setCollapsed] = useState(!OPEN_BY_DEFAULT.includes(table.name))
   const [data, setData] = useState<FilteredPage<Row> | null>(null)
   const { filter, change } = useFilter(() => setPage(0))
   // La ligne dépliée (tables à colonnes principales seulement).

@@ -60,7 +60,7 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 
 ### Le journal des analyses de Claude
 
-`claude_scans` s'alimente toute seule : à chaque clip regardé, une ligne apparaît en 1 minute environ (le temps que House Sync recopie le résultat). Les clips que Claude n'a pas pu lire n'y sont pas : il les reprend plus tard. À la mise en service, ont été reprises les analyses déjà connues : les clips où Claude avait vu quelque chose et ceux qu'il avait dits vides ; les clips seulement marqués regardés, dont on ne sait ni l'heure ni le résultat, n'y sont pas. Voir [le scan des clips](../../../2-cameras/cameras-claude/README.md).
+`claude_scans` est la **première table** de l'onglet et la seule **dépliée** dès le chargement (les autres sont repliées) : le résultat y est une pastille de couleur (**positif** en vert, **négatif** en gris, **doute** en orange) et la catégorie vue est écrite avec son icône (👤 humain, 🐦 oiseau, 🐈 chat, 🦊 autre animal, ❓ autre). Elle s'alimente toute seule : à chaque clip regardé, une ligne apparaît en 1 minute environ (le temps que House Sync recopie le résultat). Les clips que Claude n'a pas pu lire n'y sont pas : il les reprend plus tard. À la mise en service, ont été reprises les analyses déjà connues : les clips où Claude avait vu quelque chose et ceux qu'il avait dits vides ; les clips seulement marqués regardés, dont on ne sait ni l'heure ni le résultat, n'y sont pas. Voir [le scan des clips](../../../2-cameras/cameras-claude/README.md).
 
 ### Le chauffage : les sommes
 

@@ -67,6 +67,19 @@ describe('renderCell', () => {
     expect(show('x', undefined as unknown as null).querySelector('i')?.textContent).toBe('null')
   })
 
+  it('le journal des analyses de Claude : résultat en pastille de couleur, catégorie en icône et en mots', () => {
+    expect(show('result', 'positive').textContent).toBe('positif')
+    expect(show('result', 'positive').querySelector('span')?.className).toContain('text-green')
+    expect(show('result', 'negative').textContent).toBe('négatif')
+    expect(show('result', 'negative').querySelector('span')?.className).toContain('text-muted')
+    expect(show('result', 'doubt').querySelector('span')?.className).toContain('text-orange')
+    // une valeur inconnue s'écrit telle quelle, en pastille neutre
+    expect(show('result', 'autre').textContent).toBe('autre')
+    expect(show('kind', 'cat').textContent).toBe('🐈 chat')
+    expect(show('kind', 'person').textContent).toBe('👤 humain')
+    expect(show('kind', 'inconnue').textContent).toBe('inconnue')
+  })
+
   it('un média devient un bouton « voir »', () => {
     const container = show('clip_path', 'clips/cam/a.mp4')
     expect(container.textContent).toContain('clips/cam/a.mp4')
@@ -200,5 +213,18 @@ describe('TableSection', () => {
     expect(screen.getByText('gel annoncé')).toBeTruthy()
     fireEvent.click(row)
     await waitFor(() => expect(screen.queryByText('note')).toBeNull())
+  })
+})
+
+describe('claude_scans', () => {
+  it('est dépliée dès le chargement (sa page se charge tout de suite), contrairement aux autres tables', async () => {
+    const scans: TableSummary = { name: 'claude_scans', columns: ['scanned_at', 'camera', 'result', 'kind', 'clip_started_at'], count: 1, filters: { match: 'camera', date: true } }
+    fetchTable.mockResolvedValue(page([{ scanned_at: 1796175493, camera: 'pommier', result: 'negative', kind: null, clip_started_at: 1796175405 }]))
+    render(<TableSection table={scans} refreshTick={0} onOpen={() => undefined} />)
+    expect(await screen.findByText('négatif')).toBeTruthy()
+    expect(fetchTable).toHaveBeenCalled()
+    fetchTable.mockClear()
+    render(<TableSection table={events} refreshTick={0} onOpen={() => undefined} />)
+    expect(fetchTable).not.toHaveBeenCalled()
   })
 })

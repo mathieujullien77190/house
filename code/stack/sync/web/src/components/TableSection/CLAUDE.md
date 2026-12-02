@@ -1,6 +1,6 @@
 # TableSection – une table de la base
 
-Une table de `events.db`, **repliée par défaut** (la page ne se charge qu'une fois dépliée), paginée (20 lignes).
+Une table de `events.db`, **repliée par défaut** (la page ne se charge qu'une fois dépliée), paginée (20 lignes). Exception : `claude_scans` (le journal des analyses de Claude, première table de la liste, `TABLES` de `sync/src/data.ts`) est **dépliée dès le chargement** (`OPEN_BY_DEFAULT`) ; ses colonnes `result` (pastille : positif vert, négatif gris, doute orange) et `kind` (icône et nom de la catégorie) sont rendues par `renderCell` (`RESULT_*`, `KIND_LABELS`).
 
 ## Filtres
 
