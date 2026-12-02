@@ -18,7 +18,7 @@ ReadWritePaths=/home/claude
 ReadOnlyPaths=/home/claude/ai -/home/claude/scan -/home/claude/.config -/home/claude/.local/bin -/home/claude/.local/share -/home/claude/.claude/settings.json -/home/claude/.claude/CLAUDE.md -/home/claude/.bashrc -/home/claude/.profile
 PrivateTmp=yes
 PrivateDevices=yes
-# Pas de sudo (house-docker-ctl), pas de setuid.
+# Pas de sudo, pas de setuid.
 NoNewPrivileges=yes
 RestrictSUIDSGID=yes
 ProtectKernelTunables=yes

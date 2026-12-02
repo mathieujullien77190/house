@@ -1,9 +1,5 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(sudo house-docker-ctl ps)",
-      "Bash(sudo house-docker-ctl logs *)"
-    ],
     "deny": [
       "Bash(rm *)",
       "Bash(rmdir *)",
