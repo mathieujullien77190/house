@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { formatClock, useClock } from './useClock'
+import { formatClock, formatStamp, useClock } from './useClock'
 
 describe('useClock', () => {
   beforeEach(() => {
@@ -27,5 +27,10 @@ describe('useClock', () => {
   })
   it('formatClock écrit heures, minutes et secondes', () => {
     expect(formatClock(0)).toMatch(/^\d{2}:\d{2}:\d{2}$/)
+  })
+  it('formatStamp écrit jour/mois puis l’heure, avec l’année si on la demande', () => {
+    const seconds = new Date(2026, 11, 2, 18, 30, 5).getTime() / 1000
+    expect(formatStamp(seconds)).toBe('02/12 18:30:05')
+    expect(formatStamp(seconds, true)).toBe('02/12/2026 18:30:05')
   })
 })

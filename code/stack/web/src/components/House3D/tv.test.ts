@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { SCREEN_OFF } from './constants'
-import { stubCanvasContext, stubCanvasImage, type FakeContext2d } from '@/test/canvas'
 import { createTv } from './tv'
 
 /** Le modèle d'une caméra de la scène : un groupe marqué du nom de la vraie, qui regarde vers son +z. */
@@ -216,49 +215,11 @@ describe('createTv', () => {
     expect(renderer.render).not.toHaveBeenCalled()
   })
 
-  it('au démontage, la texture de l’écran et celle des photos sont libérées', () => {
+  it('au démontage, la texture de l’écran est libérée', () => {
     const dispose = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'dispose')
     const { tv } = stage()
     tv.dispose()
-    expect(dispose).toHaveBeenCalledTimes(2)
-  })
-
-  it('les noms des caméras de la scène, dans son ordre', () => {
-    expect(stage().tv.cameraNames()).toEqual(['voliere-exterieur', 'voliere-toit', 'ailleurs'])
-  })
-
-  it('une photo d’une caméra (la démo) : retournée ligne par ligne, en hauteur pour une caméra de côté, grise la nuit', () => {
-    const { tv, scene, renderer, shots, leds, currentTarget } = stage()
-    const painted: ImageData[] = []
-    const context = {
-      createImageData: (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
-      putImageData: (image: ImageData) => painted.push(image),
-    }
-    stubCanvasContext(context as unknown as FakeContext2d)
-    stubCanvasImage('data:image/jpeg;base64,photo')
-    // La dernière ligne lue (le haut de l'image) est rouge, le reste noir.
-    const read = vi.fn((_target: THREE.WebGLRenderTarget, _x: number, _y: number, width: number, height: number, pixels: Uint8Array) => {
-      for (let x = 0; x < width; x += 1) pixels.set([200, 0, 0, 255], ((height - 1) * width + x) * 4)
-    })
-    const gl = { ...renderer, readRenderTargetPixels: read } as unknown as THREE.WebGLRenderer
-    expect(tv.shoot(gl, scene, 'inconnue')).toBeNull()
-    expect(tv.shoot(gl, scene, 'voliere-toit')).toBe('data:image/jpeg;base64,photo')
-    expect(read.mock.calls[0].slice(1, 5)).toEqual([0, 0, 640, 360])
-    expect(shots.at(-1)?.eye.aspect).toBeCloseTo(640 / 360)
-    expect(shots.at(-1)?.eye.fov).toBe(44)
-    expect(Array.from(painted[0].data.slice(0, 4))).toEqual([200, 0, 0, 255])
-    expect(Array.from(painted[0].data.slice(-4))).toEqual([0, 0, 0, 255])
-    expect(currentTarget()).toBeNull()
-    expect(leds.visible).toBe(false)
-    // la caméra de côté : une photo en hauteur ; la nuit, les LED éclairent et l'image est grise
-    tv.shoot(gl, scene, 'voliere-exterieur', true)
-    expect(read.mock.calls[1].slice(3, 5)).toEqual([360, 640])
-    expect(shots.at(-1)?.leds.visible).toBe(true)
-    const grey = Math.round(0.299 * 200)
-    expect(Array.from(painted[1].data.slice(0, 4))).toEqual([grey, grey, grey, 255])
-    // sans contexte 2D, pas de photo
-    stubCanvasContext(null)
-    expect(tv.shoot(gl, scene, 'ailleurs')).toBeNull()
+    expect(dispose).toHaveBeenCalledTimes(1)
   })
 })
 

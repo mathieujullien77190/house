@@ -1,6 +1,5 @@
 import type { AcMode, AcPatch, HueLight, HueRoom, HueSensor, ShutterCommand } from '@/types'
 import { SENSORS } from './data'
-import { snapshotSvg } from './media'
 import type { DemoReply, DemoState } from './types'
 
 /** Ce qu'une route reçoit : ce que l'adresse a capturé, ses paramètres, le corps JSON, la mémoire de la démo et l'heure (secondes depuis 1970). */
@@ -147,7 +146,16 @@ export const ROUTES: Route[] = [
       const [camera, at] = [url.searchParams.get('camera') ?? '', numberParam(url, 'at')]
       if (!cameraIn(state, camera) || at === null || at > now + SNAPSHOT_STEP) return notFound()
       const taken = Math.round(at / SNAPSHOT_STEP) * SNAPSHOT_STEP
-      return { status: 200, body: snapshotSvg(camera, taken), contentType: 'image/svg+xml', headers: { 'X-Snapshot-At': String(taken) } }
+      // Toujours la même photo, quel que soit l'instant : seul l'en-tête change.
+      return { status: 200, body: '', photo: camera, headers: { 'X-Snapshot-At': String(taken) } }
+    },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/frame$/,
+    handle: ({ url, state }) => {
+      const camera = url.searchParams.get('camera') ?? ''
+      return cameraIn(state, camera) ? { status: 200, body: '', photo: camera } : notFound()
     },
   },
   {
@@ -217,7 +225,39 @@ export const ROUTES: Route[] = [
   { method: 'GET', pattern: /^\/hue$/, handle: ({ state, now }) => reply(hueRooms(state, now)) },
   { method: 'GET', pattern: /^\/hue\/sensors$/, handle: () => reply(sensors()) },
   { method: 'GET', pattern: /^\/hue\/positions$/, handle: () => reply({}) },
-  { method: 'GET', pattern: /^\/hue\/automations$/, handle: () => reply([]) },
+  { method: 'GET', pattern: /^\/hue\/automations$/, handle: ({ state }) => reply(state.automations) },
+  {
+    method: 'PUT',
+    pattern: /^\/hue\/automations\/([^/]+)$/,
+    handle: (call) => {
+      const rule = call.state.automations.find((item) => item.id === group(call))
+      if (!rule) return notFound()
+      if (typeof call.body.enabled !== 'boolean') return refused()
+      rule.enabled = call.body.enabled
+      return reply(rule)
+    },
+  },
+  { method: 'GET', pattern: /^\/ac\/schedule$/, handle: ({ state }) => reply(state.acSchedule) },
+  {
+    method: 'PUT',
+    pattern: /^\/ac\/schedule$/,
+    handle: ({ state, body }) => {
+      if (typeof body.enabled !== 'boolean') return refused()
+      state.acSchedule.enabled = body.enabled
+      return reply(state.acSchedule)
+    },
+  },
+  { method: 'GET', pattern: /^\/ai\/automations$/, handle: ({ state }) => reply(state.claude) },
+  {
+    method: 'PUT',
+    pattern: /^\/ai\/automations$/,
+    handle: ({ state, body }) => {
+      const { recaps, alerts, emptyClips } = body
+      for (const flag of [recaps, alerts, emptyClips]) if (flag !== undefined && typeof flag !== 'boolean') return refused()
+      Object.assign(state.claude, Object.fromEntries(Object.entries({ recaps, alerts, emptyClips }).filter(([, value]) => value !== undefined)))
+      return reply(state.claude)
+    },
+  },
   {
     method: 'PUT',
     pattern: /^\/hue\/(rooms|lights)\/([^/]+)$/,

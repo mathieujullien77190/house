@@ -33,8 +33,6 @@ export interface Actions {
 export interface EngineHooks {
   actions: { current: Actions }
   onHour: (hour: number) => void
-  /** La démo : une photo de ce que voit chaque caméra de la scène, peu après la construction puis toutes les 20 s (page visible). Absent : aucune photo. */
-  onShots?: (shots: Record<string, string>) => void
 }
 
 export interface Engine {
@@ -48,9 +46,6 @@ export interface Engine {
  * Le moteur de la vue 3D, sans React : le rendu à la demande, la caméra et ses commandes (molette à pas fixe, clic molette), les clics sur la scène (lampes, clims, caméras,
  * télé, radiateur, volets), la pendule, les voyants du switch, la vue Matrix. Le composant le crée à l'ouverture, le règle par son `handle`, et le détruit (`dispose`).
  */
-/** La première série de photos de la démo, puis la cadence (ms). */
-const SHOTS_FIRST_MS = 1500
-const SHOTS_EVERY_MS = 20000
 
 export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: EngineHooks): Engine => {
   const renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, alpha: true })
@@ -231,22 +226,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     }, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
   if (quality.matrixOnly) matrix(true)
 
-  // Les photos des caméras pour la démo (le direct de la démo les montre) : pas quand la page est cachée.
-  const takeShots = () => {
-    if (!hooks.onShots || document.hidden) return
-    const shots: Record<string, string> = {}
-    for (const name of tv.cameraNames()) {
-      const shot = tv.shoot(renderer, scene, name, !sun.visible)
-      if (shot) shots[name] = shot
-    }
-    hooks.onShots(shots)
-  }
-  const firstShots = hooks.onShots ? setTimeout(takeShots, SHOTS_FIRST_MS) : undefined
-  const shotsTimer = hooks.onShots ? setInterval(takeShots, SHOTS_EVERY_MS) : undefined
-
   const dispose = () => {
-    clearTimeout(firstShots)
-    clearInterval(shotsTimer)
     cancelAnimationFrame(frame)
     unwatch()
     clearInterval(clockTimer)

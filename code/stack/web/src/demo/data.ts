@@ -1,8 +1,8 @@
-import type { AcUnit, CameraPower, CameraRow, EventRow, HueLight, Orientation, PlugState, ShutterInfo } from '@/types'
+import type { AcUnit, CameraPower, CameraRow, EventRow, HueAutomation, HueLight, Orientation, PlugState, ShutterInfo } from '@/types'
 import type { DemoRoom, DemoState } from './types'
 
 /** Les services de House API : une requête vers l'un d'eux reçoit une réponse de la démo (404 s'il n'est pas simulé), toute autre est refusée sur place. */
-export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/shutters', '/ac', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan']
+export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/shutters', '/ac', '/ai', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan']
 
 /** Les huit caméras de la maison (noms de la scène 3D) : la volière extérieure en portrait, le pommier inversé droit, les autres en paysage. */
 const CAMERAS: CameraRow[] = [
@@ -15,6 +15,9 @@ const CAMERAS: CameraRow[] = [
   { camera: 'portail', url: '', orientation: 'landscape' },
   { camera: 'potager', url: '', orientation: 'landscape' },
 ]
+
+/** Vrai si la caméra est l'une des huit de la démo : chacune a sa photo fixe dans `public/demo/cameras/`. */
+export const isDemoCamera = (camera: string): boolean => CAMERAS.some((row) => row.camera === camera)
 
 /** L'orientation d'une caméra de la démo (paysage pour une caméra inconnue). */
 export const orientationOf = (camera: string): Orientation => CAMERAS.find((row) => row.camera === camera)?.orientation ?? 'landscape'
@@ -96,6 +99,13 @@ export const SENSORS = [
   { id: '57', name: 'motion cage ext', temperature: 9.6, lux: 2400 },
 ]
 
+/** Les règles fictives des lumières (la forme des règles du pont : un nom, des phrases, activée ou non). */
+const AUTOMATIONS: HueAutomation[] = [
+  { id: '1', name: 'Lumière du couloir', enabled: true, kind: 'horaire', lines: ['Allume à la tombée de la nuit', 'Éteint à 23 h'] },
+  { id: '2', name: 'Lumière de l’entrée', enabled: true, kind: 'capteur', lines: ['Allume quand quelqu’un passe, s’il fait sombre', 'Éteint 5 min après'] },
+  { id: '3', name: 'Lampe de la volière', enabled: false, kind: 'horaire', lines: ['Allume à 7 h 30', 'Éteint à la tombée de la nuit'] },
+]
+
 const PLUG: PlugState = { alias: 'Chauffage', model: 'HS100', on: false, rssi: -62, onTime: 0, timerSeconds: null, offOnMotion: false }
 
 /** L'état de départ de la démo (neuf à chaque appel : chaque page, chaque test repart de là). */
@@ -115,6 +125,9 @@ export const createDemoState = (now = Date.now() / 1000): DemoState => ({
   plugSince: null,
   plugEnd: null,
   heating: { enabled: true, thresholdC: 8, minutes: 30, cooldownMinutes: 120, motionGuard: false, lastActivationAt: null, nextAllowedAt: null },
+  automations: AUTOMATIONS.map((rule) => ({ ...rule, lines: [...rule.lines] })),
+  acSchedule: { enabled: true, units: ['chambre-invite', 'chambre-matou'], on: '08:00', off: '10:00' },
+  claude: { recaps: true, alerts: true, emptyClips: false },
   zones: {},
   markers: {},
 })

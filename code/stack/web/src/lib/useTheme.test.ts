@@ -50,8 +50,7 @@ describe('useTheme', () => {
   })
 
   describe('démo', () => {
-    beforeEach(() => vi.stubEnv('VITE_DEMO', '1'))
-    afterEach(() => vi.unstubAllEnvs())
+    beforeEach(() => localStorage.setItem('house-demo', '1'))
 
     it('sombre par défaut', () => {
       expect(renderHook(() => useTheme()).result.current.theme).toBe('dark')
@@ -63,11 +62,13 @@ describe('useTheme', () => {
       expect(renderHook(() => useTheme()).result.current.theme).toBe('light')
     })
 
-    it('sans stockage : sombre', () => {
+    it('sans stockage, sur GitHub Pages : sombre', () => {
+      vi.stubGlobal('location', { hostname: 'mathieujullien77190.github.io', search: '' })
       vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new Error('bloqué')
       })
       expect(renderHook(() => useTheme()).result.current.theme).toBe('dark')
+      vi.unstubAllGlobals()
     })
   })
 })

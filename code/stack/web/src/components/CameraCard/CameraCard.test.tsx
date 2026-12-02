@@ -779,9 +779,10 @@ describe('CameraCard : vue en grand, caméra tournée', () => {
   it('en grand : l’heure présente, ou celle du curseur', () => {
     h.s.big = { ...h.s.big, big: true }
     mount()
-    expect(screen.getByTestId('clock').textContent).toMatch(/\d{2}:\d{2}:\d{2}/)
+    // Sur la vidéo : la date avec l'année, puis l'heure.
+    expect(screen.getByTestId('clock').textContent).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/)
     act(() => h.timeline.onCursor(0))
-    expect(screen.getByTestId('clock').textContent).toMatch(/\d{2}:\d{2}:\d{2}/)
+    expect(screen.getByTestId('clock').textContent).toMatch(/^\d{2}\/\d{2}\/1970 \d{2}:\d{2}:\d{2}$/)
     expect(h.s.pinchArgs[2]).toBe('image:big')
   })
   it('le zoom : actif en grand ou sur téléphone, molette seulement sur bureau en grand', () => {
@@ -870,6 +871,8 @@ describe('CameraCard : la frise', () => {
     const first = mount({ camera: camera({ name: 'potager' }) })
     expect(screen.queryByRole('tab', { name: 'Claude' })).toBeNull()
     expect(h.timeline.controls).toBeDefined()
+    // Sous la vidéo, à côté de la frise : la date sans l'année, puis l'heure.
+    expect(screen.getByTestId('timeline').textContent).toMatch(/^\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/)
     first.unmount()
     h.s.big = { ...h.s.big, big: true }
     mount({ camera: camera({ name: 'potager' }) })

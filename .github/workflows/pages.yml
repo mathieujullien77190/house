@@ -1,7 +1,7 @@
 name: Pages
 
 # Publie la démo de la WebApp (la vue 3D de la maison, données fictives) sur GitHub Pages : https://mathieujullien77190.github.io/house/
-# La démo est la WebApp compilée avec VITE_DEMO=1 : un `fetch` local répond à sa place, rien n'est envoyé à House API (voir code/stack/web/CLAUDE.md, « Démo »).
+# La démo est la même WebApp que la vraie : sur l'hôte github.io elle choisit, à l'exécution, un `fetch` local qui répond à sa place, rien n'est envoyé à House API (voir code/stack/web/CLAUDE.md, « Démo »).
 # Réglage à faire une fois dans GitHub : Settings > Pages > Source : « GitHub Actions ».
 on:
   push:
@@ -33,7 +33,6 @@ jobs:
       - run: npm run build
         working-directory: code/stack/web
         env:
-          VITE_DEMO: '1'
           VITE_BASE: /house/
       - uses: actions/upload-pages-artifact@v3
         with:

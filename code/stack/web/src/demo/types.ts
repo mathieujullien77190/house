@@ -1,5 +1,5 @@
 import type { ZonePoint } from '@house/ui'
-import type { AcUnit, CameraMarker, CameraPower, CameraRow, EventRow, HueLight, PlugState, ShutterInfo } from '@/types'
+import type { AcSchedule, AcUnit, CameraMarker, ClaudeAutomations, CameraPower, CameraRow, EventRow, HueAutomation, HueLight, PlugState, ShutterInfo } from '@/types'
 
 /** Une pièce du pont Hue de la démo : son nom et les identifiants de ses lampes. */
 export interface DemoRoom {
@@ -46,15 +46,19 @@ export interface DemoState {
   plugSince: number | null
   plugEnd: number | null
   heating: DemoHeating
+  /** Les règles des lumières, la clim programmée et les automatismes de Claude de l'onglet Automatisations : leurs ON / OFF ne changent que cette mémoire. */
+  automations: HueAutomation[]
+  acSchedule: AcSchedule
+  claude: ClaudeAutomations
   zones: Record<string, ZonePoint[]>
   markers: Record<string, CameraMarker[]>
 }
 
-/** Ce que répond une route de la démo : le statut HTTP et le corps (du JSON, ou un texte brut avec son type). */
+/** Ce que répond une route de la démo : le statut HTTP et le corps (du JSON), ou la photo fixe d'une caméra. */
 export interface DemoReply {
   status: number
   body: unknown
-  /** Un corps déjà écrit (une image SVG) et son type : il part tel quel. */
-  contentType?: string
+  /** Une caméra dont la photo fixe (`public/demo/cameras/<caméra>.jpg`) est la réponse : `demoFetch` la charge, le corps est ignoré. */
+  photo?: string
   headers?: Record<string, string>
 }

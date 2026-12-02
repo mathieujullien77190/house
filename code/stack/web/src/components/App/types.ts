@@ -14,8 +14,10 @@ export interface AppUIProps {
   /** Le thème de la page (clair par défaut) et le bouton qui le bascule. */
   theme: Theme
   onTheme: () => void
-  /** La démo (GitHub Pages) : un bandeau, la seule page est Home, ni onglets ni notifications. */
+  /** La démo (GitHub Pages ou choisie) : un bandeau, sept pages, pas de Claude. */
   demo: boolean
+  /** Le bouton « Quitter la démo » du bandeau ; absent sur GitHub Pages (pas de vraie API là). */
+  onQuitDemo?: () => void
   tab: TabId
   /** Le nom de la caméra ouverte en détail, ou null pour la mosaïque. */
   openCamera: string | null

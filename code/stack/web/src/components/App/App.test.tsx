@@ -479,37 +479,53 @@ describe('App : téléphone', () => {
 })
 
 describe('App : démo', () => {
-  beforeEach(() => vi.stubEnv('VITE_DEMO', '1'))
-  afterEach(() => vi.unstubAllEnvs())
-  it('un bandeau et six pages (ni Box, ni Invité, ni Automatisations) ; pas de Claude', () => {
+  beforeEach(() => localStorage.setItem('house-demo', '1'))
+  it('un bandeau et sept pages dont Automatisations (ni Box, ni Invité) ; pas de Claude', () => {
     render(<App />)
     expect(screen.getByText(/Démo : données fictives/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Le projet sur GitHub' })).toHaveAttribute('href', 'https://github.com/mathieujullien77190/house')
-    for (const name of ['Home', 'Caméras', 'Lumière', 'Volet', 'Clim', 'Prise']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
-    for (const name of ['Box', 'Invité', 'Automatisations']) expect(screen.queryByRole('tab', { name })).toBeNull()
+    for (const name of ['Home', 'Caméras', 'Lumière', 'Volet', 'Clim', 'Prise', 'Automatisations']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
+    for (const name of ['Box', 'Invité']) expect(screen.queryByRole('tab', { name })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Claude/ })).toBeNull()
     expect(h.unreadArgs[1]).toBe(false)
     expect(screen.getByTestId('home')).toBeInTheDocument()
   })
-  it('les pages s’ouvrent ; une caméra de la scène mène à la mosaïque, sans page de caméra', () => {
+  it('les pages s’ouvrent ; une caméra de la scène ouvre la page de la caméra', () => {
     render(<App />)
     tab('Lumière')
     expect(screen.getByTestId('lights')).toBeInTheDocument()
     tab('Home')
     fireEvent.click(screen.getByText('home camera'))
-    expect(screen.getByTestId('mosaic')).toBeInTheDocument()
-    expect(screen.queryByTestId('card')).toBeNull()
+    expect(screen.getByTestId('card')).toBeInTheDocument()
   })
-  it('une vignette de la mosaïque reste sur la mosaïque', () => {
+  it('une vignette de la mosaïque ouvre la page de la caméra', () => {
     render(<App />)
     tab('Caméras')
     fireEvent.click(screen.getByText('ouvrir'))
-    fireEvent.click(screen.getByText('ouvrir clip'))
-    expect(screen.getByTestId('mosaic')).toBeInTheDocument()
-    expect(screen.queryByTestId('card')).toBeNull()
+    expect(screen.getByTestId('card')).toBeInTheDocument()
+  })
+  it('l’onglet Automatisations s’ouvre', () => {
+    render(<App />)
+    tab('Automatisations')
+    expect(screen.getByTestId('automations')).toBeInTheDocument()
+  })
+  it('« Quitter la démo » oublie le choix et recharge la page', () => {
+    const assign = vi.fn()
+    render(<App />)
+    vi.stubGlobal('location', { hostname: 'localhost', search: '', href: 'http://localhost/?demo=1', assign })
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter la démo' }))
+    expect(localStorage.getItem('house-demo')).toBeNull()
+    expect(assign).toHaveBeenCalledWith('http://localhost/')
+  })
+  it('sur GitHub Pages : le bandeau, mais pas de « Quitter la démo » (pas de vraie API)', () => {
+    localStorage.clear()
+    vi.stubGlobal('location', { hostname: 'mathieujullien77190.github.io', search: '', href: 'https://mathieujullien77190.github.io/house/', pathname: '/house/' })
+    render(<App />)
+    expect(screen.getByText(/Démo : données fictives/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Quitter la démo' })).toBeNull()
   })
   it('hors démo, pas de bandeau', () => {
-    vi.stubEnv('VITE_DEMO', '')
+    localStorage.clear()
     render(<App />)
     expect(screen.queryByText(/Démo : données fictives/)).toBeNull()
   })

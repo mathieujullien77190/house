@@ -1,4 +1,4 @@
-import { cameraSvg, clockOf, demoSources, snapshotSvg, svgUrl } from './media'
+import { cameraSvg, demoSources, photoUrl, svgUrl } from './media'
 
 describe('media : les images fictives', () => {
   it('un direct animé : un SVG au nom de la caméra, 16/9, qui bouge et clignote, avec la mention « image fictive »', () => {
@@ -30,16 +30,17 @@ describe('media : les images fictives', () => {
   it('une adresse `data:` : aucune requête pour la charger', () => {
     expect(svgUrl('<svg/>')).toBe('data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E')
   })
-  it('l’image gardée à un instant porte son heure', () => {
-    expect(snapshotSvg('portail', 1_000_000)).toContain(clockOf(1_000_000))
-  })
 })
 
 describe('media : les adresses de la démo', () => {
   afterEach(() => vi.useRealTimers())
-  it('le direct est le même à chaque appel, léger ou 4K', () => {
-    expect(demoSources.live('portail', false, false)).toBe(demoSources.live('portail', true, true))
-    expect(demoSources.live('portail', false, false)).toMatch(/^data:image\/svg\+xml/)
+  it('le direct est la photo fixe de la caméra, la même à chaque appel, léger ou 4K', () => {
+    expect(photoUrl('portail')).toBe('/demo/cameras/portail.jpg')
+    expect(demoSources.live('portail', false, false)).toBe('/demo/cameras/portail.jpg')
+    expect(demoSources.live('portail', true, true)).toBe('/demo/cameras/portail.jpg')
+  })
+  it('une caméra inconnue : le repli est l’image fictive animée', () => {
+    expect(demoSources.live('ailleurs', false, false)).toMatch(/^data:image\/svg\+xml/)
   })
   it('le son est un silence', () => {
     expect(demoSources.audio('portail')).toMatch(/^data:audio\/wav;base64,/)

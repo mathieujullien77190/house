@@ -1,6 +1,5 @@
 import type { LiveSources } from '@/lib/live'
-import { orientationOf } from './data'
-import { shotOf, shotsVersion, subscribeShots } from './sceneShots'
+import { isDemoCamera, orientationOf } from './data'
 
 /** Un silence d'une milliseconde (WAV, 8 bits, 8 kHz) : le son du direct de la démo. */
 const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA=='
@@ -16,9 +15,6 @@ const unit = (seed: number, rank: number): number => {
 /** La teinte d'une caméra, tirée de son nom : chacune a ses couleurs. */
 const hueOf = (camera: string): number => [...camera].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 360, 7)
 
-/** L'heure d'une image, écrite sur elle (« 14:05:09 »). */
-export const clockOf = (seconds: number): string => new Date(seconds * 1000).toLocaleTimeString('fr-FR')
-
 interface FrameOptions {
   /** Ce qui est écrit en haut à droite : « EN DIRECT » ou l'heure de l'image. */
   label: string
@@ -28,9 +24,12 @@ interface FrameOptions {
   animated: boolean
 }
 
+/** L'adresse de la photo fixe d'une caméra de la démo (`public/demo/cameras/<caméra>.jpg`, sous la base de la page : `/house/` sur GitHub Pages). */
+export const photoUrl = (camera: string): string => `${import.meta.env.BASE_URL}demo/cameras/${camera}.jpg`
+
 /**
- * Une image fictive de caméra, en SVG : un dégradé sombre à la teinte de la caméra, un sol, un faux arbre, une silhouette qui se déplace, le nom de la caméra et la mention « image fictive ».
- * Une caméra tournée dans ses réglages (`upright`) donne un cadre en portrait, les autres un cadre 16/9. Aucune vraie image n'entre dans la démo.
+ * Le repli d'une caméra sans photo : une image fictive de caméra, en SVG : un dégradé sombre à la teinte de la caméra, un sol, un faux arbre, une silhouette qui se déplace, le nom de la caméra et la mention « image fictive ».
+ * Une caméra tournée dans ses réglages (`upright`) donne un cadre en portrait, les autres un cadre 16/9.
  */
 export const cameraSvg = (camera: string, { label, seed, animated }: FrameOptions): string => {
   const [width, height] = orientationOf(camera) === 'upright' ? [360, 640] : [640, 360]
@@ -61,13 +60,8 @@ export const cameraSvg = (camera: string, { label, seed, animated }: FrameOption
 /** Une image SVG en adresse `data:` : une balise <img> la charge sans aucune requête. */
 export const svgUrl = (svg: string): string => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 
-/** L'image gardée d'une caméra à un instant (secondes depuis 1970), pour la frise : l'heure y est écrite. */
-export const snapshotSvg = (camera: string, at: number): string => cameraSvg(camera, { label: clockOf(at), seed: at, animated: false })
-
-/** Les adresses des médias de la démo : le direct est ce que voit la caméra dans la vue 3D (`sceneShots.ts`, une vue toutes les 20 s), l'image fictive tant que la vue 3D ne l'a pas prise ; le son, un silence. */
+/** Les adresses des médias de la démo : le direct est la photo fixe de la caméra (la même que `/snapshot`), l'image fictive animée pour une caméra inconnue ; le son, un silence. */
 export const demoSources: LiveSources = {
-  live: (camera) => shotOf(camera) ?? svgUrl(cameraSvg(camera, { label: 'EN DIRECT', seed: 0, animated: true })),
+  live: (camera) => (isDemoCamera(camera) ? photoUrl(camera) : svgUrl(cameraSvg(camera, { label: 'EN DIRECT', seed: 0, animated: true }))),
   audio: () => SILENCE,
-  subscribe: subscribeShots,
-  version: shotsVersion,
 }

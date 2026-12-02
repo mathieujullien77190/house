@@ -34,6 +34,7 @@ import {
   DEMO_CLASS,
   DEMO_LINK_CLASS,
   DEMO_LINK_TEXT,
+  DEMO_QUIT_LABEL,
   DEMO_TEXT,
   LOCKED_TEXT,
   NO_CAMERA_TEXT,
@@ -53,6 +54,7 @@ const AppUI = ({
   theme,
   onTheme,
   demo,
+  onQuitDemo,
   tab,
   openCamera,
   openEvent,
@@ -133,6 +135,7 @@ const AppUI = ({
           <a className={DEMO_LINK_CLASS} href={DEMO_REPO_URL} target="_blank" rel="noreferrer">
             {DEMO_LINK_TEXT}
           </a>
+          {onQuitDemo ? <Button onClick={onQuitDemo}>{DEMO_QUIT_LABEL}</Button> : null}
         </p>
       ) : null}
 

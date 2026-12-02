@@ -31,8 +31,8 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'guest', label: 'Invité' },
   { id: 'automations', label: 'Automatisations' },
 ]
-/** Les pages de la démo (GitHub Pages) : celles qui parlent à la maison simulée ; la Box, Invité et Automatisations n'y sont pas. */
-export const DEMO_TABS: TabId[] = ['home', 'cameras', 'lights', 'shutters', 'ac', 'plug']
+/** Les pages de la démo : celles qui parlent à la maison simulée ; la Box et Invité n'y sont pas. */
+export const DEMO_TABS: TabId[] = ['home', 'cameras', 'lights', 'shutters', 'ac', 'plug', 'automations']
 export const BACK_LABEL = '← Toutes les caméras'
 export const LOCKED_TEXT = 'Entrez votre clé.'
 export const CHECKING_TEXT = 'Vérification de la clé…'
@@ -42,8 +42,9 @@ export const BACK_CLASS = 'mt-4'
 /** Le bouton du thème montre celui où il mène : 🌙 en clair, ☀️ en sombre. */
 export const THEME_LABEL = { light: '🌙', dark: '☀️' } as const
 export const THEME_TITLE = { light: 'Passer en thème sombre', dark: 'Passer en thème clair' } as const
-/** Le bandeau de la démo (GitHub Pages) : les données sont fictives et rien ne part vers une vraie maison. */
+/** Le bandeau de la démo (GitHub Pages ou « Voir la démo ») : les données sont fictives et rien ne part vers une vraie maison. */
 export const DEMO_TEXT = 'Démo : données fictives, rien n’est commandé ni envoyé.'
 export const DEMO_LINK_TEXT = 'Le projet sur GitHub'
+export const DEMO_QUIT_LABEL = 'Quitter la démo'
 export const DEMO_CLASS = 'mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-card px-3 py-2 text-sm text-muted'
 export const DEMO_LINK_CLASS = 'text-fg underline'

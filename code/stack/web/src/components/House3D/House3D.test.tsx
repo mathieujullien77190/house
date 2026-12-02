@@ -2,8 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import * as THREE from 'three'
 import type { PlanLamp } from '@house/ui'
 import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights/constants'
-import { fakeContext2d, stubCanvasContext, stubCanvasImage, type FakeContext2d } from '@/test/canvas'
-import { shotOf, shotsVersion } from '@/demo/sceneShots'
+import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
 import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
 import { DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, WHEEL_STEP } from './constants'
 import type { Quality } from './constants'
@@ -114,8 +113,6 @@ vi.mock('three', async (original) => {
     })
     dispose = vi.fn()
     forceContextLoss = vi.fn()
-    // Les photos de la démo (`tv.shoot`) : les pixels lus restent noirs.
-    readRenderTargetPixels = vi.fn()
     constructor(options: FakeRenderer['options']) {
       this.options = options
       h.renderers.push(this)
@@ -1397,41 +1394,11 @@ describe('House3D : les écrans', () => {
     expect(leds().visible).toBe(false)
   })
 
-  it('au démontage, la texture des écrans et celle des photos sont libérées', () => {
+  it('au démontage, la texture des écrans est libérée', () => {
     const dispose = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'dispose')
     const view = render(<House3D apiKey="k" />)
     view.unmount()
-    expect(dispose).toHaveBeenCalledTimes(2)
-  })
-
-  it('la démo : une photo de chaque caméra peu après l’ouverture puis toutes les 20 s, pas page cachée ; hors démo, aucune', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
-    try {
-      stubCanvasContext({ ...fakeContext2d(), createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData: vi.fn() } as unknown as FakeContext2d)
-      stubCanvasImage('data:image/jpeg;base64,scene')
-      const normal = render(<House3D apiKey="k" />)
-      act(() => vi.advanceTimersByTime(25000))
-      expect(shotsVersion()).toBe(0)
-      normal.unmount()
-      vi.stubEnv('VITE_DEMO', '1')
-      const view = render(<House3D apiKey="k" />)
-      act(() => vi.advanceTimersByTime(1500))
-      expect(shotsVersion()).toBe(1)
-      expect(shotOf('voliere-toit')).toBe('data:image/jpeg;base64,scene')
-      // page cachée : pas de photo
-      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
-      act(() => vi.advanceTimersByTime(20000))
-      expect(shotsVersion()).toBe(1)
-      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
-      // le navigateur ne sait plus dessiner : aucune photo, rien de publié
-      stubCanvasContext(null)
-      act(() => vi.advanceTimersByTime(20000))
-      expect(shotsVersion()).toBe(1)
-      view.unmount()
-    } finally {
-      vi.unstubAllEnvs()
-      vi.useRealTimers()
-    }
+    expect(dispose).toHaveBeenCalledTimes(1)
   })
 })
 

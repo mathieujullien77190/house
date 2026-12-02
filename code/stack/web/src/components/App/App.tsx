@@ -5,7 +5,7 @@ import { useMobile } from '@/lib/useMobile'
 import { useReadClips } from '@/lib/useReadClips'
 import { useTheme } from '@/lib/useTheme'
 import { useAiUnread } from '@/lib/useAiUnread'
-import { isDemo } from '@/demo/env'
+import { exitDemo, isDemo, isGithubPages } from '@/demo/env'
 import type { EventRow, TabId } from '@/types'
 import AppUI from './UI'
 import { DEFAULT_TAB, DEMO_TABS, TABS } from './constants'
@@ -81,8 +81,9 @@ const App = () => {
       isRead={read.isRead}
       onRead={read.markRead}
       // La démo n'ouvre pas la page d'une caméra : on reste sur la mosaïque.
-      onOpenCamera={isDemo() ? () => openCameraWith(null) : openCameraWith}
+      onOpenCamera={openCameraWith}
       demo={isDemo()}
+      onQuitDemo={isGithubPages() ? undefined : exitDemo}
       tabs={isDemo() ? TABS.filter((entry) => DEMO_TABS.includes(entry.id)) : TABS}
       onTab={setTab}
       // La fenêtre s'ouvre par-dessus la caméra, qui reste ouverte.

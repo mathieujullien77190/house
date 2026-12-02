@@ -20,6 +20,10 @@ export const useClock = (active: boolean): number => {
   return now
 }
 
+/** « 02/12 18:30:05 » : le jour, le mois et l'heure d'un instant (secondes), à l'heure de la maison ; avec `withYear`, « 02/12/2026 18:30:05 ». */
+export const formatStamp = (seconds: number, withYear = false): string =>
+  `${new Date(seconds * 1000).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', ...(withYear ? { year: 'numeric' } : {}) })} ${formatClock(seconds)}`
+
 /** « 18:30:05 » : l'heure d'un instant (secondes), à l'heure de la maison, sans la date. */
 export const formatClock = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })

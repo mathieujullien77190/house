@@ -1,4 +1,4 @@
-import type { EventRow, HeatingStatus, HueRoom, PlugState, ShutterInfo } from '@/types'
+import type { AcSchedule, ClaudeAutomations, EventRow, HeatingStatus, HueAutomation, HueRoom, PlugState, ShutterInfo } from '@/types'
 import { createDemoFetch } from './demoFetch'
 
 const call = async (demo: typeof fetch, path: string, method = 'GET', body?: unknown): Promise<{ status: number; json: unknown }> => {
@@ -21,6 +21,44 @@ describe('routes : la prise', () => {
     expect((await call(demo, '/plug')).json).toMatchObject({ on: false, onTime: 0, timerSeconds: null })
     expect((await call(demo, '/plug', 'POST', { on: true })).json).toMatchObject({ on: true, onTime: 0 })
     expect((await call(demo, '/plug', 'POST', { on: false, minutes: 5 })).json).toMatchObject({ on: false, onTime: 0, timerSeconds: null })
+  })
+})
+
+describe('routes : les automatisations', () => {
+  it('les règles des lumières : lues avec leurs phrases, activées ou coupées en mémoire, refusées si mal formées', async () => {
+    const demo = createDemoFetch()
+    const rules = (await call(demo, '/hue/automations')).json as HueAutomation[]
+    expect(rules).toHaveLength(3)
+    expect(rules[0]).toMatchObject({ name: 'Lumière du couloir', enabled: true, lines: ['Allume à la tombée de la nuit', 'Éteint à 23 h'] })
+    expect((await call(demo, '/hue/automations/1', 'PUT', { enabled: false })).json).toMatchObject({ id: '1', enabled: false })
+    expect(((await call(demo, '/hue/automations')).json as HueAutomation[])[0].enabled).toBe(false)
+    expect((await call(demo, '/hue/automations/1', 'PUT', { enabled: 'oui' })).status).toBe(400)
+    expect((await call(demo, '/hue/automations/99', 'PUT', { enabled: true })).status).toBe(404)
+    // Chaque démo repart de zéro : rien n'est gardé d'une page à l'autre.
+    expect(((await call(createDemoFetch(), '/hue/automations')).json as HueAutomation[])[0].enabled).toBe(true)
+  })
+  it('la clim programmée : les unités sont celles des clims, ON / OFF en mémoire', async () => {
+    const demo = createDemoFetch()
+    const schedule = (await call(demo, '/ac/schedule')).json as AcSchedule
+    expect(schedule).toEqual({ enabled: true, units: ['chambre-invite', 'chambre-matou'], on: '08:00', off: '10:00' })
+    const units = ((await call(demo, '/ac')).json as { units: { id: string }[] }).units.map((unit) => unit.id)
+    for (const unit of schedule.units) expect(units).toContain(unit)
+    expect((await call(demo, '/ac/schedule', 'PUT', { enabled: false })).json).toMatchObject({ enabled: false, on: '08:00' })
+    expect(((await call(demo, '/ac/schedule')).json as AcSchedule).enabled).toBe(false)
+    expect((await call(demo, '/ac/schedule', 'PUT', { enabled: 1 })).status).toBe(400)
+  })
+  it('les automatismes de Claude : lus, changés un par un, refusés si ce n’est pas un booléen', async () => {
+    const demo = createDemoFetch()
+    expect((await call(demo, '/ai/automations')).json).toEqual({ recaps: true, alerts: true, emptyClips: false })
+    expect((await call(demo, '/ai/automations', 'PUT', { alerts: false })).json).toEqual({ recaps: true, alerts: false, emptyClips: false })
+    expect(((await call(demo, '/ai/automations')).json as ClaudeAutomations).alerts).toBe(false)
+    expect((await call(demo, '/ai/automations', 'PUT', { recaps: 'non' })).status).toBe(400)
+  })
+  it('les volets lus avec leur automatisme, et les autres services de Claude restent inconnus (404)', async () => {
+    const demo = createDemoFetch()
+    const { shutters } = (await call(demo, '/shutters')).json as { shutters: ShutterInfo[] }
+    expect(shutters.some((shutter) => shutter.auto !== null)).toBe(true)
+    expect((await call(demo, '/ai/chat')).status).toBe(404)
   })
 })
 
@@ -141,14 +179,23 @@ describe('routes : les images gardées', () => {
     expect((await call(demo, '/snapshots')).json).toEqual([])
     expect((await call(demo, `/snapshots?camera=portail&from=${clock + 100}&to=${clock + 200}`)).json).toEqual([])
   })
-  it('une image est un SVG daté, en portrait pour la caméra droite', async () => {
-    const demo = createDemoFetch(() => clock)
-    const res = await demo(`/snapshot?camera=pommier-inverse&at=${clock - 100}`)
-    expect(res.headers.get('Content-Type')).toBe('image/svg+xml')
-    expect(res.headers.get('X-Snapshot-At')).toBe('3999930')
-    const svg = await res.text()
-    expect(svg.startsWith('<svg')).toBe(true)
-    expect(svg).toContain('width="360" height="640"')
+  it('une image est toujours la même photo de la caméra, quel que soit l’instant ; seul l’en-tête change', async () => {
+    const asked: string[] = []
+    const files = (async (input: RequestInfo | URL) => {
+      asked.push(String(input))
+      return new Response(`photo:${String(input)}`)
+    }) as typeof fetch
+    const demo = createDemoFetch(() => clock, files)
+    const [one, other] = [await demo(`/snapshot?camera=pommier-inverse&at=${clock - 100}`), await demo(`/snapshot?camera=pommier-inverse&at=${clock - 5000}`)]
+    expect(one.headers.get('Content-Type')).toBe('image/jpeg')
+    expect(one.headers.get('X-Snapshot-At')).toBe('3999930')
+    expect(other.headers.get('X-Snapshot-At')).toBe('3995030')
+    expect(await one.text()).toBe('photo:/demo/cameras/pommier-inverse.jpg')
+    expect(await other.text()).toBe('photo:/demo/cameras/pommier-inverse.jpg')
+    expect(asked).toEqual(['/demo/cameras/pommier-inverse.jpg', '/demo/cameras/pommier-inverse.jpg'])
+    expect(await (await demo('/frame?camera=portail')).text()).toBe('photo:/demo/cameras/portail.jpg')
+    expect((await demo('/frame?camera=ailleurs')).status).toBe(404)
+    expect((await demo('/frame')).status).toBe(404)
     expect((await call(demo, '/snapshot?camera=ailleurs&at=10')).status).toBe(404)
     expect((await call(demo, '/snapshot?camera=portail')).status).toBe(404)
     expect((await call(demo, '/snapshot?at=10')).status).toBe(404)

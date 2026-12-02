@@ -16,7 +16,7 @@ describe('demoFetch : les services de la maison', () => {
     expect((await call(demo, '/markers')).json).toEqual({})
     expect((await call(demo, '/zones')).json).toEqual({})
     expect((await call(demo, '/hue/positions')).json).toEqual({})
-    expect((await call(demo, '/hue/automations')).json).toEqual([])
+    expect((await call(demo, '/hue/automations')).json).toHaveLength(3)
   })
   it('huit caméras, une en portrait, une droite, allumées et en direct', async () => {
     const demo = createDemoFetch()
@@ -114,7 +114,34 @@ describe('demoFetch : rien ne sort de la page', () => {
     installDemo()
     expect(window.fetch).not.toBe(before)
     expect((await window.fetch('/auth')).status).toBe(200)
-    expect(liveSrc('portail')).toMatch(/^data:image\/svg\+xml/)
+    expect(liveSrc('portail')).toBe('/demo/cameras/portail.jpg')
     setLiveSources(null)
+  })
+})
+
+describe('demoFetch : les photos fixes', () => {
+  const files = vi.fn(async (input: RequestInfo | URL) => new Response(`fichier:${String(input)}`))
+  beforeEach(() => files.mockClear())
+  it('une photo de demo/cameras/ de la même origine est chargée', async () => {
+    const demo = createDemoFetch(undefined, files as unknown as typeof fetch)
+    expect(await (await demo('/demo/cameras/portail.jpg')).text()).toBe('fichier:/demo/cameras/portail.jpg')
+    expect(await (await demo(new URL('/demo/cameras/pommier-inverse.jpg', window.location.href))).text()).toBe('fichier:/demo/cameras/pommier-inverse.jpg')
+  })
+  it('tout autre fichier est refusé sur place, sans rien charger', async () => {
+    const demo = createDemoFetch(undefined, files as unknown as typeof fetch)
+    for (const path of ['/demo/data.json', '/demo/cameras/portail.png', '/demo/cameras/sous/portail.jpg', '/demo/cameras/../index.html', '/assets/index.js', '/maison/demo/cameras/portail.jpg', 'https://exemple.test/demo/cameras/portail.jpg'])
+      await expect(demo(path)).rejects.toThrow(TypeError)
+    expect(files).not.toHaveBeenCalled()
+  })
+  it('sans fonction de chargement, la photo vient du fetch de la page', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('page')))
+    expect(await (await createDemoFetch()('/demo/cameras/potager.jpg')).text()).toBe('page')
+    vi.unstubAllGlobals()
+  })
+  it('un instant, deux instants : la même photo ; une caméra inconnue : 404', async () => {
+    const demo = createDemoFetch(() => 1_000_000, files as unknown as typeof fetch)
+    const [a, b] = [await (await demo('/snapshot?camera=potager&at=999000')).text(), await (await demo('/snapshot?camera=potager&at=999900')).text()]
+    expect(a).toBe(b)
+    expect((await demo('/snapshot?camera=ailleurs&at=999000')).status).toBe(404)
   })
 })

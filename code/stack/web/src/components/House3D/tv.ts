@@ -12,17 +12,11 @@ export interface Tv {
   active: () => boolean
   /** Dessine dans l'écran ce que voit la caméra du moment (rien si l'écran est éteint). `night` : il fait nuit, la caméra voit en infrarouge (image grise, éclairée par ses propres LED). */
   render: (renderer: THREE.WebGLRenderer, scene: THREE.Scene, night?: boolean) => void
-  /** Les noms des caméras de la scène. */
-  cameraNames: () => string[]
-  /** Une photo de ce que voit cette caméra (JPEG en adresse `data:`, 640 × 360, en hauteur pour une caméra montée de côté) ; null si elle n'est pas dans la scène. Pour la démo. */
-  shoot: (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: string, night?: boolean) => string | null
   dispose: () => void
 }
 
 /** La taille de l'image de la télé (px) et l'angle de vue vertical d'une caméra (une Reolink voit large : environ 90° à l'horizontale). */
 const VIEW = { width: 1920, height: 1080, fov: 58 }
-/** La taille d'une photo de la démo (px) : celle du direct léger. */
-const SHOT = { width: 640, height: 360 }
 
 /**
  * Les réglages propres à certaines caméras, pour que la vue de la télé ressemble à la vraie : `fov` (un angle plus serré : zoom), `right` (la caméra tournée
@@ -93,7 +87,6 @@ export const createTv = (root: THREE.Object3D): Tv => {
     renderer.render(scene, eye)
     for (const { object } of ignored) object.visible = true
   }
-  const shotTarget = new THREE.WebGLRenderTarget(SHOT.width, SHOT.width)
   const leds = new THREE.PointLight(0xffffff, 0, 18, 1)
   leds.layers.enableAll()
   leds.visible = false
@@ -137,53 +130,8 @@ export const createTv = (root: THREE.Object3D): Tv => {
       renderer.setRenderTarget(null)
       leds.visible = false
     },
-    cameraNames: () => cameras.map(({ name }) => name),
-    shoot: (renderer, scene, name, night = false) => {
-      const found = cameras.find((entry) => entry.name === name)
-      if (!found) return null
-      const tuning = aim(found.object, name)
-      const [width, height] = tuning.portrait ? [SHOT.height, SHOT.width] : [SHOT.width, SHOT.height]
-      eye.fov = tuning.portrait ? 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)) * (VIEW.width / VIEW.height))) : (tuning.fov ?? VIEW.fov)
-      eye.aspect = width / height
-      eye.updateProjectionMatrix()
-      shotTarget.setSize(width, height)
-      shotTarget.scissorTest = false
-      shotTarget.viewport.set(0, 0, width, height)
-      leds.visible = night
-      leds.intensity = night ? 14 : 0
-      if (night) root.worldToLocal(leds.position.copy(eye.position))
-      renderer.setRenderTarget(shotTarget)
-      renderer.clear()
-      drawFrom(renderer, scene, name)
-      const pixels = new Uint8Array(width * height * 4)
-      renderer.readRenderTargetPixels(shotTarget, 0, 0, width, height, pixels)
-      renderer.setRenderTarget(null)
-      leds.visible = false
-      const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
-      const context = canvas.getContext('2d')
-      if (!context) return null
-      // Les pixels lus partent du bas : l'image est retournée ligne par ligne ; la nuit, en gris (l'infrarouge de la caméra).
-      const image = context.createImageData(width, height)
-      for (let y = 0; y < height; y += 1) {
-        for (let x = 0; x < width; x += 1) {
-          const from = ((height - 1 - y) * width + x) * 4
-          const to = (y * width + x) * 4
-          const [r, g, b] = [pixels[from], pixels[from + 1], pixels[from + 2]]
-          const grey = Math.round(0.299 * r + 0.587 * g + 0.114 * b)
-          image.data[to] = night ? grey : r
-          image.data[to + 1] = night ? grey : g
-          image.data[to + 2] = night ? grey : b
-          image.data[to + 3] = 255
-        }
-      }
-      context.putImageData(image, 0, 0)
-      return canvas.toDataURL('image/jpeg', 0.8)
-    },
     dispose: () => {
       target.dispose()
-      shotTarget.dispose()
     },
   }
 }

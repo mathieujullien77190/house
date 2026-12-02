@@ -5,8 +5,6 @@ import type { Actions } from './engine'
 import { useEffect, useRef, useState } from 'react'
 import { LAMP_PLACES } from '@/components/Lights/constants'
 import { supportsWebGL } from '@/lib/three'
-import { isDemo } from '@/demo/env'
-import { publishShots } from '@/demo/sceneShots'
 import { useAcUnits } from '@/lib/useAcUnits'
 import { usePlugControl } from '@/lib/usePlug'
 import { useSensors } from '@/lib/useSensors'
@@ -107,8 +105,6 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
     const engine = createEngine(host, quality, {
       actions,
       onHour: setHour,
-      // La démo : ce que voit chaque caméra de la scène devient son direct (à la place de l'image fictive).
-      onShots: isDemo() ? publishShots : undefined,
     })
     sceneRef.current = engine.handle
     return () => {

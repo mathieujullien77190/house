@@ -7,7 +7,7 @@ import RotatedMedia from '@/components/RotatedMedia'
 import { setCameraPower, setClipSaved } from '@/lib/api'
 import { rememberClipDuration } from '@/lib/clipDurations'
 import { describeEvent } from '@/lib/format'
-import { liveSrc, useLiveSources } from '@/lib/live'
+import { liveSrc } from '@/lib/live'
 import { SiClaude } from 'react-icons/si'
 import { CLAUDE_ICON_CLASS } from '@/components/App/constants'
 import { usePageVisible } from '@/lib/usePageVisible'
@@ -20,7 +20,7 @@ import { useMarkers } from '@/lib/useMarkers'
 import { useMarkersVisible } from '@/lib/useMarkersVisible'
 import { useOffCameras } from '@/lib/useOffCameras'
 import { useMobile } from '@/lib/useMobile'
-import { formatClock, useClock } from '@/lib/useClock'
+import { formatStamp, useClock } from '@/lib/useClock'
 import { usePinchZoom } from '@/lib/usePinchZoom'
 import { useOpticalZoom } from '@/lib/useOpticalZoom'
 import { useLampControl } from '@/lib/useLamp'
@@ -230,8 +230,6 @@ const CameraCard = ({
   // Le direct : un flux MJPEG que l'API relaie depuis go2rtc ; une seule requête, les images arrivent toutes seules.
   // Page cachée (onglet en arrière-plan, téléphone verrouillé) : les flux sont libérés (`ImageBox` sans adresse coupe la requête), ils reviennent au retour.
   const pageVisible = usePageVisible()
-  // La démo : une nouvelle vue 3D de la caméra redessine le direct.
-  useLiveSources()
   const live = pageVisible ? liveSrc(camera.name, liveQuality === 'hd', mobile) : ''
 
   // Changer de direct : la résolution lue à la première image n'est plus valable.
@@ -512,7 +510,7 @@ const CameraCard = ({
       // Sur téléphone, en bas à gauche de la vidéo : le partage d'un clip déjà sauvegardé pendant un clip (pas d'interrupteur « Sauvegardé » sur téléphone), sinon la température.
       details={mobile && shown ? indicators : undefined}
       // En vue en grand, l'heure en bas à droite : celle du clip (sa lecture) ou de l'image regardés, sinon l'heure présente.
-      clock={bigView.big && shown ? <ValueChips values={[formatClock(shownTime)]} /> : undefined}
+      clock={bigView.big && shown ? <ValueChips values={[formatStamp(shownTime, true)]} /> : undefined}
       // Les repères (icône de caméra) des autres caméras, posés sur l'image du direct.
       layer={
         showMarkers ? (
@@ -563,7 +561,7 @@ const CameraCard = ({
           playhead={playhead}
           clipRange={clipRange}
           rate={0}
-          controls={bigView.big ? undefined : <ValueChips values={[formatClock(shownTime)]} stretch={mobile} />}
+          controls={bigView.big ? undefined : <ValueChips values={[formatStamp(shownTime)]} stretch={mobile} />}
           onCursor={(time) => {
             setCursor(time)
           }}
