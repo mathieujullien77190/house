@@ -3,7 +3,7 @@ import { flush } from '@/test/fetch'
 import type { EventRow } from '@/types'
 import SavedClips from './SavedClips'
 
-vi.mock('@/lib/api', () => ({ fetchSavedEvents: vi.fn(), setClipSaved: vi.fn(), setClipEmoji: vi.fn() }))
+vi.mock('@/lib/api', () => ({ fetchSavedEvents: vi.fn(), setClipSaved: vi.fn(), setClipName: vi.fn() }))
 vi.mock('@/components/ShareButton', () => ({ default: () => <i data-testid="share" /> }))
 vi.mock('@/components/FullscreenBox', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }))
 vi.mock('@/components/ClipPlayer', () => ({
@@ -155,34 +155,35 @@ describe('Home', () => {
     expect(screen.getByText('Clips sauvegardés')).toBeInTheDocument()
   })
 
-  it('l’emoji d’un clip : tapé dans le champ, celui de l’API est gardé ; un champ vide le retire', async () => {
-    vi.mocked(api.setClipEmoji).mockResolvedValueOnce('🦊').mockResolvedValueOnce('')
-    await mount([event('a'), event('b', { emoji: '🐦' })])
-    fireEvent.click(screen.getAllByRole('button', { name: 'Emoji du clip' })[0])
-    fireEvent.change(screen.getByRole('textbox', { name: 'Emoji du clip' }), { target: { value: '🦊' } })
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Emoji du clip' }), { key: 'Enter' })
+  it('le nom d’un clip : tapé dans le champ, celui de l’API est gardé ; un champ vide le retire', async () => {
+    vi.mocked(api.setClipName).mockResolvedValueOnce('chat noir').mockResolvedValueOnce('')
+    await mount([event('a'), event('b', { name: 'corneille' })])
+    const fields = () => screen.getAllByRole('textbox', { name: 'Nom du clip' })
+    expect(fields()[0]).toHaveValue('')
+    expect(fields()[1]).toHaveValue('corneille')
+    fireEvent.change(fields()[0], { target: { value: ' chat noir ' } })
+    fireEvent.keyDown(fields()[0], { key: 'Enter' })
     await act(flush)
-    expect(api.setClipEmoji).toHaveBeenCalledWith('k', 'a', '🦊')
-    expect(screen.getByText('🦊')).toBeInTheDocument()
-    expect(screen.getByText('🐦')).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Emoji du clip' })[0])
-    fireEvent.change(screen.getByRole('textbox', { name: 'Emoji du clip' }), { target: { value: '' } })
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Emoji du clip' }), { key: 'Enter' })
+    expect(api.setClipName).toHaveBeenCalledWith('k', 'a', 'chat noir')
+    expect(fields()[0]).toHaveValue('chat noir')
+    expect(fields()[1]).toHaveValue('corneille')
+    fireEvent.change(fields()[0], { target: { value: '' } })
+    fireEvent.blur(fields()[0])
     await act(flush)
-    expect(api.setClipEmoji).toHaveBeenLastCalledWith('k', 'a', null)
-    expect(screen.queryByText('🦊')).toBeNull()
+    expect(api.setClipName).toHaveBeenLastCalledWith('k', 'a', '')
+    expect(fields()[0]).toHaveValue('')
   })
 
-  it('l’emoji d’un clip ouvert est aussi sur le lecteur', async () => {
-    vi.mocked(api.setClipEmoji).mockResolvedValue('🦌')
-    await mount([event('a', { emoji: '🐦' })])
+  it('le nom d’un clip ouvert est aussi au-dessus du lecteur', async () => {
+    vi.mocked(api.setClipName).mockResolvedValue('pie')
+    await mount([event('a', { name: 'corneille' })])
     fireEvent.click(screen.getByLabelText(/voliere-interieur/))
     await act(flush)
-    fireEvent.click(screen.getByRole('button', { name: 'Emoji du clip' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'Emoji du clip' }), { target: { value: '🦌' } })
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Emoji du clip' }), { key: 'Enter' })
+    expect(screen.getByRole('textbox', { name: 'Nom du clip' })).toHaveValue('corneille')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nom du clip' }), { target: { value: 'pie' } })
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Nom du clip' }), { key: 'Enter' })
     await act(flush)
-    expect(api.setClipEmoji).toHaveBeenCalledWith('k', 'a', '🦌')
+    expect(api.setClipName).toHaveBeenCalledWith('k', 'a', 'pie')
   })
 
   it('libérer pendant que la liste a été vidée entre-temps', async () => {
@@ -213,7 +214,7 @@ describe('HomeUI : cas que le conteneur ne produit pas', () => {
         saved={false}
         onSave={vi.fn()}
         saveFailed={false}
-        onEmoji={vi.fn()}
+        onName={vi.fn()}
         onOpen={vi.fn()}
         onBack={vi.fn()}
       />,

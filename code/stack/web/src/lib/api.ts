@@ -64,16 +64,16 @@ export const setClipRead = async (key: string, id: string, read: boolean): Promi
   })
   if (!res.ok) throw new ApiError(res.status, await res.text())
 }
-/** Pose l'emoji d'un clip (`null` : le retire) ; rend l'emoji tel que l'API l'a gardé (vide s'il est retiré). */
-export const setClipEmoji = async (key: string, id: string, emoji: string | null): Promise<string> => {
-  const res = await fetch(`/clips/${encodeURIComponent(id)}/emoji`, {
+/** Pose le nom d'un clip sauvegardé (vide : le retire) ; rend le nom tel que l'API l'a gardé (nettoyé, vide s'il est retiré). */
+export const setClipName = async (key: string, id: string, name: string): Promise<string> => {
+  const res = await fetch(`/clips/${encodeURIComponent(id)}/name`, {
     method: 'PUT',
     headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ emoji }),
+    body: JSON.stringify({ name }),
   })
   if (res.status === 401) throw new ApiError(401, 'clé refusée')
   if (!res.ok) throw new ApiError(res.status, `/clips : HTTP ${res.status}`)
-  return ((await res.json()) as { emoji: string }).emoji
+  return ((await res.json()) as { name: string }).name
 }
 /** Les clips sauvegardés (à garder pour toujours), les plus récents d'abord. */
 export const fetchSavedEvents = async (key: string): Promise<EventRow[]> => (await request(key, '/events?saved=1')).json()

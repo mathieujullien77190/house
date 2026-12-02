@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchSavedEvents, setClipEmoji, setClipSaved } from '@/lib/api'
+import { fetchSavedEvents, setClipName, setClipSaved } from '@/lib/api'
 import type { EventRow } from '@/types'
 import SavedClipsUI from './UI'
 import type { SavedClipsProps } from './types'
@@ -45,11 +45,11 @@ const SavedClips = ({ apiKey, onOpenCamera }: SavedClipsProps) => {
       () => setFailedSave(true),
     )
   }
-  // L'emoji d'un clip : l'API le garde, la liste montre ce qu'elle a gardé. Un échec laisse l'ancien.
-  const emoji = async (id: string, value: string | null) => {
-    const kept = await setClipEmoji(apiKey, id, value)
+  // Le nom d'un clip : l'API le garde, la liste montre ce qu'elle a gardé. Un échec laisse l'ancien.
+  const name = async (id: string, value: string) => {
+    const kept = await setClipName(apiKey, id, value)
     /* v8 ignore next */
-    setEvents((current) => current?.map((event) => (event.id === id ? { ...event, emoji: kept } : event)) ?? current)
+    setEvents((current) => current?.map((event) => (event.id === id ? { ...event, name: kept } : event)) ?? current)
   }
   return (
     <>
@@ -63,7 +63,7 @@ const SavedClips = ({ apiKey, onOpenCamera }: SavedClipsProps) => {
         onSave={save}
         saveFailed={failedSave}
         onDuration={(id, seconds) => setDurations((current) => (current[id] === seconds ? current : { ...current, [id]: seconds }))}
-        onEmoji={emoji}
+        onName={name}
         onOpen={(id) => {
           // Un clic sur la vignette d'un clip : le détail de sa caméra s'ouvre sur ce clip, qui se lance (page Caméras) ; sans cela, il se lit sur place.
           const clicked = events?.find((event) => event.id === id)

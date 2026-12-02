@@ -44,7 +44,7 @@ import {
   setCameraPower,
   setAc,
   fetchAc,
-  setClipEmoji,
+  setClipName,
   setClipRead,
   setClipSaved,
   setHue,
@@ -143,7 +143,7 @@ describe('lectures (GET)', () => {
 describe('écritures', () => {
   const writes: [string, (k: string) => Promise<unknown>, string, string, unknown][] = [
     ['setClipSaved', (k) => setClipSaved(k, 'a/b', true), '/clips/a%2Fb/saved', 'PUT', { saved: true }],
-    ['setClipEmoji', (k) => setClipEmoji(k, 'a/b', '🦊'), '/clips/a%2Fb/emoji', 'PUT', { emoji: '🦊' }],
+    ['setClipName', (k) => setClipName(k, 'a/b', 'corneille'), '/clips/a%2Fb/name', 'PUT', { name: 'corneille' }],
     ['setClipRead', (k) => setClipRead(k, 'a/b', true), '/clips/a%2Fb/read', 'PUT', { read: true }],
     ['setAc', (k) => setAc(k, 'a 1', { on: true }), '/ac/a%201', 'POST', { on: true }],
     ['setCameraPower', (k) => setCameraPower(k, 'c 1', false), '/poe/c%201', 'POST', { on: false }],
@@ -208,9 +208,9 @@ describe('écritures', () => {
     expect(await fetchAc('k')).toEqual([{ id: 'a' }])
     expect(spy.mock.calls[0][0]).toBe('/ac')
   })
-  it('setClipEmoji rend l’emoji gardé par l’API', async () => {
-    stubFetch(() => reply({ id: 'a', emoji: '🦊' }))
-    expect(await setClipEmoji('k', 'a', '🦊')).toBe('🦊')
+  it('setClipName rend le nom gardé par l’API', async () => {
+    stubFetch(() => reply({ id: 'a', name: 'corneille' }))
+    expect(await setClipName('k', 'a', 'corneille')).toBe('corneille')
   })
   it('cancelFade envoie DELETE sans corps', async () => {
     const spy = stubFetch(() => reply({ fading: false, ends_at: null }))

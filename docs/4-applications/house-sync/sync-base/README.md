@@ -47,7 +47,7 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 | `live_streams` | l'adresse du direct de chaque caméra dans go2rtc |
 | `snapshots` | les images gardées à intervalle régulier, avec leur code permanent (`aa`, `bz`, `daa`…) |
 | `hue_events` | le journal des lampes Hue : allumages, scènes, interrupteurs, mouvements, avec une origine devinée |
-| `merges` | table vide : plus aucun clip n'y est inscrit |
+| `merges` | les clips **absorbés** par une fusion (clips qui se chevauchent, réunis 30 minutes après) : l'identifiant du clip absorbé et celui du clip qui reste, la caméra, le début et la fin de l'absorbé, l'heure de la fusion. Le clip absorbé n'est plus dans `events` ni dans la WebApp ; l'API s'en sert pour la catégorie du clip fusionné |
 | `claude_scans` | le journal des analyses de Claude : une ligne par clip regardé, avec l'heure où il l'a regardé (`scanned_at`), la caméra, le début du clip (`clip_started_at`) et le résultat : `positive` (il a vu quelque chose, `kind` dit quoi : `person`, `bird`, `cat`, `animal`, `other`), `negative` (rien) ou `doubt` (doute) ; `note` et `model` en complément. Les plus récentes d'abord, jamais effacée par le ménage |
 | `settings` | les réglages de chaque caméra (ceux de l'onglet [Réglages](../sync-reglages/README.md)) |
 | `heating_log` | chaque activation du chauffage de la volière : début, origine, minutes, température, coût |

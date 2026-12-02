@@ -1,5 +1,5 @@
 import { Button, CameraTile, Notice, SectionTitle, Tabs } from '@house/ui'
-import ClipEmoji from '@/components/ClipEmoji'
+import ClipName from '@/components/ClipName'
 import ClipPlayer from '@/components/ClipPlayer'
 import ClipThumb from '@/components/ClipThumb'
 import FullscreenBox from '@/components/FullscreenBox'
@@ -9,7 +9,6 @@ import { describeEvent } from '@/lib/format'
 import {
   ACTIONS_CLASS,
   BACK_LABEL,
-  EMOJI_SLOT_CLASS,
   EMPTY_TEXT,
   GRID_CLASS,
   ITEM_CLASS,
@@ -40,7 +39,7 @@ const SavedClipsUI = ({
   saved,
   onSave,
   saveFailed,
-  onEmoji,
+  onName,
   onOpen,
   onBack,
 }: SavedClipsUIProps) => {
@@ -59,10 +58,8 @@ const SavedClipsUI = ({
         <p className={OPENED_CAPTION_CLASS}>
           {opened.camera} · {captionOf(opened, durations[opened.id])}
         </p>
+        <ClipName key={`name-${opened.id}`} name={opened.name ?? ''} onSave={(value) => onName(opened.id, value)} />
         <div className={PLAYER_WRAP_CLASS}>
-          <div className={EMOJI_SLOT_CLASS}>
-            <ClipEmoji key={`emoji-${opened.id}`} emoji={opened.emoji ?? ''} onSave={(value) => onEmoji(opened.id, value)} />
-          </div>
           <FullscreenBox>
             {opened.orientation === 'portrait' ? (
               <PortraitClip key={path} apiKey={apiKey} path={path} onClose={onBack} audioSrc={opened.clip_audio ?? undefined} />
@@ -83,9 +80,6 @@ const SavedClipsUI = ({
           const clip = playablePath(event)
           return (
             <div key={event.id} className={ITEM_CLASS}>
-              <div className={EMOJI_SLOT_CLASS}>
-                <ClipEmoji emoji={event.emoji ?? ''} onSave={(value) => onEmoji(event.id, value)} />
-              </div>
               <CameraTile
                 name={event.camera}
                 caption={captionOf(event, durations[event.id])}
@@ -102,6 +96,7 @@ const SavedClipsUI = ({
                 }
                 onOpen={() => onOpen(event.id)}
               />
+              <ClipName name={event.name ?? ''} onSave={(value) => onName(event.id, value)} />
             </div>
           )
         })}

@@ -57,7 +57,7 @@ Sur téléphone, un lien ferme la fenêtre pour montrer la page ; sur grand écr
 
 Quand le scan des clips voit un **humain** (👤), un **autre animal** (🦊) ou **autre chose d'inhabituel** (❓), Claude écrit un message dans la conversation, avec la catégorie, par exemple :
 
-« 🚨 **🦊 Autre animal · potager · 22:05** : renard. Voir le clip »
+« 🚨 **🦊 Autre animal · potager · 30/11/2026 22:05** : renard. Voir le clip »
 
 « Voir le clip » ouvre la caméra sur ce clip. Les chats et les oiseaux passent tous les jours : ils ne donnent pas d'alerte (le clip reste repéré, jaune ou cyan sur la frise, et gardé). Une alerte arrive 1 à 3 minutes après la fin du clip, une fois regardé (voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md)).
 

@@ -46,6 +46,9 @@ const eventsFrom = (now: number): EventRow[] =>
     }
   })
 
+/** Les noms fictifs que la démo donne à un clip sauvegardé (le vrai Claude en propose un d'après la vidéo). */
+export const CLIP_NAMES = ['chat noir et blanc', 'corneille', 'hérisson', 'personne en rouge', 'renard roux', 'pie']
+
 /** Les pièces de la démo et les identifiants de leurs lampes (ceux des places de la scène : `LAMP_PLACES` de la page Lumière). */
 const ROOMS: DemoRoom[] = [
   { id: '1', name: 'Volière', lightIds: ['26'] },

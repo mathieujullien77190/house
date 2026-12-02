@@ -147,16 +147,20 @@ describe('routes : les événements', () => {
     expect(((await call(demo, `/events?camera=portail&from=${clock - 100000}&to=${clock}&limit=x`)).json as EventRow[]).length).toBe(mine.length)
     expect((await call(demo, `/events?camera=portail&from=0&to=${clock - 100000}`)).json).toEqual([])
   })
-  it('sauvegarder un événement et lui poser un emoji', async () => {
+  it('sauvegarder un événement, qui reçoit un nom fictif, puis le renommer', async () => {
     const demo = createDemoFetch()
     expect((await call(demo, '/events?saved=1')).json).toEqual([])
     const [{ id }] = (await call(demo, '/events')).json as EventRow[]
     expect((await call(demo, `/clips/${id}/saved`, 'PUT', { saved: true })).status).toBe(200)
     expect(((await call(demo, '/events?saved=1')).json as EventRow[]).map((event) => event.id)).toEqual([id])
-    expect((await call(demo, `/clips/${id}/emoji`, 'PUT', { emoji: '🦊' })).json).toEqual({ emoji: '🦊' })
-    expect((await call(demo, `/clips/${id}/emoji`, 'PUT', { emoji: null })).json).toEqual({ emoji: '' })
+    expect(((await call(demo, '/events?saved=1')).json as EventRow[])[0].name).toBe('chat noir et blanc')
+    await call(demo, `/clips/${id}/saved`, 'PUT', { saved: false })
+    await call(demo, `/clips/${id}/saved`, 'PUT', { saved: true })
+    expect(((await call(demo, '/events?saved=1')).json as EventRow[])[0].name).toBe('chat noir et blanc')
+    expect((await call(demo, `/clips/${id}/name`, 'PUT', { name: ' renard roux ' })).json).toEqual({ name: 'renard roux' })
+    expect((await call(demo, `/clips/${id}/name`, 'PUT', { name: null })).json).toEqual({ name: '' })
     expect((await call(demo, '/clips/nope/saved', 'PUT', { saved: true })).status).toBe(404)
-    expect((await call(demo, '/clips/nope/emoji', 'PUT', { emoji: 'x' })).status).toBe(404)
+    expect((await call(demo, '/clips/nope/name', 'PUT', { name: 'x' })).status).toBe(404)
   })
   it('marquer un clip lu, puis non lu, partout', async () => {
     const demo = createDemoFetch()

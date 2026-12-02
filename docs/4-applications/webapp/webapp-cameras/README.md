@@ -65,7 +65,9 @@ Sous la mosaïque, la section « Clips sauvegardés » : les clips gardés **pou
 - Une vignette par clip (une image fixe du clip), quatre par rangée sur grand écran.
 - Vide : « Aucun clip sauvegardé : ouvre un clip dans une caméra et choisis « Sauvegardé » pour le garder pour toujours. »
 - Un clic ouvre la page de la caméra sur ce clip, lancé.
-- En haut à droite de chaque clip, un **rond d'emoji** : « ＋ » tant qu'il n'y en a pas. Un clic ouvre un petit champ d'**un seul emoji** (le clavier du système) ; Entrée ou un clic ailleurs l'enregistre, Échap annule, un champ vide le retire. Il est visible sur tous les appareils.
+- Sous chaque vignette (et au-dessus du lecteur d'un clip ouvert), le **nom du clip**, un champ texte que tu peux changer : 60 caractères au plus ; Entrée ou un clic ailleurs l'enregistre, Échap annule, un champ vide retire le nom. Il est visible sur tous les appareils.
+  - **Claude propose le nom** tout seul, dans la minute qui suit la sauvegarde : une description très simple, de un à quatre mots (« chat noir et blanc », « corneille », « personne en rouge », « hérisson »). Tant qu'il n'a pas répondu, le champ est vide avec « nom en cours… ».
+  - Un nom que tu as écrit n'est **jamais remplacé** par Claude. Si tu vides le champ, Claude en reproposera un.
 - Un clip ouvert sur place (lecture dans la section) a : « ⛶ » pour le plein écran, l'interrupteur « Non sauvegardé / Sauvegardé » (passer à « Non sauvegardé » le rend au ménage habituel ; il quitte la liste au retour) et le bouton de partage. Retour : « ← Clips sauvegardés ».
 - Messages : « Chargement des clips sauvegardés… », « Les clips sauvegardés n'ont pas pu être lus. », « Le clip n'a pas pu être libéré. »
 

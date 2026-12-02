@@ -124,6 +124,7 @@ Un clip n'apparaît sur la frise qu'une fois **regardé par Claude**, 1 à 3 min
 
 - Un clip repéré par Claude garde sa couleur (il est gardé, jamais effacé) ; elle arrive 1 à 3 minutes après la fin du clip. Voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md).
 - Priorité quand plusieurs s'appliquent : la couleur de Claude, puis violet, puis bleu, puis vert, puis orange.
+- **Clips fusionnés** : des clips qui se chevauchent n'en font plus qu'un bloc 30 minutes après ; il prend la couleur de la catégorie la plus importante de ses clips (humain, autre animal, oiseau, chat, autre). Les clips absorbés ne sont plus montrés. Voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md).
 - Le bloc ouvert est plus franc (couleur pleine) ; les autres sont un peu transparents.
 - **Le bleu et le vert arrivent après coup** : l'enregistreur étiquette un clip 1 à 2 min après sa fin ; avant, le bloc est orange. Voir [Météo et yeux](../../../2-cameras/cameras-meteo/README.md) et [Enregistrement et détection](../../../2-cameras/cameras-enregistrement/README.md).
 - Le survol d'un bloc donne l'étiquette, le début et la durée du clip (« person · 25/10/2026 14:51 · 15 s »).

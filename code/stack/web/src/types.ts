@@ -61,8 +61,8 @@ export interface EventRow {
   saved: boolean
   /** La note du clip (« renard »), posée depuis la Home ; vide s'il n'y en a pas. */
   note: string
-  /** L'emoji du clip (🦊), montré sur la carte de la maison ; vide ou absent s'il n'y en a pas. */
-  emoji?: string
+  /** Le nom du clip sauvegardé (« chat noir et blanc »), proposé par Claude et modifiable ; vide ou absent tant qu'il n'y en a pas. */
+  name?: string
   /** Le clip a été lu, sur n'importe quel appareil (gardé par l'API). */
   read?: boolean
   /** Repéré par le Claude du mini PC (sa catégorie), sa note et la décision de l'utilisateur ; null ou absent sinon. */

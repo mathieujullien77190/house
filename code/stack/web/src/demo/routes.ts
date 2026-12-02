@@ -1,5 +1,5 @@
 import type { AcMode, AcPatch, HueLight, HueRoom, HueSensor, ShutterCommand } from '@/types'
-import { SENSORS } from './data'
+import { CLIP_NAMES, SENSORS } from './data'
 import type { DemoReply, DemoState } from './types'
 
 /** Ce qu'une route reçoit : ce que l'adresse a capturé, ses paramètres, le corps JSON, la mémoire de la démo et l'heure (secondes depuis 1970). */
@@ -108,6 +108,8 @@ export const ROUTES: Route[] = [
       const event = call.state.events.find((item) => item.id === group(call))
       if (!event) return notFound()
       event.saved = call.body.saved === true
+      // Comme le vrai Claude, qui propose un nom au clip sauvegardé (fictif ici).
+      if (event.saved && !event.name) event.name = CLIP_NAMES[call.state.events.indexOf(event) % CLIP_NAMES.length]
       return reply()
     },
   },
@@ -123,12 +125,12 @@ export const ROUTES: Route[] = [
   },
   {
     method: 'PUT',
-    pattern: /^\/clips\/([^/]+)\/emoji$/,
+    pattern: /^\/clips\/([^/]+)\/name$/,
     handle: (call) => {
       const event = call.state.events.find((item) => item.id === group(call))
       if (!event) return notFound()
-      event.emoji = typeof call.body.emoji === 'string' ? call.body.emoji : ''
-      return reply({ emoji: event.emoji })
+      event.name = typeof call.body.name === 'string' ? call.body.name.trim().slice(0, 60) : ''
+      return reply({ name: event.name })
     },
   },
   {

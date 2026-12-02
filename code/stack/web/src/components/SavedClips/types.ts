@@ -22,8 +22,8 @@ export interface SavedClipsUIProps {
   onSave: (saved: boolean) => void
   /** La libération du clip a échoué. */
   saveFailed: boolean
-  /** Pose l'emoji d'un clip (`null` : le retire). */
-  onEmoji: (id: string, emoji: string | null) => Promise<unknown>
+  /** Pose le nom d'un clip (vide : le retire). */
+  onName: (id: string, name: string) => Promise<unknown>
   onOpen: (id: string) => void
   onBack: () => void
 }

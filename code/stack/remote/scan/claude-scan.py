@@ -13,6 +13,8 @@ la WebApp ne montre un clip qu'une fois regardé (jamais un clip qui va être su
   claude-scan.sh --live [--model sonnet] [--skip a,b]      # chaque nouveau clip, dès qu'il est définitif (timer d'1 min)
   claude-scan.sh [--model sonnet] [--confirm <modèle>] [--clips id1,id2] [--from <epoch> --to <epoch>] [--camera c] [--skip a,b] [--dry-run]
 
+  claude-scan.sh --name-saved [--rename-generic] [--model sonnet] [--dry-run]  # propose un nom à chaque clip sauvegardé sans nom (le rattrapage, à la main ; --live le fait seul ensuite)
+
 Sans `--live`, sans fenêtre ni `--clips` : de 8 h la veille à 8 h aujourd'hui (passage à la main).
 `--dry-run` : montre ce que Claude a vu sans rien marquer ni signaler (pour comparer deux modèles sur les mêmes clips).
 Détail : `remote/README.md`, « Scan des clips ».
@@ -28,6 +30,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 
 # Les heures dans le journal et le prompt : celles de la maison (le mini PC est réglé en UTC).
 os.environ.setdefault('TZ', 'Europe/Paris')
@@ -48,9 +51,11 @@ LIVE_KEEP = 5000
 # on ne le regarde jamais (une nuit de pluie, ce serait des centaines d'appels de Claude). Plus de fusion depuis le 1er déc 2026 : un clip ne grandit plus.
 # On préfère sa copie légère H.264 (plus petite à télécharger et à décoder) : un clip étiqueté sans elle attend au plus LIVE_H264_WAIT_SECONDS.
 LIVE_H264_WAIT_SECONDS = 10 * 60
-# Les clips cherchés à chaque passage commencent au plus LIVE_MARGIN_SECONDS avant le passage précédent : un clip pas encore prêt (copie ou
-# étiquette en retard, enregistreur arrêté un moment) est repris au passage suivant ; les clips déjà vus sont dans LIVE_CHECKED.
-LIVE_MARGIN_SECONDS = 2 * 3600
+# Les clips cherchés à chaque passage commencent au plus LIVE_MARGIN_SECONDS avant le passage précédent, et jamais plus de LIVE_MARGIN_SECONDS avant maintenant :
+# un clip pas encore prêt (copie ou étiquette en retard, enregistreur arrêté un moment, clips copiés d'un coup à la fin de la pluie : House Sync ne copie rien
+# pendant, un clip de 08:16 copié à 10:26 était sorti d'une fenêtre de 2 h) est repris au passage suivant. Un clip plus vieux n'est jamais repris tout seul
+# (le rattrapage de l'historique se fait à la main). Les clips déjà regardés sont écartés : `checked` de House API, et LIVE_CHECKED (tentés, même sans réponse).
+LIVE_MARGIN_SECONDS = 24 * 3600
 # Premier passage (pas d'état) : seulement les clips de la dernière heure, pas tout l'historique.
 LIVE_FIRST_SECONDS = 3600
 CACHE = os.path.expanduser('~/.cache/house-scan')
@@ -88,7 +93,7 @@ Dis pour chaque clip ce que tu vois, par une catégorie :
   les reflets ou les variations de lumière ;
 - none : rien de tout ça (ignore les insectes, les araignées et leurs toiles, les feuilles, la pluie, les reflets et les variations de lumière) ;
 - doubt : tu n'es pas sûr.
-Plusieurs choses dans un clip : une seule catégorie, dans cet ordre de priorité : person, animal, other, cat, bird.
+Plusieurs choses dans un clip : une seule catégorie, dans cet ordre d'importance : person, animal, bird, cat, other.
 
 En cas de doute sur une image (forme floue, deux yeux qui brillent), tu peux demander la vraie image en pleine résolution :
 lance `{zoom} <id du clip> <seconde>`, il écrit le chemin d'une image JPEG que tu lis ensuite avec Read.
@@ -114,6 +119,17 @@ def api(path, method='GET', body=None, key=''):
 
 def events_between(key, start, end):
     return json.loads(api(f'/events?from={int(start)}&to={int(end)}&limit=1000', key=key))
+
+
+def events_by_slice(key, start, end, step=4 * 3600):
+    """Les événements de la fenêtre, par tranches de 4 h (House API en rend 1000 au plus par requête : 24 h de pluie en font davantage) ; un événement à cheval sur deux tranches n'est rendu qu'une fois."""
+    found = {}
+    at = start
+    while at < end:
+        for event in events_between(key, at, min(at + step, end)):
+            found[event['id']] = event
+        at += step
+    return list(found.values())
 
 
 def wanted(event):
@@ -246,10 +262,11 @@ def live_events(key, now, skipped):
             since = float(file.read().strip()) - LIVE_MARGIN_SECONDS
     except (OSError, ValueError):
         since = now - LIVE_FIRST_SECONDS
+    since = max(since, now - LIVE_MARGIN_SECONDS)
     checked = set(read_checked())
     # `wanted` après `ready` : l'étiquette (bleu, vert) n'est lue qu'une fois calculée.
-    events = [event for event in events_between(key, since, now)
-              if ready(event, now) and wanted(event) and not event.get('claude') and event['camera'] not in skipped and event['id'] not in checked]
+    events = [event for event in events_by_slice(key, since, now)
+              if ready(event, now) and wanted(event) and not event.get('claude') and not event.get('checked') and event['camera'] not in skipped and event['id'] not in checked]
     return sorted(events, key=lambda event: event['started_at']), now
 
 
@@ -315,6 +332,136 @@ def scan(args, key, events, work):
     return found, len(items)
 
 
+# Les noms des clips sauvegardés (« chat noir et blanc ») : une passe après chaque scan --live, et `--name-saved` à la main pour tous les clips déjà sauvegardés sans nom.
+# Un seul appel de Claude pour NAME_BATCH clips ; aucun appel quand tous ont un nom. House API ne remplace jamais un nom posé (le sien ou celui de l'utilisateur).
+NAME_BATCH = 4
+NAME_SHEETS = 3  # Au plus 3 planches par clip (27 images, réparties sur toute la durée) : un nom n'en demande pas plus.
+NAME_MAX_WORDS = 5
+# Un clip que Claude n'arrive pas à nommer (illisible, pas de réponse) est repris au plus NAME_TRIES fois par le mode --live ; `--name-saved` les reprend tous.
+NAME_TRIES = 3
+NAME_TRIED = os.path.expanduser('~/.local/state/house-scan/named-tried')
+
+NAME_PROMPT = """Tu regardes des clips de caméras de surveillance d'une maison avec jardin et volière (perruches). Pour chaque clip, tu as des
+planches contact : chaque planche = 9 images en grille 3 x 3, prises à intervalles réguliers sur le clip, à lire de gauche à droite puis de haut en bas.
+Les images de nuit sont en noir et blanc (infrarouge). Lis chaque planche avec Read.
+
+Donne à chaque clip un NOM TRÈS SIMPLE : ce qu'on y voit de principal, en français, en 1 à 4 mots, en minuscules, sans ponctuation, sans phrase,
+comme « chat noir et blanc », « corneille », « personne en rouge », « hérisson », « perruche bleue », « renard ». Ni la caméra, ni l'heure, ni « clip ».
+Regarde vraiment la scène et nomme ce qu'on y VOIT : l'espèce de l'animal, sa couleur, ou la personne et son vêtement. Ne réponds JAMAIS « mouvement »,
+« motion », « animal », « inconnu », « rien », « objet », « autre » ni « pluie » : ce sont des étiquettes d'un détecteur, pas une description. Si le clip ne montre
+vraiment rien de reconnaissable, réponds avec un nom vide (""), le clip sera revu plus tard.
+
+Les clips :
+{clips}
+
+Réponds UNIQUEMENT par un tableau JSON, un objet par clip, sans texte autour :
+[{"id": "<id>", "name": "<le nom>"}]"""
+
+
+# Les noms qui ne décrivent rien (étiquettes du détecteur, réponses vagues) : jamais posés, sans accent ni casse.
+GENERIC_WORDS = {'mouvement', 'mouvements', 'motion', 'animal', 'animaux', 'inconnu', 'inconnue', 'rien', 'clip', 'objet', 'autre', 'eyes', 'pluie', 'feuillage',
+                 'detecte', 'detectee', 'detection', 'pas', 'de', 'du', 'des', 'un', 'une', 'le', 'la', 'les', 'aucun', 'aucune', 'non', 'identifie', 'identifiee', 'visible', 'net'}
+
+
+def plain(text):
+    """Le texte en minuscules, sans accent."""
+    return ''.join(char for char in unicodedata.normalize('NFD', str(text).lower()) if not unicodedata.combining(char))
+
+
+def is_generic(text):
+    """Vrai pour un nom qui ne décrit rien (« mouvement », « Animal », « pas de mouvement »…) : tous ses mots sont génériques."""
+    words = re.sub(r"[^\w\s]|_", ' ', plain(text)).split()
+    return bool(words) and all(word in GENERIC_WORDS for word in words)
+
+
+def clean_name(text):
+    """Le nom proposé, remis au propre : minuscules, sans ponctuation, 5 mots et 60 caractères au plus ; vide s'il n'y a rien ou s'il est générique."""
+    words = re.sub(r"[^\w\s'’-]|_", ' ', str(text)).lower().split()
+    name = ' '.join(words[:NAME_MAX_WORDS])[:60].strip()
+    return '' if is_generic(name) else name
+
+
+def read_name_tries():
+    tries = {}
+    try:
+        with open(NAME_TRIED) as file:
+            for line in file:
+                if line.strip():
+                    tries[line.strip()] = tries.get(line.strip(), 0) + 1
+    except OSError:
+        pass
+    return tries
+
+
+def remember_name_try(clip_id):
+    os.makedirs(os.path.dirname(NAME_TRIED), exist_ok=True)
+    with open(NAME_TRIED, 'a') as file:
+        file.write(clip_id + '\n')
+
+
+def name_saved(args, key, work, live, generic=False):
+    """Propose un nom aux clips sauvegardés qui n'en ont pas (`GET /events?saved=1`, champ `name`) : une description très simple de ce que Claude y voit, posée
+    par `PUT /clips/<id>/name`. Sans clip à nommer, aucun appel de Claude. En mode live, les clips déjà tentés NAME_TRIES fois sont laissés. Rend le nombre de noms posés.
+    `generic` (--rename-generic) : reprend à la place les clips dont le nom est générique (« mouvement »), House API ne remplaçant qu'un nom posé par Claude."""
+    tries = read_name_tries() if live else {}
+    todo = [event for event in json.loads(api('/events?saved=1', key=key))
+            if event.get('clip') and (is_generic(event.get('name')) if generic else not event.get('name')) and tries.get(event['id'], 0) < NAME_TRIES]
+    if not todo:
+        return 0
+    log(f'{len(todo)} clips sauvegardés à nommer')
+    named = 0
+    for index in range(0, len(todo), NAME_BATCH):
+        items = []
+        for event in todo[index:index + NAME_BATCH]:
+            try:
+                sheets = sheets_of(key, event, work)
+            except (subprocess.CalledProcessError, urllib.error.URLError, OSError) as error:
+                log(f"Clip {event['id']} illisible : {error}")
+                if live:
+                    remember_name_try(event['id'])
+                continue
+            every = max(1, math.ceil(len(sheets) / NAME_SHEETS))
+            items.append((event, sheets[::every][:NAME_SHEETS]))
+        if not items:
+            continue
+        lines = [f"- id {event['id']} : planches : " + ', '.join(sheets) for event, sheets in items]
+        answers = run_claude(args.model, NAME_PROMPT.replace('{clips}', '\n'.join(lines)), work) or []
+        by_id = {str(item.get('id')): item for item in answers if isinstance(item, dict)}
+        for event, _ in items:
+            shutil.rmtree(os.path.join(work, event['id']), ignore_errors=True)
+            name = clean_name((by_id.get(event['id']) or {}).get('name', ''))
+            if not name:
+                log(f"{event['id']} ({event['camera']}) : pas de nom")
+                if live:
+                    remember_name_try(event['id'])
+                continue
+            log(f"{event['id']} ({event['camera']}) : nom « {name} »")
+            if args.dry_run:
+                continue
+            try:
+                reply = json.loads(api(f"/clips/{event['id']}/name", 'PUT', {'name': name}, key))
+            except urllib.error.HTTPError as error:
+                log(f"{event['id']} : nom non posé (HTTP {error.code})")
+                continue
+            named += 1 if reply.get('stored') else 0
+    log(f"{named} noms posés{' – rien posé (essai)' if args.dry_run else ''}")
+    return named
+
+
+def name_pass(args, key, live, generic=False):
+    """Une passe des noms avec son dossier de travail. En mode live, une erreur est journalisée sans faire rater le scan ; à la main, elle remonte."""
+    work = tempfile.mkdtemp(dir=CACHE)
+    try:
+        return name_saved(args, key, work, live, generic)
+    except Exception as error:
+        if not live:
+            raise
+        log(f'Noms des clips sauvegardés : {error}')
+        return 0
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description='Le scan des clips par Claude')
     parser.add_argument('--model', default='sonnet')
@@ -326,9 +473,15 @@ def main():
     parser.add_argument('--camera', default='', help='seulement cette caméra (fenêtre de temps)')
     parser.add_argument('--skip', default='', help='caméras ignorées, séparées par des virgules')
     parser.add_argument('--live', action='store_true', help='les nouveaux clips définitifs depuis le dernier passage (timer)')
+    parser.add_argument('--name-saved', action='store_true', help='propose un nom à chaque clip sauvegardé qui n\'en a pas, puis s\'arrête (rattrapage)')
+    parser.add_argument('--rename-generic', action='store_true', help='reprend les clips sauvegardés dont le nom (posé par Claude) est générique (« mouvement ») et propose un vrai nom, puis s\'arrête')
     args = parser.parse_args()
     with open(KEY_FILE) as file:
         key = file.read().strip()
+    if args.name_saved or args.rename_generic:
+        os.makedirs(CACHE, exist_ok=True)
+        name_pass(args, key, False, args.rename_generic)
+        return
     now = time.time()
     skipped = {name.strip() for name in args.skip.split(',') if name.strip()}
     os.makedirs(CACHE, exist_ok=True)
@@ -345,6 +498,7 @@ def main():
         if not events:
             if not args.dry_run:
                 write_state(LIVE_STATE, str(int(final)))
+            name_pass(args, key, True)
             return
         log(f'{len(events)} nouveaux clips à regarder')
     elif args.clips:
@@ -373,6 +527,8 @@ def main():
         total = sum(found[kind] for kind in KINDS)
         detail = ', '.join(f'{found[kind]} {KIND_NAMES[kind]}' for kind in KINDS)
         log(f"{seen_count} clips vus, {total} repérés ({detail}), {found['none']} vides, {found['checked']} marqués regardés{' – rien marqué (essai)' if args.dry_run else ''}")
+        if args.live:
+            name_pass(args, key, True)
     finally:
         shutil.rmtree(work, ignore_errors=True)
         if lock:
