@@ -3,7 +3,7 @@
 //  - chaque lien relatif d'un README (docs/ et README racine) mène à un fichier existant, et son ancre à un intertitre ;
 //  - chaque rubrique est dans le sommaire de docs/README.md, chaque page dans le sommaire de sa rubrique ;
 //  - les blocs de code (dont les schémas Mermaid) sont fermés, et un schéma commence par `flowchart` ;
-//  - aucun reste de l'ancien onglet Documentation de House Sync.
+//  - aucun reste de l'ancienne syntaxe de l'onglet Documentation (schémas `{{schema:id}}`, liens `#doc/`) : l'onglet lit désormais ces README.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -44,7 +44,7 @@ for (const file of files) {
   const fences = text.match(/^```/gm) ?? []
   if (fences.length % 2 !== 0) fail(file, 'bloc de code non fermé')
   for (const match of text.matchAll(/^```mermaid\n(.*)/gm)) if (!/^flowchart (LR|TB)$/.test(match[1])) fail(file, `schéma Mermaid inattendu : ${match[1]}`)
-  for (const pattern of [/\{\{schema/, /#doc\//, /onglet Documentation/i]) if (pattern.test(text)) fail(file, `reste de l'ancienne documentation : ${pattern}`)
+  for (const pattern of [/\{\{schema/]) if (pattern.test(text)) fail(file, `reste de l'ancienne documentation : ${pattern}`)
   for (const link of links(file)) {
     if (/^(https?:|mailto:)/.test(link)) continue
     const [path, anchor] = link.split('#')

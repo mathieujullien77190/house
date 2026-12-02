@@ -4,9 +4,9 @@ name: Stack
 on:
   push:
     branches: [main]
-    paths: ['code/stack/**', '.github/workflows/stack.yml']
+    paths: ['code/stack/**', 'docs/**', '.github/workflows/stack.yml']
   pull_request:
-    paths: ['code/stack/**', '.github/workflows/stack.yml']
+    paths: ['code/stack/**', 'docs/**', '.github/workflows/stack.yml']
   workflow_dispatch:
 
 permissions:

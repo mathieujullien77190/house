@@ -40,6 +40,7 @@ services_for_path() {
     stack/go2rtc/* | go2rtc/*) echo go2rtc ;;
     stack/api/* | api/* | stack/web/* | web/*) echo api ;;
     stack/ui/* | ui/*) echo "api sync" ;;
+    docs/* | ../../docs/*) echo sync ;; # la documentation (README de docs/) est compilée dans la page de House Sync
   esac
 }
 
@@ -60,7 +61,7 @@ elif [ "${#REQUESTED[@]}" -gt 0 ]; then
 else
   LAST="$(ssh_run "cat ~/$REMOTE_DIR/.deployed-commit 2>/dev/null" || true)"
   if [ -n "$LAST" ] && git cat-file -e "$LAST^{commit}" 2>/dev/null; then
-    CHANGED="$(git diff --name-only "$LAST" -- . ; git ls-files --others --exclude-standard -- .)"
+    CHANGED="$(git diff --name-only "$LAST" -- . ../../docs ; git ls-files --others --exclude-standard -- . ../../docs)"
   else
     echo "Pas de dernier déploiement connu : tous les services."
     CHANGED="$(git ls-files -- . ; git ls-files --others --exclude-standard -- .)"
@@ -115,6 +116,14 @@ UNIQ=($(printf '%s\n' "${DIRS[@]}" | sort -u))
 echo "→ envoi : ${UNIQ[*]}"
 tar czf - --exclude=node_modules --exclude=dist --exclude=coverage --exclude=storybook-static --exclude=data --exclude=.env "${UNIQ[@]}" |
   ssh_run "cd ~/$REMOTE_DIR && tar xzf -"
+
+# 3a. La documentation : docs/ (racine du dépôt, hors du contexte de build) est copiée dans `house-docs`, que le Dockerfile de sync compile dans l'onglet
+# Documentation. Une copie neuve à chaque envoi de sync ; rien n'est envoyé ailleurs que dans ce dossier (jamais data/).
+if printf '%s\n' "${UNIQ[@]}" | grep -qx sync; then
+  echo "→ envoi : docs (house-docs)"
+  tar czf - -C "$HERE/../.." docs |
+    ssh_run "cd ~/$REMOTE_DIR && rm -rf house-docs && mkdir house-docs && tar xzf - --strip-components=1 -C house-docs"
+fi
 
 # 3b. Les dossiers envoyés sont le reflet exact du dépôt : un fichier qui n'y est plus (supprimé, renommé, déplacé) est retiré du mini PC, sinon il y traîne
 # et peut casser un build (un ancien composant qui importe ce qui n'existe plus). Mêmes exclusions que l'envoi : jamais data/, .env, node_modules ni les builds.

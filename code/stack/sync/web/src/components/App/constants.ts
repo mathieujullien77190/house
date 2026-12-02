@@ -7,6 +7,8 @@ export const LIVE_CAPACITY = 60
 export const TITLE = 'House Sync'
 export const TABS_LABEL = 'Pages'
 export const DEFAULT_TAB: TabId = 'db'
+/** Une adresse `#doc/<page>` ouvre directement l'onglet Documentation sur cette page. */
+export const DOCS_HASH = '#doc/'
 export const TABS: { id: TabId; label: string }[] = [
   { id: 'db', label: 'Base' },
   { id: 'disk', label: 'Disque' },
@@ -14,7 +16,9 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'docker', label: 'Docker' },
   { id: 'automations', label: 'Automatisations' },
   { id: 'settings', label: 'Réglages' },
+  { id: 'docs', label: 'Documentation' },
 ]
+export const DOCS_LOADING_TEXT = 'Chargement de la documentation…'
 export const LOCKED_TEXT = 'Entrez votre clé.'
 export const CHECKING_TEXT = 'Vérification…'
 export const LOGOUT_LABEL = 'Quitter'

@@ -54,6 +54,7 @@ Sous 1024 px de large, la barre se resserre : le titre, l'état, le bouton du th
 | Docker | les conteneurs et le moteur Docker : [Docker](../sync-docker/README.md) |
 | Automatisations | tout ce qui tourne tout seul dans la maison : [Automatisations](../sync-automatisations/README.md) |
 | Réglages | les réglages de chaque caméra et de la maison : [Réglages](../sync-reglages/README.md) |
+| Documentation | cette documentation, avec sommaire et recherche : [Documentation](../sync-documentation/README.md) |
 
 La page s'ouvre sur **Base**.
 

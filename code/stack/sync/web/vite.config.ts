@@ -24,6 +24,8 @@ export default defineConfig({
   optimizeDeps: { exclude: ['@house/ui'] },
   server: {
     port: 5181,
+    // Le développement lit aussi `docs/` (racine du dépôt) et @house/ui, hors du dossier de la page.
+    fs: { allow: [fileURLToPath(new URL('../../../..', import.meta.url))] },
     https: existsSync(CERT) && existsSync(KEY) ? { cert: readFileSync(CERT), key: readFileSync(KEY) } : undefined,
     proxy: Object.fromEntries(SYNC_PATHS.map((path) => [path, { target: SYNC_URL, secure: false }])),
   },
