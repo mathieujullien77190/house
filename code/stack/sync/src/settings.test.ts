@@ -60,10 +60,10 @@ test('les réglages enregistrés, dont l\'orientation, sont relus', () => {
 
 test('une ancienne base : clips_enabled à zéro veut dire jamais ; un mode inconnu retombe dessus', () => {
   const { settings, db } = testContext()
-  db.exec("INSERT INTO settings (camera, clips_enabled, snapshot_seconds) VALUES ('ancienne', 0, 60), ('vieille', 1, 60)")
+  db.exec("INSERT INTO settings (camera, clips_enabled) VALUES ('ancienne', 0), ('vieille', 1)")
   assert.equal(settings.cameraSettings('ancienne').clips_mode, 'off')
   assert.equal(settings.cameraSettings('vieille').clips_mode, 'always')
-  db.exec("INSERT INTO settings (camera, clips_enabled, clips_mode, snapshot_seconds, orientation) VALUES ('bizarre', 0, 'nimporte', 60, 'diagonale')")
+  db.exec("INSERT INTO settings (camera, clips_enabled, clips_mode, orientation) VALUES ('bizarre', 0, 'nimporte', 'diagonale')")
   assert.equal(settings.cameraSettings('bizarre').clips_mode, 'off')
   assert.equal(settings.cameraSettings('bizarre').orientation, 'landscape')
 })
@@ -106,7 +106,7 @@ test('durée de garde : 15 jours, la variable, puis le réglage de la page ; une
 
 test('cadence de départ de la page invité : 2, sinon le réglage commun d’avant (app_settings), ou 2 s’il est absurde', () => {
   const { settings, db } = testContext()
-  db.exec("INSERT INTO settings (camera, clips_enabled, snapshot_seconds) VALUES ('neuve', 1, 60)")
+  db.exec("INSERT INTO settings (camera, clips_enabled) VALUES ('neuve', 1)")
   const fps = () => settings.cameraSettings('neuve').guest_fps
   assert.equal(fps(), 2)
   db.exec("INSERT INTO app_settings (key, value) VALUES ('guest_fps', '10')")
@@ -242,7 +242,7 @@ test('réglages propres à la caméra : durée de garde, images par seconde invi
   // la valeur de départ sert aux caméras sans la leur, et aux valeurs absurdes
   db.prepare("INSERT INTO app_settings (key, value) VALUES ('clip_retention_days', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run('9')
   db.exec("INSERT INTO app_settings (key, value) VALUES ('guest_fps', '4')")
-  db.exec("INSERT INTO settings (camera, clips_enabled, snapshot_seconds) VALUES ('neuve', 1, 60)")
+  db.exec("INSERT INTO settings (camera, clips_enabled) VALUES ('neuve', 1)")
   assert.deepEqual([settings.cameraSettings('neuve').clip_retention_days, settings.cameraSettings('neuve').guest_fps, settings.cameraSettings('neuve').foliage_zones], [9, 4, 0])
   for (const [retention, guestFps, foliage] of [[0, 0, 0], [3651, 26, 61], [-1, -1, -1]]) {
     db.exec(`UPDATE settings SET retention_days = ${retention}, guest_fps = ${guestFps}, foliage_zones = ${foliage} WHERE camera = 'cam'`)

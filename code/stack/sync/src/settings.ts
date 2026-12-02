@@ -121,7 +121,7 @@ const rainNowOf = ({ rain, fog, wind, weather, windy, night }: RainInputs): Rain
 export const createSettings = (db: DatabaseSync, config: Config, now: () => number = Date.now) => {
   const settingsOf = db.prepare('SELECT clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, motion_min_seconds, orientation, rain_mode, wind_mode, fog_mode, eyes_mode, retention_days, guest_fps, foliage_zones, streak_zones, streak_height FROM settings WHERE camera = ?')
   const saveSettings = db.prepare(
-    'INSERT INTO settings (camera, clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity, snapshot_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(camera) DO UPDATE SET clips_enabled = excluded.clips_enabled, clips_mode = excluded.clips_mode, live_fps = excluded.live_fps, light_fps = excluded.light_fps, live_fps_mobile = excluded.live_fps_mobile, light_fps_mobile = excluded.light_fps_mobile, motion_sensitivity = excluded.motion_sensitivity',
+    'INSERT INTO settings (camera, clips_enabled, clips_mode, live_fps, light_fps, live_fps_mobile, light_fps_mobile, motion_sensitivity) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(camera) DO UPDATE SET clips_enabled = excluded.clips_enabled, clips_mode = excluded.clips_mode, live_fps = excluded.live_fps, light_fps = excluded.light_fps, live_fps_mobile = excluded.live_fps_mobile, light_fps_mobile = excluded.light_fps_mobile, motion_sensitivity = excluded.motion_sensitivity',
   )
   const setMinSeconds = db.prepare('UPDATE settings SET motion_min_seconds = ? WHERE camera = ?')
   const setOrientation = db.prepare('UPDATE settings SET orientation = ? WHERE camera = ?')
@@ -203,7 +203,7 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
   }
   /**
    * L'écart entre deux images gardées (secondes) : le même pour toutes les caméras, `SNAPSHOT_INTERVAL_SECONDS` (10 s), et `RAIN_SNAPSHOT_SECONDS` (5 s) en mode pluie, brouillard ou vent.
-   * Plus de réglage par caméra depuis le 1er déc 2026 : la colonne `settings.snapshot_seconds` reste (NOT NULL des anciennes bases), plus lue.
+   * Plus de réglage par caméra depuis le 1er déc 2026 : la colonne `settings.snapshot_seconds` a été retirée de la base le 2 déc 2026.
    */
   const snapshotSeconds = (camera: string): number => (cameraSettings(camera).rain_now === 'off' ? config.snapshotIntervalSeconds : RAIN_SNAPSHOT_SECONDS)
 
@@ -229,7 +229,7 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
     /** Les caméras connues (celles dont l'enregistreur a donné une image), par ordre alphabétique. */
     knownCameras: (): string[] => (knownCameras.all() as { camera: string }[]).map((row) => row.camera),
     saveCameraSettings: (update: CameraSettingsUpdate): void => {
-      saveSettings.run(update.camera, update.mode === 'off' ? 0 : 1, update.mode, update.fps, update.light, update.fpsMobile, update.lightMobile, update.sensitivity, config.snapshotIntervalSeconds)
+      saveSettings.run(update.camera, update.mode === 'off' ? 0 : 1, update.mode, update.fps, update.light, update.fpsMobile, update.lightMobile, update.sensitivity)
       setOrientation.run(update.orientation, update.camera)
       if (update.minSeconds !== undefined) setMinSeconds.run(update.minSeconds, update.camera)
       if (update.rain !== undefined) setRain.run(update.rain, update.camera)

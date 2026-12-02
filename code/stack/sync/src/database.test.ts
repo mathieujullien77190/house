@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import { addColumn, initDatabase } from './database.ts'
+import { addColumn, dropColumn, initDatabase } from './database.ts'
 import { tempDir } from './testing.ts'
 
 const NOW = Date.UTC(2026, 10, 9, 12, 0, 0)
@@ -80,7 +80,7 @@ test('une base d\'avant : les événements et les réglages reçoivent leur orie
 test('le déclencheur donne à un nouvel événement l\'orientation de sa caméra, paysage par défaut', () => {
   const db = new DatabaseSync(':memory:')
   quiet(() => initDatabase(db, tempDir(), () => NOW))
-  db.exec("INSERT INTO settings (camera, snapshot_seconds, orientation) VALUES ('tournee', 60, 'portrait')")
+  db.exec("INSERT INTO settings (camera, orientation) VALUES ('tournee', 'portrait')")
   const insert = db.prepare('INSERT INTO events (id, camera, label, started_at, orientation) VALUES (?, ?, ?, ?, ?)')
   insert.run('a', 'tournee', 'x', 1, null)
   insert.run('b', 'inconnue', 'x', 1, null)
@@ -97,4 +97,17 @@ test('une base d’avant les codes : la colonne est ajoutée et les images reço
   assert.ok(lines.includes('Images : 2 codes attribués'))
   assert.deepEqual(db.prepare('SELECT taken_at, code FROM snapshots ORDER BY taken_at').all().map((row) => ({ ...row })), [{ taken_at: 1, code: 'ba' }, { taken_at: 2, code: 'bb' }])
   assert.deepEqual(quiet(() => initDatabase(db, tempDir(), () => NOW)), [])
+})
+
+test('les colonnes snapshot_seconds et link_mode sont retirées d\'une base d\'avant, les autres réglages restent', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec('CREATE TABLE settings (camera TEXT PRIMARY KEY, clips_enabled INTEGER NOT NULL DEFAULT 1, snapshot_seconds INTEGER NOT NULL, link_mode TEXT)')
+  db.exec("INSERT INTO settings (camera, clips_enabled, snapshot_seconds, link_mode) VALUES ('cam', 0, 60, 'on')")
+  quiet(() => initDatabase(db, tempDir(), () => NOW))
+  const names = (db.prepare('PRAGMA table_info(settings)').all() as { name: string }[]).map((column) => column.name)
+  assert.equal(names.includes('snapshot_seconds'), false)
+  assert.equal(names.includes('link_mode'), false)
+  assert.equal((db.prepare("SELECT clips_enabled FROM settings WHERE camera = 'cam'").get() as { clips_enabled: number }).clips_enabled, 0)
+  // une colonne absente : rien à faire
+  dropColumn(db, 'settings', 'snapshot_seconds')
 })

@@ -15,6 +15,13 @@ export const addColumn = (db: DatabaseSync, table: string, column: string, type:
   }
 }
 
+/** Retire une colonne qui n'est plus lue (les bases d'avant l'ont encore) ; sans effet si elle n'y est pas. */
+export const dropColumn = (db: DatabaseSync, table: string, column: string): void => {
+  if ((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((existing) => existing.name === column)) {
+    db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`)
+  }
+}
+
 const ORIENTATION_MIGRATION_KEY = 'orientation_migrated'
 
 /** Crée les tables et les colonnes qui manquent, puis fait (une fois) la migration des orientations. `now` : l'heure en millisecondes. */
@@ -49,8 +56,7 @@ export const initDatabase = (db: DatabaseSync, dataDir: string, now: () => numbe
     clips_enabled INTEGER NOT NULL DEFAULT 1,
     clips_mode TEXT,
     live_fps INTEGER,
-    light_fps INTEGER,
-    snapshot_seconds INTEGER NOT NULL
+    light_fps INTEGER
   );
   -- Ancienne fusion des clips (retirée le 1er déc 2026) : plus écrite ; ses lignes partent au ménage de la durée de garde.
   CREATE TABLE IF NOT EXISTS merges (
@@ -62,8 +68,11 @@ export const initDatabase = (db: DatabaseSync, dataDir: string, now: () => numbe
     merged_at INTEGER NOT NULL
   );
 `)
-  // Les réglages de la sauvegarde, par caméra (réglés depuis la page) : garder ou non les clips, une image toutes les N secondes.
+  // Les réglages de la sauvegarde, par caméra (réglés depuis la page) : garder ou non les clips (le rythme des images est le même pour toutes les caméras, `SNAPSHOT_INTERVAL_SECONDS`).
   // Les bases créées avant le mode « la nuit » ont `clips_enabled` seul.
+  // Plus de réglage « une image toutes les N secondes » ni de « clip sur la caméra liée » (1er déc 2026) : leurs colonnes sont retirées des bases d'avant (2 déc 2026).
+  dropColumn(db, 'settings', 'snapshot_seconds')
+  dropColumn(db, 'settings', 'link_mode')
   addColumn(db, 'settings', 'clips_mode', 'TEXT')
   addColumn(db, 'settings', 'live_fps', 'INTEGER')
   addColumn(db, 'settings', 'light_fps', 'INTEGER')
