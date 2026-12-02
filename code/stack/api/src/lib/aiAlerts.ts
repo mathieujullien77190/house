@@ -36,7 +36,8 @@ export const alertOf = (id: string, kind: ClaudeKind, note: string, timeZone = '
   const clip = clipOfId(id)
   const category = kindOfNote(kind, note)
   if (!clip || QUIET.has(category)) return null
-  const time = new Date(clip.at * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone })
+  // La date et l'heure du clip (« 02/12/2026 21:30 ») : l'alerte reste lisible des jours après.
+  const time = new Date(clip.at * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone })
   const seen = note.trim() || KIND_DEFAULT[category]
   return `🚨 **${KIND_TEXT[category]} · ${clip.camera} · ${time}** : ${seen}. [Voir le clip](house:clip/${clip.camera}/${id}?at=${clip.at})`
 }

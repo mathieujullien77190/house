@@ -32,9 +32,9 @@ test('le message d’alerte : humain, autre animal, autre ; ni chat ni oiseau', 
   const at = Date.UTC(2026, 10, 30, 21, 5) / 1000
   assert.equal(
     alertOf(`${at}.2-potager`, 'animal', ' renard '),
-    `🚨 **🦊 Autre animal · potager · 22:05** : renard. [Voir le clip](house:clip/potager/${at}.2-potager?at=${at})`,
+    `🚨 **🦊 Autre animal · potager · 30/11/2026 22:05** : renard. [Voir le clip](house:clip/potager/${at}.2-potager?at=${at})`,
   )
-  assert.equal(alertOf(`${at}-portail`, 'person', '', 'UTC'), `🚨 **👤 Humain · portail · 21:05** : une personne. [Voir le clip](house:clip/portail/${at}-portail?at=${at})`)
+  assert.equal(alertOf(`${at}-portail`, 'person', '', 'UTC'), `🚨 **👤 Humain · portail · 30/11/2026 21:05** : une personne. [Voir le clip](house:clip/portail/${at}-portail?at=${at})`)
   assert.match(alertOf(`${at}-portail`, 'animal', '  ') ?? '', /: un animal\./)
   // une personne n'est jamais prise pour un chat
   assert.match(alertOf(`${at}-portail`, 'person', 'un homme et son chat') ?? '', /Humain/)
