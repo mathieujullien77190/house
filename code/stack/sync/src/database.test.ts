@@ -33,7 +33,7 @@ test('une base neuve : toutes les tables et colonnes, migration faite une seule 
   const db = new DatabaseSync(':memory:')
   const lines = quiet(() => initDatabase(db, dir, () => NOW))
   assert.match(lines[0] ?? '', /Orientation : événements étiquetés/)
-  for (const table of ['events', 'last_images', 'live_streams', 'snapshots', 'settings', 'merges', 'app_settings']) assert.ok(columns(db, table).length > 0, table)
+  for (const table of ['events', 'last_images', 'live_streams', 'snapshots', 'settings', 'merges', 'claude_scans', 'app_settings']) assert.ok(columns(db, table).length > 0, table)
   assert.ok(columns(db, 'snapshots').includes('code'))
   assert.ok(columns(db, 'events').includes('clip_audio_path'))
   assert.ok(columns(db, 'events').includes('labelled_at'))

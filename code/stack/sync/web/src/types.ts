@@ -66,17 +66,17 @@ export interface Media {
   kind: 'video' | 'image'
 }
 
-/** L'énergie des caméras depuis le début du suivi (estimation) ; `since` : ISO, null tant qu'aucun relevé n'a réussi. */
+/** L'énergie des caméras depuis le début du suivi (estimation) ; `since` : ISO, null tant qu'aucun relevé n'a réussi. Par caméra : `on` allumée en ce moment (null : inconnu), `onSeconds` le temps allumée depuis `onSince` (null : jamais relevé). */
 export interface CameraEnergy {
   since: string | null
-  cameras: { camera: string; kwh: number; cost: number; watts: number | null }[]
+  cameras: { camera: string; kwh: number; cost: number; watts: number | null; on: boolean | null; onSeconds: number | null; onSince: string | null }[]
   total: { kwh: number; cost: number }
 }
 
 /** L'énergie des lampes Hue depuis le début du suivi (estimation), la plus gourmande d'abord ; `since` : ISO, null tant qu'aucun relevé n'a réussi. */
 export interface LampEnergy {
   since: string | null
-  lamps: { lamp: string; kwh: number; cost: number; watts: number | null }[]
+  lamps: { lamp: string; kwh: number; cost: number; watts: number | null; on: boolean | null; onSeconds: number | null; onSince: string | null }[]
   total: { kwh: number; cost: number }
 }
 
@@ -87,6 +87,10 @@ export interface MachineEnergy {
   cost: number
   /** La puissance actuelle (W) du processeur ; null tant qu'aucun relevé n'a réussi. */
   watts: number | null
+  /** Allumé en ce moment (null : inconnu), le temps allumé en secondes depuis `onSince` (null : jamais relevé). */
+  on: boolean | null
+  onSeconds: number | null
+  onSince: string | null
 }
 
 /** Un relevé de température : l'heure (secondes depuis 1970, début d'heure), la source (« Météo », « Clim salon », « Hue motion exterieur ») et les degrés Celsius. */
@@ -99,13 +103,17 @@ export interface TemperaturePoint {
 /** La consommation du chauffage depuis le début du journal (estimation : minutes allumées × puissance du radiateur) ; `watts` : 2000 pendant une activation, 0 sinon. */
 export type HeatingEnergy = MachineEnergy
 
-/** Un nœud de l'arbre de la consommation : un appareil (feuille) ou un groupe dont les chiffres sont la somme de ses enfants. `watts` : puissance actuelle (null : inconnue), `kwh` et `cost` : depuis le début du suivi. */
+/** Un nœud de l'arbre de la consommation : un appareil (feuille) ou un groupe dont les chiffres sont la somme de ses enfants. `watts` : puissance actuelle (null : inconnue), `kwh` et `cost` : depuis le début du suivi. Le temps allumé n'a de sens que pour un appareil : `on` (allumé en ce moment, null : inconnu), `onSeconds` depuis `onSince` (null : jamais relevé) ; un groupe n'a que `lit`, le nombre d'appareils allumés sur ceux dont l'état est connu (null : aucun connu). */
 export interface EnergyNode {
   id: string
   label: string
   watts: number | null
   kwh: number
   cost: number
+  on: boolean | null
+  onSeconds: number | null
+  onSince: string | null
+  lit: { on: number; total: number } | null
   children: EnergyNode[]
 }
 

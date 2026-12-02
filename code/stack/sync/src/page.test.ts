@@ -35,7 +35,7 @@ const setup = (env: Record<string, string> = {}, prepare: (ctx: TestContext) => 
   const page = createPage(ctx, {
     hueLog: { list: (params) => (hueCalls.push(params.toString()), { status: { configured: false, listening: false, lastEventAt: null }, entries: [] }) },
     resetLiveFpsCheck: () => void resets.push('reset'),
-    watts: { cameras: () => new Map([['cam', 6.5]]), lamps: () => new Map([['Spot', 4]]), machine: () => 12.5 },
+    watts: { cameras: () => new Map([['cam', 6.5]]), lamps: () => new Map([['Spot', 4]]), machine: () => 12.5, cameraOn: () => new Map([['cam', true]]), lampOn: () => new Map([['Spot', false]]) },
     sunsetNext: () => sunset.next,
   })
   const call = async (spec: Call): Promise<FakeResponse> => {
@@ -131,7 +131,7 @@ test('les services de données', async () => {
   const settings = json(await get('/api/settings')) as { camera: string }[]
   assert.deepEqual(settings.map((s) => s.camera), ['cam'])
   const full = json(await get('/api/overview')) as { database: { tables: unknown[]; size: number }; backup: { disk: { total: number } } }
-  assert.equal(full.database.tables.length, 14)
+  assert.equal(full.database.tables.length, 15)
   assert.ok(full.backup.disk.total > 0)
   const light = json(await get('/api/overview?part=database')) as typeof full
   assert.equal(light.backup.disk.total, 0)
@@ -145,16 +145,16 @@ test('les services de données', async () => {
   const energy = json(await get('/api/camera-energy')) as { since: string | null; cameras: unknown[]; total: { kwh: number } }
   assert.deepEqual(energy, { since: null, cameras: [], total: { kwh: 0, cost: 0 } })
   assert.deepEqual(json(await get('/api/lamp-energy')), { since: null, lamps: [], total: { kwh: 0, cost: 0 } })
-  assert.deepEqual(json(await get('/api/machine-energy')), { since: null, kwh: 0, cost: 0, watts: 12.5 })
-  assert.deepEqual(json(await get('/api/heating-energy')), { since: null, kwh: 0, cost: 0, watts: 0 })
+  assert.deepEqual(json(await get('/api/machine-energy')), { since: null, kwh: 0, cost: 0, onSeconds: null, onSince: null, watts: 12.5, on: true })
+  assert.deepEqual(json(await get('/api/heating-energy')), { since: null, kwh: 0, cost: 0, onSeconds: null, onSince: null, watts: 0, on: false })
   assert.deepEqual(json(await get('/api/temperatures?days=3')), { points: [] })
   assert.deepEqual(json(await get('/api/temperatures')), { points: [] })
-  ctx.db.exec("INSERT INTO camera_energy VALUES ('cam', 'h', 1, 0, 0.1), ('autre', 'h', 1, 0, 0.1)")
-  ctx.db.exec("INSERT INTO lamp_energy VALUES ('Spot', 'h', 1, 0, 0.1), ('Eteinte', 'h', 0.5, 0, 0.1)")
-  const cameras = (json(await get('/api/camera-energy')) as { cameras: { camera: string; watts: number | null }[] }).cameras
-  assert.deepEqual(cameras.map((c) => [c.camera, c.watts]), [['autre', null], ['cam', 6.5]])
-  const lamps = (json(await get('/api/lamp-energy')) as { lamps: { lamp: string; watts: number | null }[] }).lamps
-  assert.deepEqual(lamps.map((l) => [l.lamp, l.watts]), [['Spot', 4], ['Eteinte', null]])
+  ctx.db.exec("INSERT INTO camera_energy (camera, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES ('cam', 'h', 1, 0, 0.1, 600), ('autre', 'h', 1, 0, 0.1, NULL)")
+  ctx.db.exec("INSERT INTO lamp_energy (lamp, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES ('Spot', 'h', 1, 0, 0.1, 30), ('Eteinte', 'h', 0.5, 0, 0.1, NULL)")
+  const cameras = (json(await get('/api/camera-energy')) as { cameras: { camera: string; watts: number | null; on: boolean | null; onSeconds: number | null; onSince: string | null }[] }).cameras
+  assert.deepEqual(cameras.map((c) => [c.camera, c.watts, c.on, c.onSeconds, c.onSince]), [['autre', null, null, null, null], ['cam', 6.5, true, 600, null]])
+  const lamps = (json(await get('/api/lamp-energy')) as { lamps: { lamp: string; watts: number | null; on: boolean | null; onSeconds: number | null }[] }).lamps
+  assert.deepEqual(lamps.map((l) => [l.lamp, l.watts, l.on, l.onSeconds]), [['Spot', 4, false, 30], ['Eteinte', null, null, null]])
   assert.equal((await get('/api/inconnu')).status, 404)
   assert.equal((await get('/files/autre/chose.txt')).status, 404)
 })

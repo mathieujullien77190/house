@@ -20,6 +20,7 @@ const parts = (patch: { cameras?: Map<string, string[]>; events?: Partial<Parts[
       rec: { syncCameras: step('cameras', patch.cameras ?? new Map([['http://a', ['cam1', 'cam2']]])) } as unknown as Parts['rec'],
       events: { syncEvents: step('events', 2), syncOngoingEvents: step('ongoing', 1), syncLabels: step('labels', 0), ...patch.events } as unknown as Parts['events'],
       clips: { retryMissingClips: step('retry', 1), syncWebClips: step('web', 1), syncAudioClips: step('audio', 1), syncShapesClips: step('shapes', 1), purgeEmptyClips: step('empty', 3), purgeOldClips: step('purge', { clips: 4, snapshots: 5, journal: 6, events: 7, merges: 8 }), ...patch.clips } as unknown as Parts['clips'],
+      scanLog: { sync: () => void order.push('scanLog') } as unknown as Parts['scanLog'],
       control: { syncDetection: step('detection', undefined), syncLiveFps: step('fps', undefined) } as unknown as Parts['control'],
       snapshots: patch.snapshots ?? step('snapshots', 2),
     },
@@ -30,7 +31,7 @@ test('un tour enchaîne caméras, événements, réglages, clips, images et mén
   const ctx = testContext()
   const { parts: p, order } = parts()
   await createPoller(ctx, p).poll()
-  assert.deepEqual(order, ['cameras', 'events', 'ongoing', 'labels', 'detection', 'fps', 'retry', 'web', 'audio', 'shapes', 'empty', 'snapshots', 'purge'])
+  assert.deepEqual(order, ['cameras', 'events', 'ongoing', 'labels', 'detection', 'fps', 'retry', 'web', 'audio', 'shapes', 'scanLog', 'empty', 'snapshots', 'purge'])
   assert.deepEqual(ctx.logs, ['2 caméra(s), 2 nouvel(aux) événement(s), 1 en cours, 4 clip(s) récupéré(s), 2 image(s), 3 clip(s) vide(s) supprimé(s), 4 vieux clip(s) effacé(s), 5 vieille(s) image(s) effacée(s), 6 ligne(s) du journal des lampes effacée(s), 7 vieil(s) événement(s) effacé(s), 8 vieille(s) ligne(s) de fusion effacée(s)'])
 })
 

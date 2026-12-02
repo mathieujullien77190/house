@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateMs, formatSize, splitMs, splitSeconds } from './format'
+import { formatDateMs, formatDuration, formatSize, splitMs, splitSeconds } from './format'
 
 describe('formatSize', () => {
   it('choisit la plus grande unité lisible', () => {
@@ -23,5 +23,18 @@ describe('dates', () => {
   it('splitMs et splitSeconds séparent le jour et l’heure', () => {
     expect(splitMs(ms)).toEqual({ date: '07/11/2026', time: '14:05:09' })
     expect(splitSeconds(ms / 1000)).toEqual(splitMs(ms))
+  })
+})
+
+describe('formatDuration', () => {
+  it('jours, heures, minutes ; des secondes seulement sous une minute', () => {
+    expect(formatDuration(0)).toBe('0 s')
+    expect(formatDuration(59.9)).toBe('59 s')
+    expect(formatDuration(60)).toBe('1 min')
+    expect(formatDuration(8 * 60 + 30)).toBe('8 min')
+    expect(formatDuration(12 * 3600 + 5 * 60)).toBe('12 h 05')
+    expect(formatDuration(3 * 86_400 + 4 * 3600 + 12 * 60)).toBe('3 j 04 h 12')
+    expect(formatDuration(86_400)).toBe('1 j 00 h 00')
+    expect(formatDuration(-5)).toBe('0 s')
   })
 })

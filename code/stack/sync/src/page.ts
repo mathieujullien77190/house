@@ -63,6 +63,9 @@ export interface CurrentWatts {
   cameras: () => Map<string, number>
   lamps: () => Map<string, number>
   machine: () => number | null
+  /** Chaque caméra mesurée, chaque lampe : allumée en ce moment ? (absente : inconnu). */
+  cameraOn: () => Map<string, boolean>
+  lampOn: () => Map<string, boolean>
 }
 
 const CLIPS_LISTING_MS = 30_000
@@ -180,16 +183,24 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
     if (pathname === '/api/camera-energy') {
       const energy = readCameraEnergy(db)
       const current = watts.cameras()
-      return sendJson(res, 200, { ...energy, cameras: energy.cameras.map((c) => ({ ...c, watts: current.get(c.camera) ?? null })) })
+      const on = watts.cameraOn()
+      return sendJson(res, 200, { ...energy, cameras: energy.cameras.map((c) => ({ ...c, watts: current.get(c.camera) ?? null, on: on.get(c.camera) ?? null })) })
     }
     if (pathname === '/api/lamp-energy') {
       const energy = readLampEnergy(db)
       const current = watts.lamps()
-      return sendJson(res, 200, { ...energy, lamps: energy.lamps.map((l) => ({ ...l, watts: current.get(l.lamp) ?? null })) })
+      const on = watts.lampOn()
+      return sendJson(res, 200, { ...energy, lamps: energy.lamps.map((l) => ({ ...l, watts: current.get(l.lamp) ?? null, on: on.get(l.lamp) ?? null })) })
     }
     if (pathname === '/api/temperatures') return sendJson(res, 200, { points: readTemperatures(db, Math.floor(Date.now() / 1000), Math.min(366, Math.max(1, Number(params.get('days')) || 7))) })
-    if (pathname === '/api/heating-energy') return sendJson(res, 200, readHeatingEnergy(db))
-    if (pathname === '/api/machine-energy') return sendJson(res, 200, { ...readMachineEnergy(db), watts: watts.machine() })
+    if (pathname === '/api/heating-energy') {
+      const energy = readHeatingEnergy(db)
+      return sendJson(res, 200, { ...energy, on: energy.watts > 0 })
+    }
+    if (pathname === '/api/machine-energy') {
+      const current = watts.machine()
+      return sendJson(res, 200, { ...readMachineEnergy(db), watts: current, on: current !== null })
+    }
     if (pathname === '/api/table') {
       const { page, size } = pageParams(params)
       const result = readTable(db, params.get('name') ?? '', page, size, filterParams(params))

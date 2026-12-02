@@ -6,6 +6,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { HOUR_MS, MAX_GAP_MS, OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH, slicesOf } from './cameraEnergy.ts'
 import { messageOf, type Context } from './context.ts'
+import { addOnSecondsColumn, markOnTimeSince, ON_SECONDS_UPDATE, onTimeOf } from './onTime.ts'
 import { readCpuPower, type CpuPower } from './power.ts'
 
 export const MACHINE_ENERGY_TABLE = 'machine_energy'
@@ -22,9 +23,11 @@ export const createMachineEnergyTable = (db: DatabaseSync): void => {
       wh_offpeak REAL NOT NULL DEFAULT 0,
       wh_peak REAL NOT NULL DEFAULT 0,
       cost REAL NOT NULL DEFAULT 0,
+      seconds_on REAL,
       PRIMARY KEY (device, hour)
     );
   `)
+  addOnSecondsColumn(db, MACHINE_ENERGY_TABLE)
 }
 
 export interface MachineEnergyTotals {
@@ -32,13 +35,16 @@ export interface MachineEnergyTotals {
   since: string | null
   kwh: number
   cost: number
+  /** Le temps allumé : House Sync tourne, donc le mini PC est allumé (le temps écoulé des relevés) ; nul si jamais relevé. */
+  onSeconds: number | null
+  onSince: string | null
 }
 
 /** Les totaux depuis le début. */
 export const readMachineEnergy = (db: DatabaseSync): MachineEnergyTotals => {
   const since = (db.prepare('SELECT value FROM app_settings WHERE key = ?').get(MACHINE_SINCE_KEY) as { value: string } | undefined)?.value ?? null
-  const row = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${MACHINE_ENERGY_TABLE}`).get() as { wh: number | null; cost: number | null }
-  return { since, kwh: (row.wh ?? 0) / 1000, cost: row.cost ?? 0 }
+  const row = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost, SUM(seconds_on) AS seconds FROM ${MACHINE_ENERGY_TABLE}`).get() as { wh: number | null; cost: number | null; seconds: number | null }
+  return { since, kwh: (row.wh ?? 0) / 1000, cost: row.cost ?? 0, ...onTimeOf(db, row.seconds) }
 }
 
 export type CpuReader = () => Promise<CpuPower | null>
@@ -47,8 +53,8 @@ export type CpuReader = () => Promise<CpuPower | null>
 export const createMachineEnergy = (ctx: Context, readCpu: CpuReader = () => readCpuPower(ctx.config.powerFile)) => {
   const { db } = ctx
   const upsert = db.prepare(
-    `INSERT INTO ${MACHINE_ENERGY_TABLE} (device, hour, wh_offpeak, wh_peak, cost) VALUES (:device, :hour, :off, :peak, :cost)
-     ON CONFLICT (device, hour) DO UPDATE SET wh_offpeak = wh_offpeak + :off, wh_peak = wh_peak + :peak, cost = cost + :cost`,
+    `INSERT INTO ${MACHINE_ENERGY_TABLE} (device, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES (:device, :hour, :off, :peak, :cost, :sec)
+     ON CONFLICT (device, hour) DO UPDATE SET wh_offpeak = wh_offpeak + :off, wh_peak = wh_peak + :peak, cost = cost + :cost, ${ON_SECONDS_UPDATE}`,
   )
   let previous: { at: number; watts: number } | null = null
 
@@ -60,7 +66,7 @@ export const createMachineEnergy = (ctx: Context, readCpu: CpuReader = () => rea
         const wh = (watts * slice.ms) / HOUR_MS
         const off = slice.offPeak ? wh : 0
         const peak = slice.offPeak ? 0 : wh
-        upsert.run({ device: MACHINE_DEVICE, hour: slice.hour, off, peak, cost: ((off * OFF_PEAK_PRICE_KWH) + (peak * PEAK_PRICE_KWH)) / 1000 })
+        upsert.run({ device: MACHINE_DEVICE, hour: slice.hour, off, peak, cost: ((off * OFF_PEAK_PRICE_KWH) + (peak * PEAK_PRICE_KWH)) / 1000, sec: slice.ms / 1000 })
       }
       db.exec('COMMIT')
     } catch (error) {
@@ -82,7 +88,10 @@ export const createMachineEnergy = (ctx: Context, readCpu: CpuReader = () => rea
     const at = ctx.now()
     try {
       if (previous) record(previous.watts, previous.at, Math.min(at, previous.at + MAX_GAP_MS))
-      else db.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').run(MACHINE_SINCE_KEY, new Date(at).toISOString())
+      else {
+        db.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').run(MACHINE_SINCE_KEY, new Date(at).toISOString())
+        markOnTimeSince(db, at)
+      }
     } catch (error) {
       ctx.log(`Énergie du mini PC : ${messageOf(error)}`)
     }

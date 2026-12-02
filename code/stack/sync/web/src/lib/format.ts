@@ -20,3 +20,16 @@ export const splitMs = (ms: number): { date: string; time: string } => {
   const date = new Date(ms)
   return { date: date.toLocaleDateString('fr-FR', { dateStyle: 'short' }), time: date.toLocaleTimeString('fr-FR', { timeStyle: 'medium' }) }
 }
+
+/** Une durée en secondes, lisible : « 3 j 04 h 12 », « 12 h 05 », « 8 min » ; des secondes seulement sous une minute. */
+export const formatDuration = (seconds: number): string => {
+  const total = Math.max(0, Math.floor(seconds))
+  if (total < 60) return `${total} s`
+  const minutes = Math.floor(total / 60) % 60
+  const hours = Math.floor(total / 3600) % 24
+  const days = Math.floor(total / 86400)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  if (days > 0) return `${days} j ${pad(hours)} h ${pad(minutes)}`
+  if (hours > 0) return `${hours} h ${pad(minutes)}`
+  return `${minutes} min`
+}

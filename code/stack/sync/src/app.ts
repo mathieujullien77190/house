@@ -12,6 +12,7 @@ import { createEvents } from './events.ts'
 import { createHueLog } from './hueLog.ts'
 import { apiTargetOf, createPage, createPageServer } from './page.ts'
 import { createPoller } from './poll.ts'
+import { createScanLog } from './scanLog.ts'
 import { createRecorder } from './recorder.ts'
 import { createSettings } from './settings.ts'
 import { createSnapshots } from './snapshots.ts'
@@ -79,7 +80,7 @@ export const startApp = async (deps: AppDeps) => {
   const lampEnergy = createLampEnergy(ctx, apiTarget)
   const machineEnergy = createMachineEnergy(ctx)
   const temperatures = createTemperatureLog(ctx, apiTarget)
-  const poller = createPoller(ctx, { rec, events, clips, control, snapshots })
+  const poller = createPoller(ctx, { rec, events, clips, control, snapshots, scanLog: createScanLog(ctx) })
   // Les images toutes les 5, 10 ou 15 s : un minuteur à part (chaque seconde, pour tomber à une seconde près), car le tour de polling est de 30 s.
   const snapshotTimer = setInterval(() => void snapshots.again(), 1_000)
   // La pluie, pour le mode pluie automatique des caméras : la météo chez soi, relue toutes les 10 minutes.
@@ -87,7 +88,7 @@ export const startApp = async (deps: AppDeps) => {
   void weather.poll()
   const weatherTimer = setInterval(() => void weather.poll(), WEATHER_POLL_MS)
   const sunset = createSunsetLights(ctx, apiTarget)
-  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current }, sunsetNext: sunset.next })
+  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn }, sunsetNext: sunset.next })
 
   // La surveillance de la box : les appareils connus et invités, leurs connexions (via GET /box de House API).
   const boxWatcher = createBoxWatcher(ctx, apiTarget)

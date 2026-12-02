@@ -5,6 +5,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { cameraOrderSql } from './cameraOrder.ts'
 import { messageOf, type Context } from './context.ts'
+import { addOnSecondsColumn, markOnTimeSince, ON_SECONDS_UPDATE, onTimeOf } from './onTime.ts'
 import { fetchCameraPower, type ApiTarget, type CameraPower } from './power.ts'
 
 export const CAMERA_ENERGY_TABLE = 'camera_energy'
@@ -37,9 +38,11 @@ export const createCameraEnergyTable = (db: DatabaseSync): void => {
       wh_offpeak REAL NOT NULL DEFAULT 0,
       wh_peak REAL NOT NULL DEFAULT 0,
       cost REAL NOT NULL DEFAULT 0,
+      seconds_on REAL,
       PRIMARY KEY (camera, hour)
     );
   `)
+  addOnSecondsColumn(db, CAMERA_ENERGY_TABLE)
 }
 
 const parisClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -74,7 +77,8 @@ export const slicesOf = (from: number, to: number): Slice[] => {
 export interface CameraEnergyTotals {
   /** Le début du suivi (ISO) ; null tant qu'aucun relevé n'a réussi. */
   since: string | null
-  cameras: { camera: string; kwh: number; cost: number }[]
+  /** `onSeconds` : le temps allumée (alimentée par le PoE, puissance > 0) ; nul si jamais relevé ; `onSince` : depuis quand ce temps est suivi. */
+  cameras: { camera: string; kwh: number; cost: number; onSeconds: number | null; onSince: string | null }[]
   total: { kwh: number; cost: number }
 }
 
@@ -82,9 +86,9 @@ export interface CameraEnergyTotals {
 export const readCameraEnergy = (db: DatabaseSync): CameraEnergyTotals => {
   const since = (db.prepare('SELECT value FROM app_settings WHERE key = ?').get(SINCE_KEY) as { value: string } | undefined)?.value ?? null
   const rows = db
-    .prepare(`SELECT camera, SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${CAMERA_ENERGY_TABLE} GROUP BY camera ORDER BY ${cameraOrderSql()}`)
-    .all() as { camera: string; wh: number; cost: number }[]
-  const cameras = rows.map((row) => ({ camera: row.camera, kwh: row.wh / 1000, cost: row.cost }))
+    .prepare(`SELECT camera, SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost, SUM(seconds_on) AS seconds FROM ${CAMERA_ENERGY_TABLE} GROUP BY camera ORDER BY ${cameraOrderSql()}`)
+    .all() as { camera: string; wh: number; cost: number; seconds: number | null }[]
+  const cameras = rows.map((row) => ({ camera: row.camera, kwh: row.wh / 1000, cost: row.cost, ...onTimeOf(db, row.seconds) }))
   return { since, cameras, total: { kwh: cameras.reduce((sum, c) => sum + c.kwh, 0), cost: cameras.reduce((sum, c) => sum + c.cost, 0) } }
 }
 
@@ -94,12 +98,13 @@ export type PowerFetcher = (target: ApiTarget) => Promise<CameraPower[]>
 export const createCameraEnergy = (ctx: Context, targetOf: () => ApiTarget | null, fetchPower: PowerFetcher = fetchCameraPower) => {
   const { db } = ctx
   const upsert = db.prepare(
-    `INSERT INTO ${CAMERA_ENERGY_TABLE} (camera, hour, wh_offpeak, wh_peak, cost) VALUES (:camera, :hour, :off, :peak, :cost)
-     ON CONFLICT (camera, hour) DO UPDATE SET wh_offpeak = wh_offpeak + :off, wh_peak = wh_peak + :peak, cost = cost + :cost`,
+    `INSERT INTO ${CAMERA_ENERGY_TABLE} (camera, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES (:camera, :hour, :off, :peak, :cost, :sec)
+     ON CONFLICT (camera, hour) DO UPDATE SET wh_offpeak = wh_offpeak + :off, wh_peak = wh_peak + :peak, cost = cost + :cost, ${ON_SECONDS_UPDATE}`,
   )
-  let previous: { at: number; watts: Map<string, number> } | null = null
+  /** `on` : allumée (alimentée par le PoE et puissance > 0) ; absente d'`on` (puissance estimée, pas mesurée) : état inconnu, aucune durée comptée. */
+  let previous: { at: number; watts: Map<string, number>; on: Map<string, boolean> } | null = null
 
-  const record = (watts: Map<string, number>, from: number, to: number): void => {
+  const record = (watts: Map<string, number>, on: Map<string, boolean>, from: number, to: number): void => {
     const slices = slicesOf(from, to)
     db.exec('BEGIN')
     try {
@@ -108,7 +113,8 @@ export const createCameraEnergy = (ctx: Context, targetOf: () => ApiTarget | nul
           const wh = (power * slice.ms) / HOUR_MS
           const off = slice.offPeak ? wh : 0
           const peak = slice.offPeak ? 0 : wh
-          upsert.run({ camera, hour: slice.hour, off, peak, cost: ((off * OFF_PEAK_PRICE_KWH) + (peak * PEAK_PRICE_KWH)) / 1000 })
+          const lit = on.get(camera)
+          upsert.run({ camera, hour: slice.hour, off, peak, cost: ((off * OFF_PEAK_PRICE_KWH) + (peak * PEAK_PRICE_KWH)) / 1000, sec: lit === undefined ? null : lit ? slice.ms / 1000 : 0 })
         }
       }
       db.exec('COMMIT')
@@ -131,17 +137,22 @@ export const createCameraEnergy = (ctx: Context, targetOf: () => ApiTarget | nul
     }
     const at = ctx.now()
     try {
-      if (previous) record(previous.watts, previous.at, Math.min(at, previous.at + MAX_GAP_MS))
-      else db.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').run(SINCE_KEY, new Date(at).toISOString())
+      if (previous) record(previous.watts, previous.on, previous.at, Math.min(at, previous.at + MAX_GAP_MS))
+      else {
+        db.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').run(SINCE_KEY, new Date(at).toISOString())
+        markOnTimeSince(db, at)
+      }
     } catch (error) {
       ctx.log(`Énergie des caméras : ${messageOf(error)}`)
     }
     const watts = new Map(cameras.map((camera) => [camera.camera, camera.watts]))
     for (const [camera, estimate] of Object.entries(ESTIMATED_WATTS)) if (!watts.has(camera)) watts.set(camera, estimate)
-    previous = { at, watts }
+    previous = { at, watts, on: new Map(cameras.map((camera) => [camera.camera, camera.powered && camera.watts > 0])) }
     return true
   }
   /** La dernière puissance connue (W) de chaque caméra ; vide tant qu'aucun relevé n'a réussi. */
   const current = (): Map<string, number> => new Map(previous?.watts ?? [])
-  return { sample, current }
+  /** Chaque caméra mesurée est-elle allumée en ce moment ? Les estimées n'y sont pas (état inconnu). */
+  const currentOn = (): Map<string, boolean> => new Map(previous?.on ?? [])
+  return { sample, current, currentOn }
 }

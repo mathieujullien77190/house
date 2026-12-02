@@ -4,6 +4,7 @@ import type { Clips } from './clips.ts'
 import type { Control } from './control.ts'
 import type { createEvents } from './events.ts'
 import type { Recorder } from './recorder.ts'
+import type { ScanLog } from './scanLog.ts'
 
 export interface Poller {
   /** Un tour ; sans effet si le précédent n'est pas fini ou si l'arrêt est demandé. */
@@ -20,11 +21,12 @@ export const createPoller = (
     rec: Recorder
     events: ReturnType<typeof createEvents>
     clips: Clips
+    scanLog: ScanLog
     control: Control
     snapshots: (cameras: string[]) => Promise<number>
   },
 ): Poller => {
-  const { rec, events, clips, control, snapshots } = parts
+  const { rec, events, clips, control, snapshots, scanLog } = parts
   let busy = false
   let stopping = false
   const poll = async (): Promise<void> => {
@@ -48,6 +50,8 @@ export const createPoller = (
         }
       }
       const repaired = (await clips.retryMissingClips()) + (await clips.syncWebClips()) + (await clips.syncAudioClips()) + (await clips.syncShapesClips())
+      // Les analyses de Claude recopiées dans la base (une ligne de journal par analyse, dans scanLog.ts) : avant la suppression des clips vides, qui efface leur événement.
+      scanLog.sync()
       // Les clips où Claude n'a rien vu (une ligne de journal par clip, dans clips.ts).
       const empty = await clips.purgeEmptyClips()
       const taken = await snapshots(cameras)

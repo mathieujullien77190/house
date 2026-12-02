@@ -5,6 +5,7 @@ export const MAIN_COLUMNS: Record<string, string[]> = {
   lamp_energy: ['lamp', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   machine_energy: ['device', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   heating_log: ['id', 'started_at', 'origin', 'minutes', 'temperature', 'cost'],
+  claude_scans: ['scanned_at', 'camera', 'result', 'kind', 'clip_started_at'],
 }
 export const DETAILS_CLASS = 'm-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 font-mono text-[0.78rem]'
 export const DETAIL_LABEL_CLASS = 'm-0 text-muted'

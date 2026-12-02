@@ -18,7 +18,7 @@ const setup = (start: string) => {
     return answer.current
   }
   const energy = createCameraEnergy(ctx, () => target, fetchPower)
-  const rows = () => ctx.db.prepare('SELECT camera, hour, wh_offpeak, wh_peak, cost FROM camera_energy ORDER BY camera, hour').all() as Record<string, unknown>[]
+  const rows = () => ctx.db.prepare('SELECT camera, hour, wh_offpeak, wh_peak, cost, seconds_on FROM camera_energy ORDER BY camera, hour').all() as Record<string, unknown>[]
   return { ctx, answer, energy, rows }
 }
 const near = (actual: unknown, expected: number) => assert.ok(Math.abs(Number(actual) - expected) < 1e-9, `${String(actual)} différent de ${expected}`)
@@ -45,7 +45,7 @@ test('slicesOf : coupé à chaque minute, jamais à cheval sur une heure', () =>
 
 test('readCameraEnergy : les caméras dans leur ordre d’arrivée, les autres après', () => {
   const { ctx } = setup('2026-11-09T02:00:00Z')
-  ctx.db.exec("INSERT INTO camera_energy VALUES ('zebre', 'h', 1, 0, 0.1), ('voliere-toit', 'h', 1, 0, 0.1), ('voliere-interieur', 'h', 1, 0, 0.1), ('abeille', 'h', 1, 0, 0.1)")
+  ctx.db.exec("INSERT INTO camera_energy (camera, hour, wh_offpeak, wh_peak, cost) VALUES ('zebre', 'h', 1, 0, 0.1), ('voliere-toit', 'h', 1, 0, 0.1), ('voliere-interieur', 'h', 1, 0, 0.1), ('abeille', 'h', 1, 0, 0.1)")
   assert.deepEqual(
     readCameraEnergy(ctx.db).cameras.map((c) => c.camera),
     ['voliere-interieur', 'voliere-toit', 'abeille', 'zebre'],
@@ -150,6 +150,44 @@ test('current : vide avant le premier relevé, puis la dernière puissance de ch
   answer.current = [cam('a', 6), cam('b', 12)]
   await energy.sample()
   assert.deepEqual([...energy.current()], [['a', 6], ['b', 12], ...Object.entries(ESTIMATED_WATTS)])
+})
+
+test('le temps allumé : une caméra alimentée avec une puissance > 0 compte le temps écoulé, éteinte 0, estimée rien', async () => {
+  const { ctx, answer, energy, rows } = setup('2026-11-09T02:00:00Z')
+  answer.current = [cam('on', 6), { camera: 'off', watts: 0, powered: false }, { camera: 'zero', watts: 0, powered: true }]
+  await energy.sample()
+  assert.deepEqual(readCameraEnergy(ctx.db).cameras, [])
+  ctx.time.advance(60_000)
+  await energy.sample()
+  ctx.time.advance(90_000)
+  await energy.sample()
+  const seconds = Object.fromEntries(rows().map((row) => [row.camera, row.seconds_on]))
+  assert.equal(seconds.on, 150)
+  assert.equal(seconds.off, 0)
+  assert.equal(seconds.zero, 0)
+  assert.equal(seconds.potager, null)
+  const totals = readCameraEnergy(ctx.db).cameras
+  assert.deepEqual(totals.find((c) => c.camera === 'on')?.onSeconds, 150)
+  assert.equal(totals.find((c) => c.camera === 'on')?.onSince, '2026-11-09T02:00:00.000Z')
+  assert.deepEqual(totals.find((c) => c.camera === 'off')?.onSeconds, 0)
+  assert.equal(totals.find((c) => c.camera === 'potager')?.onSeconds, null)
+  assert.equal(totals.find((c) => c.camera === 'potager')?.onSince, null)
+  assert.deepEqual([...energy.currentOn()].sort(), [['off', false], ['on', true], ['zero', false]])
+})
+
+test('le temps allumé : un trou de plus de 5 minutes est plafonné, une ligne d\'avant (NULL) repart de zéro et le total ignore les inconnus', async () => {
+  const { ctx, answer, energy, rows } = setup('2026-11-09T02:00:00Z')
+  ctx.db.exec("INSERT INTO camera_energy (camera, hour, wh_offpeak, wh_peak, cost) VALUES ('a', '2026-11-09T02:00:00.000Z', 1, 0, 0.1), ('a', '2026-11-09T01:00:00.000Z', 1, 0, 0.1)")
+  assert.equal(readCameraEnergy(ctx.db).cameras[0].onSeconds, null)
+  assert.deepEqual([...energy.currentOn()], [])
+  answer.current = [cam('a', 12)]
+  await energy.sample()
+  ctx.time.advance(60 * 60_000)
+  await energy.sample()
+  const row = rows().find((r) => r.camera === 'a' && r.hour === '2026-11-09T02:00:00.000Z')
+  assert.equal(row?.seconds_on, 300)
+  assert.equal(rows().find((r) => r.camera === 'a' && r.hour === '2026-11-09T01:00:00.000Z')?.seconds_on, null)
+  assert.equal(readCameraEnergy(ctx.db).cameras.find((c) => c.camera === 'a')?.onSeconds, 300)
 })
 
 test('ESTIMATED_WATTS : une caméra absente de /poe compte sa puissance estimée, la mesure l’emporte dès qu’elle arrive', async () => {

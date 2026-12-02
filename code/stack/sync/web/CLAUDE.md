@@ -21,6 +21,7 @@ Projet Vite + React + TypeScript à part, mêmes conventions que la WebApp (`../
   - **Arbre unique** « Consommation électrique (estimation) » (`components/EnergyTree`, `lib/energyTree.ts` : `buildEnergyTree`) :
     - racine = somme ; branches Caméras, Lampes Hue, Mini PC (processeur seul) ; une feuille par caméra et par lampe ;
     - chaque nœud : puissance (W), énergie (kWh) et coût (€) depuis le début du suivi ; un groupe somme ses enfants (puissance inconnue = 0) ;
+    - une feuille ajoute « allumé 3 j 04 h 12 » (`formatDuration` de `lib/format.ts` : jours, heures, minutes ; secondes sous 1 min ; « allumé — » si jamais relevé), avec en infobulle « depuis le 2 déc. 2026 » (`onSince`) ; un groupe **ne somme pas** les durées, il montre « 6 / 8 allumés » (appareils dont l'état `on` est connu) ;
     - **groupes fermés au départ** ; source absente = pas de branche ; aucune source = un message.
 - **Docker** : une fiche par conteneur.
 - **Automatisations** : tout ce qui agit ou tourne tout seul dans la maison (House Sync, enregistreur, House API, pont Hue, systemd, Docker), un bloc par service (`components/Automations/CLAUDE.md`). Catalogue écrit à la main (`AUTOMATIONS`) : **à tenir à jour quand une automatisation change**.

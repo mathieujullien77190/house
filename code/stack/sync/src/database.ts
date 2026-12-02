@@ -67,6 +67,17 @@ export const initDatabase = (db: DatabaseSync, dataDir: string, now: () => numbe
     absorbed_ended_at INTEGER,
     merged_at INTEGER NOT NULL
   );
+  -- Le journal des analyses de Claude (2 déc 2026) : une ligne par clip regardé par le scan (recopié par scanLog.ts), jamais effacé par le ménage.
+  CREATE TABLE IF NOT EXISTS claude_scans (
+    clip_id TEXT PRIMARY KEY,
+    camera TEXT NOT NULL,
+    scanned_at INTEGER NOT NULL,
+    clip_started_at INTEGER,
+    result TEXT NOT NULL,
+    kind TEXT,
+    note TEXT,
+    model TEXT
+  );
 `)
   // Les réglages de la sauvegarde, par caméra (réglés depuis la page) : garder ou non les clips (le rythme des images est le même pour toutes les caméras, `SNAPSHOT_INTERVAL_SECONDS`).
   // Les bases créées avant le mode « la nuit » ont `clips_enabled` seul.

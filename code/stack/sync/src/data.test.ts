@@ -33,6 +33,7 @@ const database = () => {
     CREATE TABLE snapshots (camera TEXT NOT NULL, taken_at INTEGER NOT NULL, path TEXT);
     CREATE TABLE hue_events (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, happened_ms INTEGER NOT NULL, name TEXT, resource TEXT);
     CREATE TABLE merges (absorbed_id TEXT, kept_id TEXT, camera TEXT, absorbed_started_at INTEGER, merged_at INTEGER);
+    CREATE TABLE claude_scans (clip_id TEXT PRIMARY KEY, camera TEXT NOT NULL, scanned_at INTEGER NOT NULL, clip_started_at INTEGER, result TEXT NOT NULL, kind TEXT, note TEXT, model TEXT);
     CREATE TABLE settings (camera TEXT PRIMARY KEY);
     CREATE TABLE heating_log (id INTEGER PRIMARY KEY, started_at INTEGER NOT NULL, origin TEXT, minutes INTEGER, cost REAL);
     CREATE TABLE shutter_log (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, shutter TEXT, command TEXT);
@@ -160,6 +161,9 @@ test('une table inconnue ne se lit pas ; chaque table a son ordre naturel', () =
   assert.equal(readTable(db, 'inconnue', 0, 20), null)
   db.exec("INSERT INTO merges (absorbed_id, kept_id, camera, absorbed_started_at, merged_at) VALUES ('x', 'y', 'cam', 5, 7), ('z', 'y', 'cam', 9, 7)")
   assert.deepEqual(readTable(db, 'merges', 0, 20)?.items.map((row) => row.absorbed_id), ['z', 'x'])
+  db.exec("INSERT INTO claude_scans (clip_id, camera, scanned_at, result) VALUES ('p', 'cam', 5, 'negative'), ('q', 'cam', 9, 'positive')")
+  assert.deepEqual(readTable(db, 'claude_scans', 0, 20)?.items.map((row) => row.clip_id), ['q', 'p'])
+  assert.equal(readTable(db, 'claude_scans', 0, 20, { match: 'cam', from: 6, to: 20 })?.total, 1)
   db.exec("INSERT INTO snapshots VALUES ('cam', 5, 'a'), ('cam', 9, 'b')")
   assert.deepEqual(readTable(db, 'snapshots', 0, 20)?.items.map((row) => row.path), ['b', 'a'])
   db.exec("INSERT INTO last_images VALUES ('b', 'u'), ('a', 'u')")

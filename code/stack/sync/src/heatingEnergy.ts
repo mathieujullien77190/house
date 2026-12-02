@@ -10,6 +10,9 @@ export interface HeatingEnergyTotals {
   since: string | null
   kwh: number
   cost: number
+  /** Le temps allumé : la somme des minutes commandées du journal, en secondes ; nul tant que le journal est vide. `onSince` : le début du journal. */
+  onSeconds: number | null
+  onSince: string | null
   /** La puissance actuelle (W) : celle du radiateur pendant une activation en cours, 0 sinon. */
   watts: number
 }
@@ -22,6 +25,8 @@ export const readHeatingEnergy = (db: DatabaseSync, nowSeconds: number = Math.fl
     since: sums.first === null ? null : new Date(sums.first * 1000).toISOString(),
     kwh: ((sums.minutes ?? 0) / 60) * (HEATER_WATTS / 1000),
     cost: sums.cost ?? 0,
+    onSeconds: sums.minutes === null ? null : sums.minutes * 60,
+    onSince: sums.first === null ? null : new Date(sums.first * 1000).toISOString(),
     watts: running ? HEATER_WATTS : 0,
   }
 }

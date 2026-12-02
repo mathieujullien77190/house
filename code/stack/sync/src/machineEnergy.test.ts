@@ -16,14 +16,14 @@ const setup = (start: string) => {
     return answer.current === null ? null : { watts: answer.current, ageSeconds: 1 }
   }
   const energy = createMachineEnergy(ctx, readCpu)
-  const rows = () => ctx.db.prepare('SELECT device, hour, wh_offpeak, wh_peak, cost FROM machine_energy ORDER BY hour').all() as Record<string, unknown>[]
+  const rows = () => ctx.db.prepare('SELECT device, hour, wh_offpeak, wh_peak, cost, seconds_on FROM machine_energy ORDER BY hour').all() as Record<string, unknown>[]
   return { ctx, answer, energy, rows }
 }
 const near = (actual: unknown, expected: number) => assert.ok(Math.abs(Number(actual) - expected) < 1e-9, `${String(actual)} différent de ${expected}`)
 
 test('sans relevé, les totaux sont vides', () => {
   const { ctx } = setup('2026-11-09T02:00:00Z')
-  assert.deepEqual(readMachineEnergy(ctx.db), { since: null, kwh: 0, cost: 0 })
+  assert.deepEqual(readMachineEnergy(ctx.db), { since: null, kwh: 0, cost: 0, onSeconds: null, onSince: null })
 })
 
 test('un relevé normal en heures creuses : le premier pose la date de départ, le suivant compte la dernière puissance connue', async () => {
@@ -76,6 +76,23 @@ test('un trou de plus de 5 minutes est plafonné ; une mesure absente ou en erre
   answer.current = 0
   await energy.sample()
   near(rows()[0].wh_offpeak, 1)
+})
+
+test('le temps allumé : le temps écoulé des relevés, un trou de plus de 5 minutes plafonné, depuis le premier relevé', async () => {
+  const { ctx, answer, energy, rows } = setup('2026-11-09T02:00:00Z')
+  ctx.db.exec("INSERT INTO machine_energy (device, hour, wh_offpeak, wh_peak, cost) VALUES ('mini-pc', '2026-11-09T01:00:00.000Z', 1, 0, 0.1)")
+  assert.equal(readMachineEnergy(ctx.db).onSeconds, null)
+  answer.current = 6
+  await energy.sample()
+  ctx.time.advance(90_000)
+  await energy.sample()
+  ctx.time.advance(60 * 60_000)
+  await energy.sample()
+  assert.equal(rows().find((row) => row.hour === '2026-11-09T02:00:00.000Z')?.seconds_on, 90 + 300)
+  assert.equal(rows().find((row) => row.hour === '2026-11-09T01:00:00.000Z')?.seconds_on, null)
+  const totals = readMachineEnergy(ctx.db)
+  assert.equal(totals.onSeconds, 390)
+  assert.equal(totals.onSince, '2026-11-09T02:00:00.000Z')
 })
 
 test('le lecteur par défaut lit le fichier de puissance de la configuration', async () => {

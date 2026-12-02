@@ -57,6 +57,8 @@ export interface LampPower {
   lamp: string
   /** La puissance estimée par House API (`watts` de `GET /hue`). */
   watts: number
+  /** Allumée : l'état « on » du pont, lampe joignable (la veille de l'éteinte ne compte pas). */
+  on: boolean
 }
 
 /**
@@ -71,14 +73,14 @@ export const parseLamps = (data: unknown): LampPower[] | null => {
   const lamps = new Map<string, LampPower>()
   for (const room of data as { lights?: unknown }[]) {
     if (!Array.isArray(room?.lights)) continue
-    for (const item of room.lights as { id?: unknown; name?: unknown; watts?: unknown }[]) {
+    for (const item of room.lights as { id?: unknown; name?: unknown; watts?: unknown; on?: unknown; reachable?: unknown }[]) {
       if (
         (typeof item.id === 'string' || typeof item.id === 'number') &&
         PLACED_LAMPS.has(String(item.id)) &&
         typeof item.name === 'string' &&
         typeof item.watts === 'number'
       ) {
-        lamps.set(String(item.id), { lamp: item.name, watts: item.watts })
+        lamps.set(String(item.id), { lamp: item.name, watts: item.watts, on: item.on === true && item.reachable !== false })
       }
     }
   }
