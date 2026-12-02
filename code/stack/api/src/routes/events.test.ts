@@ -51,9 +51,9 @@ const setup = () => {
       marks.push([id, 'none', model])
       return state.empty
     },
-    markChecked: (id: string) => {
+    markChecked: (id: string, report?: unknown) => {
       if (state.fail) throw new Error('disque plein')
-      marks.push([id, 'checked'])
+      marks.push(report === undefined ? [id, 'checked'] : [id, 'checked', JSON.stringify(report)])
       return state.saved
     },
   } as unknown as EventsService
@@ -222,6 +222,23 @@ test('PUT /clips/:id/checked : le scan a regardé le clip', async () => {
     assert.deepEqual((await call(`${url}/clips/e1/checked`, 'PUT')).body, { id: 'e1', checked: true })
     assert.deepEqual(marks, [['e1', 'checked']])
     assert.equal((await call(`${url}/clips/a%20b/checked`, 'PUT')).status, 400)
+    // Avec le résultat de l'analyse : il est transmis au journal ; une valeur absente prend son défaut.
+    marks.length = 0
+    assert.equal((await call(`${url}/clips/e1/checked`, 'PUT', { result: 'positive', kind: 'cat', note: 'un chat', model: 'sonnet' })).status, 200)
+    assert.equal((await call(`${url}/clips/e1/checked`, 'PUT', { result: 'doubt', kind: null })).status, 200)
+    assert.equal((await call(`${url}/clips/e1/checked`, 'PUT', { result: 'negative' })).status, 200)
+    assert.equal((await call(`${url}/clips/e1/checked`, 'PUT', {})).status, 200)
+    assert.deepEqual(marks, [
+      ['e1', 'checked', '{"result":"positive","kind":"cat","note":"un chat","model":"sonnet"}'],
+      ['e1', 'checked', '{"result":"doubt","kind":null,"note":"","model":""}'],
+      ['e1', 'checked', '{"result":"negative","kind":null,"note":"","model":""}'],
+      ['e1', 'checked'],
+    ])
+    for (const body of [{ result: 'autre' }, { result: 'positive', kind: 'dragon' }, { result: 'positive', note: 3 }, { result: 'positive', note: 'x'.repeat(401) }, { result: 'positive', model: 'm'.repeat(41) }, { result: 'positive', model: 4 }]) {
+      assert.equal((await call(`${url}/clips/e1/checked`, 'PUT', body)).status, 400, JSON.stringify(body))
+    }
+    marks.length = 0
+    assert.equal((await call(`${url}/clips/e1/checked`, 'PUT')).status, 200)
     state.saved = false
     assert.deepEqual((await call(`${url}/clips/e1/checked`, 'PUT')).body, { error: 'clip not found' })
     state.fail = true

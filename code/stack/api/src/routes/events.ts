@@ -5,10 +5,22 @@ import type { BackupFiles } from '../lib/backupFiles.ts'
 import { isEmoji } from '../lib/clipEmojisStore.ts'
 import { MAX_NOTE_LENGTH } from '../lib/clipNotesStore.ts'
 import { isClaudeKind, MAX_CLAUDE_MODEL, MAX_CLAUDE_NOTE, type ClaudeKind } from '../lib/claudeClipsStore.ts'
+import { isScanResult, type ScanReport } from '../lib/claudeScanLog.ts'
 import type { EventsService } from '../services/eventsService.ts'
 
 const EVENT_ID = /^[\w.-]+$/
 const CAMERA = /^[\w-]+$/
+
+/** Le résultat que le scan joint à `checked` : undefined sans corps (ancien scan), null s'il est invalide. */
+const reportOf = (body: unknown): ScanReport | undefined | null => {
+  const { result, kind, note, model } = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>
+  if (result === undefined) return undefined
+  const okNote = note === undefined || (typeof note === 'string' && note.length <= MAX_CLAUDE_NOTE * 2)
+  const okModel = model === undefined || (typeof model === 'string' && model.length <= MAX_CLAUDE_MODEL)
+  const okKind = kind === undefined || kind === null || isClaudeKind(kind)
+  if (!isScanResult(result) || !okNote || !okModel || !okKind) return null
+  return { result, kind: kind ?? null, note: note ?? '', model: model ?? '' } as ScanReport
+}
 
 /** Un nombre de la requête, ou undefined s'il manque ; null s'il est invalide. */
 const numberOf = (value: unknown): number | undefined | null => {
@@ -115,12 +127,14 @@ export const eventsRouter = (events: EventsService, files: BackupFiles, onSpotte
       next(error)
     }
   })
-  // Le scan a regardé le clip, quoi qu'il y ait vu (personne, animal, rien, doute) : la WebApp peut le montrer. Pas de corps.
-  router.put('/clips/:id/checked', (req, res, next) => {
+  // Le scan a regardé le clip, quoi qu'il y ait vu (personne, animal, rien, doute) : la WebApp peut le montrer. Corps facultatif : { result: "positive"|"negative"|"doubt", kind, note, model }
+  // (ce que Claude a vu) : l'analyse entre dans le journal (`claude-scan-log`). Sans corps (ancien scan) : seulement marqué regardé.
+  router.put('/clips/:id/checked', express.json({ limit: '2kb' }), (req, res, next) => {
     const id = String(req.params.id)
-    if (!EVENT_ID.test(id)) return void res.status(400).json({ error: 'bad clip id' })
+    const report = reportOf(req.body)
+    if (!EVENT_ID.test(id) || report === null) return void res.status(400).json({ error: 'bad clip id, or body must be {"result": "positive"|"negative"|"doubt", "kind", "note", "model"}' })
     try {
-      if (!events.markChecked(id)) return void res.status(404).json({ error: 'clip not found' })
+      if (!events.markChecked(id, report)) return void res.status(404).json({ error: 'clip not found' })
       res.json({ id, checked: true })
     } catch (error) {
       next(error)

@@ -305,7 +305,9 @@ def scan(args, key, events, work):
             # Regardé, quoi qu'il y ait vu : la WebApp peut le montrer (après le signalement vide : un clip qui va être supprimé n'est jamais montré).
             # Un refus (clip parti entre-temps) ne fait pas rater le passage.
             try:
-                api(f"/clips/{event['id']}/checked", 'PUT', {}, key)
+                # Le résultat de l'analyse (positif, négatif, doute) : House API le journalise (`claude-scan-log`), House Sync le range dans la table `claude_scans`.
+                result = 'positive' if kind in KINDS else 'negative' if kind == 'none' else 'doubt'
+                api(f"/clips/{event['id']}/checked", 'PUT', {'result': result, 'kind': kind if kind in KINDS else None, 'note': note, 'model': model[:40]}, key)
                 checked += 1
             except urllib.error.HTTPError as error:
                 log(f"{event['id']} : non marqué regardé (HTTP {error.code})")

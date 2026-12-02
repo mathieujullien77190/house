@@ -22,6 +22,7 @@ import { createClipNotesStore } from './lib/clipNotesStore.ts'
 import { createClaudeClipsStore } from './lib/claudeClipsStore.ts'
 import { createClaudeEmptyClips } from './lib/claudeEmptyClips.ts'
 import { createClaudeCheckedStore } from './lib/claudeCheckedStore.ts'
+import { createClaudeScanLog } from './lib/claudeScanLog.ts'
 import { createAiChatStore } from './lib/aiChatStore.ts'
 import { createRecapStore } from './lib/recapStore.ts'
 import { createClaudeAutomations } from './lib/claudeAutomations.ts'
@@ -138,7 +139,7 @@ export const createApp = (config: Config): Express => {
   acSchedule?.start()
   const services = {
     cameras: createCamerasService(cameras, (camera) => zoomPause?.paused(camera) ?? false),
-    events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipEmojis, createClipReadStore(createDocStore(db, 'clip-read')), createClaudeClipsStore(createDocStore(db, 'claude-clips')), createClaudeEmptyClips(createDocStore(db, 'claude-empty-clips')), createClaudeCheckedStore(createDocStore(db, 'claude-checked'))),
+    events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipEmojis, createClipReadStore(createDocStore(db, 'clip-read')), createClaudeClipsStore(createDocStore(db, 'claude-clips')), createClaudeEmptyClips(createDocStore(db, 'claude-empty-clips')), createClaudeCheckedStore(createDocStore(db, 'claude-checked')), createClaudeScanLog(createDocStore(db, 'claude-scan-log'))),
     snapshots: createSnapshotsService(createSnapshotsRepository(db)),
     live,
     viewers,

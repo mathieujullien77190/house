@@ -2,6 +2,7 @@
 import { NO_CLAUDE_CLIPS, type ClaudeClip, type ClaudeClipsStore, type ClaudeKind } from '../lib/claudeClipsStore.ts'
 import { NO_CLAUDE_EMPTY_CLIPS, type ClaudeEmptyClipsStore } from '../lib/claudeEmptyClips.ts'
 import { NO_CLAUDE_CHECKED, type ClaudeCheckedStore } from '../lib/claudeCheckedStore.ts'
+import { NO_CLAUDE_SCAN_LOG, type ClaudeScanLog, type ScanReport } from '../lib/claudeScanLog.ts'
 import type { ClipEmojisStore } from '../lib/clipEmojisStore.ts'
 import type { ClipNotesStore } from '../lib/clipNotesStore.ts'
 import type { ClipReadStore } from '../lib/clipReadStore.ts'
@@ -59,7 +60,7 @@ const toDto = (row: EventRow, { saved, notes, emojis, read, claude, checked, emp
   checked: (checked.has(row.id) || claude[row.id] !== undefined) && !empty.has(row.id),
 })
 
-export const createEventsService = (events: EventsRepository, savedClips: SavedClipsStore, clipNotes: ClipNotesStore, clipEmojis: ClipEmojisStore, clipRead: ClipReadStore, claudeClips: ClaudeClipsStore = NO_CLAUDE_CLIPS, claudeEmpty: ClaudeEmptyClipsStore = NO_CLAUDE_EMPTY_CLIPS, claudeChecked: ClaudeCheckedStore = NO_CLAUDE_CHECKED) => ({
+export const createEventsService = (events: EventsRepository, savedClips: SavedClipsStore, clipNotes: ClipNotesStore, clipEmojis: ClipEmojisStore, clipRead: ClipReadStore, claudeClips: ClaudeClipsStore = NO_CLAUDE_CLIPS, claudeEmpty: ClaudeEmptyClipsStore = NO_CLAUDE_EMPTY_CLIPS, claudeChecked: ClaudeCheckedStore = NO_CLAUDE_CHECKED, claudeScanLog: ClaudeScanLog = NO_CLAUDE_SCAN_LOG) => ({
   /**
    * Le dernier de chaque caméra (lastOnly) ; sinon, avec from, to ou camera, les événements qui touchent la fenêtre
    * (au plus 1000, `limit` pour moins) ; sinon les 200 derniers.
@@ -110,10 +111,14 @@ export const createEventsService = (events: EventsRepository, savedClips: SavedC
     claudeEmpty.add(id, model)
     return true
   },
-  /** Le scan a regardé le clip (quoi qu'il y ait vu) : la WebApp peut le montrer ; false s'il n'a pas de clip. */
-  markChecked: (id: string): boolean => {
+  /**
+   * Le scan a regardé le clip (quoi qu'il y ait vu) : la WebApp peut le montrer ; false s'il n'a pas de clip. Avec son résultat (`report`), l'analyse entre aussi dans le journal
+   * (`claude-scan-log`, que House Sync recopie dans la base) ; sans (ancien scan), le clip est marqué regardé et rien n'est journalisé.
+   */
+  markChecked: (id: string, report?: ScanReport): boolean => {
     if (!events.clipPath(id)) return false
     claudeChecked.add(id)
+    if (report) claudeScanLog.add(id, report)
     return true
   },
   /** Marque le clip d'un événement lu (ou non lu), pour tous les appareils ; false s'il n'a pas de clip. */

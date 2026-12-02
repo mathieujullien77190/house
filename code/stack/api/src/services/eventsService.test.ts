@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { createClaudeClipsStore } from '../lib/claudeClipsStore.ts'
 import { createClaudeEmptyClips } from '../lib/claudeEmptyClips.ts'
 import { createClaudeCheckedStore } from '../lib/claudeCheckedStore.ts'
+import { createClaudeScanLog } from '../lib/claudeScanLog.ts'
 import { createClipEmojisStore } from '../lib/clipEmojisStore.ts'
 import { createClipNotesStore } from '../lib/clipNotesStore.ts'
 import { createClipReadStore } from '../lib/clipReadStore.ts'
@@ -207,6 +208,24 @@ test('un clip regardé par le scan : marqué, sauf sans clip ; repéré compte c
       empty.add('e1', 'sonnet')
       assert.deepEqual(flags(), { e1: false, e2: false, e3: true })
       assert.deepEqual([...checked.ids()], ['e1'])
+    } finally {
+      db.close()
+    }
+  })
+})
+
+test('un clip regardé avec son résultat : l’analyse entre dans le journal, sans résultat rien n’est journalisé', async () => {
+  await withTempDir((dir) => {
+    const db = openFixture(dir)
+    try {
+      const scanLog = createClaudeScanLog(memoryDoc(), () => 9)
+      const service = createEventsService(createEventsRepository(db), createSavedClipsStore(memoryDoc()), createClipNotesStore(memoryDoc()), createClipEmojisStore(memoryDoc()), createClipReadStore(memoryDoc()), createClaudeClipsStore(memoryDoc()), createClaudeEmptyClips(memoryDoc()), createClaudeCheckedStore(memoryDoc()), scanLog)
+      assert.equal(service.markChecked('e2', { result: 'negative', kind: null, note: '', model: 'sonnet' }), false)
+      assert.deepEqual(scanLog.all(), [])
+      assert.equal(service.markChecked('e1'), true)
+      assert.deepEqual(scanLog.all(), [])
+      assert.equal(service.markChecked('e1', { result: 'negative', kind: null, note: '', model: 'sonnet' }), true)
+      assert.deepEqual(scanLog.all(), [{ id: 'e1', at: 9, result: 'negative', kind: null, note: '', model: 'sonnet' }])
     } finally {
       db.close()
     }
