@@ -8,7 +8,6 @@ const props = (over: Partial<House3DUIProps> = {}): House3DUIProps => ({
   supported: true,
   legendOn: false,
   onLegend: vi.fn(),
-  phone: false,
   light: 'day',
   onLight: vi.fn(),
   matrixOn: false,
@@ -60,9 +59,9 @@ describe('House3DUI', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Heure actuelle' }))
     expect(p.onLight).toHaveBeenCalledWith('now')
   })
-  it('sur téléphone : ni bouton Matrix, ni onglets d’images', () => {
-    render(<House3DUI {...props({ phone: true })} />)
-    expect(screen.queryByRole('button', { name: 'Vue Matrix' })).toBeNull()
+  it('en vue Matrix (l’ouverture d’un téléphone) : le bouton de la vue normale reste là, la légende non, ni onglets d’images', () => {
+    render(<House3DUI {...props({ matrixOn: true })} />)
+    expect(screen.getAllByRole('button')).toHaveLength(3)
     expect(screen.queryByRole('button', { name: 'Légende' })).toBeNull()
     expect(screen.queryByRole('tab', { name: /^Vue \d$/ })).toBeNull()
     expect(document.querySelector('img')).toBeNull()

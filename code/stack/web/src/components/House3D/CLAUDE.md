@@ -9,7 +9,7 @@ La scène est **finie** : le détail de chaque objet (cotes, couleurs, places re
 Le moteur 3D ne sait rien de React.
 
 - `House3D.tsx` : **le conteneur**. État React (lumière, vue Matrix, légende), hooks de la maison (`useLampPlan`, `useShutters`, `useAcUnits`, `usePlugControl`, `useSensors`, `useWeather`), dérivations pures dans `sceneState.ts`, répercutées par `bindings.ts` (un effet par source de données).
-- `UI.tsx` (`House3DUI`) : le rendu pur. Boutons « Vue du dessus », « Réinitialiser la vue », « Vue Matrix », « Légende » (ni l'un ni l'autre sur téléphone), compte des lampes allumées, choix de la lumière.
+- `UI.tsx` (`House3DUI`) : le rendu pur. Boutons « Vue du dessus », « Réinitialiser la vue », « Vue Matrix », « Légende » (hors vue Matrix seulement), compte des lampes allumées, choix de la lumière.
 - `engine.ts` (`createEngine(host, quality, hooks)` → `{ handle, dispose }`) : rendu WebGL, caméra et contrôles, rendu à la demande, pendule, vue Matrix, légende, jour.
 - `picking.ts` : souris et clics ; `warnings.ts` : warnings de mouvement ; `blink.ts` : voyants du switch ; `tv.ts` : écrans ; `matrix.ts` : vue Matrix ; `legend.ts` : légende des plantes ; `layers.ts`, `spill.ts` : les deux couches.
 
@@ -51,7 +51,7 @@ Ce qui s'anime ou se clique est marqué dans `userData` par son constructeur et 
 - **Warnings de mouvement** (`motionKindsOf`, relus toutes les 5 s) : un triangle au-dessus de chaque caméra dont le **dernier** clip n'est pas lu (la couleur de la **catégorie** s'il est repéré par Claude, `claudeKindOf` de `lib/claudeFlag.ts`, même bleu ou vert : humain rouge, oiseau cyan, chat jaune, autre animal marron, autre fuchsia, `WARNING_COLORS` de `warnings.ts`, les teintes des blocs de la frise ; violet si `eyes` ; orange sinon) ; ignorés : `rain`, `foliage` (sauf repérés par Claude), clip effacé, caméra en mode pluie ou vent (`rain` de `/direct` autre que `off`), clip pas encore montrable (`isClipShown` de `lib/clipShown.ts` : pas regardé par Claude, mouvement en cours ; sauf caméras des perruches). Un clic ouvre la caméra sur ce clip.
 - **Clics**, dans cet ordre : warning, ampoule (allume/éteint), clim, caméra (la plus proche de l'œil, pas derrière un écran ; ouvre l'onglet Caméras), radiateur de la cage, écran (montre la vue 3D prise d'une caméra de la scène, la suivante à chaque clic), fenêtre à volet (ordre contraire du dernier).
 - **Lumière** : « Jour » (plein jour forcé, par défaut) ou « Heure actuelle » (le jour qui entre par les vitres, d'après météo et heure) ; gardé dans `localStorage` `house-3d-light`.
-- **Vue Matrix** : les arêtes seules, une teinte par genre, couleurs selon le thème de la page ; ce qu'on pilote dit son état en couleur. Sur téléphone, la scène n'est **qu'en** vue Matrix.
+- **Vue Matrix** : les arêtes seules, une teinte par genre, couleurs selon le thème de la page ; ce qu'on pilote dit son état en couleur. Sur téléphone, la scène **s'ouvre** en vue Matrix (`QUALITY.phone.matrixStart`) ; sur ordinateur, en vue normale ; le bouton passe de l'une à l'autre sur les deux.
 - **Signal WiFi** (vue Matrix, `createSignalLabels` de `matrix.ts`) : trois barres comme sur un téléphone (`lib/wifiSignal.ts` : 3 vertes dès −60 dBm, 2 orange jusqu'à −72, 1 rouge, grises inconnu), `Sprite` de la taille des étiquettes de température, vus à travers les murs. Au-dessus de l'étiquette de chaque clim (`rssi` de `/ac`), du radiateur de la cage (`rssi` de `/plug`) et de la télé du salon pour le Freebox Player (appareil de `/box` dont le nom contient « Player », `boxPoll` toutes les 30 s ; pas de barres s'il n'a pas de signal WiFi). État : `signalsOf` (`sceneState.ts`) → `signalsKey` → `handle.signals`.
 - Le jardin ne change pas : ni saisons, ni météo.
 
@@ -63,7 +63,7 @@ Ce qui s'anime ou se clique est marqué dans `userData` par son constructeur et 
 - `mergeStatic` fond tout ce qui ne bouge pas : un objet qui doit bouger, se cacher ou se cliquer doit être **marqué** dans `userData`.
 - `shareMaterials` partage les matériaux de même allure : un objet qui change de couleur seul doit garder son matériau (second argument de `shareMaterials`) ou être cloné après coup.
 - **Budgets tenus par les tests** : moins de 500 matériaux distincts dans la scène, moins de 3 000 maillages dans le jardin avant fusion. Réutiliser couleurs et rugosités existantes plutôt qu'en créer.
-- **Téléphone** (`QUALITY`, moins de 1024 px) : vue Matrix seule, ombre en 2048 px, herbe réduite ; choisie à l'ouverture.
+- **Téléphone** (`QUALITY`, moins de 1024 px) : vue Matrix à l'ouverture, vue normale au choix (ombre en 2048 px, herbe réduite, haies sans feuilles) ; choisie à l'ouverture.
 
 ## Tests
 

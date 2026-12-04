@@ -224,7 +224,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
       legend.show(on)
       invalidate()
     }, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
-  if (quality.matrixOnly) matrix(true)
+  if (quality.matrixStart) matrix(true)
 
   const dispose = () => {
     cancelAnimationFrame(frame)

@@ -52,9 +52,9 @@ export const LIGHT_OPTIONS: { id: LightMode; label: string }[] = [
  * bouquets d'herbe semés, et si les haies de spirées gardent leurs feuilles et leurs fleurs (sur téléphone : le bloc vert seul).
  */
 export const QUALITY = {
-  desktop: { pixelRatio: 2, antialias: true, shadowMap: 4096, grass: 1, leafyHedges: true, matrixOnly: false },
-  // Le téléphone : la vue Matrix seule (des traits, bien moins lourds que la scène pleine), donc à la définition normale de l'écran, avec l'anticrénelage.
-  phone: { pixelRatio: 2, antialias: true, shadowMap: 2048, grass: 0.5, leafyHedges: false, matrixOnly: true },
+  desktop: { pixelRatio: 2, antialias: true, shadowMap: 4096, grass: 1, leafyHedges: true, matrixStart: false },
+  // Le téléphone : la vue Matrix à l'ouverture (des traits, bien moins lourds que la scène pleine ; le bouton ramène la vue normale, allégée : ombre, herbe et haies), à la définition normale de l'écran, avec l'anticrénelage.
+  phone: { pixelRatio: 2, antialias: true, shadowMap: 2048, grass: 0.5, leafyHedges: false, matrixStart: true },
 }
 export type Quality = (typeof QUALITY)['desktop']
 

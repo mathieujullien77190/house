@@ -24,8 +24,6 @@ import type { LightMode } from './types'
 export interface House3DUIProps {
   /** Le navigateur sait dessiner en WebGL ; sinon, seul un message est montré. */
   supported: boolean
-  /** Téléphone : la scène ne se montre qu'en vue Matrix. */
-  phone: boolean
   light: LightMode
   onLight: (mode: LightMode) => void
   matrixOn: boolean
@@ -45,7 +43,6 @@ export interface House3DUIProps {
 /** La vue 3D de Home, sans logique : le titre, les boutons de la vue et de la lumière et la scène. */
 const House3DUI = ({
   supported,
-  phone,
   light,
   onLight,
   matrixOn,
@@ -67,8 +64,8 @@ const House3DUI = ({
         <div className={BUTTONS_CLASS}>
           <Button onClick={onTop}>{TOP_LABEL}</Button>
           <Button onClick={onReset}>{RESET_LABEL}</Button>
-          {phone ? null : <Button onClick={onMatrix}>{matrixOn ? MATRIX_LABEL.off : MATRIX_LABEL.on}</Button>}
-          {phone || matrixOn ? null : (
+          <Button onClick={onMatrix}>{matrixOn ? MATRIX_LABEL.off : MATRIX_LABEL.on}</Button>
+          {matrixOn ? null : (
             <Button onClick={onLegend} variant={legendOn ? 'active' : undefined} aria-pressed={legendOn}>
               {LEGEND_LABEL}
             </Button>

@@ -1203,7 +1203,7 @@ describe('House3D : la qualité selon l’appareil', () => {
     expect(h.qualities).toEqual([QUALITY.desktop])
   })
 
-  it('sur téléphone : la vue Matrix seule (pas de bouton pour en sortir), à la définition de l’écran, une carte d’ombre plus petite, moins d’herbe', () => {
+  it('sur téléphone : la vue Matrix à l’ouverture (le bouton ramène la vue normale), à la définition de l’écran, une carte d’ombre plus petite, moins d’herbe', () => {
     h.mobile = true
     vi.stubGlobal('devicePixelRatio', 3)
     render(<House3D apiKey="k" />)
@@ -1211,11 +1211,11 @@ describe('House3D : la qualité selon l’appareil', () => {
     // Des traits, bien moins lourds que la scène pleine : lissés, deux pixels par pixel au plus.
     expect(renderer.options).toEqual({ antialias: true, alpha: true })
     expect(renderer.setPixelRatio).toHaveBeenCalledExactlyOnceWith(2)
-    expect(QUALITY.phone.matrixOnly).toBe(true)
-    expect(QUALITY.desktop.matrixOnly).toBe(false)
-    // La scène s'ouvre en vue Matrix : fond opaque, arêtes montrées, et pas de bouton « Vue Matrix ».
+    expect(QUALITY.phone.matrixStart).toBe(true)
+    expect(QUALITY.desktop.matrixStart).toBe(false)
+    // La scène s'ouvre en vue Matrix : fond opaque, arêtes montrées, et le bouton propose la vue normale (pas de légende en Matrix).
     expect(renderer.setClearColor).toHaveBeenLastCalledWith(MATRIX_LIGHT.background, 1)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', MATRIX_LABEL.off])
     let edges = 0
     root().traverse((child) => {
       if ((child as THREE.LineSegments).isLineSegments && child.visible) edges += 1

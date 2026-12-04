@@ -34,8 +34,8 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   // La lumière : plein jour forcé, ou le jour qu'il fait vraiment ; choisie au-dessus de la vue, gardée sur l'appareil.
   const [light, setLight] = useState(loadLight)
   // La vue « Matrix » : éteinte à chaque ouverture (rien n'est gardé).
-  // Sur téléphone, la scène ne se montre qu'en vue Matrix (pas de bouton pour en sortir).
-  const [matrixOn, setMatrixOn] = useState(mobile)
+  // Sur téléphone, la scène s'ouvre en vue Matrix (la plus légère) ; sur ordinateur, en vue normale ; le bouton passe de l'une à l'autre.
+  const [matrixOn, setMatrixOn] = useState(quality.matrixStart)
   // La légende des plantes (vue normale seulement) : éteinte à chaque ouverture, et quand on passe en vue Matrix.
   const [legendOn, setLegendOn] = useState(false)
   const toggleLegend = () => {
@@ -124,7 +124,6 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   return (
     <House3DUI
       supported={supported}
-      phone={quality.matrixOnly}
       light={light}
       onLight={chooseLight}
       matrixOn={matrixOn}
