@@ -32,6 +32,8 @@ const MANUAL_OPTION = 5
 const TIMEOUT_MS = 8000
 /** Après un refus de connexion, le switch n'est pas relancé pendant ce temps : on répond le même refus sans le déranger. */
 const REFUSED_COOLDOWN_MS = 60_000
+const LOGOUT_ATTEMPTS = 3
+const LOGOUT_RETRY_MS = 1_000
 const REFUSED_TEXT = 'switch : connexion refusée (compte ou mot de passe)'
 
 const arrayOf = (script: string, name: string): number[] => {
@@ -184,12 +186,25 @@ export const createSwitchClient = (config: SwitchConfig) => {
     return reply.cookies.join('; ')
   }
 
+  // La session doit être fermée : le switch en limite le nombre et ne la libère jamais seul. Un coup de réseau pendant la fermeture
+  // (le 2 déc 2026, au redéploiement) a laissé une session ouverte : toutes les connexions suivantes ont été refusées. On réessaie donc.
+  const logout = async (cookie: string): Promise<void> => {
+    for (let attempt = 0; attempt < LOGOUT_ATTEMPTS; attempt++) {
+      try {
+        await send('/logout.cgi', cookie)
+        return
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, LOGOUT_RETRY_MS))
+      }
+    }
+  }
+
   const session = async <T>(work: (cookie: string) => Promise<T>): Promise<T> => {
     const cookie = await login()
     try {
       return await work(cookie)
     } finally {
-      await send('/logout.cgi', cookie).catch(() => undefined)
+      await logout(cookie)
     }
   }
 

@@ -168,6 +168,46 @@ test('aprÃ¨s un refus de connexion, le switch nâ€™est pas dÃ©rangÃ© pendant une 
   assert.equal((await client.ports()).length, 8)
 })
 
+/** Fait avancer les temporisations simulées jusqu'à la fin de l'opération (les pauses entre deux essais de déconnexion). */
+const settle = async <T>(t: TestContext, work: Promise<T>): Promise<T> => {
+  let done = false
+  const finished = work.finally(() => void (done = true))
+  while (!done) {
+    await new Promise((resolve) => setImmediate(resolve))
+    t.mock.timers.tick(1_000)
+  }
+  return finished
+}
+
+test('la déconnexion est réessayée : réussie au premier coup, échec puis réussite, trois échecs sans erreur', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let logouts = 0
+  let failures = 0
+  const fake = fakeSwitch(t, (call) => {
+    if (call.path === '/logon.cgi') return { text: 'allow = 1', cookies: ['s=1'] }
+    if (call.path === '/logout.cgi') {
+      logouts += 1
+      return logouts <= failures ? new Error('ECONNRESET') : { text: '' }
+    }
+    return { text: page() }
+  })
+  const client = createSwitchClient({ url: 'http://192.168.1.33', user: 'a', password: 'b' })
+  const countLogouts = () => fake.calls.filter((call) => call.path === '/logout.cgi').length
+
+  assert.equal((await settle(t, client.ports())).length, 8)
+  assert.equal(countLogouts(), 1)
+
+  logouts = 0
+  failures = 1
+  assert.equal((await settle(t, client.ports())).length, 8)
+  assert.equal(countLogouts(), 3)
+
+  logouts = 0
+  failures = 99
+  assert.equal((await settle(t, client.ports())).length, 8)
+  assert.equal(countLogouts(), 6)
+})
+
 test('une panne du switch : pas de rÃ©ponse, erreur rÃ©seau, rÃ©ponse coupÃ©e ; la dÃ©connexion qui Ã©choue est ignorÃ©e', async (t) => {
   let failure: Answer = 'timeout'
   fakeSwitch(t, (call) =>
@@ -180,8 +220,9 @@ test('une panne du switch : pas de rÃ©ponse, erreur rÃ©seau, rÃ©ponse coupÃ©e ; 
   failure = 'cut'
   await assert.rejects(() => client.ports(), /rÃ©ponse coupÃ©e/)
   // une rÃ©ponse sans cookie ni statut est acceptÃ©e si la page dit allow = 1
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   failure = { text: 'allow = 1' }
-  assert.equal((await client.ports()).length, 8)
+  assert.equal((await settle(t, client.ports())).length, 8)
 })
 
 test('les opÃ©rations passent une par une', async (t) => {
