@@ -32,7 +32,7 @@ La carte a sa propre page, à ouvrir depuis le réseau de la maison : **`http://
 - En haut, la **photo de la gamelle**, rafraîchie en boucle (case « direct » pour l'arrêter).
 - **Trémie (servo 1)** : « Ouvert », « Fermé », « Grande ouverture », « Ouverture moyenne », « Petite ouverture ».
 - **Servo 2 (vider)** : un curseur libre de 0 à 180°, avec −10, −1, +1, +10 et 0°, 90°, 180° ; ses positions ne sont pas encore réglées.
-- Le signal d'un servo est coupé 1,2 s après chaque mouvement : il ne force pas et ne chauffe pas.
+- Le signal d'un servo n'est jamais coupé : il garde sa position après un mouvement. Un servo qui pousse contre une butée chauffe : règle les positions sans le forcer. Le servo 2 se règle en « pas » du signal (le plus petit réglage possible, environ 0,11 degré), pas en degrés. Au démarrage, le servo 2 se place à sa position de repos ; un bouton « Va-et-vient » le fait aller et venir 5 fois autour de cette position, puis le ramène au repos et coupe son signal (il ne bourdonne plus ; le prochain réglage le remet sous tension). Un bouton « Va-et-vient lent » fait la même chose en traversant très lentement, 5 secondes d'un côté à l'autre (environ 70 secondes en tout).
 
 > La carte n'a ni mot de passe ni clé : comme tout le réseau local, elle ne doit jamais être ouverte à internet. Le mot de passe Wi-Fi se saisit une fois dans son portail de réglage (`mangeoire-setup`).
 

@@ -80,7 +80,7 @@ flowchart LR
 ```
 
 - Un seul servo bouge à la fois · jamais de fil rouge sur 3V3
-- Signal coupé 1,2 s après chaque mouvement
+- Signal jamais coupé : le servo garde sa position
 
 ## Le montage
 
@@ -104,7 +104,7 @@ python -m platformio device monitor     # port série, 115200
 - **Adresse** : `192.168.1.31`, nom `mangeoire.local`.
 - **Page de commande** `http://192.168.1.31/` : la photo de la gamelle rafraîchie en boucle et les boutons des servos (trémie : Fermé, Petite ouverture, Ouverture moyenne, Grande ouverture, Ouvert ; servo 2 : curseur et pas de ±1 ou ±10°).
 - **Photo seule** : `/capture` (une image JPEG). `/stream` donne un flux vidéo mais **bloque la carte** tant qu’on le regarde (un seul spectateur) : la page utilise donc `/capture`.
-- **Servo** : `/servo?n=1&deg=90` (servo 1 ou 2, de 0 à 180°). Un seul à la fois ; le signal est coupé 1,2 s après chaque mouvement.
+- **Servo** : `/servo?n=1&deg=90` (servo 1, de 0 à 180°) ou `/servo?n=2&step=1188` (servo 2, de 410 à 1966 pas du signal, un pas = 1,22 µs). Le signal n'est jamais coupé. `/shake?n=2` : va-et-vient du servo 2 (5 fois, autour du repos, 1238 pas).
 - Réglages du servo 1 (trémie) : ouvert 4°, fermé 94° ; ouvertures 27°, 49° et 60°.
 
 ## Pièges

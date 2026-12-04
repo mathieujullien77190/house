@@ -18,8 +18,8 @@ Sous le titre « La maison en 3D » :
 |---|---|
 | Vue du dessus | place la caméra au-dessus de l'espace de vie, comme un plan |
 | Réinitialiser la vue | revient à la vue d'arrivée (de biais, depuis le jardin) |
-| Vue Matrix / Vue normale | passe en vue « fil de fer » (Matrix) puis revient à la vue normale ; grand écran seulement |
-| Légende | montre ou cache le nom des plantes du jardin ; vue normale et grand écran seulement ; bleu quand elle est montrée |
+| Vue Matrix / Vue normale | passe en vue « fil de fer » (Matrix) puis revient à la vue normale ; sur téléphone, la scène s'ouvre en vue Matrix, sur ordinateur en vue normale |
+| Légende | montre ou cache le nom des plantes du jardin ; vue normale seulement ; bleu quand elle est montrée |
 
 À côté, un compte : « 3 lampes allumées sur 12 dans la pièce » (les lampes allumées et joignables, sur celles de la scène).
 
@@ -85,7 +85,7 @@ Les objets ne sont plus que leurs arêtes : vertes sur fond noir en thème sombr
 
 Les étiquettes et les barres se voient à travers les murs.
 
-> Sur téléphone (moins de 1024 px de large), la scène n'est **qu'en vue Matrix** : elle est bien plus légère à dessiner. Les boutons « Vue Matrix » et « Légende » n'y sont pas.
+> Sur téléphone (moins de 1024 px de large), la scène **s'ouvre en vue Matrix** : elle est bien plus légère à dessiner. Le bouton « Vue normale » affiche la scène complète (ombres, herbe et haies un peu allégées pour ne pas ralentir le téléphone), et « Vue Matrix » y revient. Sur ordinateur, la scène s'ouvre en vue normale.
 
 ## Économie
 
