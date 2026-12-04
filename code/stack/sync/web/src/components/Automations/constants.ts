@@ -45,7 +45,7 @@ export const AUTOMATIONS: Automation[] = [
   // ---- Le pont Hue ----
   { id: 'hue-off-all', service: 'hue', source: 'docs/hue.md', name: '« Eteind tout »', what: 'Éteint toutes les pièces, cage à perruches comprise.', when: 'Tous les jours à 10:00' },
   { id: 'hue-cage-on', service: 'hue', source: 'docs/hue.md', name: '« Allume perruche 16h »', what: 'Lance la scène « Lumineux » de la Volière.', when: 'Tous les jours à 16:00' },
-  { id: 'hue-cage-off', service: 'hue', source: 'docs/hue.md', name: '« Eteind perruche 18h »', what: 'Éteint la lampe de la cage en 15 minutes.', when: 'Tous les jours à 18:00' },
+  { id: 'hue-cage-off', service: 'hue', source: 'docs/hue.md', name: '« Eteind perruche 18h »', what: 'Éteint la lampe de la cage instantanément.', when: 'Tous les jours à 18:00' },
   { id: 'hue-cage-motion', service: 'hue', source: 'docs/hue.md', name: '« Capteur perruche milieu »', what: 'La nuit, un mouvement de « motion interieur » allume « Lumineux » ; sans mouvement 20 min la nuit (40 min le jour), tout s’éteint.', when: 'À chaque mouvement ; jour et nuit à heures fixes (07:39, 17:27)' },
   { id: 'hue-bathroom', service: 'hue', source: 'docs/hue.md', name: '« Capteur sdb et wc »', what: 'Un mouvement allume « Lumineux » dans la salle de bain et le WC ; sans mouvement 10 min, tout s’éteint.', when: 'À chaque mouvement, à toute heure' },
   // ---- L'hôte ----

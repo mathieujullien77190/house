@@ -50,7 +50,7 @@ Deux sortes : les **règles du pont** (réglées dans l'appli Hue, House les lit
 |---|---|
 | « Eteind tout » | tous les jours à 10:00, éteint toutes les pièces, cage comprise |
 | « Allume perruche 16h » | tous les jours à 16:00, allume la scène « Lumineux » de la Volière |
-| « Eteind perruche 18h » | tous les jours à 18:00, éteint la lampe de la cage en douceur, sur 15 minutes |
+| « Eteind perruche 18h » | tous les jours à 18:00, éteint la lampe de la cage d'un coup, sans transition |
 | « Capteur perruche milieu » (motion interieur) | la nuit, un mouvement allume la scène « Lumineux » de la Volière ; sans mouvement, tout s'éteint après 20 min la nuit, 40 min le jour |
 | « Capteur sdb et wc » (motion sdb) | à toute heure, un mouvement allume « Lumineux » dans la salle de bain et le WC ; sans mouvement pendant 10 min, tout s'éteint |
 
