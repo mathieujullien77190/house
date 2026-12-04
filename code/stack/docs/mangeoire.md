@@ -1,6 +1,6 @@
 # Mangeoire de la volière – caméra et deux servos sur une seule carte
 
-**État au 25 novembre 2026 : carte reçue et flashée, caméra et servo 1 fonctionnent.** Le programme est dans `mangeoire/` (routes, broches, commandes, pièges : `mangeoire/CLAUDE.md`). Ce fichier garde le montage choisi et ce qui reste à faire. Le code fait foi.
+**État au 25 novembre 2026 : carte reçue et flashée, caméra et les deux servos sont branchés.** Le programme est dans `mangeoire/` (routes, broches, commandes, pièges : `mangeoire/CLAUDE.md`). Ce fichier garde le montage choisi et ce qui reste à faire. Le code fait foi.
 
 ## Le besoin
 
@@ -78,9 +78,9 @@ Le courant des servos vient du chargeur par la broche 5V : l'ESP32 ne l'alimente
 
 Écrit et flashé (`mangeoire/`, détail dans `mangeoire/CLAUDE.md`) : photo (`/capture`), page de commande, servo 1 (trémie) réglé. Reste à faire :
 
-- Servo 2 (vider) : le servo n'est pas encore arrivé, réglage des angles à faire.
+- Servo 2 (vider) : branché sur GPIO 2 le 2 déc 2026, réglé en pas du signal (le plus petit réglage possible) depuis la page de commande. Reste à relever les deux positions (gamelle en place, gamelle basculée), en pas.
 - Mise à jour sans fil (OTA) : aujourd'hui, flash en USB seulement.
-- Limite de durée si un servo force : le signal est déjà coupé après 1,2 s.
+- Le signal des servos n'est plus coupé après un mouvement (changé le 2 déc 2026) : un servo qui force contre une butée chauffe et s'use ; régler les angles sans le pousser à fond.
 
 ## L'intégration dans la pile (à faire)
 

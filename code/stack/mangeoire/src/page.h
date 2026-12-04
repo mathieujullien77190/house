@@ -1,4 +1,4 @@
-// Page d'accueil de la mangeoire : image de la caméra et deux servos réglables au degré près.
+// Page d'accueil de la mangeoire : image de la caméra et deux servos réglables (le servo 2 au pas du signal, le plus petit réglage possible).
 #pragma once
 #include <Arduino.h>
 
@@ -51,13 +51,13 @@ static const char PAGE[] PROGMEM = R"HTML(<!doctype html>
 </div>
 
 <div class="card" id="s2">
-  <div class="row"><h2>Servo 2 <span class="mut">(vider, GPIO 2)</span></h2><span class="deg"><span class="v">90</span>°</span></div>
-  <input type="range" min="0" max="180" value="90">
-  <div class="btns"><button data-d="-10">−10</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="10">+10</button></div>
-  <div class="preset"><button data-a="0">0°</button><button data-a="90">90°</button><button data-a="180">180°</button></div>
+  <div class="row"><h2>Servo 2 <span class="mut">(vider, GPIO 2)</span></h2><span class="deg"><span class="v">1238</span> pas <span class="mut"><span class="us">1511</span> µs</span></span></div>
+  <input type="range" min="410" max="1966" step="1" value="1238">
+  <div class="btns"><button data-d="-200">−200</button><button data-d="-50">−50</button><button data-d="-10">−10</button><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button><button data-d="10">+10</button><button data-d="50">+50</button><button data-d="200">+200</button></div>
+  <div class="preset"><button data-a="410">Minimum</button><button data-a="1238">Repos</button><button data-a="1966">Maximum</button><button id="shake">Va-et-vient</button><button id="shake-slow">Va-et-vient lent</button></div>
 </div>
 
-<p class="mut">Le signal du servo est coupé 1,2 s après chaque mouvement. Un seul servo bouge à la fois.</p>
+<p class="mut">Le servo garde sa position (le signal n'est jamais coupé).</p>
 
 <script>
 const cam = document.getElementById('cam');
@@ -77,17 +77,20 @@ const loop = () => {
 };
 loop();
 
+// Le servo 2 se règle en pas du signal (1 pas = 1,22 µs, environ 0,11 degré), le plus petit réglage que la carte sait faire.
 const wire = (id, n) => {
   const box = document.getElementById(id);
   const range = box.querySelector('input');
   const v = box.querySelector('.v');
+  const us = box.querySelector('.us');
   let timer = 0;
   const send = (a) => {
-    a = Math.max(0, Math.min(180, a));
+    a = Math.round(Math.max(410, Math.min(1966, a)));
     range.value = a;
     v.textContent = a;
+    us.textContent = Math.round(a * 20000 / 16383);
     clearTimeout(timer);
-    timer = setTimeout(() => fetch('/servo?n=' + n + '&deg=' + a).catch(() => {}), 120);
+    timer = setTimeout(() => fetch('/servo?n=' + n + '&step=' + a).catch(() => {}), 120);
   };
   range.addEventListener('input', () => send(+range.value));
   box.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => send(+range.value + +b.dataset.d)));
@@ -100,6 +103,19 @@ document.getElementById('s1').querySelectorAll('[data-a]').forEach((b) => b.addE
   fetch('/servo?n=1&deg=' + a).catch(() => {});
 }));
 wire('s2', 2);
+// Va-et-vient : 1338 puis 1138, 5 fois, puis retour à 1238 (fait par la carte, environ 11 s)
+const shake = (id, url) => document.getElementById(id).addEventListener('click', async () => {
+  const b = document.getElementById(id);
+  b.disabled = true;
+  await fetch(url).catch(() => {});
+  document.getElementById('s2').querySelector('.v').textContent = 1238;
+  document.getElementById('s2').querySelector('.us').textContent = 1511;
+  document.getElementById('s2').querySelector('input').value = 1238;
+  b.disabled = false;
+});
+shake('shake', '/shake?n=2');
+// Va-et-vient lent : 5 s d'un côté à l'autre, 1 s de pause à chaque bout, 5 allers-retours (environ 70 s)
+shake('shake-slow', '/shake?n=2&slow=1');
 </script>
 </body>
 </html>

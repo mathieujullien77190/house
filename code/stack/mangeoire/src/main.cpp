@@ -21,30 +21,26 @@ static const int SERVO_PIN[SERVO_COUNT] = {1, 2};
 static const int SERVO_CHANNEL[SERVO_COUNT] = {2, 4};
 static const int PULSE_MIN_US = 500;   // 0 degré
 static const int PULSE_MAX_US = 2400;  // 180 degrés
-static const unsigned long HOLD_MS = 1200;  // le signal est coupé après ce délai : le servo ne force pas et ne chauffe pas
 
-static int servoAngle[SERVO_COUNT] = {-1, -1};
-static unsigned long servoCutAt[SERVO_COUNT] = {0, 0};
-static bool servoOn[SERVO_COUNT] = {false, false};
+// Le plus petit pas du signal : 14 bits sur 20 ms, soit 20000 / 16383 = 1,22 µs (environ 0,11 degré). Le servo 2 se règle en pas, pas en degrés.
+static const int STEP_MIN = PULSE_MIN_US * 16383L / 20000;  // 0 degré (410)
+static const int STEP_MAX = PULSE_MAX_US * 16383L / 20000;  // 180 degrés (1966)
 
-static void servoCut(int i) {
-  if (!servoOn[i]) return;
-  ledcWrite(SERVO_CHANNEL[i], 0);
-  servoOn[i] = false;
+// Servo 2 : position de repos (au démarrage et après le va-et-vient) et amplitude du va-et-vient, en pas du signal.
+static const int REST_STEP = 1238;
+static const int SHAKE_AMPLITUDE = 100;
+static const int SHAKE_COUNT = 5;
+// Va-et-vient lent : 25 ms par pas, soit 5 s pour aller d'un côté à l'autre (200 pas).
+static const unsigned long SLOW_MS_PER_STEP = 25;
+static const unsigned long SHAKE_PAUSE_MS = 1000;  // une seconde de pause de chaque côté (et avant la coupure du signal)
+
+static void servoMoveStep(int i, int step) {
+  ledcWrite(SERVO_CHANNEL[i], constrain(step, STEP_MIN, STEP_MAX));
 }
-
-static void servoMove(int i, int degrees) {
-  // Un seul servo à la fois : le courant est celui d'un servo.
-  for (int j = 0; j < SERVO_COUNT; j++) {
-    if (j != i) servoCut(j);
-  }
-  degrees = constrain(degrees, 0, 180);
-  int us = PULSE_MIN_US + (PULSE_MAX_US - PULSE_MIN_US) * degrees / 180;
-  uint32_t duty = static_cast<uint32_t>(us) * 16383UL / 20000UL;  // 14 bits sur 20 ms
-  ledcWrite(SERVO_CHANNEL[i], duty);
-  servoOn[i] = true;
-  servoAngle[i] = degrees;
-  servoCutAt[i] = millis() + HOLD_MS;
+static void servoMove(int i, float degrees) {
+  degrees = constrain(degrees, 0.0f, 180.0f);
+  float us = PULSE_MIN_US + (PULSE_MAX_US - PULSE_MIN_US) * degrees / 180.0f;
+  servoMoveStep(i, static_cast<int>(us * 16383.0f / 20000.0f + 0.5f));
 }
 
 static void servoSetup() {
@@ -53,29 +49,82 @@ static void servoSetup() {
     ledcAttachPin(SERVO_PIN[i], SERVO_CHANNEL[i]);
     ledcWrite(SERVO_CHANNEL[i], 0);
   }
+  servoMoveStep(1, REST_STEP);  // le servo 2 prend sa position de repos et la garde
 }
 
-static void servoLoop() {
-  unsigned long now = millis();
-  for (int i = 0; i < SERVO_COUNT; i++) {
-    if (servoOn[i] && static_cast<long>(now - servoCutAt[i]) >= 0) servoCut(i);
-  }
-}
-
-// /servo?n=1&deg=90  (n = 1 ou 2, deg = 0 à 180)
+// /servo?n=1&deg=90  (n = 1 ou 2, deg = 0 à 180)  ou  /servo?n=2&step=1188  (step = 410 à 1966, un pas de signal, le plus petit réglage possible)
 static void handleServo() {
-  if (!server.hasArg("n") || !server.hasArg("deg")) {
-    server.send(400, "text/plain", "n et deg");
+  if (!server.hasArg("n") || !(server.hasArg("deg") || server.hasArg("step"))) {
+    server.send(400, "text/plain", "n et deg ou step");
     return;
   }
   int n = server.arg("n").toInt();
-  int deg = server.arg("deg").toInt();
+  if (server.hasArg("step")) {
+    int step = server.arg("step").toInt();
+    if (n < 1 || n > SERVO_COUNT || step < STEP_MIN || step > STEP_MAX) {
+      server.send(400, "text/plain", "n 1-2, step 410-1966");
+      return;
+    }
+    servoMoveStep(n - 1, step);
+    server.send(200, "text/plain", String(step));
+    return;
+  }
+  float deg = server.arg("deg").toFloat();
   if (n < 1 || n > SERVO_COUNT || deg < 0 || deg > 180) {
     server.send(400, "text/plain", "n 1-2, deg 0-180");
     return;
   }
   servoMove(n - 1, deg);
-  server.send(200, "text/plain", String(deg));
+  server.send(200, "text/plain", String(deg, 0));
+}
+
+// Va-et-vient lent : le servo traverse pas à pas (5 s d'un côté à l'autre), 1 s de pause à chaque bout, 5 allers-retours, retour au repos, signal coupé.
+static void slowSweep(int from, int to) {
+  int dir = to > from ? 1 : -1;
+  for (int step = from; step != to; step += dir) {
+    servoMoveStep(1, step + dir);
+    delay(SLOW_MS_PER_STEP);
+  }
+}
+
+static void slowShake() {
+  int top = REST_STEP + SHAKE_AMPLITUDE;
+  int bottom = REST_STEP - SHAKE_AMPLITUDE;
+  slowSweep(REST_STEP, top);
+  delay(SHAKE_PAUSE_MS);
+  for (int k = 0; k < SHAKE_COUNT; k++) {
+    slowSweep(top, bottom);
+    delay(SHAKE_PAUSE_MS);
+    slowSweep(bottom, top);
+    delay(SHAKE_PAUSE_MS);
+  }
+  slowSweep(top, REST_STEP);
+  delay(SHAKE_PAUSE_MS);
+  ledcWrite(SERVO_CHANNEL[1], 0);
+}
+
+// /shake?n=2 : le servo va à repos + 100, repos - 100, 5 fois, puis revient au repos et le signal est coupé (bloque le serveur environ 11 s).
+static void handleShake() {
+  int n = server.arg("n").toInt();
+  if (n != 2) {
+    server.send(400, "text/plain", "n 2");
+    return;
+  }
+  if (server.hasArg("slow")) {  // /shake?n=2&slow=1 : la version lente (environ 70 s)
+    slowShake();
+    server.send(200, "text/plain", String(REST_STEP));
+    return;
+  }
+  for (int k = 0; k < SHAKE_COUNT; k++) {
+    servoMoveStep(1, REST_STEP + SHAKE_AMPLITUDE);
+    delay(SHAKE_PAUSE_MS);
+    servoMoveStep(1, REST_STEP - SHAKE_AMPLITUDE);
+    delay(SHAKE_PAUSE_MS);
+  }
+  servoMoveStep(1, REST_STEP);
+  delay(SHAKE_PAUSE_MS);
+  ledcWrite(SERVO_CHANNEL[1], 0);  // le servo a fini : on coupe le signal, il ne bourdonne plus
+  server.send(200, "text/plain", String(REST_STEP));
 }
 
 // --- Caméra -------------------------------------------------------------------------------------
@@ -186,7 +235,6 @@ static void handleStream() {
     client.printf("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n", static_cast<unsigned>(len));
     client.write(reinterpret_cast<const uint8_t *>(body.c_str()), len);
     client.print("\r\n");
-    servoLoop();
     delay(1);
   }
 }
@@ -222,10 +270,10 @@ void setup() {
   server.on("/capture", handleCapture);
   server.on("/stream", handleStream);
   server.on("/servo", handleServo);
+  server.on("/shake", handleShake);
   server.begin();
 }
 
 void loop() {
   server.handleClient();
-  servoLoop();
 }
