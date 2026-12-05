@@ -20,15 +20,28 @@ Sous le titre « La maison en 3D » :
 | Réinitialiser la vue | revient à la vue d'arrivée (de biais, depuis le jardin) |
 | Vue Matrix / Vue normale | passe en vue « fil de fer » (Matrix) puis revient à la vue normale ; sur téléphone, la scène s'ouvre en vue Matrix, sur ordinateur en vue normale |
 | Légende | montre ou cache le nom des plantes du jardin ; vue normale seulement ; bleu quand elle est montrée |
+| Câbles | le mode édition des câbles (voir plus bas) ; bleu quand il est allumé |
 
 À côté, un compte : « 3 lampes allumées sur 12 dans la pièce » (les lampes allumées et joignables, sur celles de la scène).
 
 Dessous, le choix **« Lumière »** :
 
 - **Jour** (par défaut) : plein jour forcé, quels que soient l'heure, la météo et les volets ;
-- **Heure actuelle** : le jour qui entre vraiment par les vitres, d'après l'heure, le ciel et la part de vitre découverte par les volets ; la nuit, seules les lampes allumées éclairent.
+- **Heure actuelle** : le jour qui entre vraiment par les vitres, d'après l'heure, le ciel et la part de vitre découverte par les volets ; la nuit, seules les lampes allumées éclairent. Le **soleil est à sa vraie place** pour la date et l’heure de l’ouverture de la page : les ombres dehors suivent donc la saison et l’heure (longues et basses en hiver, courtes et hautes en été). La position est prise **une seule fois, à l’ouverture** : les ombres n’évoluent pas avec l’heure, il faut recharger la page pour les remettre à jour. Avec « Jour », le soleil reste fixe.
 
 Le choix est gardé sur l'appareil.
+
+## Dessiner des câbles
+
+Sur ordinateur (pas sur téléphone, où les câbles se voient seulement), le bouton **« Câbles »** ouvre un mode édition pour tracer des câbles dans la maison (par exemple pour préparer un passage de fils). Pour l’instant, tous les câbles **partent du même point** : le coin intérieur à droite quand on regarde le bureau, à terre (le coin de la façade sud aux baies vitrées et du mur est).
+
+1. **« Ajouter un câble »** pose le début d’un nouveau câble dans ce coin. Pour un câble déjà gardé, les boutons **« Câble 1 »**, **« Câble 2 »**… (dans l’ordre où ils ont été faits) le reprennent : la vue s’approche de son bout, et les flèches l’allongent à partir de là.
+2. Six flèches l’allongent de **5 cm** à chaque appui : **↑ Monter**, **↓ Descendre**, **← Gauche**, **→ Droite**, **↗ Avant** (vers le mur) et **↙ Arrière**. Droite, gauche, avant et arrière sont ceux de qui regarde le bureau.
+3. **« Annuler »** retire le dernier pas (5 cm) ; on peut annuler jusqu’au départ. **« Zoom sur le bout »** approche la vue du bout du câble (à 1,2 m, sans changer de direction), pour voir où l’on en est.
+4. **« Supprimer »** efface le câble en cours (s’il était déjà gardé, il est retiré de la maison, sans confirmation).
+5. **« Fini »** garde le câble. On peut en ajouter d’autres ; le bouton « Câbles » ferme le mode.
+
+Les câbles sont d’un **rose tirant sur le rouge**, avec une petite icône RJ45 au milieu, et **gardés par la maison** : ils restent après un rechargement et se voient sur tous les appareils. Ils ne s’affichent que **dans le mode édition** ou **quand on clique sur la box** (en vue Matrix, avec ses traits). Un câble réduit à son départ puis « Fini » disparaît.
 
 ## Se déplacer dans la scène
 
@@ -47,8 +60,28 @@ Dans cet ordre de priorité, quand plusieurs choses sont sous le pointeur :
 3. **Une clim** : l'allume ou l'éteint.
 4. **Une caméra** (la plus proche de l'œil) : ouvre l'onglet Caméras sur sa page ([page d'une caméra](../webapp-camera/README.md)).
 5. **Le radiateur de la cage** : commande la prise du chauffage de la volière (voir [Chauffage](../../../3-maison/chauffage/README.md)).
-6. **Un écran** (télé, écrans du bureau) : y montre ce que voit une caméra de la scène, la suivante à chaque clic.
-7. **Une fenêtre à volet** : donne l'ordre contraire du dernier (monter s'il était descendu, descendre s'il était monté). Le volet s'anime pendant 15 s.
+6. **Une source de traits** (en **vue Matrix seulement**, voir « Les traits » plus bas) : le pont Hue, la box, une carte ESP32 ou la box de la télé. Un clic tire les traits, un second les enlève.
+7. **Un écran** (télé, écrans du bureau) : y montre ce que voit une caméra de la scène, la suivante à chaque clic.
+8. **Une fenêtre à volet** : donne l'ordre contraire du dernier (monter s'il était descendu, descendre s'il était monté). Le volet s'anime pendant 15 s.
+
+### Les traits (vue Matrix)
+
+Toutes ces sources sont en **blanc plein** : le pont Hue (le petit carré posé sur la caisse noire juste à côté de celle de la box, pour les cliquer séparément), la **box** (le boîtier rond sur la bibliothèque), les **cartes ESP32** (sous le bureau, sur la tablette du pied de droite) et la **box de la télé** (le Freebox Player, rangée dans le meuble sous la télé, derrière les portes de verre).
+
+| Source | Traits vers | Couleur du trait |
+|---|---|---|
+| Pont Hue | toutes les lampes de la maison | **jaune** lampe allumée, **gris** éteinte, **rouge** injoignable |
+| Box | les trois clims, les deux cartes, le radiateur de la cage, la Google Home, le portable, le téléphone | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
+| Carte ESP32 | les volets qu’elle commande (la carte Somfy : cuisine ; la carte des servos : salon, PC et porte) | la **couleur du volet** : violet fermé, bleu ciel ouvert |
+| Box de la télé | la télé | blanc |
+
+Le Player n’a pas de trait depuis la box : il est branché par câble. Les traits disparaissent en quittant la vue Matrix.
+
+Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, la Google Home, le portable et le téléphone), **Zigbee** (le pont Hue vers les lampes), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
+
+Le **téléphone** posé sur la table ronde, le **portable** ouvert sur la table basse et la **Google Home** (le petit galet sombre au bout du meuble télé, à côté de la plante) sont en blanc en vue Matrix ; le téléphone et le portable passent au vert quand la box les voit en ligne.
+
+**Les switchs** (les deux boîtiers noirs empilés dans la caisse du coin de la bibliothèque) et le **mini PC** à côté : blancs pleins en vue Matrix, ils ne se cliquent pas. Les huit voyants de port de chaque switch sont **verts** pour un port qui alimente une caméra et sombres sinon, d’après l’état réel du switch (le switch 1 : volières, salon de jardin, pommiers ; le switch 2 : toit de la volière, potager, portail).
 
 ## Ce que la scène montre
 
@@ -79,9 +112,10 @@ Les objets ne sont plus que leurs arêtes : vertes sur fond noir en thème sombr
 | Caméra | trois cercles : **vert** allumée, **orange** en démarrage, **rouge** éteinte ou inconnue |
 | Lampe pilotable | trois cercles **jaunes** si elle est allumée, **rouges** si elle est éteinte ou injoignable ; l'ampoule garde la couleur de sa lampe |
 | Volet | **violet** fermé (au moins à moitié), **bleu ciel** ouvert |
-| Clim, radiateur de la cage | cercles **verts** en marche, **rouges** à l'arrêt |
-| Températures | au-dessus de chaque clim et aux détecteurs Hue (salle de bain, cage) : en **vert** si l'appareil tourne, **rouge** s'il est arrêté, **orange** pour une simple mesure ; « – » si inconnue |
-| Signal WiFi | trois barres au-dessus des clims, du radiateur de la cage et de la télé du salon (Freebox Player) : **3 vertes** bon signal (−60 dBm ou mieux), **2 orange** moyen (jusqu'à −72 dBm), **1 rouge** faible, **grises** inconnu |
+| Clim | trois cercles **verts** en marche, **orange** éteinte, **rouges** injoignable |
+| Radiateur de la cage | cercles **verts** en marche, **rouges** à l'arrêt |
+| Températures | au-dessus de chaque clim et aux détecteurs Hue (salle de bain, cage) : pour une clim, en **vert** si elle tourne, **orange** si elle est éteinte, **rouge** si elle est injoignable ; **orange** aussi pour une simple mesure des détecteurs Hue ; « – » si inconnue |
+| Signal WiFi | trois barres (pour les clims, **vertes** si elle est allumée, **orange** éteinte, **rouges** injoignable ; pour les autres, la couleur du signal) au-dessus des clims, du radiateur de la cage, de la télé du salon (Freebox Player) et des **deux cartes ESP32 posées sous le bureau, sur la tablette du pied de droite** (celle des volets et celle des servos, en blanc en vue Matrix ; grises si la box les voit sans signal, absentes si elle ne les voit pas) : **3 vertes** bon signal (−60 dBm ou mieux), **2 orange** moyen (jusqu'à −72 dBm), **1 rouge** faible, **grises** inconnu |
 
 Les étiquettes et les barres se voient à travers les murs.
 
