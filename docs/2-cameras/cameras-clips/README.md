@@ -37,7 +37,7 @@ En plus du ménage de la nuit, un clip (de toute couleur) où Claude est sûr de
 ## Ce qui n'est jamais effacé
 
 - **Un clip sauvegardé** : l'interrupteur « Sauvegardé / Non sauvegardé » de la page d'une caméra (PC), ou un clip enregistré à la main (sauvegardé d'office). Les clips sauvegardés sont listés sous la mosaïque de l'onglet Caméras.
-- **Un clip fusionné** : les clips qui se chevauchent sont réunis 30 minutes après ; les clips sauvegardés et violets ne le sont jamais ([Enregistrement](../cameras-enregistrement/README.md)).
+- **Un clip fusionné** : les clips qui se chevauchent sont réunis 30 minutes après ; les clips sauvegardés ne le sont jamais (un clip violet l'est, et le clip réuni reste violet) ([Enregistrement](../cameras-enregistrement/README.md)).
 - **Un clip repéré par Claude** : il est **gardé** d'office, jamais effacé par le ménage, et reste visible sur la frise avec la couleur de sa catégorie. Voir [Claude](../cameras-claude/README.md).
 - **Garde-fou** : si la liste des clips sauvegardés ne peut pas être lue (dossier absent, document abîmé), le ménage n'efface **rien** et réessaie 10 minutes plus tard.
 

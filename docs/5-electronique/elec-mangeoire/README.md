@@ -84,6 +84,14 @@ flowchart LR
 
 ## Le montage
 
+![Schéma 3D de la mangeoire : la carte, les deux servos, les fils et le chargeur USB-C](img/montage-3d.png)
+
+*Vue en perspective du montage : les deux servos sont reliés à la carte par trois fils chacun, le chargeur USB-C alimente la carte.*
+
+![Schéma de la mangeoire vu du dessus, avec les noms des broches](img/montage-dessus.png)
+
+*Vue du dessus : on suit chaque fil jusqu’à sa broche (orange sur GPIO 1 et GPIO 2, rouge sur 5V, marron sur GND).*
+
 1. Carte débranchée, branche le servo 1 : orange sur GPIO 1, rouge sur 5V, marron sur GND.
 2. Branche le servo 2 de la même façon, orange sur GPIO 2 (les fils rouges et marron rejoignent ceux du servo 1).
 3. Oriente l’objectif vers la gamelle, à moins de 20 cm ; règle la netteté avec la bague.

@@ -115,6 +115,14 @@ flowchart LR
 
 ### Le module radio (8 fils)
 
+![Schéma 3D du boîtier : l’ESP32, le module radio CC1101, l’émetteur infrarouge et le chargeur](img/boitier-3d.png)
+
+*Vue en perspective de l’ensemble du boîtier.*
+
+![Schéma du boîtier vu du dessus, avec les noms des broches](img/boitier-dessus.png)
+
+*Vue du dessus : les fils du module radio à droite, ceux de l’émetteur infrarouge à gauche.*
+
 | Broche ESP32 | Broche CC1101 | Couleur du fil | Rôle |
 |---|---|---|---|
 | 3V3 | VCC | rouge | alimentation 3,3 V |
@@ -233,6 +241,14 @@ flowchart LR
 ## Le montage de l’émetteur, trou par trou
 
 Sur la plaque de 400 points, chiffres en haut, lettres a à e en bas (côté des lignes rouge et bleue). Dans une même colonne, les trous a à e sont reliés entre eux.
+
+![Schéma 3D de la plaque d’essai : transistor, résistances et LED infrarouges, reliés à l’ESP32](img/plaque-3d.png)
+
+*Vue en perspective de la plaque d’essai et de ses trois fils vers l’ESP32.*
+
+![Schéma de la plaque d’essai vu du dessus, avec les lettres et les chiffres des trous](img/plaque-dessus.png)
+
+*Vue du dessus : repère les trous (chiffres en haut, lettres a à e) pour poser chaque pièce.*
 
 1. Transistor BC337, face plate vers toi : C en e10, B en e11, E en e12 (un 2N2222 a ses pattes dans l’autre sens : E, B, C).
 2. Résistance 330 Ω : de d5 à d11 (elle relie le fil G26 à la base).

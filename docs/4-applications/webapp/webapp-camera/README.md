@@ -4,7 +4,7 @@
 
 La page d'une caméra montre son direct, les images gardées et les clips, avec une **frise** du temps pour naviguer. On l'ouvre depuis la mosaïque de l'onglet Caméras, depuis une caméra de la vue 3D, depuis un lien de Claude ou depuis une autre caméra.
 
-Sur grand écran, la page s'affiche sous la barre, avec le bouton **« ← Toutes les caméras »** au-dessus et le nom de la caméra en titre. Sur téléphone, elle prend **tout l'écran** : la vidéo en haut, la frise en bas, une croix **✕** en haut à gauche pour revenir à la mosaïque.
+Sur grand écran, la page s'affiche sous la barre, avec un **fil d’Ariane « Caméras › nom de la caméra »** (un clic sur « Caméras » ramène à la liste) au-dessus, puis la vidéo (plus de titre : le nom est dans le fil d’Ariane). Sur téléphone, elle prend **tout l'écran** : la vidéo en haut, la frise en bas, une croix **✕** en haut à gauche pour revenir à la mosaïque.
 
 Ouvrir une autre caméra recrée l'écran : rien de la précédente ne reste (zone, clip, réglages de l'écran), sauf le son du direct.
 
@@ -32,7 +32,7 @@ Tous les boutons posés sur la vidéo sont de petits carrés de même taille. La
 
 ### En haut à gauche
 
-- **L'œil** (« Cacher les composants sur la vidéo » / « Afficher les composants sur la vidéo ») : cache **d'un coup** tout ce qui est posé sur la vidéo (repères, indicateurs, heure, boutons, barre de lecture, contours rouges), pour voir l'image seule. Cadre bleu quand tout est montré. Un clic sur la vidéo lance ou arrête toujours le clip.
+- **L'œil** (« Cacher les composants sur la vidéo » / « Afficher les composants sur la vidéo ») : cache **d'un coup** tout ce qui est posé sur la vidéo (indicateurs, heure, boutons, barre de lecture, contours rouges), pour voir l'image seule. Cadre bleu quand tout est montré. Un clic sur la vidéo lance ou arrête toujours le clip.
 - **Le rond d'enregistrement** (direct seulement, « Enregistrer un clip » / « Arrêter l'enregistrement ») : rond gris au repos, **rouge plein qui pulse** pendant l'enregistrement. Un clic commence, un second termine ; arrêt seul au bout de **3 min**. Le clip est **sauvegardé d'office**, copié par House Sync quel que soit le réglage des clips de la caméra, et visible sur la frise en une minute environ (« Clip en cours de copie par House Sync… Il apparaîtra dès qu'il est prêt. »). Échec : « Enregistrement impossible ». Une page rouverte retrouve un enregistrement en cours.
 
 ### En haut à droite (sur téléphone : dans la rangée de boutons)
@@ -46,7 +46,7 @@ Tous les boutons posés sur la vidéo sont de petits carrés de même taille. La
 ### Sur téléphone seulement (rangée de boutons)
 
 - **Le bouton de Claude** (icône orange, « Poser une question à Claude ») : ouvre le chat de Claude, le champ de la question prêt ([Chat de Claude](../webapp-chat/README.md)).
-- **« Caméra suivante »** (un triangle vers la droite) : ouvre la caméra suivante dans l'ordre de la mosaïque (la première après la dernière), **au même instant** (la même image ou le même moment du clip) et avec le son s'il était ouvert.
+- **« Caméra précédente »** (un triangle vers la gauche, grand écran) et **« Caméra suivante »** (un triangle vers la droite) : ouvrent la caméra voisine dans l'ordre de la mosaïque (la première après la dernière, et inversement), **au même instant** (la même image ou le même moment du clip) et avec le son s'il était ouvert. Sur téléphone, seul « Caméra suivante » est là.
 - **Le partage** (trois points reliés, « Partager ») pendant un clip : télécharge la vidéo légère puis ouvre le menu de partage du téléphone (sans partage possible, le fichier est téléchargé). « Préparation… » pendant le téléchargement ; si c'était trop long, le bouton affiche « Prêt : touche pour partager » et un second toucher ouvre le menu. Échec : « Partage impossible. » Il faut le certificat de la maison installé.
 
 ### En bas à gauche
@@ -57,18 +57,13 @@ Pendant un geste de zoom optique, le niveau « Zoom ×3,2 » s'y affiche puis s'
 
 ### En bas à droite
 
-- **Les repères** (« Cacher les caméras sur la vidéo » / « Afficher les caméras sur la vidéo », grand écran) : montre ou cache les icônes des autres caméras ; cadre bleu quand elles sont montrées. Choix gardé sur l'appareil.
 - **Le haut-parleur** (« Activer le son du direct » / « Couper le son du direct ») : le son du direct, ouvert seulement au clic, caméra allumée et hors clip. Cadre bleu quand le son passe ; **rouge** avec « Pas de son : le micro de la caméra est-il activé ? » s'il ne démarre pas (le micro s'active dans l'appli Reolink). Le micro des Reolink est très faible : le son est amplifié environ 32 fois. Le son **reste ouvert** quand on passe à une autre caméra.
 - **« ⛶ »** (« Afficher en grand ») : la vue en grand (plus bas).
-
-## Les repères des autres caméras
-
-Sur grand écran, une petite icône d'appareil photo marque, sur l'image, l'endroit où se trouve chaque **autre caméra**, tournée dans la direction où elle regarde. Un clic ouvre cette caméra **à la même seconde** et avec le son. Une caméra éteinte a un repère **grisé**, mais cliquable : on l'ouvre pour la rallumer. Les repères sont là sur le direct, les images et les clips (pas pendant le dessin de la zone). Sur téléphone, le bouton « Caméra suivante » passe d'une caméra à l'autre.
 
 ## Sous la vidéo
 
 - **« Non sauvegardé / Sauvegardé »** (« Sauvegarder le clip (jamais effacé) », grand écran, pendant un clip) : un clip sauvegardé n'est **jamais effacé** et apparaît dans les clips sauvegardés de l'onglet Caméras ; les autres sont effacés après la durée de garde de House Sync (15 jours par défaut, voir [Clips, garde et ménage](../../../2-cameras/cameras-clips/README.md)). Le choix s'affiche tout de suite et revient en arrière si l'API refuse.
-- **« Zone de surveillance »** (grand écran, direct) : montre le polygone de la zone où l'on cherche le mouvement (par défaut toute l'image) ; bleu tant qu'on le modifie. L'extérieur de la zone est assombri. Glisser un coin le déplace ; le rond au milieu d'un côté ajoute un sommet ; double clic ou clic droit sur un sommet le retire. **« Toute l'image »** remet la zone entière. La zone est enregistrée au relâchement et appliquée par l'enregistreur dans la minute ; échec : « Zone non enregistrée ».
+- **« Zone de surveillance »** (grand écran, direct ; posé sur la vidéo, en haut à gauche, à côté de l’œil et du rond d’enregistrement) : montre le polygone de la zone où l'on cherche le mouvement (par défaut toute l'image) ; bleu tant qu'on le modifie. L'extérieur de la zone est assombri. Glisser un coin le déplace ; le rond au milieu d'un côté ajoute un sommet ; double clic ou clic droit sur un sommet le retire. **« Toute l'image »** remet la zone entière. La zone est enregistrée au relâchement et appliquée par l'enregistreur dans la minute ; échec : « Zone non enregistrée ».
 - Pour le clip de `voliere-interieur` (la seule caméra qui a un son enregistré), un bouton **« Activer le son »** si le navigateur a refusé de lancer le son tout seul.
 
 ## La vue en grand

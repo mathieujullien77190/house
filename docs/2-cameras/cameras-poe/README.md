@@ -12,7 +12,6 @@ Les caméras n'ont pas d'interrupteur : elles sont alimentées par leur câble r
 - « Off » n'existe que si le switch de la caméra est configuré.
 - Un ordre en route ignore les autres clics. Si le switch ne répond pas : « Le switch n'a pas répondu. »
 - Après un rallumage, la caméra met environ une minute à démarrer : cadre noir avec un message, puis le direct revient seul.
-- Une caméra éteinte garde un **repère grisé** sur les autres caméras (PC) : un clic l'ouvre pour la rallumer.
 - L'état de toutes les caméras est relu toutes les 10 s (3 s pendant un démarrage).
 
 ## Ce qui se passe quand une caméra est éteinte

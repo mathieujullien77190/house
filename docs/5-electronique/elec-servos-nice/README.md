@@ -151,6 +151,14 @@ flowchart LR
 
 ## Le montage
 
+![Schéma 3D des servos des volets Nice : l’ESP32, la carte PCA9685, le bloc 5 V et les 9 servos](img/montage-3d.png)
+
+*Vue en perspective : l’ESP32 pilote la carte PCA9685, qui commande les 9 servos ; le bloc 5 V alimente la carte et les servos.*
+
+![Schéma des servos Nice vu du dessus](img/montage-dessus.png)
+
+*Vue du dessus : les 4 fils entre l’ESP32 et la carte, le bornier vert du 5 V, et un fil de signal par servo.*
+
 1. Câble les 4 fils entre l’ESP32 et le connecteur de commande de la carte (tableau ci-dessus), **USB débranché**.
 2. Visse les deux fils de la prise à bornes sur le bornier vert : + sur V+, − sur l’autre borne.
 3. Enfiche les 9 servos sur les canaux 0 à 8, fil marron côté GND.

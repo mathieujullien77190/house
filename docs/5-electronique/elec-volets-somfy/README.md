@@ -128,6 +128,14 @@ flowchart LR
 
 ## Le montage, étape par étape
 
+![Schéma 3D du montage : l’ESP32, le module radio CC1101 et le chargeur USB](img/montage-3d.png)
+
+*Vue en perspective : les 8 fils relient le module radio à l’ESP32, le chargeur USB alimente l’ESP32.*
+
+![Schéma du montage vu du dessus, avec les noms des broches](img/montage-dessus.png)
+
+*Vue du dessus : chaque fil du module radio arrive sur sa broche de l’ESP32 (le fil rouge sur 3V3).*
+
 1. Visse l’antenne sur le CC1101 **avant** de brancher l’USB.
 2. Repère la broche 1 (GND) du module : au multimètre, elle sonne avec la couronne extérieure du connecteur d’antenne.
 3. Branche les 8 fils dans l’ordre du tableau, USB débranché.
