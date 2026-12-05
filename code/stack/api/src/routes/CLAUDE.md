@@ -182,6 +182,7 @@ Fichiers : `routes/automations.ts`, `services/acScheduleService.ts`, `lib/claude
 
 - `GET /markers` : `{"<caméra>": [{target, x, y}, ...]}`, 8 au plus, `x` et `y` de -0,5 à 1,5 (hors vidéo permis).
 - `PUT /markers/<caméra>` `{"markers": [...]}` ou `null` (places de départ). Document `markers` de `house_state`.
+- `GET /cables` : `{"cables": [{id, points: [[x, y, z], ...]}]}` ; `PUT /cables` `{"cables": [...]}` remplace tout (200 câbles au plus, de 2 à 2000 sommets, coordonnées de -100 à 100 m, identifiants distincts, sommets arrondis au mm ; `lib/cablesStore.ts`, document `cables` de `house_state`). Les câbles dessinés dans le mode édition de la vue 3D de Home.
 
 ## Clip à la main (`routes/record.ts`)
 

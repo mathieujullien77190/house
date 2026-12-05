@@ -4,6 +4,7 @@ import type { AiChatStore } from '../lib/aiChatStore.ts'
 import { createClaudeAutomations } from '../lib/claudeAutomations.ts'
 import type { BackupFiles } from '../lib/backupFiles.ts'
 import type { SavedClipsStore } from '../lib/savedClipsStore.ts'
+import type { CablesStore } from '../lib/cablesStore.ts'
 import type { MarkersStore } from '../lib/markersStore.ts'
 import type { ZonesStore } from '../lib/zonesStore.ts'
 import type { CamerasService } from '../services/camerasService.ts'
@@ -33,6 +34,7 @@ const services: Services = {
   files: {} as BackupFiles,
   zones: { get: () => ({}) } as unknown as ZonesStore,
   markers: { get: () => ({}) } as unknown as MarkersStore,
+  cables: { get: () => [] } as unknown as CablesStore,
   recorderUrl: null,
   savedClips: {} as SavedClipsStore,
 }
@@ -106,4 +108,11 @@ test('les interrupteurs de Claude : alertes coupées, pas de message ; clips vid
     assert.deepEqual((await call(`${url}/clips/${id}/claude`, 'PUT', { kind: 'none', note: '', model: 'm' }, headers)).body, { id, kind: 'none', stored: true })
   })
   assert.deepEqual(stored, [id])
+})
+
+test('sans service des câbles, /cables n’est pas monté', async () => {
+  const without: Services = { ...services, cables: undefined }
+  await withServer(routerApp(createRoutes(KEY, without)), async (url) => {
+    assert.equal((await call(`${url}/cables`, 'GET', undefined, { 'X-House-Key': KEY })).status, 404)
+  })
 })

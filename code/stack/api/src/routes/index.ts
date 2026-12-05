@@ -2,6 +2,7 @@
 import { Router } from 'express'
 import type { BackupFiles } from '../lib/backupFiles.ts'
 import type { SavedClipsStore } from '../lib/savedClipsStore.ts'
+import type { CablesStore } from '../lib/cablesStore.ts'
 import type { MarkersStore } from '../lib/markersStore.ts'
 import type { ZonesStore } from '../lib/zonesStore.ts'
 import { createRequireKey } from '../middleware/requireKey.ts'
@@ -37,6 +38,7 @@ import { poeRouter } from './poe.ts'
 import { snapshotsRouter } from './snapshots.ts'
 import { welcomeRouter } from './welcome.ts'
 import { recordRouter } from './record.ts'
+import { cablesRouter } from './cables.ts'
 import { markersRouter } from './markers.ts'
 import { zonesRouter } from './zones.ts'
 import { aiRouter } from './ai.ts'
@@ -83,6 +85,8 @@ export interface Services {
   zones: ZonesStore
   /** Les repères de caméras posés sur l'image de chaque caméra (une icône de caméra par autre caméra, déplaçable). */
   markers: MarkersStore
+  /** Les câbles dessinés dans la vue 3D de Home (mode édition) ; absent : `/cables` n'existe pas. */
+  cables?: CablesStore
   /** L'adresse de l'enregistreur (motion), ou null : /record répond 503. */
   recorderUrl: string | null
   /** La liste des clips sauvegardés (un clip enregistré à la main en fait partie d'office). */
@@ -118,6 +122,7 @@ export const SECURED_PATHS = [
   '/hue',
   '/zones',
   '/markers',
+  '/cables',
   '/record',
   '/guest-lan',
   '/ai',
@@ -175,6 +180,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(hueRouter(services.hue))
   router.use(zonesRouter(services.zones))
   router.use(markersRouter(services.markers))
+  if (services.cables) router.use(cablesRouter(services.cables))
   router.use(recordRouter(services.recorderUrl, services.savedClips))
   router.use(aiRouter(services.aiChat ?? null, services.recaps ?? null))
   router.use(recapsRouter(services.recaps ?? null))

@@ -14,6 +14,7 @@ import { createCamerasService } from './services/camerasService.ts'
 import { createEventsService } from './services/eventsService.ts'
 import { createHueClient, type HueClient } from './lib/hueClient.ts'
 import { createPositionsStore } from './lib/positionsStore.ts'
+import { createCablesStore } from './lib/cablesStore.ts'
 import { createMarkersStore } from './lib/markersStore.ts'
 import { createZonesStore } from './lib/zonesStore.ts'
 import { createClipNamesStore } from './lib/clipNamesStore.ts'
@@ -146,6 +147,7 @@ export const createApp = (config: Config): Express => {
     files: createBackupFiles(config.dataDir),
     zones: createZonesStore(createDocStore(db, 'zones')),
     markers: createMarkersStore(createDocStore(db, 'markers')),
+    cables: createCablesStore(createDocStore(db, 'cables')),
     recorderUrl: config.recorderUrl,
     savedClips,
     aiChat: createAiChatStore(createDocStore(db, 'ai-chat')),

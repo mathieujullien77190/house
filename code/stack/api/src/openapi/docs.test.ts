@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { BackupFiles } from '../lib/backupFiles.ts'
 import type { SavedClipsStore } from '../lib/savedClipsStore.ts'
+import type { CablesStore } from '../lib/cablesStore.ts'
 import type { MarkersStore } from '../lib/markersStore.ts'
 import type { ZonesStore } from '../lib/zonesStore.ts'
 import { createRoutes, SECURED_PATHS, type Services } from '../routes/index.ts'
@@ -34,6 +35,7 @@ const services: Services = {
   files: {} as BackupFiles,
   zones: {} as ZonesStore,
   markers: {} as MarkersStore,
+  cables: {} as CablesStore,
   recorderUrl: null,
   savedClips: {} as SavedClipsStore,
 }
