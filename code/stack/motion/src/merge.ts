@@ -21,8 +21,8 @@ export interface MergeGuard {
   gone: ReadonlySet<string>
 }
 
-/** Un clip qui reste tel quel : sauvegardé (House Sync), lancé à la main, ou violet (des yeux vus). */
-const stays = (event: MotionRecord, guard: MergeGuard): boolean => guard.saved.has(event.id) || event.manual === true || event.label === 'eyes'
+/** Un clip qui reste tel quel : sauvegardé (House Sync) ou lancé à la main. Un clip violet (des yeux vus) se fusionne, le survivant reste violet. */
+const stays = (event: MotionRecord, guard: MergeGuard): boolean => guard.saved.has(event.id) || event.manual === true
 
 /**
  * Les groupes d'événements à fusionner, chacun du plus ancien au plus récent (identifiants). Deux événements voisins

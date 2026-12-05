@@ -51,14 +51,14 @@ test('une chaîne ne couvre pas plus de MAX_MERGED_SECONDS : la suite commence u
   assert.deepEqual(findMergeGroups(events, 10_000, margins, 1800, free, 250).map((group) => group.length), [2, 2, 2, 2])
 })
 
-test('un groupe qui contient un clip sauvegardé, lancé à la main ou violet reste tel quel', () => {
+test('un groupe qui contient un clip sauvegardé ou lancé à la main reste tel quel', () => {
   const pair = (extra: Partial<MotionRecord>) => [event('potager', 100, 110), event('potager', 115, 125, extra)]
   assert.equal(findMergeGroups(pair({}), 10_000, margins, 1800, free).length, 1)
   assert.deepEqual(findMergeGroups(pair({}), 10_000, margins, 1800, { saved: new Set(['115-potager']), gone: new Set() }), [])
   assert.deepEqual(findMergeGroups(pair({}), 10_000, margins, 1800, { saved: new Set(['100-potager']), gone: new Set() }), [])
   assert.deepEqual(findMergeGroups(pair({ manual: true }), 10_000, margins, 1800, free), [])
-  assert.deepEqual(findMergeGroups(pair({ label: 'eyes' }), 10_000, margins, 1800, free), [])
-  // Les autres couleurs se fusionnent.
+  // Les autres couleurs se fusionnent, le violet aussi (le survivant reste violet).
+  assert.equal(findMergeGroups(pair({ label: 'eyes' }), 10_000, margins, 1800, free).length, 1)
   assert.equal(findMergeGroups(pair({ label: 'rain' }), 10_000, margins, 1800, free).length, 1)
   assert.equal(findMergeGroups(pair({ label: 'foliage' }), 10_000, margins, 1800, free).length, 1)
 })

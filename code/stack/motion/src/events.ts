@@ -150,6 +150,8 @@ export const createEventStore = (file: string) => {
       delete first.has_audio
       delete first.has_shapes
       first.merged_at = at
+      // Des yeux vus dans un des clips : le survivant reste violet.
+      if (group.some((e) => e.label === 'eyes')) first.label = 'eyes'
       // Le mouvement fusionné est plus long : son étiquette se recalcule sur le tout.
       delete first.labelled_at
       delete first.labelled_from

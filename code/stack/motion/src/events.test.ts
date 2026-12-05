@@ -155,6 +155,14 @@ test('merge garde le premier, étend sa fin, efface son clip et ses fichiers, et
   events.close(d.id, 150)
   events.merge([c.id, d.id], 6000)
   assert.equal(events.get(c.id)?.end_time, 150)
+  // Des yeux vus dans un des clips : le survivant devient violet.
+  const e = events.open('voliere-exterieur', 160)
+  events.close(e.id, 170)
+  const f = events.open('voliere-exterieur', 175)
+  events.close(f.id, 185)
+  events.classify(f.id, 'eyes', 400, 'stats')
+  events.merge([e.id, f.id], 7000)
+  assert.equal(events.get(e.id)?.label, 'eyes')
 })
 
 test('un événement absorbé par une fusion (merged_into) reste caché : ni listé, ni clip, ni étiquette', () => {

@@ -165,7 +165,7 @@ test('--dry-run liste les groupes et ne touche à rien', async () => {
   assert.match(f.logs[0], /cam : 2 clips fusionnés en a .*: a, b/)
 })
 
-test('un groupe qui contient un clip sauvegardé ou violet n’est pas fusionné, ni une autre caméra, une chaîne trop longue est coupée', async () => {
+test('un groupe qui contient un clip sauvegardé n’est pas fusionné, un clip violet l’est (le survivant devient violet), ni une autre caméra, une chaîne trop longue est coupée', async () => {
   const f = fixture()
   addClip(f, { id: 's1', start: BASE + 10, end: BASE + 20 })
   addClip(f, { id: 's2', start: BASE + 25, end: BASE + 35 })
@@ -177,9 +177,11 @@ test('un groupe qui contient un clip sauvegardé ou violet n’est pas fusionné
   for (let index = 0; index < 30; index += 1) addClip(f, { id: `c${String(index).padStart(2, '0')}`, start: BASE + 5000 + index * 30, end: BASE + 5020 + index * 30 })
   f.db.prepare("INSERT INTO house_state VALUES ('saved-clips', ?, 0)").run(JSON.stringify({ ids: ['s2'] }))
   const report = await retroMerge(f.db, f.options, f.deps)
-  assert.equal(report.groups, 2)
+  assert.equal(report.groups, 3)
   assert.equal(report.failed, 0)
-  for (const id of ['s1', 's2', 'y1', 'y2', 'o1', 'o2']) assert.ok(ids(f.db).includes(id), id)
+  assert.deepEqual(ids(f.db).filter((id) => id.startsWith('y')), ['y1'])
+  assert.equal((f.db.prepare('SELECT label FROM events WHERE id = ?').get('y1') as { label: string }).label, 'eyes')
+  for (const id of ['s1', 's2', 'y1', 'o1', 'o2']) assert.ok(ids(f.db).includes(id), id)
   assert.equal(ids(f.db).filter((id) => id.startsWith('c')).length, 2)
 })
 

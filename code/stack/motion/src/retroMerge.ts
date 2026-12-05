@@ -109,7 +109,7 @@ export const retroMerge = async (db: DatabaseSync, options: RetroOptions, deps: 
   }))
   const groups = findMergeGroups(records, deps.now(), options.margins, options.delaySeconds, { saved, gone: new Set() }, options.maxSeconds)
   const insertMerge = db.prepare('INSERT OR IGNORE INTO merges (absorbed_id, kept_id, camera, absorbed_started_at, absorbed_ended_at, merged_at) VALUES (?, ?, ?, ?, ?, ?)')
-  const updateSurvivor = db.prepare('UPDATE events SET ended_at = ?, clip_web_path = ?, clip_audio_path = ?, clip_shapes_path = ? WHERE id = ?')
+  const updateSurvivor = db.prepare('UPDATE events SET ended_at = ?, clip_web_path = ?, clip_audio_path = ?, clip_shapes_path = ?, label = ? WHERE id = ?')
   const deleteEvent = db.prepare('DELETE FROM events WHERE id = ?')
 
   for (const group of groups) {
@@ -170,7 +170,7 @@ export const retroMerge = async (db: DatabaseSync, options: RetroOptions, deps: 
       if (shaped.length > 0) renameSync(`${temp}.shapes.json`, files.shapes)
       db.exec('BEGIN')
       try {
-        updateSurvivor.run(end, `clips/${first.camera}/${first.id}.h264.mp4`, audible ? `clips/${first.camera}/${first.id}.aac` : null, shaped.length > 0 ? `clips/${first.camera}/${first.id}.shapes.json` : null, first.id)
+        updateSurvivor.run(end, `clips/${first.camera}/${first.id}.h264.mp4`, audible ? `clips/${first.camera}/${first.id}.aac` : null, shaped.length > 0 ? `clips/${first.camera}/${first.id}.shapes.json` : null, members.some((row) => row.label === 'eyes') ? 'eyes' : first.label, first.id)
         for (const other of others) {
           insertMerge.run(other.id, first.id, other.camera, other.started_at, other.ended_at, Math.floor(deps.now()))
           deleteEvent.run(other.id)
