@@ -77,6 +77,10 @@ test('keepsClip : toujours, jamais, ou seulement la nuit', () => {
   update('night')
   assert.equal(settings.keepsClip('cam', at('2026-11-05T12:00:00Z')), false)
   assert.equal(settings.keepsClip('cam', at('2026-11-05T22:00:00Z')), true)
+  // Sans compter la météo : le mode pluie ne change rien à la copie d’un clip déjà enregistré.
+  settings.setWeatherRain('rain')
+  assert.equal(settings.keepsClip('cam', at('2026-11-05T22:00:00Z'), false), true)
+  settings.setWeatherRain('none')
 })
 
 test('knownCameras : celles dont une image est connue, par ordre alphabétique', () => {

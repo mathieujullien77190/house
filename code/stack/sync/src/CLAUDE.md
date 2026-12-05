@@ -33,6 +33,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`.
   - `night` : seuls les événements commençant entre 30 min avant le coucher et 30 min après le lever ont leur clip (`sun.ts`, copie de `api/src/lib/sun.ts` ; `HOUSE_LATITUDE` / `HOUSE_LONGITUDE`, 48,52 et 2,64).
   - `off` ou hors nuit : `copyClip` ne copie rien, les événements restent sans clip ; ceux des dernières heures sont copiés si on rallume.
   - Ce réglage n'efface rien (seule la durée de garde efface).
+  - La copie d'un clip que l'enregistreur a déjà fait ne tient pas compte du mode pluie, brouillard ou vent du moment (`keepsClip(…, false)`) : la pluie venue après le mouvement ne doit pas laisser « Pas de clip » à un événement dont le clip existe.
 - **Clip à la main** (`manual`) : toujours copié, quel que soit `clips_mode` (`isManual` dans `copyClip`) ; sauvegardé d'office par l'API.
 - **Détection** (`control.ts`) : `PUT <enregistreur>/api/cameras/<caméra>/detection?enabled=0|1` à chaque changement et chaque minute. Elle suit les clips (éteinte en `off`, et en `night` hors nuit) : un mouvement sans clip n'a pas d'intérêt et la coupure économise le décodage.
 - **Sensibilité** `motion_sensitivity` (1 à 5, défaut 3) : `PUT …/sensitivity?level=N`, à chaque changement et chaque minute (l'enregistreur la perd s'il redémarre). Détail : `../../motion/src/CLAUDE.md`.

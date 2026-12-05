@@ -221,9 +221,13 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
       weatherWind = kmh
       for (const { camera } of settingsCameras.all() as { camera: string }[]) setRainNow.run(cameraSettings(camera).rain_now, camera)
     },
-    /** Le clip d'un événement qui commence à cet instant (secondes) est-il à garder ? */
-    keepsClip: (camera: string, startTime: number): boolean => {
-      const mode = effectiveSettings(camera).clips_mode
+    /**
+     * Le clip d'un événement qui commence à cet instant (secondes) est-il à garder ?
+     * `weather: false` : sans compter le mode pluie, brouillard ou vent du moment (copie d'un clip que l'enregistreur a déjà fait : il l'a fait quand
+     * la détection tournait, la pluie venue depuis ne l'annule pas).
+     */
+    keepsClip: (camera: string, startTime: number, weather = true): boolean => {
+      const mode = (weather ? effectiveSettings(camera) : cameraSettings(camera)).clips_mode
       return mode === 'always' || (mode === 'night' && isNight(startTime, config.housePosition, NIGHT_MARGIN_SECONDS))
     },
     /** Les caméras connues (celles dont l'enregistreur a donné une image), par ordre alphabétique. */
