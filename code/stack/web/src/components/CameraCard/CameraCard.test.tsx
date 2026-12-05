@@ -615,35 +615,37 @@ describe('CameraCard : zone de surveillance et enregistrement', () => {
     h.s.zone = { ...h.s.zone, reduced: true, failed: true, reset: vi.fn() }
     mount()
     expect(screen.queryByTestId('zone-editor')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Zone de surveillance' }))
+    expect(screen.getByRole('tab', { name: 'Zone de surveillance' })).toHaveAttribute('aria-selected', 'false')
+    fireEvent.click(screen.getByRole('tab', { name: 'Zone de surveillance' }))
+    expect(screen.getByRole('tab', { name: 'Zone de surveillance' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('zone-editor')).toBeInTheDocument()
     expect(screen.getByText('Zone non enregistrée')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Toute l’image' }))
     expect(h.s.zone.reset).toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Zone de surveillance' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Zone de surveillance' }))
     expect(screen.queryByTestId('zone-editor')).toBeNull()
   })
   it('zone intacte : ni remise à zéro ni message', () => {
     mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Zone de surveillance' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Zone de surveillance' }))
     expect(screen.queryByRole('button', { name: 'Toute l’image' })).toBeNull()
     expect(screen.queryByText('Zone non enregistrée')).toBeNull()
   })
   it('sur téléphone : le rond d’enregistrement oui, la zone non ; ni caméra éteinte, ni hors direct', () => {
     h.s.mobile = true
     const phone = mount()
-    expect(screen.queryByRole('button', { name: 'Zone de surveillance' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Zone de surveillance' })).toBeNull()
     expect(screen.getByRole('button', { name: /Enregistrer/ })).toBeInTheDocument()
     phone.unmount()
     h.s.mobile = false
     h.s.power = power({ on: false })
     const off = mount()
-    expect(screen.queryByRole('button', { name: 'Zone de surveillance' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Zone de surveillance' })).toBeNull()
     off.unmount()
     h.s.power = null
     mount()
     act(() => h.timeline.onCursor(900))
-    expect(screen.queryByRole('button', { name: 'Zone de surveillance' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Zone de surveillance' })).toBeNull()
   })
   it('enregistrer un clip : lance, puis arrête avec le temps écoulé', () => {
     const toggle = vi.fn()
@@ -724,7 +726,7 @@ describe('CameraCard : vue en grand, caméra tournée', () => {
   it('le zoom au doigt est coupé pendant le dessin de la zone', () => {
     mount()
     expect(h.card.mediaGesture).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'Zone de surveillance' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Zone de surveillance' }))
     expect(h.card.mediaGesture).toBeUndefined()
   })
 })
@@ -860,7 +862,7 @@ describe('CameraCard : cacher les composants sur la vidéo', () => {
   })
   it('l’éditeur de zone reste ouvert quand on cache les composants', () => {
     mount({ onOpenCamera: vi.fn() })
-    fireEvent.click(screen.getByRole('button', { name: 'Zone de surveillance' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Zone de surveillance' }))
     fireEvent.click(eye(true))
     expect(screen.getByTestId('zone-editor')).toBeInTheDocument()
   })

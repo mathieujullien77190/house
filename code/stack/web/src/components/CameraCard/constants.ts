@@ -47,6 +47,8 @@ export const HD_PRELOAD_CLASS = 'pointer-events-none absolute inset-0 opacity-0'
 
 /** Le bouton qui montre le polygone de la zone où on cherche le mouvement (par défaut toute l'image), à réduire en glissant ses sommets. */
 export const ZONE_BUTTON_LABEL = 'Zone de surveillance'
+/** L'icône de la zone de surveillance (un cadre de recadrage). */
+export const ZONE_ICON_CLASS = 'size-[1.1em]'
 /** Le bouton de la caméra suivante (téléphone), au même instant : un triangle vers la droite. */
 export const NEXT_ICON_CLASS = 'size-3 fill-current'
 export const NEXT_ICON_PATH = 'M2.5 1 L8.5 5 L2.5 9 Z'

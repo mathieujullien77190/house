@@ -8,7 +8,7 @@ import { setCameraPower, setClipSaved } from '@/lib/api'
 import { rememberClipDuration } from '@/lib/clipDurations'
 import { describeEvent } from '@/lib/format'
 import { liveSrc } from '@/lib/live'
-import { FiDroplet } from 'react-icons/fi'
+import { FiCrop, FiDroplet } from 'react-icons/fi'
 import { SiClaude } from 'react-icons/si'
 import { CLAUDE_ICON_CLASS } from '@/components/App/constants'
 import ColorOverlay from '@/components/ColorOverlay'
@@ -68,6 +68,7 @@ import {
   PREVIOUS_TITLE,
   QUALITY_ROW_CLASS,
   ZONE_BUTTON_LABEL,
+  ZONE_ICON_CLASS,
   ZONE_FAILED_CLASS,
   ZONE_FAILED_TEXT,
   ZONE_RESET_LABEL,
@@ -416,6 +417,18 @@ const CameraCard = ({
   const previousTab = mobile ? null : cameraTab(previous, 'previous', PREVIOUS_TITLE, PREVIOUS_ICON_PATH)
   const nextTab = cameraTab(next, 'next', NEXT_TITLE, NEXT_ICON_PATH)
   // Essai : colorise le direct avec les teintes d'une image de jour (voir `ColorOverlay`), sur téléphone et grand écran.
+  // La zone de surveillance (grand écran, direct) : une icône en bas à droite, à côté de la goutte ; allumée tant qu'on modifie la zone.
+  const zoneTab =
+    mobile || selected || cursor !== null || placeholder ? null : (
+      <Tabs<'zone' | 'none'>
+        label={ZONE_BUTTON_LABEL}
+        options={[{ id: 'zone', label: '', title: ZONE_BUTTON_LABEL, icon: <FiCrop className={ZONE_ICON_CLASS} aria-hidden /> }]}
+        value={zoneEditing ? 'zone' : 'none'}
+        onChange={() => setEditingZone((on) => !on)}
+        block
+        tiny
+      />
+    )
   const colorTab =
     selected || cursor !== null || placeholder ? null : (
       <Tabs<'color' | 'none'>
@@ -469,12 +482,6 @@ const CameraCard = ({
           {shown && isLive && !placeholder ? (
             <RecordButton recording={recorder.recording} busy={recorder.busy} seconds={recorder.seconds} onToggle={() => void recorder.toggle()} />
           ) : null}
-          {/* La zone de surveillance (grand écran, direct) : intégrée à la vidéo, à côté du rond d'enregistrement. */}
-          {shown && isLive && !placeholder && !mobile ? (
-            <Button variant={zoneEditing ? 'active' : 'default'} aria-pressed={zoneEditing} onClick={() => setEditingZone((on) => !on)}>
-              {ZONE_BUTTON_LABEL}
-            </Button>
-          ) : null}
           {shown && zoneEditing && zone.reduced ? <Button onClick={zone.reset}>{ZONE_RESET_LABEL}</Button> : null}
           {shown && zoneEditing && zone.failed ? <span className={ZONE_FAILED_CLASS}>{ZONE_FAILED_TEXT}</span> : null}
         </div>
@@ -513,12 +520,13 @@ const CameraCard = ({
       details={mobile && shown ? indicators : undefined}
       // En vue en grand, l'heure en bas à droite : celle du clip (sa lecture) ou de l'image regardés, sinon l'heure présente.
       clock={bigView.big && shown ? <ValueChips values={[formatStamp(shownTime, true)]} /> : undefined}
-      // En bas à droite de la vidéo : l'icône du son (à sa gauche, le zoom optique ×1 à ×5 puis la goutte « Couleurs ») (au clic seulement : rien n'est demandé avant).
+      // En bas à droite de la vidéo : l'icône du son (à sa gauche, le zoom optique ×1 à ×5, la goutte « Couleurs » puis la zone de surveillance) (au clic seulement : rien n'est demandé avant).
       sound={
         shown && isLive && !placeholder ? (
           <div className="flex items-center gap-2">
             {opticalTabs}
             {colorTab}
+            {zoneTab}
             <LiveAudio camera={camera.name} initialOn={soundOn} onChange={setSoundOn} />
           </div>
         ) : undefined

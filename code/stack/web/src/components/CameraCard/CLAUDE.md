@@ -83,7 +83,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 ## Zone de surveillance
 
-- `lib/useZone.ts`, `ZoneEditor`, `/zones` : bouton « Zone de surveillance » en direct, grand écran seulement, **intégré à la vidéo** (en haut à gauche, dans `topLeft`, avec « Toute l’image » et le message d’échec) ; la ligne d’actions au-dessus de la vidéo et le titre « Caméra <nom> » sont retirés (le nom est dans le fil d’Ariane de `App`), la ligne disparaît quand elle est vide (`empty:hidden`).
+- `lib/useZone.ts`, `ZoneEditor`, `/zones` : icône « Zone de surveillance » (`zoneTab`, `FiCrop`) en direct, grand écran seulement, **en bas à droite de la vidéo** (slot `sound`, après la goutte « Couleurs ») ; « Toute l’image » et le message d’échec sont en haut à gauche (`topLeft`) ; la ligne d’actions au-dessus de la vidéo et le titre « Caméra <nom> » sont retirés (le nom est dans le fil d’Ariane de `App`), la ligne disparaît quand elle est vide (`empty:hidden`).
 - Polygone à réduire en glissant les coins ; rond au milieu d'un côté = nouveau sommet ; double clic ou clic droit sur un sommet = retrait ; « Toute l'image » remet tout.
 - Enregistrée au relâchement (`PUT /zones/<caméra>`, `null` = toute l'image), appliquée par l'enregistreur dans la minute. Zoom au doigt coupé pendant le dessin.
 
