@@ -15,14 +15,14 @@ export interface CameraCardProps {
   events: EventRow[]
   /** Le retour à la liste des caméras : le bouton fixe en haut à gauche de l'écran du téléphone. */
   onBack?: () => void
-  /** Les noms des autres caméras : une icône de caméra par caméra est posé sur l'image du direct, que l'on déplace ; rien sans elles. */
-  others?: string[]
-  /** Ouvre une autre caméra (un clic sur son icône de caméra) ; `at` : l'instant de l'image regardée (secondes), que l'autre caméra montre aussi. */
+  /** Ouvre une autre caméra (un clic sur « Caméra suivante » ou « précédente ») ; `at` : l'instant de l'image regardée (secondes), que l'autre caméra montre aussi. */
   onOpenCamera?: (name: string, at?: number, rate?: number, sound?: boolean) => void
   /** Le bouton de Claude (téléphone) : la fenêtre du chat, le champ de la question prêt ; absent : pas de bouton. */
   onAskAi?: () => void
   /** La caméra suivante (ordre de la mosaïque) : sur téléphone, le bouton « Caméra suivante » l'ouvre au même instant (à la place des repères). */
   next?: string
+  /** La caméra précédente : sur grand écran, le bouton « Caméra précédente » l'ouvre au même instant. */
+  previous?: string
   /** L'instant (secondes) de l'image à montrer dès l'arrivée, depuis l'image d'une autre caméra ; sans lui, le direct. */
   initialCursor?: number
   /** Le rang (dans `RATES`) de la vitesse de défilement des images à garder en arrivant, depuis une autre caméra ; sans lui, le temps réel. */

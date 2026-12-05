@@ -17,7 +17,7 @@ Grille du direct de toutes les caméras : `CameraMosaic` + `LiveTile`, une `Came
 
 - Une vignette ouvre le détail (`CameraCard`) ; rien ne se lit tout seul.
 - La ligne du dernier événement ouvre la caméra **sur ce clip** (`onOpenFooter`, `initialEventId`).
-- « ← Toutes les caméras » ramène à la mosaïque (`App` retient la caméra ouverte).
+- Sur grand écran, le fil d'Ariane « Caméras › nom » (`App/UI.tsx`, `CRUMB_*`) : « Caméras » ramène à la mosaïque (`App` retient la caméra ouverte).
 - Le direct n'est ouvert que pour ce qui est affiché : la mosaïque ferme ses flux quand on ouvre un détail.
 
 ## Mise en page

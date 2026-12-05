@@ -33,12 +33,18 @@ export const TABS: { id: TabId; label: string }[] = [
 ]
 /** Les pages de la démo : celles qui parlent à la maison simulée ; la Box et Invité n'y sont pas. */
 export const DEMO_TABS: TabId[] = ['home', 'cameras', 'lights', 'shutters', 'ac', 'plug', 'automations']
-export const BACK_LABEL = '← Toutes les caméras'
+/** Le fil d'Ariane de la page d'une caméra (grand écran) : « Caméras › portail », le premier maillon ramène à la liste. */
+export const CRUMB_LABEL = 'Fil d’Ariane'
+export const CRUMB_ROOT = 'Caméras'
+export const CRUMB_SEPARATOR = '›'
 export const LOCKED_TEXT = 'Entrez votre clé.'
 export const CHECKING_TEXT = 'Vérification de la clé…'
 export const NO_CAMERA_TEXT = 'Aucune caméra : House Sync n’a encore rien écrit.'
 
-export const BACK_CLASS = 'mt-4'
+export const BACK_CLASS = 'mt-4 flex items-center gap-2 text-[0.95rem]'
+export const CRUMB_LINK_CLASS = 'cursor-pointer border-0 bg-transparent p-0 text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent'
+export const CRUMB_SEPARATOR_CLASS = 'text-muted'
+export const CRUMB_CURRENT_CLASS = 'font-semibold text-fg'
 /** Le bouton du thème montre celui où il mène : 🌙 en clair, ☀️ en sombre. */
 export const THEME_LABEL = { light: '🌙', dark: '☀️' } as const
 export const THEME_TITLE = { light: 'Passer en thème sombre', dark: 'Passer en thème clair' } as const

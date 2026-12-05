@@ -18,6 +18,12 @@ import { DEMO_REPO_URL } from '@/demo/env'
 import {
   AI_PANEL_CLASS,
   BACK_CLASS,
+  CRUMB_CURRENT_CLASS,
+  CRUMB_LABEL,
+  CRUMB_LINK_CLASS,
+  CRUMB_ROOT,
+  CRUMB_SEPARATOR,
+  CRUMB_SEPARATOR_CLASS,
   CLAUDE_BAR_CLASS,
   CLAUDE_BUTTON_CLASS,
   CLAUDE_FAB_CLASS,
@@ -29,7 +35,6 @@ import {
   UNREAD_CLASS,
   THEME_LABEL,
   THEME_TITLE,
-  BACK_LABEL,
   CHECKING_TEXT,
   DEMO_CLASS,
   DEMO_LINK_CLASS,
@@ -171,17 +176,25 @@ const AppUI = ({
                 initialRate={openRate}
                 initialSound={openSound}
                 onRead={onRead}
-                others={cameras.filter((other) => other.name !== current.name).map((other) => other.name)}
                 onOpenCamera={(name, at, rate, sound) => onOpenCamera(name, undefined, at, rate, sound)}
                 onAskAi={onAskAi}
                 next={cameras[(cameras.indexOf(current) + 1) % cameras.length]?.name}
+                previous={cameras[(cameras.indexOf(current) - 1 + cameras.length) % cameras.length]?.name}
                 onBack={() => onOpenCamera(null)}
               />
             ) : current ? (
               <>
-                <div className={BACK_CLASS}>
-                  <Button onClick={() => onOpenCamera(null)}>{BACK_LABEL}</Button>
-                </div>
+                <nav className={BACK_CLASS} aria-label={CRUMB_LABEL}>
+                  <button type="button" className={CRUMB_LINK_CLASS} onClick={() => onOpenCamera(null)}>
+                    {CRUMB_ROOT}
+                  </button>
+                  <span className={CRUMB_SEPARATOR_CLASS} aria-hidden="true">
+                    {CRUMB_SEPARATOR}
+                  </span>
+                  <span className={CRUMB_CURRENT_CLASS} aria-current="page">
+                    {current.name}
+                  </span>
+                </nav>
                 <CameraCard
                   key={current.name}
                   apiKey={apiKey}
@@ -192,7 +205,8 @@ const AppUI = ({
                   initialRate={openRate}
                   initialSound={openSound}
                   onRead={onRead}
-                  others={cameras.filter((other) => other.name !== current.name).map((other) => other.name)}
+                  next={cameras[(cameras.indexOf(current) + 1) % cameras.length]?.name}
+                  previous={cameras[(cameras.indexOf(current) - 1 + cameras.length) % cameras.length]?.name}
                   onOpenCamera={(name, at, rate, sound) => onOpenCamera(name, undefined, at, rate, sound)}
                   onAskAi={onAskAi}
                 />

@@ -66,8 +66,9 @@ const Timeline = <T extends string>({
     <div className={fill ? WRAP_FILL_CLASS : WRAP_CLASS}>
       <div className={HEAD_CLASS}>
         <div className={CONTROLS_CLASS}>
-          <Button variant={live ? 'active' : 'default'} className={NOW_BUTTON_CLASS} onClick={onNow}>
-            {NOW_LABEL}
+          <Button variant={live ? 'active' : 'default'} className={NOW_BUTTON_CLASS} onClick={onNow} aria-label={NOW_LABEL}>
+            <span className="lg:hidden">{NOW_LABEL.charAt(0)}</span>
+            <span className="hidden lg:inline">{NOW_LABEL}</span>
           </Button>
           <Tabs label={RANGE_LABEL} options={ranges} value={range} onChange={onRange} compact />
           {extra}

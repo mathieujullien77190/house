@@ -59,6 +59,11 @@ describe('motionKindsOf', () => {
     ).toEqual({ h: { kind: 'motion', id: 'h2' } })
   })
 
+  it('un clip regardé mais effacé, fini il y a peu : pas de warning ; fini depuis longtemps sans clip : caché', () => {
+    expect(motionKindsOf([event('i1', 'i', { clip: null, ended_at: 95, checked: true })], [], 100)).toEqual({})
+    expect(motionKindsOf([event('j1', 'j', { clip: null, ended_at: 95, checked: true })], [], 100_000)).toEqual({})
+  })
+
   it('un clip repéré par Claude : la couleur de sa catégorie, même de pluie ou de feuillage, gardé ou jeté', () => {
     const seen = { kind: 'animal', note: 'renard', model: 'sonnet', at: 1 } as const
     expect(

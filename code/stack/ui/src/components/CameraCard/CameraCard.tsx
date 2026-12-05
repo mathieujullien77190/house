@@ -15,10 +15,10 @@ import {
   EXPANDED_UPRIGHT_CLASS,
   FIGURE_CLASS,
   HEAD_CLASS,
-  NAME_CLASS,
   OVERLAY_DETAILS_CLASS,
   LAYER_CLASS,
   OVERLAY_TOP_CLASS,
+  OVERLAY_TOP_PHONE_CLASS,
   OVERLAY_TOP_LEFT_CLASS,
   OVERLAY_TOP_LEFT_PHONE_CLASS,
   SOUND_CLASS,
@@ -110,7 +110,7 @@ const CameraCard = ({
           ) : (
             <>
               {topLeft ? <div className={OVERLAY_TOP_LEFT_PHONE_CLASS}>{topLeft}</div> : null}
-              {actions ? <div className={OVERLAY_TOP_CLASS}>{actions}</div> : null}
+              {actions ? <div className={OVERLAY_TOP_PHONE_CLASS}>{actions}</div> : null}
               {details ? <div className={OVERLAY_DETAILS_CLASS}>{details}</div> : null}
               {sound ? <div className={SOUND_SCREEN_CLASS}>{sound}</div> : null}
               {layer ? <div className={LAYER_CLASS}>{layer}</div> : null}
@@ -128,11 +128,8 @@ const CameraCard = ({
     )
   }
   return (
-    <section className={SECTION_CLASS}>
-      <div className={HEAD_CLASS}>
-        <h2 className={NAME_CLASS}>{name}</h2>
-        {actions}
-      </div>
+    <section className={SECTION_CLASS} aria-label={name}>
+      <div className={HEAD_CLASS}>{actions}</div>
       <figure ref={figureRef} className={expanded ? expandedClass : FIGURE_CLASS}>
         {warning && !expanded ? <p className={WARNING_CLASS}>{warning}</p> : null}
         <div className={expanded ? undefined : portraitMedia ? MEDIA_BLOCK_PORTRAIT_CLASS : MEDIA_BLOCK_CLASS}>

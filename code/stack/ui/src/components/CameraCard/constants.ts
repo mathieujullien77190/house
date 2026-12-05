@@ -1,6 +1,6 @@
 export const SECTION_CLASS = 'mt-6'
-export const HEAD_CLASS = 'flex flex-wrap items-center gap-x-4 gap-y-1'
-export const NAME_CLASS = 'm-0 text-[1.15rem] font-semibold'
+/** Les actions au-dessus de la vidéo (grand écran) ; la ligne disparaît quand il n'y en a pas (le nom de la caméra est dans le fil d'Ariane). */
+export const HEAD_CLASS = 'flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden'
 export const FIGURE_CLASS = 'relative mt-2 max-w-[720px]'
 export const WARNING_CLASS = 'my-2 text-[0.85rem] text-danger'
 
@@ -47,7 +47,9 @@ export const BACK_CLASS =
 export const BACK_ICON_CLASS = 'size-3 fill-none stroke-current stroke-[1.6] [stroke-linecap:round]'
 export const BACK_ICON_PATH = 'M2 2 L8 8 M8 2 L2 8'
 /** En haut à droite de la vidéo : qualité du direct ou du clip, alimentation. */
-export const OVERLAY_TOP_CLASS = 'absolute right-2 top-2 z-10 flex flex-col items-end gap-1'
+/** Téléphone : les actions (partage, « L / 4K », Claude, caméra suivante) sur une seule ligne en haut à droite, alignées. */
+export const OVERLAY_TOP_PHONE_CLASS = 'absolute right-2 top-2 z-10 flex flex-wrap items-start justify-end gap-2'
+export const OVERLAY_TOP_CLASS = 'absolute right-2 top-2 z-10 flex flex-col items-end gap-2'
 /** En haut à gauche de la vidéo (grand écran) : le rond d'enregistrement. */
 export const OVERLAY_TOP_LEFT_CLASS = 'absolute left-2 top-2 z-10'
 /** Sur téléphone, à droite du bouton retour (fixe en haut à gauche, 32 px). */

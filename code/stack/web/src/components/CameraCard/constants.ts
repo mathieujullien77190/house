@@ -54,13 +54,13 @@ export const NEXT_TITLE = 'Caméra suivante'
 /** Le bouton de Claude (téléphone) : la fenêtre du chat, le champ de la question prêt (direct, image passée ou clip). */
 export const AI_BUTTON_TITLE = 'Poser une question à Claude'
 /** « L / 4K / Off » et « IA » sur une ligne. */
-export const QUALITY_ROW_CLASS = 'flex items-center gap-1'
+export const QUALITY_ROW_CLASS = 'flex items-center gap-2'
 export const ZONE_RESET_LABEL = 'Toute l’image'
 export const ZONE_FAILED_TEXT = 'Zone non enregistrée'
 export const ZONE_FAILED_CLASS = 'text-[0.8rem] text-danger'
 /** Dans la vidéo d'une caméra tournée, en bas, droite : l'endroit où le lecteur pose ses commandes. */
 export const CONTROLS_OVERLAY_CLASS = 'absolute inset-x-0 bottom-0 pr-24'
-/** Les deux commandes en haut à gauche de la vidéo (cacher les composants, enregistrer), côte à côte. */
+/** Les commandes en haut à gauche de la vidéo (cacher les composants, enregistrer, zone de surveillance), côte à côte. */
 export const TOP_LEFT_CLASS = 'flex items-center gap-2'
 /** Le niveau du zoom optique (objectif motorisé, de ×1 à ×5) affiché pendant qu'il change : « Zoom ×3,2 ». */
 export const ZOOM_LABEL_PREFIX = 'Zoom ×'
@@ -84,3 +84,5 @@ export const FADE_MIN_MS = 40
 export const FADE_MAX_MS = 400
 export const FADE_SHARE = 0.8
 export const IMAGE_SECONDS = 10
+export const PREVIOUS_ICON_PATH = 'M7.5 1 L1.5 5 L7.5 9 Z'
+export const PREVIOUS_TITLE = 'Caméra précédente'

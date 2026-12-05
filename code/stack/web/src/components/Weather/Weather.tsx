@@ -135,7 +135,8 @@ const Weather = ({ apiKey }: WeatherProps) => {
           </button>
           <div ref={scroller} className={SCROLLER_CLASS} onScroll={readEdges}>
             {weather.hours.map((hour, index) => {
-              const described = describeWeather(hour.code, hour.isDay)
+              // « Maintenant » : le temps actuel, comme la barre (le créneau de l'heure peut dire autre chose : pluie faible prévue, bruine en ce moment).
+              const described = index === 0 ? describeWeather(weather.code, weather.isDay) : describeWeather(hour.code, hour.isDay)
               return (
                 <div
                   key={hour.time}

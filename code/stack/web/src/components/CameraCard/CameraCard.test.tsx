@@ -2,8 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { flush } from '@/test/fetch'
 import type { Camera, EventRow, HueLight, HueSensor, PlugState } from '@/types'
+import { COLOR_TITLE } from '@/components/ColorOverlay/constants'
 import CameraCard from './CameraCard'
-import { AI_BUTTON_TITLE, NEXT_TITLE } from './constants'
+import { AI_BUTTON_TITLE, NEXT_TITLE, PREVIOUS_TITLE } from './constants'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- doubles : les props des composants remplacés sont inspectées librement */
 const h = vi.hoisted(() => {
@@ -23,15 +24,11 @@ const h = vi.hoisted(() => {
     pinchArgs: null as any,
     opticalArgs: null as any,
     optical: { stage: null, level: null, changing: false, goTo: vi.fn() } as any,
-    markers: { markers: [{ target: 'b', x: 0.2, y: 0.3 }], move: () => undefined, commit: () => undefined, remove: () => undefined } as any,
-    markersVisible: { visible: true, toggle: () => undefined } as any,
-    offCameras: [] as string[],
   })
   return {
     fresh,
     s: fresh(),
     card: null as any,
-    markersLayer: null as any,
     clip: null as any,
     timeline: null as any,
     zoneEditor: null as any,
@@ -45,9 +42,6 @@ vi.mock('@/lib/useSensors', () => ({ useSensors: () => h.s.sensors }))
 vi.mock('@/lib/useLamp', () => ({ useLampControl: () => ({ lamp: h.s.lamp, toggle: h.s.toggleLamp }) }))
 vi.mock('@/lib/usePlug', () => ({ usePlugControl: () => ({ plug: h.s.plug, toggle: h.s.togglePlug }) }))
 vi.mock('@/lib/useRecording', () => ({ useRecording: () => h.s.recorder }))
-vi.mock('@/lib/useMarkers', () => ({ useMarkers: () => h.s.markers }))
-vi.mock('@/lib/useMarkersVisible', () => ({ useMarkersVisible: () => h.s.markersVisible }))
-vi.mock('@/lib/useOffCameras', () => ({ useOffCameras: () => h.s.offCameras }))
 vi.mock('@/lib/useZone', () => ({ useZone: () => h.s.zone }))
 vi.mock('@/lib/useOpticalZoom', () => ({
   useOpticalZoom: (...args: unknown[]) => {
@@ -79,20 +73,8 @@ vi.mock('@/components/Timeline', () => ({
     return <div data-testid="timeline">{props.controls}</div>
   },
 }))
+vi.mock('@/components/ColorOverlay', () => ({ default: (props: any) => <i data-testid="color-overlay">{props.camera}</i> }))
 vi.mock('@/components/LiveAudio', () => ({ default: (props: any) => <i data-testid="live-audio">{props.camera}</i> }))
-vi.mock('@/components/CameraMarkers', () => ({
-  default: (props: any) => {
-    h.markersLayer = props
-    return <div data-testid="markers-layer" />
-  },
-}))
-vi.mock('@/components/MarkersToggle', () => ({
-  default: (props: any) => (
-    <button data-testid="markers-toggle" onClick={props.onToggle}>
-      {String(props.visible)}
-    </button>
-  ),
-}))
 vi.mock('@/components/SnapshotImage', () => ({ default: (props: any) => <div data-testid="snapshot">{props.at}</div> }))
 vi.mock('@house/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@house/ui')>()),
@@ -162,7 +144,7 @@ const power = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   h.s = h.fresh()
-  h.card = h.clip = h.timeline = h.zoneEditor = h.markersLayer = null
+  h.card = h.clip = h.timeline = h.zoneEditor = null
   h.setPower = vi.fn()
 })
 
@@ -227,6 +209,19 @@ describe('CameraCard : le direct', () => {
     mount()
     expect(screen.getByTestId('videoActions')).toContainElement(screen.getByRole('tab', { name: 'L' }))
     expect(screen.getByTestId('actions')).not.toContainElement(screen.getByRole('tab', { name: 'L' }))
+  })
+  it('bouton « Couleurs » (essai) : colorise le direct au clic, s’éteint au second ; absent sur un clip', () => {
+    mount({ events: [event('a')] })
+    expect(screen.queryByTestId('color-overlay')).toBeNull()
+    const toggle = screen.getByRole('tab', { name: COLOR_TITLE })
+    expect(toggle).toHaveAttribute('aria-selected', 'false')
+    fireEvent.click(toggle)
+    expect(screen.getByTestId('color-overlay')).toHaveTextContent('voliere-interieur')
+    expect(screen.getByRole('tab', { name: COLOR_TITLE })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: COLOR_TITLE }))
+    expect(screen.queryByTestId('color-overlay')).toBeNull()
+    pick(event('a'))
+    expect(screen.queryByRole('tab', { name: COLOR_TITLE })).toBeNull()
   })
   it('sur téléphone, le bouton de Claude à côté de « L / 4K », dans les actions ; seul sur un clip ; pas sur grand écran', () => {
     const onAskAi = vi.fn()
@@ -357,96 +352,6 @@ describe('CameraCard : le son du direct', () => {
     expect(screen.getByTestId('sound')).toBeInTheDocument()
     pick(event('a'))
     expect(screen.queryByTestId('sound')).toBeNull()
-  })
-})
-
-describe('CameraCard : les repères des autres caméras', () => {
-  const open = vi.fn()
-  it('grand écran, en direct : la couche des repères et le bouton à côté du son', () => {
-    mount({ others: ['b'], onOpenCamera: open })
-    expect(screen.getByTestId('layer')).toContainElement(screen.getByTestId('markers-layer'))
-    expect(h.markersLayer.markers).toBe(h.s.markers.markers)
-    expect(h.markersLayer.onMove).toBe(h.s.markers.move)
-    expect(h.markersLayer.onCommit).toBe(h.s.markers.commit)
-    expect(h.markersLayer.onRemove).toBe(h.s.markers.remove)
-    // Le clic ouvre l'autre caméra ; en direct, sans instant (il n'y a pas d'image regardée).
-    h.markersLayer.onOpen('b')
-    expect(open).toHaveBeenCalledWith('b', undefined, undefined, false)
-    // aucune caméra éteinte : tous les repères agissent
-    expect(h.markersLayer.inactive).toEqual([])
-    expect(screen.getByTestId('sound')).toContainElement(screen.getByTestId('markers-toggle'))
-    expect(screen.getByTestId('sound')).toContainElement(screen.getByTestId('live-audio'))
-  })
-
-  it('sur l’image d’un instant passé : les repères se voient et ouvrent l’autre caméra à la même seconde', () => {
-    mount({ others: ['b'], onOpenCamera: open })
-    act(() => h.timeline.onCursor(900))
-    expect(screen.getByTestId('markers-layer')).toBeInTheDocument()
-    h.markersLayer.onOpen('b')
-    expect(open).toHaveBeenLastCalledWith('b', 900, undefined, false)
-  })
-  it('les caméras éteintes sont données à la couche : leur repère ne fait rien', () => {
-    h.s.offCameras = ['b']
-    mount({ others: ['b'], onOpenCamera: open })
-    expect(h.markersLayer.inactive).toEqual(['b'])
-  })
-  it('le bouton montre ou cache les repères', () => {
-    h.s.markersVisible = { visible: true, toggle: vi.fn() }
-    mount({ others: ['b'], onOpenCamera: open })
-    fireEvent.click(screen.getByTestId('markers-toggle'))
-    expect(h.s.markersVisible.toggle).toHaveBeenCalledTimes(1)
-  })
-  it('repères cachés : le bouton reste, la couche disparaît', () => {
-    h.s.markersVisible = { visible: false, toggle: () => undefined }
-    mount({ others: ['b'], onOpenCamera: open })
-    expect(screen.getByTestId('markers-toggle')).toHaveTextContent('false')
-    expect(screen.queryByTestId('layer')).toBeNull()
-  })
-  it('sans autre caméra ou sans moyen de l’ouvrir : ni couche ni bouton', () => {
-    const none = mount({ onOpenCamera: open })
-    expect(screen.queryByTestId('markers-toggle')).toBeNull()
-    none.unmount()
-    mount({ others: ['b'] })
-    expect(screen.queryByTestId('markers-toggle')).toBeNull()
-    expect(screen.queryByTestId('layer')).toBeNull()
-  })
-  it('sur téléphone : ni repères ni leur bouton', () => {
-    h.s.mobile = true
-    mount({ others: ['b'], onOpenCamera: open })
-    expect(screen.queryByTestId('markers-toggle')).toBeNull()
-    expect(screen.queryByTestId('layer')).toBeNull()
-  })
-  it('caméra éteinte : le bouton reste mais pas la couche ni le son', () => {
-    h.s.power = power({ on: false })
-    mount({ others: ['b'], onOpenCamera: open })
-    expect(screen.getByTestId('markers-toggle')).toBeInTheDocument()
-    expect(screen.queryByTestId('layer')).toBeNull()
-    expect(screen.queryByTestId('live-audio')).toBeNull()
-  })
-  it('pendant un clip : les repères se voient et ouvrent l’autre caméra à l’instant où en est le clip', () => {
-    mount({ others: ['b'], onOpenCamera: open, events: [event('a')] })
-    expect(screen.getByTestId('layer')).toBeInTheDocument()
-    pick(event('a'))
-    expect(screen.getByTestId('markers-toggle')).toBeInTheDocument()
-    expect(screen.getByTestId('layer')).toBeInTheDocument()
-    h.markersLayer.onOpen('b')
-    // Sans position de lecture connue, le début du clip.
-    expect(open).toHaveBeenLastCalledWith('b', expect.any(Number), undefined, false)
-  })
-  it('pendant un clip sans position de lecture : le début de la vidéo, sinon celui de l’événement', () => {
-    mount({ others: ['b'], onOpenCamera: open, events: [event('a'), event('c', { clip_started_at: null })] })
-    pick(event('a'), null)
-    h.markersLayer.onOpen('b')
-    expect(open).toHaveBeenLastCalledWith('b', 995, undefined, false)
-    pick(event('c', { clip_started_at: null }), null)
-    h.markersLayer.onOpen('b')
-    expect(open).toHaveBeenLastCalledWith('b', 1000, undefined, false)
-  })
-  it('pendant la modification de la zone : les repères sont cachés', () => {
-    mount({ others: ['b'], onOpenCamera: open })
-    fireEvent.click(screen.getByRole('button', { name: 'Zone de surveillance' }))
-    expect(screen.queryByTestId('layer')).toBeNull()
-    expect(screen.getByTestId('markers-toggle')).toBeInTheDocument()
   })
 })
 
@@ -824,7 +729,7 @@ describe('CameraCard : vue en grand, caméra tournée', () => {
   })
 })
 
-describe('CameraCard : la caméra suivante (téléphone)', () => {
+describe('CameraCard : la caméra suivante et la précédente', () => {
   const next = () => screen.getByRole('tab', { name: NEXT_TITLE })
   it('dans les actions, elle ouvre la caméra suivante au même instant : direct, image passée, clip', () => {
     h.s.mobile = true
@@ -844,10 +749,20 @@ describe('CameraCard : la caméra suivante (téléphone)', () => {
     fireEvent.click(next())
     expect(open).toHaveBeenLastCalledWith('b', 1000, undefined, false)
   })
-  it('pas sur grand écran, ni sans caméra suivante ou sans moyen de l’ouvrir', () => {
-    const desktop = mount({ next: 'b', onOpenCamera: vi.fn() })
-    expect(screen.queryByRole('tab', { name: NEXT_TITLE })).toBeNull()
+  it('grand écran : la précédente et la suivante, côte à côte, au même instant ; téléphone : la suivante seule', () => {
+    const open = vi.fn()
+    const desktop = mount({ next: 'b', previous: 'c', onOpenCamera: open })
+    expect(screen.getByTestId('videoActions')).toContainElement(next())
+    fireEvent.click(screen.getByRole('tab', { name: PREVIOUS_TITLE }))
+    expect(open).toHaveBeenLastCalledWith('c', undefined, undefined, false)
+    fireEvent.click(next())
+    expect(open).toHaveBeenLastCalledWith('b', undefined, undefined, false)
     desktop.unmount()
+    h.s.mobile = true
+    mount({ next: 'b', previous: 'c', onOpenCamera: open })
+    expect(screen.queryByRole('tab', { name: PREVIOUS_TITLE })).toBeNull()
+  })
+  it('pas sans caméra suivante ou sans moyen de l’ouvrir', () => {
     h.s.mobile = true
     const alone = mount({ onOpenCamera: vi.fn() })
     expect(screen.queryByRole('tab', { name: NEXT_TITLE })).toBeNull()
@@ -883,21 +798,18 @@ describe('CameraCard : la frise', () => {
 describe('CameraCard : cacher les composants sur la vidéo', () => {
   const eye = (hide: boolean) => screen.getByRole('button', { name: hide ? 'Cacher les composants sur la vidéo' : 'Afficher les composants sur la vidéo' })
 
-  it('grand écran, en direct : l’œil cache puis remontre repères, indicateurs, son et rond d’enregistrement', () => {
+  it('grand écran, en direct : l’œil cache puis remontre indicateurs, son et rond d’enregistrement', () => {
     h.s.sensors = [sensor]
-    mount({ others: ['b'], onOpenCamera: vi.fn() })
-    expect(screen.getByTestId('layer')).toBeInTheDocument()
+    mount({ onOpenCamera: vi.fn() })
     expect(screen.getByTestId('overlay')).toBeInTheDocument()
     expect(screen.getByTestId('sound')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enregistrer un clip' })).toBeInTheDocument()
     fireEvent.click(eye(true))
-    expect(screen.queryByTestId('layer')).toBeNull()
     expect(screen.queryByTestId('overlay')).toBeNull()
     expect(screen.queryByTestId('sound')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Enregistrer un clip' })).toBeNull()
     expect(eye(false)).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(eye(false))
-    expect(screen.getByTestId('layer')).toBeInTheDocument()
     expect(screen.getByTestId('overlay')).toBeInTheDocument()
     expect(screen.getByTestId('sound')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enregistrer un clip' })).toBeInTheDocument()
@@ -947,11 +859,10 @@ describe('CameraCard : cacher les composants sur la vidéo', () => {
     expect(h.clip.clean).toBe(false)
   })
   it('l’éditeur de zone reste ouvert quand on cache les composants', () => {
-    mount({ others: ['b'], onOpenCamera: vi.fn() })
+    mount({ onOpenCamera: vi.fn() })
     fireEvent.click(screen.getByRole('button', { name: 'Zone de surveillance' }))
     fireEvent.click(eye(true))
     expect(screen.getByTestId('zone-editor')).toBeInTheDocument()
-    expect(screen.queryByTestId('layer')).toBeNull()
   })
 })
 
@@ -1009,22 +920,22 @@ describe('CameraCard : le zoom optique', () => {
     expect(screen.getByTestId('overlay')).not.toHaveTextContent('9,5 °C')
     expect(screen.getByTestId('overlay')).toHaveTextContent('Zoom ×1,0')
   })
-  it('boutons ×1 à ×5 : le niveau le plus proche est allumé, un clic y va ; posés sur la vidéo à côté de « L / 4K »', () => {
+  it('boutons ×1 à ×5 : le niveau le plus proche est allumé, un clic y va ; posés en bas à droite de la vidéo, à côté du son', () => {
     h.s.optical = { stage, level: 2.6, changing: false, goTo: vi.fn() }
     mount()
     const zoom = screen.getByRole('tablist', { name: 'Zoom optique' })
-    expect(screen.getByTestId('videoActions')).toContainElement(zoom)
+    expect(screen.getByTestId('sound')).toContainElement(zoom)
     expect(screen.getByTestId('videoActions')).toContainElement(screen.getByRole('tab', { name: 'L' }))
     expect(screen.getByRole('tab', { name: '×3' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByRole('tab', { name: /^×/ }).map((tab) => tab.textContent)).toEqual(['×1', '×2', '×3', '×4', '×5'])
     fireEvent.click(screen.getByRole('tab', { name: '×5' }))
     expect(h.s.optical.goTo).toHaveBeenCalledWith(5)
   })
-  it('sur téléphone : les boutons du zoom sont dans les actions', () => {
+  it('sur téléphone : les boutons du zoom sont aussi en bas à droite de la vidéo', () => {
     h.s.mobile = true
     h.s.optical = { stage, level: 1, changing: false, goTo: vi.fn() }
     mount()
-    expect(screen.getByTestId('actions')).toContainElement(screen.getByRole('tablist', { name: 'Zoom optique' }))
+    expect(screen.getByTestId('sound')).toContainElement(screen.getByRole('tablist', { name: 'Zoom optique' }))
     expect(screen.getByRole('tab', { name: '×1' })).toHaveAttribute('aria-selected', 'true')
   })
   it('pas de boutons du zoom sans niveau connu, caméra éteinte, sur un clip ou une image passée', () => {

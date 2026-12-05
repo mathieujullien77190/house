@@ -52,7 +52,7 @@ describe('useHouse', () => {
   it('un clip pas encore regardé par Claude est caché, puis montré une fois trop ancien (scan en panne) ; les perruches tout de suite', async () => {
     vi.setSystemTime(1_000_000_000)
     const now = Date.now() / 1000
-    const row = (id: string, camera: string, extra: Partial<EventRow> = {}) => ({ id, camera, label: 'motion', started_at: now - 30, ended_at: now - 10, saved: false, ...extra }) as EventRow
+    const row = (id: string, camera: string, extra: Partial<EventRow> = {}) => ({ id, camera, label: 'motion', started_at: now - 30, ended_at: now - 10, saved: false, clip: '/clips/x.mp4', ...extra }) as EventRow
     fetchEvents.mockResolvedValue([row('a', 'potager'), row('b', 'potager', { checked: true }), row('c', 'voliere-interieur', { ended_at: null })])
     const { result } = renderHook(() => useHouse())
     await act(flush)

@@ -9,7 +9,8 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 - `<img src="/stream?camera=…">` : MJPEG relayé par l'API depuis go2rtc, session par cookie (`../../../../docs/securite.md`).
 - Sélecteur **L / 4K / Off** sur la vidéo, en haut à droite (`LiveChoice`). **4K par défaut** (`&quality=hd`, recodé par le mini PC : lourd).
 - **Sur téléphone seulement**, bouton de **Claude** à côté de « L / 4K / Off », dans les actions (`qualityRow`, un `Tabs` d'une seule option jamais allumée : icône `SiClaude`, `title` « Poser une question à Claude »), seul sur une image passée ou un clip. Il ouvre la fenêtre du chat, le champ de la question prêt (`onAskAi`, `aiFocus` de `components/App`) ; sans `onAskAi`, pas de bouton. Sur grand écran, pas de bouton : le bouton rond de Claude flotte déjà en bas à droite.
-- **Sur téléphone, « Caméra suivante »** (triangle, `NEXT_ICON_*`, `NEXT_TITLE`) après le bouton de Claude : ouvre la caméra suivante dans l'ordre de la mosaïque (prop `next`, donnée par `App/UI.tsx`, la première après la dernière) au même instant (image ou clip regardés) et avec le son ; il remplace les repères des autres caméras.
+- **« Caméra suivante »** (triangle vers la droite, `NEXT_ICON_*`, `NEXT_TITLE`), puis, **sur grand écran seulement**, **« Caméra précédente »** (`PREVIOUS_*`), après le bouton de Claude : voir « Passer à une autre caméra ».
+- **Couleurs (essai)**, téléphone et grand écran : bouton goutte (`FiDroplet`, remplie d'orange quand la colorisation est active) **en bas à droite, à côté du haut-parleur** (`colorTab`, slot `sound`, après le zoom optique), seulement sur le direct. Allumé, `components/ColorOverlay` pose une image de jour de la même caméra (le dernier midi et demi, `GET /snapshot`) par-dessus le direct en fusion « couleur » : le décor fixe prend des teintes plausibles, ce qui bouge n'a pas de vraie couleur.
 - Le 4K démarre par le flux léger affiché tout de suite ; le 4K le remplace à sa première image (`HD_PRELOAD_CLASS`, `hdReady`).
 - Sous 1024 px l'adresse ajoute `&screen=mobile` (`lib/live.ts`).
 - Caméra éteinte ou en démarrage : image noire avec le message, retour automatique du direct.
@@ -41,7 +42,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 ## Cacher les composants
 
-- `components/CleanToggle` : un œil en haut à gauche de la vidéo (à côté du rond d'enregistrement), **cache d'un coup** tout ce qui est posé sur la vidéo : repères des autres caméras et leur bouton, indicateurs (température, lampe, prise, pluie, yeux), heure, retour (✕ sur téléphone), actions (« L / 4K », Claude, caméra suivante, sauvegarde, partage, zone…), « ⛶ », son, rond d'enregistrement, **barre d'avancement et contours du mouvement** du clip (`clean` de `ClipPlayer`, `hideControls` de `@house/ui`). Un clic sur la vidéo lance ou arrête toujours le clip.
+- `components/CleanToggle` : un œil en haut à gauche de la vidéo (à côté du rond d'enregistrement), **cache d'un coup** tout ce qui est posé sur la vidéo : indicateurs (température, lampe, prise, pluie, yeux), heure, retour (✕ sur téléphone), actions (« L / 4K », Claude, caméra suivante, sauvegarde, partage, zone…), « ⛶ », son, rond d'enregistrement, **barre d'avancement et contours du mouvement** du clip (`clean` de `ClipPlayer`, `hideControls` de `@house/ui`). Un clic sur la vidéo lance ou arrête toujours le clip.
 - Montré par défaut ; l'état est celui de l'écran (la `key` par caméra le remet à zéro).
 
 ## Œil de la recherche des yeux
@@ -56,18 +57,10 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 - **Le son se garde** d'une caméra à l'autre (`initialSound`, `openSound` de `App`) et en vue en grand sans coupure : le lecteur est tenu hors du composant (`LiveAudio/session.ts`), le nouveau bouton le reprend, la coupure du premier a lieu après 400 ms.
 - Micro Reolink très faible (-50 à -60 dB) : gain ×32 et limiteur (Web Audio). Le micro doit être activé dans l'appli Reolink, sinon le cadre devient rouge ("Pas de son").
 
-## Repères des autres caméras
+## Passer à une autre caméra
 
 - La boîte du média (`MEDIA_HOST_CLASS`) arrondit et rogne : images et vidéos n'ont ni bordure ni arrondi propres.
-- Les icônes posées sur la vidéo (repères, lampe, chauffage) ont le même rond que sur la carte (`components/MapIcon`).
-- `components/CameraMarkers` : une icône par **autre caméra**, sur le direct, l'image passée et les clips (pas pendant la modification de la zone). **Grand écran seulement** (`markersAvailable = !mobile && …`) : sur téléphone, ni repères ni leur bouton, « Caméra suivante » les remplace.
-- Un clic ouvre cette caméra **à la même seconde** et avec le son (`onOpenCamera(nom, instant, undefined, son)`, `initialCursor` ; `initialRate` n'est plus lu).
-- **Une caméra éteinte (PoE coupé, `lib/useOffCameras.ts`) a un repère grisé mais cliquable** (`inactive`) : on l'ouvre pour la rallumer.
-- Sous 1024 px, un repère hors de l'image est collé au bord (`max-lg:` + `clamp`, `CameraMarkers/constants.ts`) ; la place enregistrée ne change pas.
-- **Orientation** : `MARKER_ROTATIONS` (`CameraMarkers/constants.ts`), par caméra regardée puis caméra du repère (l'icône de base regarde à droite). Sur `voliere-toit` : `salon-de-jardin` 180°, `voliere-exterieur` 90° (vers le bas), `voliere-interieur` 270° (vers le haut). Sur `voliere-interieur` : `salon-de-jardin` 180°, `voliere-exterieur` 90°. Sur `voliere-exterieur` : `voliere-toit` 90°, `voliere-interieur` 90°. Sur `salon-de-jardin` : `voliere-exterieur` 270° (quart de tour à gauche), `voliere-toit` et `voliere-interieur` 90° (à droite).
-- Places : `lib/useMarkers.ts` (`GET /markers`, `PUT /markers/<caméra>`) ; sans liste, alignés en haut.
-- `MARKERS_EDITABLE` est à `false` : places figées. À `true` : glisser (au-delà de 5 px), clic droit pour retirer.
-- `components/MarkersToggle` (à côté du son) les cache ; choix dans `localStorage` `house-markers-hidden`.
+- **Plus de repères** (icônes des autres caméras sur la vidéo : retirés de la page d'une caméra en déc. 2026 ; leurs composants et hooks ont été supprimés ; les routes `/markers` de l'API et `fetchMarkers`/`putMarkers` restent). À la place : **« Caméra précédente » et « Caméra suivante »** (`previousTab`, `nextTab`, `cameraTab`) dans les actions en haut à droite, grand écran ; téléphone : « Suivante » seule. Ils ouvrent la caméra voisine dans l'ordre de la mosaïque (props `previous` et `next` de `App/UI.tsx`, circulaire) **à la même seconde** (`onOpenCamera(nom, instant, undefined, son)`) et avec le son.
 
 ## Mesures posées sur la vidéo
 
@@ -90,7 +83,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 ## Zone de surveillance
 
-- `lib/useZone.ts`, `ZoneEditor`, `/zones` : bouton « Zone de surveillance » en direct, grand écran seulement.
+- `lib/useZone.ts`, `ZoneEditor`, `/zones` : bouton « Zone de surveillance » en direct, grand écran seulement, **intégré à la vidéo** (en haut à gauche, dans `topLeft`, avec « Toute l’image » et le message d’échec) ; la ligne d’actions au-dessus de la vidéo et le titre « Caméra <nom> » sont retirés (le nom est dans le fil d’Ariane de `App`), la ligne disparaît quand elle est vide (`empty:hidden`).
 - Polygone à réduire en glissant les coins ; rond au milieu d'un côté = nouveau sommet ; double clic ou clic droit sur un sommet = retrait ; « Toute l'image » remet tout.
 - Enregistrée au relâchement (`PUT /zones/<caméra>`, `null` = toute l'image), appliquée par l'enregistreur dans la minute. Zoom au doigt coupé pendant le dessin.
 

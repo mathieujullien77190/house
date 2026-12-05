@@ -329,7 +329,7 @@ describe('App : onglets', () => {
     expect(h.card.initialEventId).toBe('e1')
     expect(h.card.events.map((e: EventRow) => e.id)).toEqual(['e1'])
     expect(h.card.onRead).toBe(h.read.markRead)
-    fireEvent.click(screen.getByRole('button', { name: '← Toutes les caméras' }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Fil d’Ariane' })).getByRole('button', { name: 'Caméras' }))
     expect(screen.getByTestId('mosaic')).toBeInTheDocument()
   })
   it('un clip sauvegardé trop ancien pour les événements récents : lu avec les clips sauvegardés avant d’ouvrir la page', async () => {
@@ -353,7 +353,7 @@ describe('App : onglets', () => {
     await act(async () => undefined)
     expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
     expect(h.card.events.map((e: EventRow) => e.id)).toEqual(['e1'])
-    fireEvent.click(screen.getByRole('button', { name: '← Toutes les caméras' }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Fil d’Ariane' })).getByRole('button', { name: 'Caméras' }))
     act(() => h.mosaic.onOpen('voliere-interieur', 'inconnu'))
     await act(async () => undefined)
     expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
@@ -378,7 +378,7 @@ describe('App : onglets', () => {
     expect(h.card.initialCursor).toBe(5000)
     expect(h.card.events.map((e: EventRow) => e.id).sort()).toEqual(['ancien', 'e1'])
     // introuvable autour de son instant : la page s'ouvre quand même
-    fireEvent.click(screen.getByRole('button', { name: '← Toutes les caméras' }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Fil d’Ariane' })).getByRole('button', { name: 'Caméras' }))
     act(() => h.ai.onOpenCamera('voliere-interieur', 'perdu', 5000))
     await act(async () => undefined)
     expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
@@ -399,22 +399,23 @@ describe('App : onglets', () => {
     tab('Caméras')
     fireEvent.click(screen.getByText('ouvrir'))
     expect(h.card.initialEventId).toBeUndefined()
-    fireEvent.click(screen.getByRole('button', { name: '← Toutes les caméras' }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Fil d’Ariane' })).getByRole('button', { name: 'Caméras' }))
     fireEvent.click(screen.getByText('ouvrir fantôme'))
     expect(screen.getByTestId('mosaic')).toBeInTheDocument()
   })
 })
 
-describe('App : repères de caméras', () => {
-  it('le détail reçoit les autres caméras et de quoi en ouvrir une ; une autre caméra recrée l’écran', () => {
+describe('App : caméras voisines', () => {
+  it('le détail reçoit la caméra suivante et la précédente et de quoi en ouvrir une ; une autre caméra recrée l’écran', () => {
     render(<App />)
     tab('Caméras')
     fireEvent.click(screen.getByText('ouvrir'))
-    expect(h.card.others).toEqual(['voliere-exterieur'])
+    expect([h.card.next, h.card.previous]).toEqual(['voliere-exterieur', 'voliere-exterieur'])
     expect(h.mounts).toBe(1)
+    expect(screen.getByRole('navigation', { name: 'Fil d’Ariane' })).toHaveTextContent('voliere-interieur')
     act(() => h.card.onOpenCamera('voliere-exterieur'))
     expect(screen.getByTestId('card')).toHaveTextContent('voliere-exterieur')
-    expect(h.card.others).toEqual(['voliere-interieur'])
+    expect([h.card.next, h.card.previous]).toEqual(['voliere-interieur', 'voliere-interieur'])
     expect(h.mounts).toBe(2)
   })
 })
@@ -429,7 +430,7 @@ describe('App : téléphone', () => {
     tab('Caméras')
     fireEvent.click(screen.getByText('ouvrir'))
     expect(screen.getByTestId('card')).toHaveTextContent('voliere-interieur')
-    expect(screen.queryByRole('button', { name: '← Toutes les caméras' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Fil d’Ariane' })).toBeNull()
     expect(screen.queryByTestId('mosaic')).toBeNull()
     // la vue 3D n'est pas reconstruite en fermant la caméra
     expect(screen.getByTestId('home')).toBe(home)
@@ -461,7 +462,7 @@ describe('App : téléphone', () => {
     render(<App />)
     tab('Caméras')
     fireEvent.click(screen.getByText('ouvrir'))
-    expect(h.card.others).toEqual(['voliere-exterieur'])
+    expect(h.card.next).toBe('voliere-exterieur')
     act(() => h.card.onOpenCamera('voliere-exterieur'))
     expect(h.mounts).toBe(2)
   })

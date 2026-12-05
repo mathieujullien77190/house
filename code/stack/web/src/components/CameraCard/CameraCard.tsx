@@ -8,17 +8,15 @@ import { setCameraPower, setClipSaved } from '@/lib/api'
 import { rememberClipDuration } from '@/lib/clipDurations'
 import { describeEvent } from '@/lib/format'
 import { liveSrc } from '@/lib/live'
+import { FiDroplet } from 'react-icons/fi'
 import { SiClaude } from 'react-icons/si'
 import { CLAUDE_ICON_CLASS } from '@/components/App/constants'
+import ColorOverlay from '@/components/ColorOverlay'
+import { COLOR_TITLE, DROP_ICON_CLASS, DROP_ICON_ON_CLASS } from '@/components/ColorOverlay/constants'
 import { usePageVisible } from '@/lib/usePageVisible'
 import { useBigView } from '@/lib/useBigView'
-import CameraMarkers from '@/components/CameraMarkers'
 import LiveAudio from '@/components/LiveAudio'
 import CleanToggle from '@/components/CleanToggle'
-import MarkersToggle from '@/components/MarkersToggle'
-import { useMarkers } from '@/lib/useMarkers'
-import { useMarkersVisible } from '@/lib/useMarkersVisible'
-import { useOffCameras } from '@/lib/useOffCameras'
 import { useMobile } from '@/lib/useMobile'
 import { formatStamp, useClock } from '@/lib/useClock'
 import { usePinchZoom } from '@/lib/usePinchZoom'
@@ -66,6 +64,8 @@ import {
   NEXT_ICON_CLASS,
   NEXT_ICON_PATH,
   NEXT_TITLE,
+  PREVIOUS_ICON_PATH,
+  PREVIOUS_TITLE,
   QUALITY_ROW_CLASS,
   ZONE_BUTTON_LABEL,
   ZONE_FAILED_CLASS,
@@ -93,7 +93,7 @@ const CameraCard = ({
   initialCursor,
   initialSound,
   onRead,
-  others = [],
+  previous,
   onOpenCamera,
 }: CameraCardProps) => {
   // Sur téléphone (sous 1024 px) : un écran fixe, la vidéo sur la moitié du haut, la frise sur le reste.
@@ -150,11 +150,6 @@ const CameraCard = ({
   const sensors = useSensors(apiKey, showTemperatures)
   // La température ne se montre qu'en direct : pas pendant un clip ni sur l'image d'un instant passé (elle serait celle d'aujourd'hui).
   const isLive = picked === null && cursor === null
-  // Les icône de caméra des autres caméras : montrés ou cachés (le bouton à côté de l'icône du son), sur grand écran comme sur téléphone (où un repère hors de l'image se colle au bord).
-  const markersVisible = useMarkersVisible()
-  // Les repères se voient en direct, sur une image d'un instant passé et pendant un clip : un clic ouvre l'autre caméra, **sur son image** à la même seconde (celle de l'image, ou l'endroit où en est le clip).
-  // Sur téléphone, pas de repères (icônes des autres caméras) : le bouton « Suivante » les remplace.
-  const markersAvailable = !mobile && onOpenCamera !== undefined && others.length > 0
   const temperatures = showTemperatures && isLive ? temperatureItems(sensors, [sensorId]) : []
   // Le rond de la lampe de la caméra (« Perruche » pour voliere-interieur), à côté de la température et seulement en direct comme elle.
   const lampId = CAMERA_LAMP[camera.name]
@@ -182,14 +177,10 @@ const CameraCard = ({
   // La zone de surveillance du mouvement : un polygone (par défaut toute l'image) qu'on réduit en glissant ses sommets sur le direct ; House API le garde.
   // Tout ce qui est posé sur la vidéo (repères, indicateurs, heure, barre d'avancement, contours) est-il montré ? Le bouton en haut à gauche le cache ou le remontre.
   const [shown, setShown] = useState(true)
+  const [colorOn, setColorOn] = useState(false)
   const [editingZone, setEditingZone] = useState(false)
   const zone = useZone(apiKey, camera.name)
   const zoneEditing = editingZone && isLive && !placeholder && !mobile
-  // Les icône de caméra des autres caméras sur l'image du direct (grand écran et téléphone) : on les déplace, un clic ouvre la caméra.
-  const markers = useMarkers(apiKey, camera.name, others)
-  // Les caméras éteintes (PoE coupé) : leur repère sur la vidéo est grisé et ne fait rien.
-  const offCameras = useOffCameras(apiKey, markersAvailable)
-  const showMarkers = markersAvailable && !placeholder && markersVisible.visible && !zoneEditing && shown
   // Plus de défilement des images : un clic sur la frise montre l'image de cet instant, qui reste (vitesse 0).
   // Le son du direct est-il ouvert ? (gardé d'une caméra à l'autre, comme la vitesse.)
   const [soundOn, setSoundOn] = useState(initialSound ?? false)
@@ -352,6 +343,7 @@ const CameraCard = ({
           </div>
         ) : null}
         {clipReady || clipFailed ? null : still}
+        {colorOn && isLive && !placeholder && !pendingText ? <ColorOverlay apiKey={apiKey} camera={camera.name} /> : null}
         {zoneEditing ? <ZoneEditor points={zone.points} onChange={zone.change} onCommit={zone.commit} quarterTurn={turned} /> : null}
       </div>
     </RotatedMedia>
@@ -391,19 +383,19 @@ const CameraCard = ({
       />
     </span>
   ) : null
-  // Sur téléphone : la caméra suivante, au même instant (image ou clip regardés) et à la même vitesse, comme un repère.
-  const nextTab =
-    mobile && next && onOpenCamera ? (
-      <Tabs<'next' | 'none'>
-        label={NEXT_TITLE}
+  // La caméra suivante (téléphone et grand écran) et la précédente (grand écran), au même instant (image ou clip regardés) : un bouton d'une seule option jamais allumée.
+  const cameraTab = (target: string | undefined, id: 'next' | 'previous', title: string, path: string) =>
+    target && onOpenCamera ? (
+      <Tabs<'next' | 'previous' | 'none'>
+        label={title}
         options={[
           {
-            id: 'next',
+            id,
             label: '',
-            title: NEXT_TITLE,
+            title,
             icon: (
               <svg viewBox="0 0 10 10" className={NEXT_ICON_CLASS} aria-hidden="true">
-                <path d={NEXT_ICON_PATH} />
+                <path d={path} />
               </svg>
             ),
           },
@@ -411,7 +403,7 @@ const CameraCard = ({
         value="none"
         onChange={() =>
           onOpenCamera(
-            next,
+            target,
             selected ? Math.round(playhead ?? selected.clip_started_at ?? selected.started_at) : (cursor ?? undefined),
             undefined,
             soundOn,
@@ -421,11 +413,26 @@ const CameraCard = ({
         tiny
       />
     ) : null
+  const previousTab = mobile ? null : cameraTab(previous, 'previous', PREVIOUS_TITLE, PREVIOUS_ICON_PATH)
+  const nextTab = cameraTab(next, 'next', NEXT_TITLE, NEXT_ICON_PATH)
+  // Essai : colorise le direct avec les teintes d'une image de jour (voir `ColorOverlay`), sur téléphone et grand écran.
+  const colorTab =
+    selected || cursor !== null || placeholder ? null : (
+      <Tabs<'color' | 'none'>
+        label={COLOR_TITLE}
+        options={[{ id: 'color', label: '', title: COLOR_TITLE, icon: <FiDroplet className={colorOn ? DROP_ICON_ON_CLASS : DROP_ICON_CLASS} aria-hidden /> }]}
+        value={colorOn ? 'color' : 'none'}
+        onChange={() => setColorOn((on) => !on)}
+        block
+        tiny
+      />
+    )
   const qualityRow =
-    liveQualityTabs || aiTab || nextTab ? (
+    liveQualityTabs || aiTab || previousTab || nextTab ? (
       <div className={QUALITY_ROW_CLASS}>
         {liveQualityTabs}
         {aiTab}
+        {previousTab}
         {nextTab}
       </div>
     ) : null
@@ -453,12 +460,7 @@ const CameraCard = ({
       name={`${CAMERA_TITLE_PREFIX}${camera.name}`}
       // « L / 4K » : posé sur la vidéo, en haut à droite, comme sur téléphone.
       videoActions={
-        mobile || !shown ? undefined : qualityRow || opticalTabs ? (
-          <>
-            {qualityRow}
-            {opticalTabs}
-          </>
-        ) : undefined
+        mobile || !shown ? undefined : qualityRow
       }
       // L'enregistrement d'un clip : un petit rond posé en haut à gauche de la vidéo (à droite du bouton retour sur téléphone), gris au repos, rouge quand ça enregistre (en direct).
       topLeft={
@@ -467,6 +469,14 @@ const CameraCard = ({
           {shown && isLive && !placeholder ? (
             <RecordButton recording={recorder.recording} busy={recorder.busy} seconds={recorder.seconds} onToggle={() => void recorder.toggle()} />
           ) : null}
+          {/* La zone de surveillance (grand écran, direct) : intégrée à la vidéo, à côté du rond d'enregistrement. */}
+          {shown && isLive && !placeholder && !mobile ? (
+            <Button variant={zoneEditing ? 'active' : 'default'} aria-pressed={zoneEditing} onClick={() => setEditingZone((on) => !on)}>
+              {ZONE_BUTTON_LABEL}
+            </Button>
+          ) : null}
+          {shown && zoneEditing && zone.reduced ? <Button onClick={zone.reset}>{ZONE_RESET_LABEL}</Button> : null}
+          {shown && zoneEditing && zone.failed ? <span className={ZONE_FAILED_CLASS}>{ZONE_FAILED_TEXT}</span> : null}
         </div>
       }
       actions={
@@ -475,15 +485,9 @@ const CameraCard = ({
             {selected?.clip && !mobile ? saveToggle : null}
             {/* Sur téléphone, le partage du clip regardé (la vidéo légère) : l'interrupteur « Sauvegardé » n'y est pas. */}
             {mobile && selected && clipPath ? (
-              <ShareButton key={selected.id} path={clipPath} name={selected.id} title={describeEvent(selected)} />
+              <ShareButton compact key={selected.id} path={clipPath} name={selected.id} title={describeEvent(selected)} />
             ) : null}
             {mobile ? qualityRow : null}
-            {mobile ? opticalTabs : null}
-            {isLive && !placeholder && !mobile ? (
-              <Button variant={zoneEditing ? 'active' : 'default'} aria-pressed={zoneEditing} onClick={() => setEditingZone((on) => !on)}>
-                {ZONE_BUTTON_LABEL}
-              </Button>
-            ) : null}
             {recorder.failed ? <span className={ZONE_FAILED_CLASS}>{RECORD_FAILED_TEXT}</span> : null}
             {recorder.stopped && !recorder.recording ? (
               <span className={RECORD_NOTE_CLASS}>
@@ -492,8 +496,6 @@ const CameraCard = ({
                 {RECORD_STOPPED_DETAIL}
               </span>
             ) : null}
-            {zoneEditing && zone.reduced ? <Button onClick={zone.reset}>{ZONE_RESET_LABEL}</Button> : null}
-            {zoneEditing && zone.failed ? <span className={ZONE_FAILED_CLASS}>{ZONE_FAILED_TEXT}</span> : null}
             {powerError ? <span className={ZONE_FAILED_CLASS}>{POWER_ERROR_TEXT}</span> : null}
           </>
         ) : undefined
@@ -511,33 +513,13 @@ const CameraCard = ({
       details={mobile && shown ? indicators : undefined}
       // En vue en grand, l'heure en bas à droite : celle du clip (sa lecture) ou de l'image regardés, sinon l'heure présente.
       clock={bigView.big && shown ? <ValueChips values={[formatStamp(shownTime, true)]} /> : undefined}
-      // Les repères (icône de caméra) des autres caméras, posés sur l'image du direct.
-      layer={
-        showMarkers ? (
-          <CameraMarkers
-            viewer={camera.name}
-            markers={markers.markers}
-            onMove={markers.move}
-            onCommit={markers.commit}
-            onRemove={markers.remove}
-            onOpen={(name) =>
-              onOpenCamera?.(
-                name,
-                selected ? Math.round(playhead ?? selected.clip_started_at ?? selected.started_at) : (cursor ?? undefined),
-                undefined,
-                soundOn,
-              )
-            }
-            inactive={offCameras}
-          />
-        ) : undefined
-      }
-      // En bas à droite de la vidéo : le bouton des repères (montrer ou cacher les icônes de caméra) puis l'icône du son (au clic seulement : rien n'est demandé avant).
+      // En bas à droite de la vidéo : l'icône du son (à sa gauche, le zoom optique ×1 à ×5 puis la goutte « Couleurs ») (au clic seulement : rien n'est demandé avant).
       sound={
-        shown && ((isLive && !placeholder) || markersAvailable) ? (
-          <div className="flex items-center gap-1">
-            {markersAvailable ? <MarkersToggle visible={markersVisible.visible} onToggle={markersVisible.toggle} /> : null}
-            {isLive && !placeholder ? <LiveAudio camera={camera.name} initialOn={soundOn} onChange={setSoundOn} /> : null}
+        shown && isLive && !placeholder ? (
+          <div className="flex items-center gap-2">
+            {opticalTabs}
+            {colorTab}
+            <LiveAudio camera={camera.name} initialOn={soundOn} onChange={setSoundOn} />
           </div>
         ) : undefined
       }

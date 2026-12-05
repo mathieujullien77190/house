@@ -5,4 +5,6 @@ export interface ShareButtonProps {
   name: string
   /** Titre du partage (le message que l'application choisie affiche). */
   title: string
+  /** Carré de 32 px, comme les autres boutons posés sur la vidéo. */
+  compact?: boolean
 }
