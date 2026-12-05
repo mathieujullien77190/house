@@ -5,6 +5,13 @@ export type Inline =
   | { kind: 'em'; children: Inline[] }
   | { kind: 'code'; text: string }
   | { kind: 'link'; href: string; children: Inline[] }
+  | { kind: 'image'; alt: string; src: string }
+
+/** Une image ouverte en grand : son adresse et son texte. */
+export interface ZoomedImage {
+  url: string
+  alt: string
+}
 
 export interface ListItem {
   content: Inline[]
@@ -34,4 +41,6 @@ export interface MarkdownProps {
   resolve: (href: string) => string | null
   /** Un clic sur un lien résolu : le parent change de page. */
   onLink: (target: string) => void
+  /** L'adresse d'une image `![texte](chemin)` d'après son chemin dans le README, ou null si elle n'existe pas (le texte seul est alors écrit). Sans cette fonction, aucune image. */
+  image?: (src: string) => string | null
 }

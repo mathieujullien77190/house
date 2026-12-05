@@ -20,4 +20,6 @@ export interface DocumentationUIProps {
   onSelect: (id: string) => void
   resolve: (href: string) => string | null
   onLink: (hash: string) => void
+  /** L'adresse d'une image d'un README d'après son chemin dans la page. */
+  image?: (src: string) => string | null
 }

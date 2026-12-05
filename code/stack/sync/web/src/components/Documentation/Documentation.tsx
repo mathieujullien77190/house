@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ANCHOR_PREFIX } from '@/components/Markdown'
-import { CATALOG } from '@/docs'
-import { allPages, filterSections, resolveLink } from '@/docs/helpers'
+import { CATALOG, IMAGES } from '@/docs'
+import { allPages, filterSections, resolveImage, resolveLink } from '@/docs/helpers'
 import DocumentationUI from './UI'
 import { HASH_PREFIX } from './constants'
 import { hashOf, parseHash } from './helpers'
@@ -32,6 +32,8 @@ const Documentation = ({ theme, catalog = CATALOG }: DocumentationProps) => {
     return target && pages.some((candidate) => candidate.id === target.id) ? hashOf(target.id, target.anchor) : null
   }
 
+  const image = (src: string): string | null => resolveImage(page.id, src, IMAGES)
+
   const open = (hash: string) => {
     setLocation(parseHash(hash))
     setMenuOpen(false)
@@ -51,6 +53,7 @@ const Documentation = ({ theme, catalog = CATALOG }: DocumentationProps) => {
       onSelect={(id) => open(`${HASH_PREFIX}${id}`)}
       resolve={resolve}
       onLink={open}
+      image={image}
     />
   )
 }

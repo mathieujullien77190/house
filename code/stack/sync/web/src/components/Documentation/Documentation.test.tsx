@@ -13,6 +13,10 @@ const CATALOG = buildCatalog({
   'docs/1-cam/zoom/README.md': '# Le zoom\n\n## Plus loin\n\ntexte\n',
 })
 
+const WITH_IMAGES = buildCatalog({
+  'docs/README.md': '# Accueil\n\n![Schéma](5-electronique/elec-mangeoire/img/montage-3d.png) et ![Fantôme](img/absente.png)\n',
+})
+
 const scrollIntoView = vi.fn()
 const scrollTo = vi.fn()
 
@@ -39,6 +43,12 @@ describe('helpers', () => {
 })
 
 describe('Documentation', () => {
+  it('affiche les images du dépôt et le texte de celles qui manquent', () => {
+    render(<Documentation theme="light" catalog={WITH_IMAGES} />)
+    expect(screen.getByText('Fantôme')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Schéma' })).toBeTruthy()
+  })
+
   it('s’ouvre sur l’accueil avec le sommaire complet', () => {
     render(<Documentation theme="light" catalog={CATALOG} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Accueil' })).toBeTruthy()

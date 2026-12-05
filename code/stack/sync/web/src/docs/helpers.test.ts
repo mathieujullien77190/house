@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CATALOG } from '@/docs'
-import { allPages, buildCatalog, filterSections, normalize, pageHeadings, pageId, pageTitle, resolveLink, slug } from './helpers'
+import { allPages, buildCatalog, filterSections, normalize, pageHeadings, pageId, pageTitle, resolveImage, resolveLink, slug } from './helpers'
 
 const FILES = {
   '../x/docs/README.md': '# Accueil\n\n- [Caméras](1-cam/README.md) : les caméras.\n- [Dehors](../../code/x.md) : hors docs.\n- [Fantôme](9-absente/README.md)\n',
@@ -89,6 +89,20 @@ describe('filterSections', () => {
     expect(ids('CAMERAS')).toHaveLength(4)
     expect(ids('introuvable')).toEqual([])
     expect(filterSections(sections, 'introuvable')).toEqual([])
+  })
+})
+
+describe('resolveImage', () => {
+  const images = { '1-cam/img/a.png': '/a.png', 'racine.png': '/r.png' }
+  it('relatif à la page, avec . et .., depuis la racine ou une page', () => {
+    expect(resolveImage('1-cam', 'img/a.png', images)).toBe('/a.png')
+    expect(resolveImage('1-cam', './img//a.png', images)).toBe('/a.png')
+    expect(resolveImage('1-cam/direct', '../img/a.png', images)).toBe('/a.png')
+    expect(resolveImage('', 'racine.png', images)).toBe('/r.png')
+  })
+  it('null si le fichier n’existe pas ou si le chemin sort de docs/', () => {
+    expect(resolveImage('1-cam', 'img/b.png', images)).toBeNull()
+    expect(resolveImage('', '../racine.png', images)).toBeNull()
   })
 })
 

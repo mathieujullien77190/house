@@ -6,6 +6,8 @@ import {
   CODE_CLASS,
   HEAD_CELL_CLASS,
   HEADING_CLASS,
+  IMAGE_BUTTON_CLASS,
+  IMAGE_CLASS,
   LINK_CLASS,
   LIST_CLASS,
   MERMAID_LANG,
@@ -17,11 +19,14 @@ import {
   TABLE_CLASS,
   TABLE_WRAP_CLASS,
   WRAP_CLASS,
+  ZOOM_CLOSE_LABEL,
+  ZOOM_IMAGE_CLASS,
+  ZOOM_OVERLAY_CLASS,
 } from './constants'
 import { isExternal } from './helpers'
-import type { Block, Inline, ListItem, MarkdownProps } from './types'
+import type { Block, Inline, ListItem, MarkdownProps, ZoomedImage } from './types'
 
-type Links = Pick<MarkdownProps, 'resolve' | 'onLink'>
+type Links = Pick<MarkdownProps, 'resolve' | 'onLink' | 'image'> & { onZoom: (image: ZoomedImage) => void }
 
 const renderInline = (parts: Inline[], links: Links): ReactNode =>
   parts.map((part, i) => {
@@ -29,6 +34,16 @@ const renderInline = (parts: Inline[], links: Links): ReactNode =>
     if (part.kind === 'code') return <code key={i} className={CODE_CLASS}>{part.text}</code>
     if (part.kind === 'strong') return <strong key={i}>{renderInline(part.children, links)}</strong>
     if (part.kind === 'em') return <em key={i}>{renderInline(part.children, links)}</em>
+    if (part.kind === 'image') {
+      const url = links.image?.(part.src) ?? null
+      return url ? (
+        <button key={i} type="button" className={IMAGE_BUTTON_CLASS} onClick={() => links.onZoom({ url, alt: part.alt })}>
+          <img src={url} alt={part.alt} loading="lazy" className={IMAGE_CLASS} />
+        </button>
+      ) : (
+        <span key={i}>{part.alt}</span>
+      )
+    }
     if (isExternal(part.href)) {
       return (
         <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
@@ -133,8 +148,15 @@ const renderBlock = (block: Block, key: number, links: Links, theme: MarkdownPro
   }
 }
 
-const MarkdownUI = ({ blocks, theme, resolve, onLink }: { blocks: Block[] } & Omit<MarkdownProps, 'source'>) => (
-  <div className={WRAP_CLASS}>{blocks.map((block, i) => renderBlock(block, i, { resolve, onLink }, theme))}</div>
+const MarkdownUI = ({ blocks, theme, resolve, onLink, image, zoomed, onZoom }: { blocks: Block[]; zoomed: ZoomedImage | null; onZoom: (image: ZoomedImage | null) => void } & Omit<MarkdownProps, 'source'>) => (
+  <div className={WRAP_CLASS}>
+    {blocks.map((block, i) => renderBlock(block, i, { resolve, onLink, image, onZoom }, theme))}
+    {zoomed ? (
+      <button type="button" className={ZOOM_OVERLAY_CLASS} aria-label={ZOOM_CLOSE_LABEL} onClick={() => onZoom(null)}>
+        <img src={zoomed.url} alt={zoomed.alt} className={ZOOM_IMAGE_CLASS} />
+      </button>
+    ) : null}
+  </div>
 )
 
 export default MarkdownUI

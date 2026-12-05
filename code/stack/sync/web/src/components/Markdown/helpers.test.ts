@@ -71,6 +71,16 @@ describe('parseMarkdown', () => {
   })
 })
 
+describe('parseInline : image', () => {
+  it('une image ![texte](chemin) est un morceau à part, y compris dans une phrase', () => {
+    expect(parseInline('voir ![Le montage](img/a.png) ici')).toEqual([
+      { kind: 'text', text: 'voir ' },
+      { kind: 'image', alt: 'Le montage', src: 'img/a.png' },
+      { kind: 'text', text: ' ici' },
+    ])
+  })
+})
+
 describe('isExternal', () => {
   it('https, http et mailto', () => {
     expect(isExternal('https://x.fr')).toBe(true)

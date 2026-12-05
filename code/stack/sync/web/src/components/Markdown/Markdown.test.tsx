@@ -65,6 +65,24 @@ describe('Markdown', () => {
     expect(external.getAttribute('rel')).toBe('noopener noreferrer')
   })
 
+  it('une image connue s’ouvre en grand au clic, se ferme au clic ou avec Échap ; une image inconnue ou sans résolveur n’est que son texte', () => {
+    const image = vi.fn((src: string) => (src === 'img/a.png' ? '/a.png' : null))
+    const { unmount } = render(<Markdown source={'![Schéma A](img/a.png) et ![Absente](img/b.png)'} theme="light" resolve={() => null} onLink={vi.fn()} image={image} />)
+    expect(screen.getByText('Absente')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Schéma A' }))
+    expect(screen.getAllByRole('img', { name: 'Schéma A' })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+    expect(screen.getAllByRole('img', { name: 'Schéma A' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Schéma A' }))
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(screen.getAllByRole('img', { name: 'Schéma A' })).toHaveLength(2)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getAllByRole('img', { name: 'Schéma A' })).toHaveLength(1)
+    unmount()
+    render(<Markdown source="![Seul](img/a.png)" theme="light" resolve={() => null} onLink={vi.fn()} />)
+    expect(screen.getByText('Seul')).toBeTruthy()
+  })
+
   it('le schéma Mermaid reçoit le thème', async () => {
     const { default: mermaid } = await import('mermaid')
     setup()

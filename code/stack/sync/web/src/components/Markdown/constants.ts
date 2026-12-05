@@ -23,3 +23,9 @@ export const RULE_CLASS = 'my-6 border-line'
 /** Les ancres des intertitres portent ce préfixe : elles ne se confondent pas avec les autres éléments de la page. */
 export const ANCHOR_PREFIX = 'doc-'
 export const MERMAID_LANG = 'mermaid'
+/** Une image d'un README (schéma de montage) : à la largeur de la page au plus, sans défilement horizontal. */
+export const IMAGE_CLASS = 'my-2 block h-auto max-w-full rounded-lg border border-line bg-white'
+export const IMAGE_BUTTON_CLASS = 'block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left'
+export const ZOOM_OVERLAY_CLASS = 'fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/85 p-2'
+export const ZOOM_IMAGE_CLASS = 'max-h-full max-w-full rounded-lg bg-white object-contain'
+export const ZOOM_CLOSE_LABEL = 'Fermer'

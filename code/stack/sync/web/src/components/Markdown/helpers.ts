@@ -2,10 +2,11 @@ import { slug } from '@/docs/helpers'
 import type { Block, Inline, ListItem } from './types'
 
 /** Le premier morceau marqué d'une ligne : code, gras, italique ou lien. */
-const INLINE_TOKEN = /(`[^`]+`)|(\*\*.+?\*\*)|(\*[^*\s](?:[^*]*[^*\s])?\*)|(\[[^\]]+\]\([^)\s]+\))/
+const INLINE_TOKEN = /(`[^`]+`)|(\*\*.+?\*\*)|(\*[^*\s](?:[^*]*[^*\s])?\*)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\([^)\s]+\))/
+const IMAGE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/
 const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/
 
-/** Découpe une ligne en morceaux : texte, `code`, **gras**, *italique*, [lien](adresse) ; le gras, l'italique et les liens peuvent en contenir d'autres. */
+/** Découpe une ligne en morceaux : texte, `code`, **gras**, *italique*, ![image](chemin), [lien](adresse) ; le gras, l'italique et les liens peuvent en contenir d'autres. */
 export const parseInline = (text: string): Inline[] => {
   const out: Inline[] = []
   let rest = text
@@ -20,7 +21,10 @@ export const parseInline = (text: string): Inline[] => {
     if (match[1]) out.push({ kind: 'code', text: token.slice(1, -1) })
     else if (match[2]) out.push({ kind: 'strong', children: parseInline(token.slice(2, -2)) })
     else if (match[3]) out.push({ kind: 'em', children: parseInline(token.slice(1, -1)) })
-    else {
+    else if (match[4]) {
+      const [, alt, src] = IMAGE.exec(token) as RegExpExecArray
+      out.push({ kind: 'image', alt, src })
+    } else {
       const [, label, href] = LINK.exec(token) as RegExpExecArray
       out.push({ kind: 'link', href, children: parseInline(label) })
     }

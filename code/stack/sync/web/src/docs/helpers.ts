@@ -114,3 +114,19 @@ export const filterSections = (sections: DocSection[], query: string): DocSectio
 
 /** Toutes les pages dans l'ordre du sommaire : l'accueil, puis chaque rubrique et ses pages. */
 export const allPages = (catalog: DocCatalog): DocPage[] => [catalog.home, ...catalog.sections.flatMap((section) => [section.page, ...section.groups.flatMap((group) => group.pages)])]
+
+/**
+ * L'adresse d'une image d'un README, depuis le dossier `fromId` : `img/montage.png` ou `../x/img/a.png`. `images` : les adresses des fichiers, par chemin dans `docs/`.
+ * Null si le chemin sort de `docs/` ou si le fichier n'existe pas.
+ */
+export const resolveImage = (fromId: string, src: string, images: Record<string, string>): string | null => {
+  const parts = fromId === '' ? [] : fromId.split('/')
+  for (const segment of src.split('/')) {
+    if (segment === '' || segment === '.') continue
+    if (segment === '..') {
+      if (parts.length === 0) return null
+      parts.pop()
+    } else parts.push(segment)
+  }
+  return images[parts.join('/')] ?? null
+}

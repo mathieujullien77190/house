@@ -23,7 +23,7 @@ import {
 import type { DocumentationUIProps } from './types'
 
 /** Le sommaire (à gauche dès 1024 px, replié derrière un bouton sur téléphone), une recherche, et la page. */
-const DocumentationUI = ({ catalog, sections, page, theme, query, menuOpen, onQuery, onMenuToggle, onSelect, resolve, onLink }: DocumentationUIProps) => {
+const DocumentationUI = ({ catalog, sections, page, theme, query, menuOpen, onQuery, onMenuToggle, onSelect, resolve, onLink, image }: DocumentationUIProps) => {
   const pageButton = (id: string, title: string) => (
     <button type="button" className={id === page.id ? PAGE_CURRENT_CLASS : PAGE_BUTTON_CLASS} aria-current={id === page.id ? 'page' : undefined} onClick={() => onSelect(id)}>
       {title}
@@ -63,7 +63,7 @@ const DocumentationUI = ({ catalog, sections, page, theme, query, menuOpen, onQu
         </nav>
       </aside>
       <article className={ARTICLE_CLASS}>
-        <Markdown source={page.source} theme={theme} resolve={resolve} onLink={onLink} />
+        <Markdown source={page.source} theme={theme} resolve={resolve} onLink={onLink} image={image} />
       </article>
     </div>
   )
