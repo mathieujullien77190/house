@@ -26,7 +26,8 @@ const gesture = () => ({ handlers: { onPointerDown: vi.fn() }, style: { transfor
 describe('CameraCard bureau', () => {
   it('montre nom, média et frise (plus de légende)', () => {
     renderCard()
-    expect(screen.getByRole('heading', { name: 'Volière extérieur' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Volière extérieur' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.queryByRole('figure')?.querySelector('figcaption')).toBeNull()
     expect(screen.getByText('vidéo')).toBeInTheDocument()
     expect(screen.getByText('frise')).toBeInTheDocument()
