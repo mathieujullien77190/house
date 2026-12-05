@@ -44,6 +44,18 @@ const unitOf = (object: THREE.Object3D): THREE.Object3D | null => {
   return null
 }
 
+/** Une des deux cartes ESP32 du bureau (`userData.espBoard`) la box (`userData.freebox`) la box de la télé (`userData.tvBox`) l'enceinte Google Home (`userData.googleHome`) ou un appareil marqué `userData.solid` (les deux switchs et le mini PC) dont l'objet fait partie, ou null : en blanc plein en vue Matrix (les cartes sont noires, on ne les verrait pas sur le fond sombre). */
+const espOf = (object: THREE.Object3D): THREE.Object3D | null => {
+  for (let node: THREE.Object3D | null = object; node; node = node.parent) if (typeof node.userData.espBoard === 'string' || node.userData.freebox === true || node.userData.tvBox === true || node.userData.googleHome === true || node.userData.solid === true) return node
+  return null
+}
+
+/** Le pont Hue (`userData.hueBridge`) dont l'objet fait partie, ou null : en blanc plein en vue Matrix. */
+const hueOf = (object: THREE.Object3D): THREE.Object3D | null => {
+  for (let node: THREE.Object3D | null = object; node; node = node.parent) if (node.userData.hueBridge === true) return node
+  return null
+}
+
 /** Le groupe du modèle de caméra dont l'objet fait partie (celui que marque `userData.camera`), ou null. */
 const cameraOf = (object: THREE.Object3D): THREE.Object3D | null => {
   for (let node: THREE.Object3D | null = object; node; node = node.parent) if (node.userData.camera) return node
@@ -113,6 +125,18 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
       const slats = shutterOf(mesh)
       if (slats) {
         found.push({ mesh, edges: null, original: mesh.material, swap: shutters.get(slats)?.wire })
+        continue
+      }
+      // Le pont Hue : en blanc plein (le carré et son anneau), comme les autres appareils.
+      if (hueOf(mesh)) {
+        found.push({ mesh, edges: null, original: mesh.material })
+        continue
+      }
+      // Les câbles du mode édition : leur rose-rouge plein dans les deux vues, tels quels.
+      if (mesh.userData.cable === true) continue
+      // Les cartes ESP32 : en blanc plein, comme les clims et les caméras (en gris foncé en thème clair).
+      if (espOf(mesh)) {
+        found.push({ mesh, edges: null, original: mesh.material })
         continue
       }
       // Les clims : leur voyant garde sa couleur (vert en marche, rouge à l'arrêt), le reste de l'unité est en blanc plein, comme les caméras.
@@ -185,7 +209,8 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
   let running: Record<string, boolean | null> = {}
   const paint = (): void => {
     for (const [name, rings] of cameraRings) rings.color.set(cameraStates[name] === 'on' ? 0x2fd45a : cameraStates[name] === 'starting' ? 0xff9a1f : MATRIX_CAMERA)
-    for (const [id, rings] of deviceRings) rings.color.set(running[id] === true ? 0x2fd45a : MATRIX_CAMERA)
+    // Verts en marche ; une clim éteinte (qui répond) : orange ; sans état (injoignable) : rouge. Le radiateur de la cage reste vert ou rouge.
+    for (const [id, rings] of deviceRings) rings.color.set(running[id] === true ? 0x2fd45a : running[id] === false && id !== 'plug' ? 0xff9a1f : MATRIX_CAMERA)
   }
   const show = (on: boolean): void => {
     tint()
@@ -291,7 +316,7 @@ export const createAcLabels = (root: THREE.Object3D, extra: { id: string; at: TH
       for (const [id, label] of labels) {
         const value = temps[id] ?? null
         const text = value === null ? '–' : `${value.toFixed(1).replace('.', ',')}°`
-        const color = id in running ? (running[id] === true ? '#2fd45a' : '#ff3b30') : '#ff9a1f'
+        const color = id in running ? (running[id] === true ? '#2fd45a' : running[id] === false ? '#ff9a1f' : '#ff3b30') : '#ff9a1f'
         if (`${text}${color}` === label.shown) continue
         label.shown = `${text}${color}`
         draw(label.canvas, text, color)
@@ -306,19 +331,22 @@ export const createAcLabels = (root: THREE.Object3D, extra: { id: string; at: TH
 
 /** Les barres de signal WiFi des appareils de la scène, en vue Matrix. */
 export interface SignalLabels {
-  /** Le signal en dBm par appareil (identifiant de clim, `plug`, `player`) ; null : inconnu (barres grises) ; absent : pas de barres. */
-  apply: (signals: Record<string, number | null>) => void
+  /**
+   * Le signal en dBm par appareil (identifiant de clim, `plug`, `player`, `esp-shutters`, `esp-servos`) ; null : inconnu (barres grises) ; absent : pas de barres. `powers` : l'état de chaque clim, dont
+   * dépend la couleur de ses barres : vertes en marche, orange éteinte, rouges injoignable (le nombre de barres reste celui du signal) ; sans état, la couleur du signal.
+   */
+  apply: (signals: Record<string, number | null>, powers?: Record<string, boolean | null>) => void
   /** Montre ou cache les barres (elles ne se voient qu'en vue Matrix). */
   show: (on: boolean) => void
 }
 
 /** Au-dessus de l'étiquette de température d'une clim (posée à 0,3 m de l'unité), au-dessus des cercles du radiateur, au-dessus de la télé du salon. */
-const SIGNAL_RISE = { ac: 0.6, plug: 0.75, player: 0.55 }
+const SIGNAL_RISE = { ac: 0.6, plug: 0.75, player: 0.55, esp: 0.3, espServos: 0.6 }
 
 /**
  * Au-dessus de chaque appareil WiFi de la scène, trois petites barres de hauteur croissante comme sur un téléphone : 3 vertes (bon), 2 orange (moyen), 1 rouge (faible), grises inconnu
  * (`lib/wifiSignal.ts`). Des `Sprite` de la taille des étiquettes de température, vus à travers les murs comme elles : les clims (`userData.acUnit`), le radiateur de la cage
- * (`userData.plug`, la prise Kasa) et la télé du salon (l'écran `userData.tv` sans `tvFacing` : le Freebox Player, s'il est sur le WiFi de la box).
+ * (`userData.plug`, la prise Kasa) la télé du salon (l'écran `userData.tv` sans `tvFacing` : le Freebox Player, s'il est sur le WiFi de la box) et les deux cartes ESP32 sous le bureau (`userData.espBoard` : `esp-shutters`, `esp-servos`).
  */
 export const createSignalLabels = (root: THREE.Object3D): SignalLabels => {
   const labels = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; shown: string }>()
@@ -343,9 +371,12 @@ export const createSignalLabels = (root: THREE.Object3D): SignalLabels => {
     if (ac) at(ac, object, SIGNAL_RISE.ac)
     else if (object.userData.plug === true) at('plug', object, SIGNAL_RISE.plug)
     else if (object.userData.tv === true && object.userData.tvFacing === undefined) at('player', object, SIGNAL_RISE.player)
+    else if (typeof object.userData.espBoard === 'string') at(`esp-${object.userData.espBoard}`, object, object.userData.espBoard === 'servos' ? SIGNAL_RISE.espServos : SIGNAL_RISE.esp)
   })
   // Trois barres de 26 px, posées sur la même ligne, cerclées de noir comme le texte des étiquettes ; celles qui ne sont pas allumées restent pâles.
-  const draw = (canvas: HTMLCanvasElement, dbm: number | null): void => {
+  // La couleur des barres d'une clim : celle de son état (vert en marche, orange éteinte, rouge injoignable).
+  const toneOf = (power: boolean | null): string => (power === true ? '#2fd45a' : power === false ? '#ff9a1f' : '#ff3b30')
+  const draw = (canvas: HTMLCanvasElement, dbm: number | null, tone?: string): void => {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     const level = signalLevel(dbm)
@@ -358,7 +389,7 @@ export const createSignalLabels = (root: THREE.Object3D): SignalLabels => {
       const x = canvas.width / 2 - 57 + bar * 40
       ctx.globalAlpha = bar < lit ? 1 : 0.35
       ctx.strokeRect(x, 116 - height, 26, height)
-      ctx.fillStyle = bar < lit ? SIGNAL_COLORS[level] : SIGNAL_COLORS.unknown
+      ctx.fillStyle = bar < lit ? (tone ?? SIGNAL_COLORS[level]) : SIGNAL_COLORS.unknown
       ctx.fillRect(x, 116 - height, 26, height)
     }
     ctx.globalAlpha = 1
@@ -370,14 +401,15 @@ export const createSignalLabels = (root: THREE.Object3D): SignalLabels => {
     for (const [id, { sprite }] of labels) sprite.visible = on && present.has(id)
   }
   return {
-    apply: (signals) => {
+    apply: (signals, powers = {}) => {
       present = new Set(Object.keys(signals))
       for (const [id, label] of labels) {
         const value = signals[id] ?? null
-        const key = `${id in signals}${signalLevel(value)}`
+        const tone = id in powers ? toneOf(powers[id]) : undefined
+        const key = `${id in signals}${signalLevel(value)}${tone ?? ''}`
         if (key === label.shown) continue
         label.shown = key
-        draw(label.canvas, value)
+        draw(label.canvas, value, tone)
         label.texture.needsUpdate = true
       }
       show(shown)

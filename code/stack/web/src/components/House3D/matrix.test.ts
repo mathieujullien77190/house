@@ -114,6 +114,18 @@ describe('createMatrix', () => {
     expect(rock.visible).toBe(false)
   })
 
+  it('un câble du mode édition reste tel quel : visible, son matériau gardé, sans arêtes', () => {
+    const root = new THREE.Group()
+    const furniture = group('furniture', root)
+    const material = new THREE.MeshBasicMaterial({ color: 0xff3d81 })
+    const cable = boxAt('cable', furniture, material)
+    cable.userData.cable = true
+    createMatrix(root)(true)
+    expect(cable.visible).toBe(true)
+    expect(cable.material).toBe(material)
+    expect(linesOf(root)).toHaveLength(0)
+  })
+
   it('ce qui était caché reste caché : ses arêtes ne se montrent pas, et il ne réapparaît pas à la sortie', () => {
     const root = new THREE.Group()
     const hidden = boxAt('hidden', root)
@@ -308,7 +320,7 @@ describe('createMatrix', () => {
     expect(models.map(colorOf)).toEqual([MATRIX_CAMERA, MATRIX_CAMERA, MATRIX_CAMERA, GREEN])
   })
 
-  it('une clim et le radiateur de la cage : pleins, en blanc, leur voyant intact, et trois cercles verts en marche, rouges à l’arrêt ou sans état', () => {
+  it('une clim et le radiateur de la cage : pleins, en blanc, leur voyant intact, et trois cercles verts en marche, orange pour une clim éteinte, rouges sans état (injoignable) ; le radiateur : vert ou rouge', () => {
     const root = new THREE.Group()
     // Une clim : son bloc est marqué ; son voyant et une grille sont ses enfants.
     const acMaterial = new THREE.MeshStandardMaterial({ color: 0xeeeeee })
@@ -351,8 +363,11 @@ describe('createMatrix', () => {
     expect(rings.every((ring) => ring.visible)).toBe(true)
     const colorOf = (ring: THREE.Group) => ((ring.children[0] as THREE.LineLoop).material as THREE.LineBasicMaterial).color.getHex()
     expect(rings.map(colorOf)).toEqual([GREEN, MATRIX_CAMERA, MATRIX_CAMERA])
+    // Une clim éteinte (qui répond) : orange ; le radiateur éteint reste rouge.
     show.devices({ salon: false, 'chambre-invite': true, plug: true })
-    expect(rings.map(colorOf)).toEqual([MATRIX_CAMERA, GREEN, GREEN])
+    expect(rings.map(colorOf)).toEqual([0xff9a1f, GREEN, GREEN])
+    show.devices({ salon: false, 'chambre-invite': false, plug: false })
+    expect(rings.map(colorOf)).toEqual([0xff9a1f, 0xff9a1f, MATRIX_CAMERA])
     show(false)
     expect(ac.material).toBe(acMaterial)
     expect(rings.some((ring) => ring.visible)).toBe(false)
@@ -438,14 +453,14 @@ describe('createAcLabels', () => {
     expect(sprites.map((sprite) => sprite.visible)).toEqual([false, false, false])
   })
 
-  it('`apply` écrit la température (à la française, un chiffre après la virgule) : verte pour une clim en marche, rouge à l’arrêt ou sans état, orange pour un détecteur ; « – » si elle est inconnue', () => {
+  it('`apply` écrit la température (à la française, un chiffre après la virgule) : verte pour une clim en marche, orange éteinte (comme un détecteur), rouge sans état (injoignable) ; « – » si elle est inconnue', () => {
     const context = fakeContext2d()
     const { labels, sprites } = stage(context)
     const colors: string[] = []
     context.fillText.mockImplementation(() => colors.push(context.fillStyle))
     labels.apply({ salon: 21.46, 'chambre-invite': null, sdb: 19 }, { salon: true, 'chambre-invite': false })
     expect(context.fillText.mock.calls.map(([text]) => text as string)).toEqual(['21,5°', '–', '19,0°'])
-    expect(colors).toEqual(['#2fd45a', '#ff3b30', '#ff9a1f'])
+    expect(colors).toEqual(['#2fd45a', '#ff9a1f', '#ff9a1f'])
     // Écrite au milieu de l'étiquette, cernée de noir pour se lire sur tout fond.
     expect(context.clearRect).toHaveBeenCalledWith(0, 0, 256, 128)
     expect(context.fillText).toHaveBeenCalledWith('21,5°', 128, 64)
@@ -463,13 +478,13 @@ describe('createAcLabels', () => {
     colors.length = 0
     context.fillText.mockClear()
     labels.apply({ salon: 21.46, sdb: 19 }, { salon: false, 'chambre-invite': null })
-    expect(context.fillText.mock.calls.map(([text]) => text as string)).toEqual(['21,5°'])
-    expect(colors).toEqual(['#ff3b30'])
-    expect(versions()).toEqual([3, 2, 2])
-    // Sans état des clims : toutes orange.
+    expect(context.fillText.mock.calls.map(([text]) => text as string)).toEqual(['21,5°', '–'])
+    expect(colors).toEqual(['#ff9a1f', '#ff3b30'])
+    expect(versions()).toEqual([3, 3, 2])
+    // Sans état des clims : toutes orange (celle du salon l'était déjà : seule l'étiquette de la chambre est refaite).
     colors.length = 0
     labels.apply({ salon: 21.46, sdb: 19 })
-    expect(colors).toEqual(['#ff9a1f', '#ff9a1f'])
+    expect(colors).toEqual(['#ff9a1f'])
   })
 
   it('sans contexte 2D (le navigateur ne sait pas dessiner) : rien ne casse, la texture est quand même redemandée', () => {

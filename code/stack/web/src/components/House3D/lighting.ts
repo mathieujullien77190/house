@@ -63,6 +63,8 @@ export const createLighting = (root: THREE.Group): Lighting => {
   const cordMaterial = new THREE.MeshStandardMaterial({ color: 0x15171a })
   // Où est l'ampoule de chaque lampe, pour la viser à la souris.
   const places = new Map<string, THREE.Vector3>()
+  // Et leur état, pour les traits du pont Hue.
+  const states = new Map<string, { on: boolean; reachable: boolean }>()
 
   const rigOf = (id: string): Rig => {
     const existing = rigs.get(id)
@@ -105,8 +107,10 @@ export const createLighting = (root: THREE.Group): Lighting => {
 
     const seen = new Set<string>()
     places.clear()
+    states.clear()
     for (const lamp of lamps) {
       seen.add(lamp.id)
+      states.set(lamp.id, { on: lamp.on, reachable: lamp.reachable })
       const rig = rigOf(lamp.id)
       const fixture = fixtureOf.get(lamp.id)
       const lit = lamp.on && lamp.reachable
@@ -166,5 +170,8 @@ export const createLighting = (root: THREE.Group): Lighting => {
 
   const sources = () => [...rigs.values()].filter((rig) => rig.light.visible).map((rig) => ({ position: rig.light.position, intensity: rig.light.intensity, color: rig.light.color, indoor: rig.light.layers.mask === 1 << INDOOR }))
 
-  return { apply, pick, sources }
+  // Chaque lampe placée a son état (`apply` pose les deux ensemble).
+  const lamps = () => [...places].map(([id, position]) => ({ id, position: position.clone(), ...(states.get(id) as { on: boolean; reachable: boolean }) }))
+
+  return { apply, pick, sources, lamps }
 }

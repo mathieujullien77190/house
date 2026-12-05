@@ -47,7 +47,7 @@ export const sofa = (m: FurnitureMaterials): THREE.Group => {
   return group
 }
 
-/** La table basse : un plateau de vieux bois dans un cadre d'acier, et une étagère en bas. */
+/** La table basse : un plateau de vieux bois dans un cadre d'acier, une étagère en bas, et dessus un ordinateur portable ouvert (l'écran tourné vers le canapé, côté +z). */
 export const coffeeTable = (m: FurnitureMaterials): THREE.Group => {
   const group = new THREE.Group()
   group.add(box(1.3, 0.05, 0.6, m.woodOld, 0, 0.42, 0))
@@ -55,6 +55,18 @@ export const coffeeTable = (m: FurnitureMaterials): THREE.Group => {
   group.add(box(1.3, 0.03, 0.04, m.metal, 0, 0.4, -0.3))
   group.add(box(1.14, 0.03, 0.46, m.woodDark, 0, 0.14, 0))
   for (const x of [-0.6, 0.6]) for (const z of [-0.26, 0.26]) group.add(box(0.04, 0.4, 0.04, m.metal, x, 0.2, z))
+  // Le portable ouvert : un socle plat gris (32 × 22 cm, son clavier sombre) et un écran incliné vers l'arrière, la dalle sombre tournée vers +z. Marqué `userData.laptop` (relié à la box par le WiFi) et `userData.solid` (blanc plein en vue Matrix).
+  const laptop = new THREE.Group()
+  laptop.userData.laptop = true
+  laptop.userData.solid = true
+  laptop.position.set(0.15, 0.445, 0)
+  laptop.add(box(0.32, 0.014, 0.22, m.metal, 0, 0.007, 0), box(0.27, 0.002, 0.1, m.black, 0, 0.015, 0.02))
+  const lid = new THREE.Group()
+  lid.position.set(0, 0.014, -0.11)
+  lid.rotation.x = -0.3
+  lid.add(box(0.32, 0.21, 0.008, m.metal, 0, 0.105, 0), box(0.29, 0.18, 0.002, new THREE.MeshBasicMaterial({ color: 0x1b2a3c }), 0, 0.105, 0.005))
+  laptop.add(lid)
+  group.add(laptop)
   return group
 }
 
@@ -133,6 +145,11 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
   group.add(box(stand.width, body, stand.depth, m.metal, x, stand.legs + body / 2, standZ))
   group.add(box(stand.width - 0.06, 0.012, stand.depth - 0.06, m.woodOld, x, stand.height + 0.006, standZ))
   for (const side of [-1, 1]) for (const back of [-1, 1]) group.add(box(0.03, stand.legs, 0.08, m.metal, x + (stand.width / 2 - 0.1) * side, stand.legs / 2, standZ + (stand.depth / 2 - 0.06) * back))
+  // Dans le meuble, derrière les portes de verre : la box de la télé (le Freebox Player, un boîtier noir de 19 × 4,5 × 19 cm). Marquée `userData.tvBox` : en blanc plein en vue Matrix, et un clic tire un trait vers la télé (branchée par câble).
+  const player = new THREE.Group()
+  player.userData.tvBox = true
+  player.add(box(0.19, 0.045, 0.19, m.black, x - 0.35, stand.legs + 0.05, standZ))
+  group.add(player)
   const leaf = (stand.width - 0.06) / 3
   for (const index of [-1, 0, 1]) {
     const leafX = x + index * leaf
@@ -161,11 +178,12 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
   group.add(pouf, band)
   // À gauche de la télé : le puzzle japonais dans son cadre noir, posé sur le tabouret et appuyé au mur (ciel rose, brume bleue, pré vert, cartouche rouge),
   // et dessous le tabouret en rotin à coussin crème.
-  // Sur le bout gauche du meuble télé : l'enceinte Google Home Mini (un galet de tissu anthracite), un aloès dans son pot gris foncé,
-  // et une petite coupelle bleue et crème.
+  // Sur le bout gauche du meuble télé : l'enceinte Google Home Mini (un galet de tissu anthracite) et un aloès dans son pot gris foncé.
+  // L'enceinte est marquée `userData.googleHome` : en blanc plein en vue Matrix, reliée à la box par le WiFi.
   const endX = x - stand.width / 2
   const mini = new THREE.Mesh(new THREE.SphereGeometry(0.049, 24, 12), standard(0x3a3d42, 0.9))
   mini.scale.y = 0.42
+  mini.userData.googleHome = true
   mini.position.set(endX + 0.12, stand.height + 0.021, wall + 0.12)
   const potGrey = standard(0x35373b, 0.9)
   group.add(mini, cylinder(0.055, 0.042, 0.1, potGrey, endX + 0.27, stand.height + 0.05, wall + 0.11))
@@ -177,7 +195,6 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
     blade.rotation.set(Math.cos(turn) * lean, 0, -Math.sin(turn) * lean)
     group.add(blade)
   }
-  group.add(cylinder(0.045, 0.03, 0.03, standard(0x232a5c, 0.5), endX + 0.2, stand.height + 0.015, wall + 0.3), cylinder(0.038, 0.038, 0.004, standard(0xe9dcc0, 0.8), endX + 0.2, stand.height + 0.031, wall + 0.3))
   const leftX = x - 1.17
   const picture = new THREE.Group()
   picture.position.set(leftX, 0.795, wall + 0.15)

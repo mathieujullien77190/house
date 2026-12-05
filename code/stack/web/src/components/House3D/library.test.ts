@@ -51,10 +51,9 @@ describe('buildLibrary', () => {
     expect(top.scale.y).toBeCloseTo(LIBRARY.board)
   })
 
-  it('dans la caisse du coin : le switch PoE et ses six voyants marqués `blink`, le mini PC et son voyant bleu', () => {
+  it('dans la caisse du coin : le switch PoE et ses huit voyants de port marqués `port`, le mini PC et son voyant bleu', () => {
     const [poe, ...rest] = things
-    const lights = rest.slice(0, 6)
-    const [pc, power] = rest.slice(6, 8)
+    const [lights, pc, power] = rest.slice(0, 3) as THREE.Mesh[]
     const [u, y, v, width, height, depth] = CORNER
     // Posés sur le fond de la caisse, entre ses deux côtés, à mi-profondeur.
     for (const device of [poe, pc]) {
@@ -69,25 +68,45 @@ describe('buildLibrary', () => {
     expect(sizeOf(poe).depth).toBeCloseTo(Math.min(0.21, width * 0.55))
     expect([sizeOf(pc).width, sizeOf(pc).depth]).toEqual([0.128, 0.128])
     expect(pc.position.z).toBeLessThan(poe.position.z)
-    // Six voyants en façade du switch, à 2 cm l'un de l'autre : chacun son rang et son matériau (le conteneur les fait clignoter).
-    expect(lights.map((light) => light.userData)).toEqual([0, 1, 2, 3, 4, 5].map((blink) => ({ blink })))
-    expect(new Set(lights.map((light) => light.material)).size).toBe(6)
-    for (const light of lights) {
-      expect(light.material).toBeInstanceOf(THREE.MeshBasicMaterial)
-      expect((light.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x35d06a)
-      expect(light.position.x).toBeCloseTo(poe.position.x + 0.051)
+    // Huit voyants en façade du switch, à 1,8 cm l'un de l'autre : une `InstancedMesh` du switch 1, sombres au départ (`ports.ts` les allume d'après le PoE).
+    const lights8 = lights as unknown as THREE.InstancedMesh
+    expect(lights8.isInstancedMesh).toBe(true)
+    expect([lights8.count, lights.userData.portSwitch]).toEqual([8, 1])
+    const spot = (mesh: THREE.InstancedMesh, port: number): THREE.Vector3 => {
+      const matrix = new THREE.Matrix4()
+      mesh.getMatrixAt(port, matrix)
+      return new THREE.Vector3().setFromMatrixPosition(matrix)
     }
-    expect(lights[1].position.z - lights[0].position.z).toBeCloseTo(0.02)
-    expect((lights[0].position.z + lights[5].position.z) / 2).toBeCloseTo(poe.position.z)
+    for (let port = 0; port < 8; port += 1) expect(spot(lights8, port).x).toBeCloseTo(poe.position.x + 0.051)
+    expect(spot(lights8, 1).z - spot(lights8, 0).z).toBeCloseTo(0.018)
+    expect((spot(lights8, 0).z + spot(lights8, 7).z) / 2).toBeCloseTo(poe.position.z)
+    const dark = new THREE.Color()
+    lights8.getColorAt(3, dark)
+    expect(dark.getHex()).toBe(0x1c2a1e)
     // Le voyant du mini PC : bleu, en façade, sans marque (il ne clignote pas).
     expect((power.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x3aa0ff)
     expect(power.userData).toEqual({})
     expect(power.position.x).toBeCloseTo(pc.position.x + 0.065)
   })
 
-  it('sur le meuble noir le plus haut : la box, ronde et blanche, barrée de noir, et le pont Hue posé dessus', () => {
-    expect(things).toHaveLength(14)
-    const [box, stripe, led, bridge, ring] = things.slice(9)
+  it('dans la caisse du coin, sur le premier : le second switch PoE (le même boîtier) et ses huit voyants de port (une `InstancedMesh`, le switch 2)', () => {
+    const [poe] = things
+    const second = things[6] as THREE.Mesh
+    const lights = things[7] as unknown as THREE.InstancedMesh
+    expect(sizeOf(second)).toEqual(sizeOf(poe))
+    expect(second.position.y - sizeOf(second).height / 2).toBeCloseTo(poe.position.y + sizeOf(poe).height / 2 + 0.004)
+    expect([second.position.x, second.position.z]).toEqual([poe.position.x, poe.position.z].map((value) => expect.closeTo(value)))
+    expect([lights.isInstancedMesh, lights.count, lights.userData.portSwitch]).toEqual([true, 8, 2])
+  })
+
+  it('sur le meuble noir le plus haut : la box, ronde et blanche, barrée de noir, et le pont Hue sur la caisse noire voisine', () => {
+    expect(things).toHaveLength(8)
+    // La box (le boîtier, son trait, son voyant) est dans un groupe marqué `userData.freebox`, puis le pont Hue et son anneau dans un groupe marqué `userData.hueBridge`.
+    const [freebox, hue] = things.slice(4) as unknown as THREE.Mesh[]
+    expect(freebox.userData.freebox).toBe(true)
+    expect(hue.userData.hueBridge).toBe(true)
+    const [bridge, ring] = hue.children as THREE.Mesh[]
+    const [box, stripe, led] = freebox.children as THREE.Mesh[]
     const tallest = Math.max(...LIBRARY_CRATES.filter((crate) => crate[6] === 1).map((crate) => crate[1] + crate[4]))
     const top = LIBRARY_CRATES.find((crate) => crate[6] === 1 && crate[1] + crate[4] === tallest) as number[]
     expect(box.geometry.type).toBe('CylinderGeometry')
@@ -102,10 +121,13 @@ describe('buildLibrary', () => {
     expect(stripe.position.y).toBeCloseTo(box.position.y + height / 2 + 0.001)
     expect((led.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x35d06a)
     expect(led.position.x).toBeCloseTo(box.position.x + 0.101)
-    // Le pont Hue : un petit carré du même blanc, posé sur la box, son anneau bleu à plat sur le dessus.
+    // Le pont Hue : un petit carré du même blanc, posé sur la caisse noire juste à côté de celle de la box (on le clique sans cliquer la box), son anneau bleu à plat sur le dessus.
     expect(bridge.material).toBe(box.material)
     expect([sizeOf(bridge).width, sizeOf(bridge).depth]).toEqual([0.09, 0.09])
-    expect(bridge.position.y - sizeOf(bridge).height / 2).toBeCloseTo(box.position.y + height / 2)
+    const beside = LIBRARY_CRATES.find((crate) => crate[6] === 1 && crate !== top && Math.abs(crate[0] - (top[0] + top[3])) < 0.02) as number[]
+    expect(bridge.position.y - sizeOf(bridge).height / 2).toBeCloseTo(beside[1] + beside[4])
+    expect(bridge.position.z).toBeCloseTo(ROOM.zMax - LIBRARY.gap - beside[0] - beside[3] * 0.5)
+    expect(Math.abs(bridge.position.z - box.position.z)).toBeGreaterThan(0.15)
     expect(ring.geometry.type).toBe('TorusGeometry')
     expect(ring.rotation.x).toBeCloseTo(Math.PI / 2)
     expect(ring.position.y).toBeGreaterThan(bridge.position.y + sizeOf(bridge).height / 2)

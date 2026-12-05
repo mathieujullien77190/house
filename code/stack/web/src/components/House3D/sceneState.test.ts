@@ -2,7 +2,7 @@ import type { PlanLamp } from '@house/ui'
 import { LAMP_PLACES } from '@/components/Lights/constants'
 import type { AcUnit, BoxDevice, BoxState, CameraRow, EventRow, HueSensor, PlugState, ShutterInfo } from '@/types'
 import { lampPlace } from './lighting'
-import { acPowersOf, closedStatesOf, motionKindsOf, sceneLampsOf, shutterOf, signalsOf, temperaturesOf } from './sceneState'
+import { acPowersOf, closedStatesOf, motionKindsOf, reachOf, sceneLampsOf, shutterOf, signalsOf, temperaturesOf } from './sceneState'
 
 const unit = (over: Partial<AcUnit>): AcUnit => ({ id: 'salon', name: 'Salon', reachable: true, power: true, mode: 'heat', targetTemp: 21, roomTemp: 22, fan: 'auto', vane: 'auto', wideVane: null, ...over })
 const sensor = (over: Partial<HueSensor>): HueSensor => ({ id: '60', name: 'motion sdb', presence: false, presenceSince: null, temperature: 20, lux: 10, dark: false, battery: 90, reachable: true, ...over })
@@ -129,10 +129,32 @@ describe('signalsOf', () => {
       signalsOf([unit({ rssi: -48 }), unit({ id: 'a', rssi: -50, reachable: false }), unit({ id: 'b' })], plug(-66), box([{ name: 'PC', signal: -40 }, { name: 'Freebox Player', signal: -57 }])),
     ).toEqual({ salon: -48, a: null, b: null, plug: -66, player: -57 })
   })
+  it('les deux cartes ESP32 : celle des volets (nom avec « volet ») et l’autre (servos), leur signal ou null si la box les connaît sans signal ; absentes : pas de barres', () => {
+    expect(signalsOf([], null, box([{ name: 'esp32-volet', signal: -61 }, { name: 'esp32-57C22C', signal: -75 }, { name: 'volet-clim', signal: -50 }]))).toEqual({ plug: null, 'esp-shutters': -61, 'esp-servos': -75 })
+    expect(signalsOf([], null, box([{ name: 'esp32-57C22C' }, { name: 'esp32-volet', signal: null }]))).toEqual({ plug: null, 'esp-shutters': null, 'esp-servos': null })
+    expect(signalsOf([], null, box([{ name: 'esp32-volet', signal: -61 }]))).toEqual({ plug: null, 'esp-shutters': -61 })
+  })
   it('sans clim lue ni prise : la prise inconnue ; un Player câblé ou sans box : pas de barres', () => {
     expect(signalsOf(null, null, undefined)).toEqual({ plug: null })
     // La prise Kasa rend 0 sans mesure : inconnue.
     expect(signalsOf([], plug(0), box([{ name: 'Freebox Player', signal: null }]))).toEqual({ plug: null })
+  })
+})
+
+describe('reachOf', () => {
+  const plug: PlugState = { alias: 'chauffage', model: 'HS100', on: true, rssi: -60, onTime: 0, timerSeconds: null, offOnMotion: false }
+  const box = (devices: Partial<BoxDevice>[]): BoxState => ({ devices }) as unknown as BoxState
+  it('une clim répond en marche (on), à l’arrêt (off) ou pas du tout (down) ; la prise : répond ou non', () => {
+    const reach = reachOf([unit({}), unit({ id: 'a', power: false }), unit({ id: 'b', reachable: false })], plug, undefined)
+    expect(reach).toMatchObject({ 'ac:salon': 'on', 'ac:a': 'off', 'ac:b': 'down', plug: 'on' })
+    expect(reachOf(null, null, undefined)).toEqual({ plug: 'down', laptop: 'down', phone: 'down', 'google-home': 'down', 'esp-shutters': 'down', 'esp-servos': 'down' })
+  })
+  it('le portable, le téléphone, la Google Home et les deux cartes ESP32 : joignables quand la box les voit actifs', () => {
+    const reach = reachOf(null, null, box([{ name: 'PC-Portable', active: true }, { name: 'Core-M6', active: true }, { name: 'Google-Home-Mini', active: true }, { name: 'esp32-volet', active: true }, { name: 'esp32-57C22C', active: true }]))
+    expect(reach).toMatchObject({ laptop: 'on', phone: 'on', 'google-home': 'on', 'esp-shutters': 'on', 'esp-servos': 'on' })
+    // Connus mais inactifs : injoignables.
+    expect(reachOf(null, null, box([{ name: 'esp32-volet', active: true }, { name: 'esp32-57C22C', active: false }]))).toMatchObject({ 'esp-shutters': 'on', 'esp-servos': 'down' })
+    expect(reachOf(null, null, box([{ name: 'pc-portable', active: false }, { name: 'Core-M6', active: false }, { name: 'google-home', active: false }])).laptop).toBe('down')
   })
 })
 

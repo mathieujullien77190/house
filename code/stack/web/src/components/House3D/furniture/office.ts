@@ -52,13 +52,16 @@ export const office = (m: FurnitureMaterials): THREE.Group => {
   // La tour du PC, noire (23 × 45 × 47 cm), posée par terre dans le coin, entre le tréteau de gauche et le mur qui prolonge le claustra.
   const corner = ENTRY.x - 0.06 - LAYOUT.desk.x
   group.add(box(0.23, 0.47, 0.45, m.black, corner - 0.135, 0.235, 0.14))
-  // Juste à droite de la tour, par terre : les deux cartes ESP32 de la maison (celle des volets avec son module radio CC1101 et son antenne, celle des servos),
-  // des plaquettes noires de 5,5 × 2,8 cm au blindage métal ; mêmes matériaux que le reste du bureau.
+  // Sous le bureau, à droite (côté droit à l'écran de la vue de départ : −x), sur la tablette du milieu du tréteau (dessus à 46 cm), côte à côte : les deux cartes ESP32 de la maison (celle des volets avec son module radio CC1101 et son antenne, celle des servos),
+  // des plaquettes noires de 5,5 × 2,8 cm au blindage métal ; mêmes matériaux que le reste du bureau. Marquées `userData.espBoard` (`shutters`, `servos`) : la vue Matrix
+  // pose au-dessus de chacune ses barres de signal WiFi (`createSignalLabels`).
   for (const [index, radio] of [true, false].entries()) {
-    // (Posées sur le tapis, dont le dessus est à 1,6 cm.)
-    const [boardX, boardZ, rug] = [corner - 0.32, 0.06 + index * 0.1, 0.016]
-    group.add(box(0.028, 0.012, 0.055, m.black, boardX, rug + 0.006, boardZ), box(0.018, 0.004, 0.025, m.metal, boardX, rug + 0.014, boardZ + 0.01))
-    if (radio) group.add(box(0.02, 0.006, 0.02, m.black, boardX, rug + 0.015, boardZ - 0.015), cylinder(0.003, 0.003, 0.1, m.black, boardX, rug + 0.07, boardZ - 0.02, 6))
+    const board = new THREE.Group()
+    board.position.set(-0.67 + index * 0.14, 0.465, 0)
+    board.userData.espBoard = radio ? 'shutters' : 'servos'
+    board.add(box(0.028, 0.012, 0.055, m.black, 0, 0, 0), box(0.018, 0.004, 0.025, m.metal, 0, 0.008, 0.01))
+    if (radio) board.add(box(0.02, 0.006, 0.02, m.black, 0, 0.009, -0.015), cylinder(0.003, 0.003, 0.1, m.black, 0, 0.064, -0.02, 6))
+    group.add(board)
   }
   // Les deux lampes rouges, poussées contre le mur : un pied, une tige, un abat-jour, et l'ampoule qui dépasse dessous.
   for (const side of [-1, 1]) {

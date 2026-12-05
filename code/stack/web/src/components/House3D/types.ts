@@ -1,5 +1,8 @@
 import type * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import type { CableLayer } from './cables'
+import type { SunPosition } from './sunPosition'
+import type { PortLights } from './ports'
 import type { AcLabels, CameraState, SignalLabels } from './matrix'
 import type { Spill } from './spill'
 import type { MotionWarnings } from './warnings'
@@ -55,7 +58,12 @@ export interface Lighting {
   pick: (ray: THREE.Ray) => string | null
   /** Les lampes allumées de la scène : leur place, leur force, leur couleur, et si elles sont dans la maison. */
   sources: () => { position: THREE.Vector3; intensity: number; color: THREE.Color; indoor: boolean }[]
+  /** Toutes les lampes de la scène : leur place (celle de leur ampoule), si elles sont allumées et si elles sont joignables. */
+  lamps: () => { id: string; position: THREE.Vector3; on: boolean; reachable: boolean }[]
 }
+
+/** L'état de ce que la box relie : répond (`on`), répond mais à l'arrêt (une clim éteinte : `off`), ou ne répond pas (`down`). */
+export type Reach = 'on' | 'off' | 'down'
 
 /** Ce que la scène expose au composant pour réagir aux boutons et à la maison. */
 export interface SceneHandle {
@@ -65,6 +73,8 @@ export interface SceneHandle {
   ambient: THREE.HemisphereLight
   sun: THREE.DirectionalLight
   setDaylight: (daylight: number) => void
+  /** Le soleil à sa vraie place (choix « Heure actuelle » : hauteur et azimut d'après la date et l'heure) ; null : le soleil fixe de « Jour ». */
+  setSun: (position: SunPosition | null) => void
   controls: OrbitControls
   lighting: Lighting
   /** La lumière des lampes qui sort par les fenêtres aux volets ouverts. */
@@ -73,11 +83,21 @@ export interface SceneHandle {
   labels: AcLabels
   /** Les barres de signal WiFi au-dessus des clims, du radiateur et de la télé (vue Matrix). */
   signals: SignalLabels
+  /** Les câbles dessinés en mode édition (les deux vues). */
+  cables: CableLayer
+  /** Le mode édition des câbles est allumé : les câbles dessinés sont montrés (sinon, seulement quand on clique sur la box). */
+  cableEdit: (on: boolean) => void
+  /** Les voyants de port des deux switchs PoE (les deux vues). */
+  ports: PortLights
   /** Les warnings de mouvement au-dessus des caméras (les deux vues). */
   warnings: MotionWarnings
   /** Demande une image : la scène n'est dessinée que quand quelque chose a changé. `shadows` : l'ombre du soleil est aussi à refaire. */
   invalidate: (shadows?: boolean) => void
   resetView: () => void
+  /** Ce que la box relie et qui répond (`reachOf`) : la couleur de ses traits en vue Matrix, verte joignable, rouge sinon. */
+  reach: (reach: Record<string, Reach>) => void
+  /** Le zoom sur un point de la scène (le bout du câble qu'on dessine). */
+  focus: (point: [number, number, number]) => void
   topView: () => void
   /** La vue « Matrix » : seulement les arêtes de la scène, en vert sur fond noir, et les caméras telles quelles. */
   matrix: (on: boolean) => void

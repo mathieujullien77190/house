@@ -3,8 +3,9 @@ import * as THREE from 'three'
 import type { PlanLamp } from '@house/ui'
 import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights/constants'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
+import type { Cable } from '@/lib/api'
 import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
-import { DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, WHEEL_STEP } from './constants'
+import { CABLE_START, CABLE_STEP, DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, WHEEL_STEP } from './constants'
 import type { Quality } from './constants'
 import House3D from './House3D'
 import { INDOOR, OUTDOOR } from './layers'
@@ -76,8 +77,9 @@ const h = vi.hoisted(() => ({
   events: ((): Promise<EventRow[]> => Promise.resolve([])) as (key: string) => Promise<EventRow[]>,
   live: ((): Promise<CameraRow[]> => Promise.resolve([])) as (key: string) => Promise<CameraRow[]>,
   box: ((): Promise<BoxState> => new Promise<BoxState>(() => undefined)) as (key: string) => Promise<BoxState>,
+  cables: ((): Promise<Cable[]> => Promise.resolve([])) as (key: string) => Promise<Cable[]>,
+  putCables: ((): Promise<void> => Promise.resolve()) as (key: string, cables: Cable[]) => Promise<void>,
   /** Retire les voyants du switch de la scène construite (une scène sans rien qui clignote). */
-  noBlink: false,
   shots: [] as Shot[],
   planKeys: [] as string[],
   renderers: [] as FakeRenderer[],
@@ -175,6 +177,8 @@ vi.mock('@/lib/api', async (original) => ({
   fetchEvents: (key: string) => h.events(key),
   fetchLive: (key: string) => h.live(key),
   fetchBox: (key: string) => h.box(key),
+  fetchCables: (key: string) => h.cables(key),
+  putCables: (key: string, cables: Cable[]) => h.putCables(key, cables),
 }))
 // La scène est la vraie ; elle est seulement retenue pour y regarder la hotte et les lumières.
 vi.mock('./helpers', async (original) => {
@@ -183,7 +187,6 @@ vi.mock('./helpers', async (original) => {
     ...actual,
     buildScene: (quality: Quality) => {
       const parts = actual.buildScene(quality)
-      if (h.noBlink) parts.root.traverse((child) => delete child.userData.blink)
       h.qualities.push(quality)
       h.parts.push(parts)
       return parts
@@ -231,7 +234,11 @@ beforeEach(() => {
   h.live = vi.fn(() => new Promise<CameraRow[]>(() => undefined))
   // La box non plus (pas de barres de signal pour le Player).
   h.box = vi.fn(() => new Promise<BoxState>(() => undefined))
-  h.noBlink = false
+  h.cables = vi.fn(() => Promise.resolve([]))
+  h.putCables = vi.fn(() => Promise.resolve())
+  // Un jour d'été à midi : le soleil de « Heure actuelle » est haut, quelle que soit l'heure de la machine.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-21T10:50:00Z'))
   h.shots.length = 0
   delete document.documentElement.dataset.theme
   localStorage.clear()
@@ -456,7 +463,7 @@ describe('House3D', () => {
   it('les boutons : la vue du dessus et le retour à la vue de départ ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
     render(<House3D apiKey="k" />)
     // (Plus de bouton « Vent ».)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', 'Légende'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', 'Légende', 'Câbles'])
     expect(h.parts[0].hood.visible).toBe(true)
     frame()
     fireEvent.click(screen.getByRole('button', { name: 'Vue du dessus' }))
@@ -1402,74 +1409,31 @@ describe('House3D : les écrans', () => {
   })
 })
 
-describe('House3D : les voyants du switch', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  const colorOf = (rank: number) => (tagged('blink', rank).material as THREE.MeshBasicMaterial).color.getHex()
-  const [GREEN, YELLOW, DARK] = [0x35d06a, 0xf2c531, 0x1c2a1e]
-
-  it('clignotent comme ceux de prises RJ45 : les voyants de lien (pairs) verts presque toujours allumés, ceux d’activité (impairs) jaunes ; une image seulement quand l’un d’eux change', () => {
-    let now = 1000
-    vi.spyOn(performance, 'now').mockImplementation(() => now)
-    vi.spyOn(Math, 'random').mockReturnValue(0.5)
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    const view = render(<House3D apiKey="k" />)
-    frame()
-    expect(allTagged('blink')).toHaveLength(6)
-    const tick = (to: number) => {
-      now = to
-      act(() => {
-        vi.advanceTimersByTime(60)
-      })
-    }
-    // Premier passage : tous s'éteignent un instant.
-    tick(1000)
-    expect([colorOf(0), colorOf(1)]).toEqual([DARK, DARK])
-    expect(h.frames).toHaveLength(1)
-    frame()
-    // Rien n'est dû : ni changement, ni image.
-    tick(1050)
-    expect(h.frames).toHaveLength(0)
-    // Un voyant de lien ne reste éteint que 0,1 s : il se rallume, vert.
-    tick(1100)
-    expect(colorOf(0)).toBe(GREEN)
-    expect(h.frames).toHaveLength(1)
-    frame()
-    // Un voyant d'activité papillote (60 à 400 ms) : il se rallume à son tour, jaune.
-    tick(1230)
-    expect(colorOf(1)).toBe(YELLOW)
-    frame()
-    // Le lien, allumé pour 2 à 7 s (ici 4,5 s), s'éteint de nouveau à son heure.
-    tick(5590)
-    frame()
-    tick(5600)
-    expect(colorOf(0)).toBe(DARK)
-    frame()
-    // Hors de l'écran, rien ne clignote.
-    act(() => h.visibility[0]([{ isIntersecting: false }]))
-    tick(20_000)
-    expect(colorOf(0)).toBe(DARK)
-    expect(h.frames).toHaveLength(0)
-    // Démontée, la minuterie s'arrête.
-    act(() => h.visibility[0]([{ isIntersecting: true }]))
-    frame()
-    view.unmount()
-    h.frames.length = 0
-    tick(40_000)
-    expect(h.frames).toHaveLength(0)
-  })
-
-  it('sans voyant dans la scène : la minuterie ne demande jamais d’image', () => {
-    h.noBlink = true
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    render(<House3D apiKey="k" />)
-    frame()
-    act(() => {
-      vi.advanceTimersByTime(600)
+describe('House3D : les voyants de port des switchs', () => {
+  const colorOf = (sw: number, port: number) => {
+    let found: THREE.InstancedMesh | null = null
+    root().traverse((child) => {
+      if (child.userData.portSwitch === sw) found = child as THREE.InstancedMesh
     })
-    expect(h.frames).toHaveLength(0)
+    const color = new THREE.Color()
+    ;(found as unknown as THREE.InstancedMesh).getColorAt(port - 1, color)
+    return color.getHex()
+  }
+  const [GREEN, DARK] = [0x35d06a, 0x1c2a1e]
+  const power = (camera: string, port: number, powered: boolean): CameraPower => ({ camera, port, powered, on: powered, streaming: powered, watts: 0 }) as CameraPower
+
+  it('huit voyants par switch (une `InstancedMesh` chacun), éteints tant que rien n’est lu ; ensuite verts pour le port d’une caméra alimentée, sombres sinon ; le switch 2 pour voliere-toit, potager et portail', async () => {
+    h.power = vi.fn(() => Promise.resolve([power('voliere-exterieur', 3, true), power('voliere-interieur', 4, false), power('potager', 3, true), power('portail', 4, false)]))
+    render(<House3D apiKey="k" />)
+    expect(allTagged('portSwitch')).toHaveLength(2)
+    expect(colorOf(1, 3)).toBe(DARK)
+    await act(async () => {
+      for (let turn = 0; turn < 5; turn += 1) await Promise.resolve()
+    })
+    // Le switch 1 : le port 3 (volière extérieure) alimenté, le 4 non ; le switch 2 : le port 3 (potager) alimenté, le 4 (portail) non.
+    expect([colorOf(1, 3), colorOf(1, 4), colorOf(2, 3), colorOf(2, 4)]).toEqual([GREEN, DARK, GREEN, DARK])
+    // Un port sans caméra est éteint.
+    expect([colorOf(1, 1), colorOf(2, 8)]).toEqual([DARK, DARK])
   })
 })
 
@@ -1529,15 +1493,15 @@ describe('House3D : la vue Matrix suit la maison', () => {
   const sprites = () => matrixSprites().slice(0, 6)
   const signalSprites = () => matrixSprites().slice(6)
 
-  it('les cercles des clims : verts en marche, rouges à l’arrêt ou sans état', () => {
+  it('les cercles des clims : verts en marche, orange à l’arrêt, rouges sans état', () => {
     h.units = [unit('salon'), unit('chambre-invite', { power: false }), unit('chambre-matou', { reachable: false })]
     const view = render(<House3D apiKey="k" />)
     matrix()
     const colors = () => ['salon', 'chambre-invite', 'chambre-matou'].map((id) => ringColor(tagged('acUnit', id)))
-    expect(colors()).toEqual([0x2fd45a, MATRIX_CAMERA, MATRIX_CAMERA])
+    expect(colors()).toEqual([0x2fd45a, 0xff9a1f, MATRIX_CAMERA])
     h.units = [unit('salon', { power: false }), unit('chambre-invite'), unit('chambre-matou')]
     view.rerender(<House3D apiKey="k" />)
-    expect(colors()).toEqual([MATRIX_CAMERA, 0x2fd45a, 0x2fd45a])
+    expect(colors()).toEqual([0xff9a1f, 0x2fd45a, 0x2fd45a])
   })
 
   it('les lampes : cercles jaunes allumée, rouges éteinte ; une lampe injoignable a l’ampoule rouge, en vue Matrix seulement', () => {
@@ -1577,8 +1541,6 @@ describe('House3D : la vue Matrix suit la maison', () => {
         vi.advanceTimersByTime(ms)
         for (let turn = 0; turn < 5; turn += 1) await Promise.resolve()
       })
-    // (Sans les voyants du switch : eux aussi demandent des images.)
-    h.noBlink = true
     const power = (camera: string, powered: boolean, streaming: boolean): CameraPower => ({ camera, powered, streaming }) as CameraPower
     let late: (list: CameraPower[]) => void = () => undefined
     const read = vi
@@ -1626,7 +1588,7 @@ describe('House3D : la vue Matrix suit la maison', () => {
     const sensor = (id: string, name: string, temperature: number | null, reachable = true): HueSensor => ({ id, name, presence: null, presenceSince: null, temperature, lux: null, dark: null, battery: 100, reachable })
     const view = render(<House3D apiKey="k" />)
     // Trois clims et trois détecteurs ; rien n'est encore lu : six « – », orange (aucun état de clim).
-    expect(matrixSprites()).toHaveLength(11)
+    expect(matrixSprites()).toHaveLength(13)
     expect(written).toEqual(Array.from({ length: 6 }, () => ['–', '#ff9a1f']))
     expect(sprites().every((sprite) => !sprite.visible)).toBe(true)
     written.length = 0
@@ -1639,11 +1601,11 @@ describe('House3D : la vue Matrix suit la maison', () => {
       sensor('99', 'extension', 30),
     ]
     view.rerender(<House3D apiKey="k" />)
-    // La clim en marche en vert, celle à l'arrêt en rouge, l'injoignable sans température et en rouge ; les détecteurs en orange. Celui du dehors, injoignable, reste « – ».
+    // La clim en marche en vert, celle à l'arrêt en orange, l'injoignable sans température et en rouge ; les détecteurs en orange. Celui du dehors, injoignable, reste « – ».
     expect([...written].sort()).toEqual(
       [
         ['21,5°', '#2fd45a'],
-        ['19,0°', '#ff3b30'],
+        ['19,0°', '#ff9a1f'],
         ['–', '#ff3b30'],
         ['23,0°', '#ff9a1f'],
         ['12,3°', '#ff9a1f'],
@@ -1668,19 +1630,19 @@ describe('House3D : la vue Matrix suit la maison', () => {
     expect(sprites().every((sprite) => !sprite.visible)).toBe(true)
   })
 
-  it('les barres de signal WiFi : au-dessus des trois clims, du radiateur et de la télé ; le Player seulement quand la box le voit sur son WiFi, en vue Matrix seulement', async () => {
+  it('les barres de signal WiFi : au-dessus des trois clims, du radiateur, de la télé et des deux cartes ESP32 du bureau ; le Player et les cartes seulement quand la box les connaît, en vue Matrix seulement', async () => {
     h.units = [unit('salon', { rssi: -50 }), unit('chambre-invite', { rssi: -80 }), unit('chambre-matou', { reachable: false })]
     h.plug = { alias: 'chauffage', model: 'HS100', on: true, rssi: -66, onTime: 1, timerSeconds: null, offOnMotion: false }
     let answer: (box: BoxState) => void = () => undefined
     h.box = vi.fn(() => new Promise<BoxState>((resolve) => (answer = resolve)))
     render(<House3D apiKey="k-signal" />)
-    expect(signalSprites()).toHaveLength(5)
+    expect(signalSprites()).toHaveLength(7)
     expect(signalSprites().every((sprite) => !sprite.visible)).toBe(true)
     matrix()
-    // Les clims et le radiateur : leurs barres ; le Player, pas encore lu, n'en a pas.
+    // Les clims et le radiateur : leurs barres ; le Player et les deux cartes, pas encore lus, n'en ont pas.
     expect(signalSprites().filter((sprite) => sprite.visible)).toHaveLength(4)
     await act(async () => {
-      answer({ devices: [{ name: 'Freebox Player Pop', signal: -55 }] } as unknown as BoxState)
+      answer({ devices: [{ name: 'Freebox Player Pop', signal: -55 }, { name: 'esp32-volet', signal: -60 }, { name: 'esp32-57C22C' }] } as unknown as BoxState)
       await Promise.resolve()
     })
     expect(h.box).toHaveBeenCalledWith('k-signal')
@@ -1758,5 +1720,135 @@ describe('House3D : sur téléphone', () => {
     expect(document.querySelector('img')).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Vue 2' })).toBeNull()
     expect(screen.getByRole('img', { name: /Cuisine en U/ }).classList.contains('hidden')).toBe(false)
+  })
+})
+describe('House3D : le mode édition des câbles', () => {
+  const button = (name: string) => screen.getByRole('button', { name })
+  const press = (name: string) => fireEvent.click(button(name))
+  const cableMeshes = () => allTagged('cable')
+  const group = () => root().getObjectByName('cables') as THREE.Group
+  const saved = () => (h.putCables as ReturnType<typeof vi.fn>).mock.calls.map((call) => call[1] as Cable[])
+  const ONE: Cable = { id: 'c1', points: [CABLE_START, [CABLE_START[0], CABLE_START[1] + 0.1, CABLE_START[2]]] }
+
+  it('le bouton Câbles ouvre le mode : aucun câble, les câbles cachés hors du mode, montrés dedans', async () => {
+    h.cables = vi.fn(() => Promise.resolve([ONE]))
+    render(<House3D apiKey="k" />)
+    await settle()
+    // Un câble gardé est dans la scène, mais caché.
+    expect(cableMeshes().length).toBe(3)
+    expect(group().visible).toBe(false)
+    press('Câbles')
+    expect(group().visible).toBe(true)
+    expect(button('Câbles')).toHaveAttribute('aria-pressed', 'true')
+    expect(document.body.textContent).toContain('1 câble')
+    press('Câbles')
+    expect(group().visible).toBe(false)
+  })
+
+  it('ajouter un câble, l’allonger de pas de 5 cm, annuler, zoomer sur son bout, le garder (Fini)', async () => {
+    render(<House3D apiKey="k" />)
+    await settle()
+    press('Câbles')
+    expect(document.body.textContent).toContain('Aucun câble')
+    press('Ajouter un câble')
+    // Au départ : un seul sommet (un nœud, pas de tronçon).
+    expect(cableMeshes()).toHaveLength(1)
+    press('↑ Monter')
+    press('↑ Monter')
+    // Deux pas dans le même sens : un seul tronçon de 10 cm.
+    expect(cableMeshes()).toHaveLength(3)
+    press('→ Droite')
+    expect(cableMeshes()).toHaveLength(5)
+    press('Annuler')
+    expect(cableMeshes()).toHaveLength(3)
+    // Le zoom : la vue prend le bout du câble pour cible.
+    press('Zoom sur le bout')
+    const end = [CABLE_START[0], CABLE_START[1] + 2 * CABLE_STEP, CABLE_START[2]]
+    expect(h.controls[0].target.toArray()).toEqual([expect.closeTo(end[0], 5), expect.closeTo(end[1], 5), expect.closeTo(end[2], 5)])
+    press('Fini')
+    expect(saved()).toHaveLength(1)
+    expect(saved()[0]).toHaveLength(1)
+    expect(saved()[0][0].points).toHaveLength(2)
+    expect(document.body.textContent).toContain('1 câble')
+    expect(button('Câble 1')).toBeInTheDocument()
+  })
+
+  it('un câble gardé se reprend (Câble N) : la vue va à son bout, il se prolonge, Fini le remet à sa place', async () => {
+    const two: Cable = { id: 'c2', points: [CABLE_START, [CABLE_START[0], CABLE_START[1] + 0.2, CABLE_START[2]]] }
+    h.cables = vi.fn(() => Promise.resolve([ONE, two]))
+    render(<House3D apiKey="k" />)
+    await settle()
+    press('Câbles')
+    press('Câble 1')
+    expect(h.controls[0].target.y).toBeCloseTo(CABLE_START[1] + 0.1)
+    press('↑ Monter')
+    press('Fini')
+    expect(saved()).toHaveLength(1)
+    expect(saved()[0].map((cable) => cable.id)).toEqual(['c1', 'c2'])
+    expect(saved()[0][0].points[1][1]).toBeCloseTo(CABLE_START[1] + 0.15)
+  })
+
+  it('Fini sans le moindre pas ne garde rien ; réduit à son départ, un câble gardé disparaît', async () => {
+    h.cables = vi.fn(() => Promise.resolve([ONE]))
+    render(<House3D apiKey="k" />)
+    await settle()
+    press('Câbles')
+    press('Ajouter un câble')
+    press('Fini')
+    expect(saved()).toHaveLength(0)
+    press('Câble 1')
+    press('Annuler')
+    press('Annuler')
+    press('Fini')
+    expect(saved()).toEqual([[]])
+    expect(document.body.textContent).toContain('Aucun câble')
+  })
+
+  it('Supprimer : un nouveau câble disparaît sans rien enregistrer, un câble gardé est retiré de la maison', async () => {
+    h.cables = vi.fn(() => Promise.resolve([ONE]))
+    render(<House3D apiKey="k" />)
+    await settle()
+    press('Câbles')
+    press('Ajouter un câble')
+    press('Supprimer')
+    expect(saved()).toHaveLength(0)
+    press('Câble 1')
+    press('Supprimer')
+    expect(saved()).toEqual([[]])
+    expect(cableMeshes()).toHaveLength(0)
+  })
+
+  it('fermer le mode avec un câble en cours le garde', async () => {
+    render(<House3D apiKey="k" />)
+    await settle()
+    press('Câbles')
+    press('Ajouter un câble')
+    press('↓ Descendre')
+    press('Câbles')
+    expect(saved()).toHaveLength(1)
+    expect(saved()[0][0].points).toHaveLength(2)
+  })
+
+  it('sur téléphone : pas de bouton Câbles, mais les câbles gardés restent dans la scène', async () => {
+    h.mobile = true
+    h.cables = vi.fn(() => Promise.resolve([ONE]))
+    render(<House3D apiKey="k" />)
+    await settle()
+    expect(screen.queryByRole('button', { name: 'Câbles' })).toBeNull()
+    expect(cableMeshes()).toHaveLength(3)
+  })
+
+  it('un clic sur la box (vue Matrix) montre les câbles, un second les cache', async () => {
+    h.cables = vi.fn(() => Promise.resolve([ONE]))
+    render(<House3D apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
+    // Le groupe de la box est à l'origine : on vise le milieu de ce qu'il dessine, de dessus.
+    const middle = new THREE.Box3().setFromObject(tagged('freebox', true)).getCenter(new THREE.Vector3())
+    look(middle.clone().add(new THREE.Vector3(0, 1.5, 0.01)), middle)
+    click()
+    expect(group().visible).toBe(true)
+    click()
+    expect(group().visible).toBe(false)
   })
 })

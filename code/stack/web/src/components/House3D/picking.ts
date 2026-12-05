@@ -1,10 +1,12 @@
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { CLICK_SLOP, WHEEL_STEP } from './constants'
+import { CLICK_SLOP, ESP_CONTROLS, ESP_LINK_COLOR, HUE_LINK_COLORS, REACH_COLORS, WHEEL_STEP } from './constants'
 import type { Actions } from './engine'
 import { acMeshes, cameraMeshes } from './live'
 import type { Tv } from './tv'
-import type { Lighting } from './types'
+import type { Lighting, Reach } from './types'
+import { linkIconOf, type LinkKind } from './linkIcons'
+import { MATRIX_SHUTTER } from './matrix'
 import { shutterWindows } from './shutters'
 
 /** Ce dont la souris a besoin pour viser et agir sur la scène. `invalidate` redemande une image. */
@@ -20,6 +22,8 @@ export interface PickingDeps {
   warnings: THREE.Sprite[]
   actions: { current: Actions }
   invalidate: () => void
+  /** La box est cliquée (ses traits sont montrés) ou ne l'est plus : les câbles dessinés se montrent avec elle. */
+  onBox?: (on: boolean) => void
 }
 
 /**
@@ -27,7 +31,7 @@ export interface PickingDeps {
  * s'éteint, une caméra s'ouvre, le radiateur commande la prise, un écran montre la vue d'une caméra, un volet monte ou descend), et la souris devient une main au-dessus d'une cible.
  * `dispose` retire tous les écouteurs.
  */
-export const createPicking = ({ host, canvas, camera, controls, root, lighting, tv, warnings, actions, invalidate }: PickingDeps): { dispose: () => void } => {
+export const createPicking = ({ host, canvas, camera, controls, root, lighting, tv, warnings, actions, invalidate, onBox }: PickingDeps): { dispose: () => void; setMatrix: (on: boolean) => void; refreshLinks: () => void; setReach: (reach: Record<string, Reach>) => void } => {
   const noAutoscroll = (e: MouseEvent) => {
     if (e.button === 1) e.preventDefault()
   }
@@ -100,6 +104,93 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     }
     return best
   }
+  // Les deux cartes ESP32 du bureau (`userData.espBoard`) et la box (`userData.freebox`) : un clic tire un trait blanc vers ce qu'elles commandent ou relient (à travers les murs), un second clic l'enlève.
+  // Les cartes commandent des volets (`ESP_CONTROLS`) ; la box relie les clims, les deux cartes et le radiateur de la cage (le Player de la télé, branché par câble, a son propre trait vers la télé).
+  const sources: { id: string; object: THREE.Object3D }[] = []
+  const wired = { ac: new Map<string, THREE.Object3D>(), plug: null as THREE.Object3D | null, screen: null as THREE.Object3D | null, google: null as THREE.Object3D | null, laptop: null as THREE.Object3D | null, phone: null as THREE.Object3D | null }
+  root.traverse((object) => {
+    if (typeof object.userData.espBoard === 'string') sources.push({ id: object.userData.espBoard, object })
+    if (object.userData.freebox === true) sources.push({ id: 'freebox', object })
+    if (object.userData.hueBridge === true) sources.push({ id: 'hue', object })
+    if (object.userData.tvBox === true) sources.push({ id: 'player', object })
+    if (object.userData.googleHome === true && !wired.google) wired.google = object
+    if (object.userData.laptop === true && !wired.laptop) wired.laptop = object
+    if (object.userData.phone === true && !wired.phone) wired.phone = object
+    if (object.userData.tv === true && object.userData.tvFacing === undefined && !wired.screen) wired.screen = object
+    if (typeof object.userData.acUnit === 'string' && !wired.ac.has(object.userData.acUnit)) wired.ac.set(object.userData.acUnit, object)
+    if (object.userData.plug === true && !wired.plug) wired.plug = object
+  })
+  // Les volets (la fenêtre et ses lames) : un trait d'une carte vers un volet prend sa couleur de la vue Matrix, violet fermé, bleu ciel ouvert.
+  const slatted: { key: string; object: THREE.Object3D; slats: THREE.Object3D }[] = []
+  root.traverse((object) => {
+    if (typeof object.userData.shutter === 'string' && object.parent) slatted.push({ key: object.userData.shutter, object: object.parent, slats: object })
+  })
+  // Ce que la box relie répond ou non (`handle.reach`) : vert joignable, rouge sinon.
+  let reach: Record<string, Reach> = {}
+  const reachColor = (key: string): number => REACH_COLORS[reach[key] ?? 'down']
+  const targetsOf = (id: string): { object: THREE.Object3D; color: number; kind: LinkKind }[] => {
+    if (id === 'player') return wired.screen ? [{ object: wired.screen, color: ESP_LINK_COLOR, kind: 'hdmi' }] : []
+    if (id === 'freebox') {
+      const wifi = (object: THREE.Object3D, key: string) => ({ object, color: reachColor(key), kind: 'wifi' as const })
+      return [
+        ...[...wired.ac].map(([unit, object]) => wifi(object, `ac:${unit}`)),
+        ...sources.filter((source) => source.id in ESP_CONTROLS).map((source) => wifi(source.object, `esp-${source.id}`)),
+        ...(wired.plug ? [wifi(wired.plug, 'plug')] : []),
+        // L'enceinte Google Home près de la télé est sur le WiFi de la box.
+        ...(wired.google ? [wifi(wired.google, 'google-home')] : []),
+        // Le portable ouvert sur la table basse est sur le WiFi de la box.
+        ...(wired.laptop ? [wifi(wired.laptop, 'laptop')] : []),
+        // Le téléphone sur la table ronde est sur le WiFi de la box.
+        ...(wired.phone ? [wifi(wired.phone, 'phone')] : []),
+        // Le câble réseau (RJ45) de la box à la box de la télé est un câble dessiné (rose-rouge) : il se montre avec les traits de la box, pas de trait droit ici.
+      ]
+    }
+    // Une carte ESP32 commande des volets (la carte Somfy par radio, la carte des servos par ses moteurs) : la roue crantée dans les deux cas, ce n'est pas du WiFi.
+    return slatted
+      .filter(({ key }) => ESP_CONTROLS[id].includes(key))
+      .map(({ object, slats }) => ({ object, color: ((slats.userData.goal as number | undefined) ?? 0) >= 0.5 ? MATRIX_SHUTTER.closed : MATRIX_SHUTTER.open, kind: 'servo' as const }))
+  }
+  const sourceUnder = (): string | null => !matrixOn ? null : sources.find(({ object }) => raycaster.intersectObject(object, true).length > 0)?.id ?? null
+  const links = new THREE.Group()
+  links.renderOrder = 11
+  // Les traits n'existent qu'en vue Matrix (les cartes et la box ne se cliquent que là) : le moteur dit quand la vue change.
+  let matrixOn = false
+  links.visible = false
+  root.add(links)
+  let linked: string | null = null
+  const clearLinks = (): void => {
+    for (const part of [...links.children] as (THREE.Line | THREE.Sprite)[]) {
+      part.geometry.dispose()
+      ;(part.material as THREE.Material).dispose()
+      links.remove(part)
+    }
+  }
+  const showLinks = (id: string | null): void => {
+    linked = id
+    onBox?.(id === 'freebox')
+    clearLinks()
+    const source = sources.find((candidate) => candidate.id === id)
+    if (!source) return
+    // Le milieu de ce qu'elle dessine (le groupe de la box est à l'origine : ses pièces ont leur place à elles).
+    const from = root.worldToLocal(new THREE.Box3().setFromObject(source.object).getCenter(new THREE.Vector3()))
+    // Un trait et, à son milieu, l'icône du type de liaison (WiFi, Zigbee, PoE, RJ45…) : un `Sprite` dessiné par-dessus tout.
+    const draw = (to: THREE.Vector3, color: number, kind: LinkKind): void => {
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true }))
+      line.renderOrder = 11
+      links.add(line)
+      const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: linkIconOf(kind), depthTest: false, transparent: true }))
+      icon.scale.set(0.16, 0.16, 1)
+      icon.renderOrder = 12
+      icon.position.copy(from).add(to).multiplyScalar(0.5)
+      links.add(icon)
+    }
+    // Le pont Hue relie toutes les lampes, chaque trait à la couleur de l'état de la sienne : jaune allumée, gris éteinte, rouge injoignable.
+    if (source.id === 'hue') {
+      for (const lamp of lighting.lamps()) draw(root.worldToLocal(lamp.position), !lamp.reachable ? HUE_LINK_COLORS.unreachable : lamp.on ? HUE_LINK_COLORS.on : HUE_LINK_COLORS.off, 'zigbee')
+      return
+    }
+    for (const { object, color, kind } of targetsOf(source.id)) draw(root.worldToLocal(new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3())), color, kind)
+  }
   // Un warning de mouvement montré (il passe devant tout : il se voit à travers les murs) : la caméra et le clip à ouvrir.
   const warningUnder = (): { camera: string; id: string } | null => {
     const hit = raycaster.intersectObjects(warnings.filter((sprite) => sprite.visible), false)[0]
@@ -110,7 +201,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     pressed = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
   }
   const onPointerMove = (e: PointerEvent) => {
-    if (e.buttons === 0) canvas.style.cursor = lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() || shutterUnder() ? 'pointer' : ''
+    if (e.buttons === 0) canvas.style.cursor = lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() || sourceUnder() !== null || shutterUnder() ? 'pointer' : ''
   }
   const onPointerUp = (e: PointerEvent) => {
     const start = pressed
@@ -134,6 +225,12 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
       }
       if (plugUnder()) {
         actions.current.plug()
+        return
+      }
+      const source = sourceUnder()
+      if (source) {
+        showLinks(linked === source ? null : source)
+        invalidate()
         return
       }
       const screen = tvUnder()
@@ -169,12 +266,27 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
   canvas.addEventListener('pointermove', onPointerMove)
   canvas.addEventListener('pointerup', onPointerUp)
 
+  const setMatrix = (on: boolean): void => {
+    matrixOn = on
+    links.visible = on
+    if (!on) showLinks(null)
+  }
+  // Les lampes ont changé d'état : les traits du pont Hue (s'ils sont montrés) reprennent les bonnes couleurs.
+  const refreshLinks = (): void => {
+    if (linked) showLinks(linked)
+  }
+  const setReach = (next: Record<string, Reach>): void => {
+    reach = next
+    refreshLinks()
+  }
   const dispose = () => {
+    clearLinks()
+    root.remove(links)
     host.removeEventListener('mousedown', noAutoscroll)
     canvas.removeEventListener('wheel', onWheel, { capture: true })
     canvas.removeEventListener('pointerdown', onPointerDown)
     canvas.removeEventListener('pointermove', onPointerMove)
     canvas.removeEventListener('pointerup', onPointerUp)
   }
-  return { dispose }
+  return { dispose, setMatrix, refreshLinks, setReach }
 }

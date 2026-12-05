@@ -35,8 +35,11 @@ describe('dining', () => {
     const m = furnitureMaterials()
     const group = dining(m)
     // Les trois poutres du pied sont des groupes au centre ; les chaises sont autour.
-    const groups = group.children.filter((child) => child.type === 'Group')
+    const groups = group.children.filter((child) => child.type === 'Group' && child.userData.phone !== true)
     expect(groups).toHaveLength(7)
+    // Le téléphone, à plat sur le plateau (dessus à 77,5 cm), marqué pour le WiFi de la box et le blanc plein de la vue Matrix.
+    const phone = group.children.find((child) => child.userData.phone === true) as THREE.Group
+    expect([phone.userData.solid, phone.position.y]).toEqual([true, 0.775])
     const chairs = groups.filter((child) => Math.hypot(child.position.x, child.position.z) > 0.1)
     expect(chairs).toHaveLength(4)
     for (const chair of chairs) {

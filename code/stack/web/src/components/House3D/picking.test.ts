@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { WHEEL_STEP } from './constants'
+import { ESP_LINK_COLOR, HUE_LINK_COLORS, REACH_COLORS, WHEEL_STEP } from './constants'
 import type { Actions } from './engine'
+import { MATRIX_SHUTTER } from './matrix'
 import { createPicking } from './picking'
 import type { PickingDeps } from './picking'
 import type { Tv } from './tv'
@@ -221,5 +222,164 @@ describe('createPicking : la souris devient une main', () => {
     expect(move.defaultPrevented).toBe(false)
     expect(middle.defaultPrevented).toBe(false)
     expect(camera.position.z).toBe(5)
+  })
+})
+
+/** Une scène de sources de traits (cartes ESP32, box, pont Hue, box de la télé) et de leurs cibles, chacune à 10 m de la suivante sur l'axe x ; `bare` : sans les cibles de la box ni l'écran. */
+const wiredStage = (bare = false) => {
+  const root = new THREE.Group()
+  const at = (x: number, userData: Record<string, unknown>): THREE.Mesh => {
+    const mesh = box()
+    mesh.position.x = x
+    Object.assign(mesh.userData, userData)
+    root.add(mesh)
+    return mesh
+  }
+  const sources = {
+    shutters: at(0, { espBoard: 'shutters' }),
+    servos: at(10, { espBoard: 'servos' }),
+    freebox: at(20, { freebox: true }),
+    hue: at(30, { hueBridge: true }),
+    player: at(40, { tvBox: true }),
+  }
+  if (!bare) {
+    at(50, { acUnit: 'salon' })
+    at(60, { plug: true })
+    at(70, { googleHome: true })
+    at(80, { laptop: true })
+    at(90, { phone: true })
+    at(100, { tv: true })
+  }
+  // Les quatre volets : fermé (cuisine) ou ouvert (les autres).
+  ;['cuisine', 'salon', 'pc', 'porte'].forEach((key, index) => {
+    const window = new THREE.Group()
+    window.position.x = 110 + index * 10
+    const slats = new THREE.Group()
+    slats.userData.shutter = key
+    // Le volet du PC n'a encore aucun ordre : il compte comme ouvert.
+    if (key !== 'pc') slats.userData.goal = key === 'cuisine' ? 1 : 0
+    window.add(slats)
+    root.add(window)
+  })
+  root.updateMatrixWorld(true)
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
+  const canvas = document.createElement('canvas')
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON: () => ({}) })
+  const lamps = [
+    { id: '1', position: new THREE.Vector3(1, 1, 1), on: true, reachable: true },
+    { id: '2', position: new THREE.Vector3(2, 1, 1), on: false, reachable: true },
+    { id: '3', position: new THREE.Vector3(3, 1, 1), on: false, reachable: false },
+  ]
+  const lighting = { pick: vi.fn(() => null), lamps: vi.fn(() => lamps) } as unknown as Lighting
+  const onBox = vi.fn()
+  const tv = { screens: [], active: vi.fn(() => false), next: vi.fn() } as unknown as Tv
+  const actions: Actions = { lamp: vi.fn(), ac: vi.fn(), camera: vi.fn(), plug: vi.fn(), shutter: vi.fn() }
+  const invalidate = vi.fn()
+  const controls = { target: new THREE.Vector3(), update: vi.fn() } as unknown as OrbitControls
+  const picking = createPicking({ host: document.createElement('div'), canvas, camera, controls, root, lighting, tv, warnings: [], actions: { current: actions }, invalidate, onBox })
+  const links = root.children.find((child) => child.renderOrder === 11 && child.type === 'Group') as THREE.Group
+  const pointer = (type: string) => canvas.dispatchEvent(Object.assign(new Event(type), { clientX: 50, clientY: 50, button: 0, buttons: 0 }))
+  /** Clique sur un objet : l'œil à 5 m devant lui, qui le regarde. */
+  const click = (object: THREE.Object3D) => {
+    camera.position.set(object.position.x, 0, 5)
+    camera.lookAt(object.position.x, 0, 0)
+    camera.updateMatrixWorld(true)
+    pointer('pointerdown')
+    pointer('pointerup')
+  }
+  const lines = () => links.children.filter((child): child is THREE.Line => (child as THREE.Line).isLine)
+  const colors = () => lines().map((line) => (line.material as THREE.LineBasicMaterial).color.getHex())
+  const sprites = () => links.children.filter((child) => (child as THREE.Sprite).isSprite)
+  return { ...sources, picking, click, links, lines, colors, sprites, onBox, actions, canvas, pointer, camera, root }
+}
+
+describe('createPicking : les traits de la vue Matrix', () => {
+  it('hors de la vue Matrix, rien ne se tire ni ne se montre', () => {
+    const { freebox, click, links, onBox } = wiredStage()
+    expect(links.visible).toBe(false)
+    click(freebox)
+    expect(links.children).toHaveLength(0)
+    expect(onBox).not.toHaveBeenCalled()
+  })
+  it('une carte ESP32 : un trait par volet commandé, à la couleur du volet (violet fermé, bleu ciel ouvert), avec la roue crantée ; un second clic l’enlève', () => {
+    const { shutters, servos, picking, click, lines, colors, sprites, links } = wiredStage()
+    picking.setMatrix(true)
+    expect(links.visible).toBe(true)
+    click(shutters)
+    expect(colors()).toEqual([MATRIX_SHUTTER.closed])
+    expect(sprites()).toHaveLength(1)
+    click(shutters)
+    expect(links.children).toHaveLength(0)
+    click(servos)
+    expect(colors()).toEqual([MATRIX_SHUTTER.open, MATRIX_SHUTTER.open, MATRIX_SHUTTER.open])
+    // Une autre source remplace les traits d'avant.
+    click(shutters)
+    expect(lines()).toHaveLength(1)
+  })
+  it('la box : un trait WiFi par appareil, vert s’il répond, orange pour une clim éteinte, rouge sinon ; la couleur suit `setReach`', () => {
+    const { freebox, picking, click, colors, onBox, links } = wiredStage()
+    picking.setMatrix(true)
+    // Sans état connu : tout est rouge (sept appareils : une clim, deux cartes, le radiateur, la Google Home, le portable, le téléphone).
+    click(freebox)
+    expect(colors()).toEqual(Array.from({ length: 7 }, () => REACH_COLORS.down))
+    expect(onBox).toHaveBeenLastCalledWith(true)
+    picking.setReach({ 'ac:salon': 'on', 'esp-shutters': 'off', plug: 'on', 'google-home': 'on', laptop: 'down', phone: 'on' })
+    expect(colors()).toEqual([REACH_COLORS.on, REACH_COLORS.off, REACH_COLORS.down, REACH_COLORS.on, REACH_COLORS.on, REACH_COLORS.down, REACH_COLORS.on])
+    click(freebox)
+    expect(onBox).toHaveBeenLastCalledWith(false)
+    expect(links.children).toHaveLength(0)
+    // Sans traits montrés, un nouvel état ne dessine rien.
+    picking.setReach({})
+    picking.refreshLinks()
+    expect(links.children).toHaveLength(0)
+  })
+  it('le pont Hue : un trait vers chaque lampe, jaune allumée, gris éteinte, rouge injoignable', () => {
+    const { hue, picking, click, colors, lines } = wiredStage()
+    picking.setMatrix(true)
+    click(hue)
+    expect(lines()).toHaveLength(3)
+    expect(colors()).toEqual([HUE_LINK_COLORS.on, HUE_LINK_COLORS.off, HUE_LINK_COLORS.unreachable])
+  })
+  it('la box de la télé : un trait blanc vers l’écran, ou rien sans écran', () => {
+    const wired = wiredStage()
+    wired.picking.setMatrix(true)
+    wired.click(wired.player)
+    expect(wired.colors()).toEqual([ESP_LINK_COLOR])
+    const bare = wiredStage(true)
+    bare.picking.setMatrix(true)
+    bare.click(bare.player)
+    expect(bare.links.children).toHaveLength(0)
+    // La box sans clim, radiateur ni autre appareil : seulement les deux cartes.
+    bare.click(bare.freebox)
+    expect(bare.lines()).toHaveLength(2)
+  })
+  it('quitter la vue Matrix enlève les traits et cache le groupe ; la souris devient une main au-dessus d’une source en vue Matrix seulement', () => {
+    const { freebox, picking, click, links, canvas, pointer, camera } = wiredStage()
+    click(freebox)
+    pointer('pointermove')
+    expect(canvas.style.cursor).toBe('')
+    picking.setMatrix(true)
+    pointer('pointermove')
+    expect(canvas.style.cursor).toBe('pointer')
+    // Vue Matrix, mais rien sous la souris.
+    camera.position.set(1000, 0, 5)
+    camera.lookAt(1000, 0, 0)
+    camera.updateMatrixWorld(true)
+    pointer('pointermove')
+    expect(canvas.style.cursor).toBe('')
+    click(freebox)
+    expect(links.children.length).toBeGreaterThan(0)
+    picking.setMatrix(false)
+    expect(links.visible).toBe(false)
+    expect(links.children).toHaveLength(0)
+  })
+  it('dispose enlève les traits sans redemander de câbles', () => {
+    const { freebox, picking, click, links, onBox } = wiredStage()
+    picking.setMatrix(true)
+    click(freebox)
+    onBox.mockClear()
+    picking.dispose()
+    expect(links.children).toHaveLength(0)
+    expect(onBox).not.toHaveBeenCalled()
   })
 })

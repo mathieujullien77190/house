@@ -39,9 +39,9 @@ describe('buildScene', () => {
     const bulbs = meshes.filter((mesh) => mesh.userData.fixture === true)
     expect(bulbs.map((bulb) => bulb.userData.fixtureName as string | undefined).filter((name) => name !== undefined).sort()).toEqual([...LAMP_FIXTURES].sort())
     expect(bulbs.filter((bulb) => bulb.userData.fixtureName === undefined)).toHaveLength(4)
-    // Ce que le conteneur anime ou rend cliquable reste à part, avec sa marque : trois écrans, les six voyants du switch, le radiateur de la cage et son voyant.
+    // Ce que le conteneur anime ou rend cliquable reste à part, avec sa marque : trois écrans, les voyants de port des deux switchs (deux `InstancedMesh`), le radiateur de la cage et son voyant.
     expect(meshes.filter((mesh) => mesh.userData.tv === true)).toHaveLength(3)
-    expect(meshes.filter((mesh) => mesh.userData.blink !== undefined).map((mesh) => mesh.userData.blink as number)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(meshes.filter((mesh) => mesh.userData.portSwitch !== undefined).map((mesh) => mesh.userData.portSwitch as number)).toEqual([1, 2])
     expect(meshes.filter((mesh) => mesh.userData.plugLed === true)).toHaveLength(1)
     expect(meshes.filter((mesh) => mesh.parent?.userData.plug === true).length).toBeGreaterThan(10)
     // Tout maillage reçoit les ombres ; n'en portent pas : les ampoules des luminaires et les petites choses du jardin marquées.

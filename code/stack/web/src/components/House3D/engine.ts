@@ -8,12 +8,14 @@ import { buildScene } from './helpers'
 import { OUTDOOR, renderLayers, splitLayers } from './layers'
 import { applyClock } from './live'
 import { createLighting } from './lighting'
+import { createCables } from './cables'
+import type { SunPosition } from './sunPosition'
 import { createAcLabels, createMatrix, createSignalLabels } from './matrix'
 import { createLegend } from './legend'
 import { createSpill } from './spill'
 import { shutterSlats, stepShutters } from './shutters'
 import { onPhotoLoad } from './textures'
-import { createSwitchBlink } from './blink'
+import { createPortLights } from './ports'
 import { createTv } from './tv'
 import { createPicking } from './picking'
 import { createMotionWarnings } from './warnings'
@@ -153,12 +155,17 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     hooks.onHour(now.getHours())
     invalidate(true)
   }, 15_000)
-  const blink = createSwitchBlink(parts.root, () => visible, invalidate)
+  const ports = createPortLights(parts.root)
   const canvas = renderer.domElement
   // La légende des plantes : des étiquettes HTML posées sur la scène, replacées après chaque image.
   const legend = createLegend(host, parts.root, camera)
   const warnings = createMotionWarnings(parts.root)
-  const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, warnings: warnings.sprites, actions: hooks.actions, invalidate })
+  // Les câbles dessinés (rose-rouge) : montrés en mode édition, ou avec les traits de la box quand on la clique.
+  const cableMode = { editing: false, box: false }
+  const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, warnings: warnings.sprites, actions: hooks.actions, invalidate, onBox: (on) => {
+    cableMode.box = on
+    refreshCables()
+  } })
 
   const lookFrom = (from: { x: number; y: number; z: number }, target: { x: number; y: number; z: number }) => {
     camera.position.set(from.x, from.y, from.z)
@@ -167,6 +174,14 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     invalidate()
   }
   lookFrom(START, START_TARGET)
+  // Le zoom sur un point (le bout d'un câble) : la vue le prend pour cible et s'en approche à 1,2 m, sans changer de direction.
+  const focusOn = (point: [number, number, number]) => {
+    const back = camera.position.clone().sub(controls.target).setLength(1.2)
+    controls.target.set(point[0], point[1], point[2])
+    camera.position.copy(controls.target).add(back)
+    controls.update()
+    invalidate()
+  }
 
   const resize = () => {
     const width = host.clientWidth
@@ -200,10 +215,17 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   ])
   // Et les barres de signal WiFi des appareils (clims, prise du radiateur, Player), au-dessus des étiquettes.
   const signals = createSignalLabels(parts.root)
+  // Les câbles du mode édition, dessinés par-dessus la scène construite (la vue Matrix les laisse tels quels).
+  const cables = createCables(parts.root)
+  const refreshCables = (): void => {
+    cables.show(cableMode.editing || cableMode.box)
+    invalidate()
+  }
   let matrixShown = false
   let background = 0x000000
   const matrix = (on: boolean) => {
     matrixShown = on
+    picking.setMatrix(on)
     showMatrix(on)
     showMatrix.tint()
     labels.show(on)
@@ -216,21 +238,53 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     renderer.setClearColor(background, matrixShown ? 1 : 0)
     invalidate(true)
   }
-  const handle: SceneHandle = { root: parts.root, ambient, sun, setDaylight: (daylight) => {
-    ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
-    sun.intensity = DAYLIGHT.sun * daylight
+  // Le soleil : fixe en « Jour » (en haut, vers le sud-est, une zone d'ombre de 16 m), ou à sa vraie place (« Heure actuelle ») avec une zone d'ombre plus grande : en hiver, soleil bas, les ombres font trois fois la hauteur des objets.
+  const sunFixed = new THREE.Vector3(3, 9, 7)
+  let daylightNow = 0
+  let sunScale = 1
+  const lightSun = () => {
+    sun.intensity = DAYLIGHT.sun * daylightNow * sunScale
     sun.visible = sun.intensity > 0
-  }, controls, lighting, spill: createSpill(parts.root), labels, signals, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, legend: (on) => {
+  }
+  const setSun = (position: SunPosition | null) => {
+    const reach = position ? 14 : 8
+    if (position) {
+      // x vers le nord, z vers l'est : l'azimut part du nord vers l'est ; sous l'horizon le soleil n'éclaire plus (il s'éteint un peu avant, au crépuscule).
+      const altitude = Math.max(position.altitude, 0.05)
+      sun.position.set(Math.cos(altitude) * Math.cos(position.azimuth), Math.sin(altitude), Math.cos(altitude) * Math.sin(position.azimuth)).multiplyScalar(40)
+      sunScale = Math.min(1, Math.max(0, position.altitude / 0.17))
+    } else {
+      sun.position.copy(sunFixed)
+      sunScale = 1
+    }
+    sun.shadow.camera.left = -reach
+    sun.shadow.camera.right = reach
+    sun.shadow.camera.top = reach
+    sun.shadow.camera.bottom = -reach
+    sun.shadow.camera.far = position ? 90 : 30
+    sun.shadow.camera.updateProjectionMatrix()
+    lightSun()
+  }
+  const handle: SceneHandle = { root: parts.root, ambient, sun, setSun, setDaylight: (daylight) => {
+    ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
+    daylightNow = daylight
+    lightSun()
+  }, controls, lighting, spill: createSpill(parts.root), labels, signals, cables, cableEdit: (on) => {
+      cableMode.editing = on
+      refreshCables()
+    }, ports, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), focus: focusOn, reach: picking.setReach, topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, legend: (on) => {
       legend.show(on)
       invalidate()
-    }, tintLamps: showMatrix.tint, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
+    }, tintLamps: () => {
+      showMatrix.tint()
+      picking.refreshLinks()
+    }, tintCameras: showMatrix.cameras, tintDevices: showMatrix.devices }
   if (quality.matrixStart) matrix(true)
 
   const dispose = () => {
     cancelAnimationFrame(frame)
     unwatch()
     clearInterval(clockTimer)
-    blink.dispose()
     controls.removeEventListener('change', onMove)
     observer.disconnect()
     picking.dispose()

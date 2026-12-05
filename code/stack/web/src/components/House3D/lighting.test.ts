@@ -204,6 +204,19 @@ describe('createLighting : dedans, dehors, injoignable', () => {
     expect(sources[1].position).toBe(far.position)
     expect(sources[1].indoor).toBe(false)
   })
+  it('`lamps` : chaque lampe placée, sa place (une copie), allumée ou non, joignable ou non ; celle hors de l’espace de vie n’y est pas', () => {
+    const { lighting } = stage()
+    expect(lighting.lamps()).toEqual([])
+    lighting.apply([lamp('a', 0, 0), lamp('off', 1, 0, { on: false }), lamp('lost', -3, 3, { reachable: false })])
+    const lamps = lighting.lamps()
+    expect(lamps.map((item) => [item.id, item.on, item.reachable])).toEqual([
+      ['a', true, true],
+      ['off', false, true],
+      ['lost', true, false],
+    ])
+    lamps[0].position.set(99, 99, 99)
+    expect(lighting.lamps()[0].position.x).not.toBe(99)
+  })
 })
 
 describe('pick', () => {

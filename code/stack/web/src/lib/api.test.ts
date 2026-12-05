@@ -35,10 +35,12 @@ import {
   fetchClipShapes,
   fetchSnapshot,
   fetchSnapshotTimes,
+  fetchCables,
   fetchMarkers,
   fetchZones,
   isKeyRefused,
   KEY_STORAGE,
+  putCables,
   putMarkers,
   putZone,
   setCameraPower,
@@ -106,6 +108,12 @@ describe('lectures (GET)', () => {
     await expect(call('k')).rejects.toMatchObject({ status: 500 })
   })
 
+  it('fetchCables rend la liste des câbles', async () => {
+    const spy = stubFetch(() => reply({ cables: [{ id: 'c1', points: [] }] }))
+    expect(await fetchCables('k')).toEqual([{ id: 'c1', points: [] }])
+    expect(spy).toHaveBeenCalledWith('/cables', { headers: { 'X-House-Key': 'k' } })
+  })
+
   it('fetchEvents avec fenêtre complète', async () => {
     const spy = stubFetch(() => reply([]))
     await fetchEvents('k', { camera: 'c', from: 1.9, to: 2.1, limit: 5 })
@@ -158,6 +166,7 @@ describe('écritures', () => {
     ['putZone null', (k) => putZone(k, 'c', null), '/zones/c', 'PUT', { points: null }],
     ['putMarkers', (k) => putMarkers(k, 'c 1', [{ target: 'd', x: 0.2, y: 0.3 }]), '/markers/c%201', 'PUT', { markers: [{ target: 'd', x: 0.2, y: 0.3 }] }],
     ['putMarkers null', (k) => putMarkers(k, 'c', null), '/markers/c', 'PUT', { markers: null }],
+    ['putCables', (k) => putCables(k, [{ id: 'c1', points: [[0, 0, 0], [0, 1, 0]] }]), '/cables', 'PUT', { cables: [{ id: 'c1', points: [[0, 0, 0], [0, 1, 0]] }] }],
     ['startFade', (k) => startFade(k, 'l 1'), '/hue/lights/l%201/fade', 'POST', { minutes: 15 }],
     ['setHueAutomation', (k) => setHueAutomation(k, 'r 1', false), '/hue/automations/r%201', 'PUT', { enabled: false }],
     ['setAcSchedule', (k) => setAcSchedule(k, true), '/ac/schedule', 'PUT', { enabled: true }],

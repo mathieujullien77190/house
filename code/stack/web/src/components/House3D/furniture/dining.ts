@@ -68,12 +68,20 @@ export const strawChair = (m: FurnitureMaterials): THREE.Group => {
   return group
 }
 
-/** La table ronde en vieux bois massif sur son pied de trois poutres croisées, et ses quatre chaises (deux orange, deux bleues). */
+/** La table ronde en vieux bois massif sur son pied de trois poutres croisées, ses quatre chaises (deux orange, deux bleues), et un téléphone posé à plat sur le plateau. */
 export const dining = (m: FurnitureMaterials): THREE.Group => {
   const group = new THREE.Group()
   group.position.set(LAYOUT.dining.x, 0, LAYOUT.dining.z)
   // Le plateau rond (1,20 m) en vieux bois épais, au chant légèrement rentré en dessous.
   group.add(cylinder(0.6, 0.6, 0.06, m.tableTop, 0, 0.745, 0, 48), cylinder(0.585, 0.57, 0.02, m.tableTop, 0, 0.705, 0, 48))
+  // Le téléphone de l'utilisateur, à plat sur le plateau (dessus à 77,5 cm) : un pavé noir de 7 × 15 cm et sa dalle sombre. Marqué `userData.phone` (relié à la box par le WiFi) et `userData.solid` (blanc plein en vue Matrix).
+  const phone = new THREE.Group()
+  phone.userData.phone = true
+  phone.userData.solid = true
+  phone.position.set(0.22, 0.775, 0.1)
+  phone.rotation.y = 0.5
+  phone.add(box(0.07, 0.008, 0.15, m.black, 0, 0.004, 0), box(0.062, 0.001, 0.138, new THREE.MeshBasicMaterial({ color: 0x1b2a3c }), 0, 0.0085, 0))
+  group.add(phone)
   // Le pied : trois grosses poutres de bois qui se croisent au centre, chacune penchée du sol au plateau, serrées dans un nœud d'acier noir.
   const tilt = 0.72
   const span = 0.69 / Math.cos(tilt)

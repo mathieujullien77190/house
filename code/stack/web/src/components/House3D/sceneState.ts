@@ -5,7 +5,7 @@ import { isClipShown } from '@/lib/clipShown'
 import { LAMP_FIXTURES } from './constants'
 import { lampPlace } from './lighting'
 import { closedOf, SHUTTER_KEYS } from './shutters'
-import type { SceneLamp } from './types'
+import type { Reach, SceneLamp } from './types'
 import type { MotionWarning } from './warnings'
 
 /**
@@ -57,14 +57,44 @@ export const temperaturesOf = (units: AcUnit[] | null, sensors: HueSensor[]): Re
 
 /**
  * Le signal WiFi (dBm) de chaque appareil de la scène qui en a un : chaque clim (`rssi` de `/ac`, null injoignable), la prise du radiateur (`rssi` de `/plug`, null sans prise ou
- * sans mesure) et le Freebox Player (l'appareil de la box dont le nom contient « Player », d'après les stations WiFi de la box ; absent s'il n'est pas sur le WiFi : pas de barres).
+ * sans mesure) le Freebox Player (l'appareil de la box dont le nom contient « Player », d'après les stations WiFi de la box ; absent s'il n'est pas sur le WiFi : pas de barres) et les deux cartes ESP32 du bureau (`esp-shutters`, `esp-servos`, appareils de la box dont le nom commence par `esp32` ; null si la box les connaît sans signal).
  */
 export const signalsOf = (units: AcUnit[] | null, plug: PlugState | null, box: BoxState | undefined): Record<string, number | null> => {
   const player = box?.devices.find((device) => device.name.toLowerCase().includes('player') && typeof device.signal === 'number')?.signal
+  // Les deux cartes ESP32 (appareils de la box dont le nom commence par `esp32`) : celle des volets porte « volet » dans son nom, l'autre est celle des servos. Trouvée sans signal (hors ligne) : barres grises.
+  const esp = (box?.devices ?? []).filter((device) => device.name.toLowerCase().startsWith('esp32'))
+  const shutters = esp.find((device) => device.name.toLowerCase().includes('volet'))
+  const servos = esp.find((device) => device !== shutters)
+  const dbmOf = (device: { signal?: number | null }): number | null => (typeof device.signal === 'number' ? device.signal : null)
   return {
     ...Object.fromEntries((units ?? []).map((unit) => [unit.id, unit.reachable ? (unit.rssi ?? null) : null])),
     plug: plug && plug.rssi < 0 ? plug.rssi : null,
     ...(typeof player === 'number' ? { player } : {}),
+    ...(shutters ? { 'esp-shutters': dbmOf(shutters) } : {}),
+    ...(servos ? { 'esp-servos': dbmOf(servos) } : {}),
+  }
+}
+
+/**
+ * Ce que la box relie et qui répond (`on`), répond à l'arrêt (`off`, une clim éteinte) ou ne répond pas (`down`), pour les traits de la box en vue Matrix : chaque clim (`ac:<id>`, `reachable` de `/ac`), le radiateur de la cage (`plug` : la prise
+ * a répondu) et les deux cartes ESP32 (`esp-shutters`, `esp-servos` : l'appareil de la box est actif ; absent de la box : faux).
+ */
+export const reachOf = (units: AcUnit[] | null, plug: PlugState | null, box: BoxState | undefined): Record<string, Reach> => {
+  const esp = (box?.devices ?? []).filter((device) => device.name.toLowerCase().startsWith('esp32'))
+  const shutters = esp.find((device) => device.name.toLowerCase().includes('volet'))
+  const servos = esp.find((device) => device !== shutters)
+  return {
+    // Une clim répond en marche (`on`) ou à l'arrêt (`off`), ou pas du tout (`down`).
+    ...Object.fromEntries((units ?? []).map((unit) => [`ac:${unit.id}`, !unit.reachable ? 'down' : unit.power ? 'on' : 'off'])),
+    plug: plug !== null ? 'on' : 'down',
+    // Le portable de la table basse (appareil de la box nommé `pc-portable`, sur le WiFi).
+    laptop: (box?.devices ?? []).some((device) => device.name.toLowerCase() === 'pc-portable' && device.active) ? 'on' : 'down',
+    // Le téléphone de la table ronde (appareil de la box nommé `Core-M6`, sur le WiFi).
+    phone: (box?.devices ?? []).some((device) => device.name.toLowerCase().includes('core-m6') && device.active) ? 'on' : 'down',
+    // L'enceinte Google Home (appareil de la box nommé `google-home`), sur le WiFi.
+    'google-home': (box?.devices ?? []).some((device) => device.name.toLowerCase().includes('google') && device.active) ? 'on' : 'down',
+    'esp-shutters': shutters?.active === true ? 'on' : 'down',
+    'esp-servos': servos?.active === true ? 'on' : 'down',
   }
 }
 
@@ -82,3 +112,4 @@ export const shutterOf = (shutters: ShutterInfo[] | undefined, key: string): Shu
 /** La part fermée de chaque volet de la scène (de 0 à 1), d'après le dernier ordre donné à son vrai volet. */
 export const closedStatesOf = (shutters: ShutterInfo[] | undefined): Record<string, number> =>
   Object.fromEntries(SHUTTER_KEYS.map((key) => [key, closedOf(shutterOf(shutters, key)?.lastCommand ?? null)]))
+

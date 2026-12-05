@@ -4,12 +4,16 @@ import type * as THREE from 'three'
 import { boxPoll, eventsPoll, livePoll, powerPoll } from '@/lib/polls'
 import { usePoll } from '@/lib/sharedPoll'
 import type { BoxState, CameraPower, CameraRow, EventRow } from '@/types'
+import type { Cable } from '@/lib/api'
+import { CAMERA_SWITCH } from './constants'
+import { HOUSE_LATITUDE, HOUSE_LONGITUDE } from '@/components/Weather/constants'
 import { applyAcLed } from './live'
 import { motionKindsOf } from './sceneState'
 import type { MotionWarning } from './warnings'
 import type { CameraState } from './matrix'
 import { applyShutters } from './shutters'
-import type { LightMode, SceneHandle, SceneLamp } from './types'
+import { sunPosition } from './sunPosition'
+import type { LightMode, Reach, SceneHandle, SceneLamp } from './types'
 
 /** La cadence des états des caméras et des warnings ; tout s'arrête quand la Home est cachée (`PollActive`) ou la page aussi. */
 const POLL_MS = 5000
@@ -30,6 +34,16 @@ export interface SceneState {
   acTempsKey: string
   /** Le signal WiFi de chaque appareil de la scène (`signalsOf`), en texte JSON. */
   signalsKey?: string
+  /** Ce que la box relie et qui répond (`reachOf`), en texte JSON. */
+  reachKey?: string
+  /** Les câbles dessinés (`Cable[]`, le brouillon compris), en texte JSON. */
+  cablesKey?: string
+  /** Le mode édition des câbles est allumé. */
+  cablesEditing?: boolean
+  /** L'instant (millisecondes) d'où vient la place du soleil en « Heure actuelle » : pris à l'ouverture de la vue, jamais rafraîchi (recharger la page). */
+  sunAt?: number
+  /** L'état des ports des deux switchs PoE (`usePortStates`), en texte JSON. */
+  portsKey?: string
   plugOn: boolean | null
   matrixOn: boolean
   light: LightMode
@@ -42,6 +56,12 @@ export interface SceneState {
 export const useCameraStates = (apiKey: string): string => {
   const { data = NO_POWER } = usePoll(powerPoll, apiKey, POLL_MS)
   return JSON.stringify(Object.fromEntries(data.map((item) => [item.camera, item.streaming ? 'on' : item.powered ? 'starting' : 'off'])))
+}
+
+/** L'état des ports des deux switchs PoE (`/poe`, la même lecture partagée), en texte JSON : `<switch>:<port>` (`1:3`), vrai si le switch alimente la caméra du port. */
+export const usePortStates = (apiKey: string): string => {
+  const { data = NO_POWER } = usePoll(powerPoll, apiKey, POLL_MS)
+  return JSON.stringify(Object.fromEntries(data.map((item) => [`${CAMERA_SWITCH[item.camera] ?? 1}:${item.port}`, item.powered])))
 }
 
 /**
@@ -74,7 +94,7 @@ export const usePageTheme = (): string => {
  * (et un peu de leur lumière sort par les fenêtres aux volets ouverts), les volets et le ciel dosent le jour, les voyants et les cercles de la vue Matrix suivent la clim, la prise et les caméras.
  */
 export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: SceneState, cameraStates: string, pageTheme: string, motionKinds = '{}'): void => {
-  const { lampsKey, closedKey, acKey, acTempsKey, signalsKey = '{}', plugOn, matrixOn, light, sky, animateUntil, supported } = state
+  const { lampsKey, closedKey, acKey, acTempsKey, signalsKey = '{}', reachKey = '{}', cablesKey = '[]', cablesEditing = false, sunAt = 0, portsKey = '{}', plugOn, matrixOn, light, sky, animateUntil, supported } = state
 
   // Les lampes du pont éclairent la scène : à chaque changement d'état (allumée, intensité, couleur) ou de place.
   useEffect(() => {
@@ -95,11 +115,13 @@ export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: Sc
     const open = applyShutters(current.root, JSON.parse(closedKey) as Record<string, number>, performance.now() < animateUntil.current)
     // « Jour » : plein jour, quels que soient l'heure et les volets ; « Heure actuelle » : le jour qui entre vraiment.
     const daylight = light === 'day' ? 1 : open * sky
+    // « Heure actuelle » : le soleil à sa vraie place (saison et heure), donc les ombres aussi ; « Jour » : le soleil fixe.
+    current.setSun(light === 'day' ? null : sunPosition(new Date(sunAt), HOUSE_LATITUDE, HOUSE_LONGITUDE))
     current.setDaylight(daylight)
     // En vue Matrix, la couleur des volets suit leur état.
     current.tintLamps()
     current.invalidate(true)
-  }, [scene, animateUntil, closedKey, sky, light, supported])
+  }, [scene, animateUntil, closedKey, sky, light, sunAt, supported])
 
   // Le voyant de la clim suit la vraie.
   useEffect(() => {
@@ -114,9 +136,38 @@ export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: Sc
   useEffect(() => {
     const current = scene.current
     if (!current) return
-    current.signals.apply(JSON.parse(signalsKey) as Record<string, number | null>)
+    current.signals.apply(JSON.parse(signalsKey) as Record<string, number | null>, JSON.parse(acKey) as Record<string, boolean | null>)
     current.invalidate()
-  }, [scene, signalsKey, supported])
+  }, [scene, signalsKey, acKey, supported])
+
+  // Les traits de la box (vue Matrix) prennent la couleur de l'état de ce qu'elle relie.
+  useEffect(() => {
+    const current = scene.current
+    if (!current) return
+    current.reach(JSON.parse(reachKey) as Record<string, Reach>)
+    current.invalidate()
+  }, [scene, reachKey, supported])
+
+  // Les voyants de port des deux switchs suivent le PoE réel.
+  useEffect(() => {
+    const current = scene.current
+    if (!current) return
+    current.ports.apply(JSON.parse(portsKey) as Record<string, boolean>)
+    current.invalidate()
+  }, [scene, portsKey, supported])
+
+  // Le mode édition montre les câbles (sinon ils n'apparaissent qu'avec les traits de la box).
+  useEffect(() => {
+    scene.current?.cableEdit(cablesEditing)
+  }, [scene, cablesEditing, supported])
+
+  // Les câbles dessinés (et celui qu'on est en train de dessiner) suivent le mode édition.
+  useEffect(() => {
+    const current = scene.current
+    if (!current) return
+    current.cables.apply(JSON.parse(cablesKey) as Cable[])
+    current.invalidate()
+  }, [scene, cablesKey, supported])
 
   // Les cercles des caméras, en vue Matrix, suivent leur état.
   useEffect(() => {

@@ -37,10 +37,16 @@ describe('le séjour', () => {
     expect(chaise.position.x).toBeCloseTo(1.1 - 0.375)
   })
 
-  it('la table basse : un plateau de vieux bois à 42 cm, une étagère, quatre pieds d’acier', () => {
+  it('la table basse : un plateau de vieux bois à 42 cm, une étagère, quatre pieds d’acier, et un portable ouvert dessus (quatre pièces de plus)', () => {
     const m = furnitureMaterials()
-    const meshes = meshesOf(coffeeTable(m))
-    expect(meshes).toHaveLength(8)
+    const table = coffeeTable(m)
+    const meshes = meshesOf(table)
+    expect(meshes).toHaveLength(12)
+    // Le portable : marqué pour la vue Matrix (blanc plein) et pour son trait WiFi, posé sur le plateau (dessus à 44,5 cm), l'écran incliné vers l'arrière.
+    const laptop = table.children.find((child) => child.userData.laptop === true) as THREE.Group
+    expect(laptop.userData.solid).toBe(true)
+    expect(laptop.position.y).toBeCloseTo(0.445)
+    expect(laptop.children[laptop.children.length - 1].rotation.x).toBeLessThan(0)
     expect(meshes[0].material).toBe(m.woodOld)
     expect(meshes[0].position.y).toBe(0.42)
     const legs = meshes.filter((mesh) => sizeOf(mesh).height === 0.4)

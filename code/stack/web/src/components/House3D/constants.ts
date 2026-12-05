@@ -342,3 +342,49 @@ export const MAST = {
 export const LEGEND_LABEL = 'Légende'
 export const LEGEND_LAYER_CLASS = 'pointer-events-none absolute inset-0 overflow-hidden'
 export const LEGEND_LABEL_CLASS = 'absolute left-0 top-0 whitespace-nowrap rounded border border-black bg-white px-1.5 py-0.5 text-xs text-black'
+
+/** Ce que commande chaque carte ESP32 du bureau (`userData.espBoard`), par clé de volet (`SHUTTER_KEYS`) : la carte Somfy la cuisine, la carte des servos les trois volets Nice. Un clic sur la carte tire un trait vers chacun. */
+export const ESP_CONTROLS: Record<string, string[]> = { shutters: ['cuisine'], servos: ['salon', 'pc', 'porte'] }
+/** La couleur du trait de la carte vers ce qu'elle commande. */
+export const ESP_LINK_COLOR = 0xffffff
+
+/**
+ * Les câbles dessinés en mode édition : tous partent du coin intérieur droit de la maison quand on regarde le bureau (la façade sud aux baies, `ROOM.xMin`, et le mur est du bureau, `ROOM.zMax`), à terre,
+ * et avancent par pas de 5 cm. Les directions sont celles de qui regarde le bureau (vers +z) : droite = −x, gauche = +x, avant = +z (vers le mur), arrière = −z.
+ */
+export const CABLE_START: [number, number, number] = [ROOM.xMin + 0.05, 0.03, ROOM.zMax - 0.05]
+export const CABLE_STEP = 0.05
+export const CABLE_DIRECTIONS = { up: [0, 1, 0], down: [0, -1, 0], left: [1, 0, 0], right: [-1, 0, 0], forward: [0, 0, 1], backward: [0, 0, -1] } as const
+export type CableDirection = keyof typeof CABLE_DIRECTIONS
+/** Le rayon d'un câble (6 mm) et sa couleur : un rose tirant sur le rouge (le réseau câblé, RJ45). */
+export const CABLE_RADIUS = 0.006
+export const CABLE_COLOR = 0xff3d81
+
+/** Le mode édition des câbles : le bouton, les six flèches (dans l'ordre où elles s'affichent) et les textes. */
+export const CABLES_LABEL = 'Câbles'
+export const CABLE_ADD_LABEL = 'Ajouter un câble'
+export const CABLE_DONE_LABEL = 'Fini'
+export const CABLE_UNDO_LABEL = 'Annuler'
+export const CABLE_DELETE_LABEL = 'Supprimer'
+export const CABLE_EDIT_LABEL = (rank: number): string => `Câble ${rank}`
+export const CABLE_FOCUS_LABEL = 'Zoom sur le bout'
+export const CABLE_MOVES: { id: CableDirection; label: string }[] = [
+  { id: 'up', label: '↑ Monter' },
+  { id: 'down', label: '↓ Descendre' },
+  { id: 'left', label: '← Gauche' },
+  { id: 'right', label: '→ Droite' },
+  { id: 'forward', label: '↗ Avant' },
+  { id: 'backward', label: '↙ Arrière' },
+]
+export const CABLES_COUNT_TEXT = (count: number): string => (count === 0 ? 'Aucun câble' : count === 1 ? '1 câble' : `${count} câbles`)
+export const CABLES_HINT = 'Chaque câble part du coin à droite quand on regarde le bureau, à terre. Chaque flèche l’allonge de 5 cm ; droite, gauche, avant et arrière sont ceux de qui regarde le bureau.'
+
+/** Le jaune du pont Hue en vue Matrix, et celui de ses traits vers les lampes. */
+export const HUE_COLOR = 0xffd400
+/** Les traits du pont Hue vers les lampes : jaune allumée, gris éteinte, rouge injoignable. */
+export const HUE_LINK_COLORS = { on: HUE_COLOR, off: 0x8a8f98, unreachable: 0xff2a1f }
+/** Les traits de la box : vert quand l'appareil répond, orange quand une clim est éteinte, rouge quand il ne répond pas. */
+export const REACH_COLORS = { on: 0x2fd45a, off: 0xff9a1f, down: 0xff2a1f }
+
+/** Le switch PoE de chaque caméra (le 1 par défaut) : les trois caméras du second switch (`SWITCH2_PORTS`). Avec son port, il dit quel voyant de quel switch s'allume. */
+export const CAMERA_SWITCH: Record<string, 1 | 2> = { 'voliere-toit': 2, potager: 2, portail: 2 }

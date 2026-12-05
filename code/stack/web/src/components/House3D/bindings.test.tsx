@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import * as THREE from 'three'
 import type { BoxState, CameraPower, CameraRow, EventRow } from '@/types'
-import { useBoxState, useCameraStates, useMotionKinds, usePageTheme, useSceneBindings } from './bindings'
+import { useBoxState, useCameraStates, useMotionKinds, usePageTheme, usePortStates, useSceneBindings } from './bindings'
 import type { SceneState } from './bindings'
 import type { SceneHandle } from './types'
 
@@ -130,6 +130,20 @@ describe('useMotionKinds', () => {
   })
 })
 
+describe('usePortStates', () => {
+  it('un port par switch et par caméra : vrai si le switch l’alimente', async () => {
+    h.power = vi.fn(() => Promise.resolve([power('voliere-interieur', { port: 3, powered: true }), power('inconnue', { port: 5, powered: false })]))
+    const { result, unmount } = renderHook(() => usePortStates('k-ports'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    const states = JSON.parse(result.current) as Record<string, boolean>
+    expect(Object.values(states)).toContain(true)
+    expect(states['1:5']).toBe(false)
+    unmount()
+  })
+})
+
 describe('useBoxState', () => {
   it('rien avant la première lecture, puis la box lue', async () => {
     const box = { devices: [{ name: 'Freebox Player', signal: -58 }] } as unknown as BoxState
@@ -181,6 +195,11 @@ const fakeScene = () => {
     spill: { apply: vi.fn() },
     labels: { apply: vi.fn() },
     signals: { apply: vi.fn(), show: vi.fn() },
+    ports: { apply: vi.fn() },
+    cables: { apply: vi.fn() },
+    reach: vi.fn(),
+    cableEdit: vi.fn(),
+    setSun: vi.fn(),
     warnings: { apply: vi.fn(), sprites: [] },
     invalidate: vi.fn(),
     tintLamps: vi.fn(),
@@ -214,7 +233,12 @@ describe('useSceneBindings', () => {
     expect(handle.setDaylight).toHaveBeenCalledWith(1)
     expect(handle.labels.apply).toHaveBeenCalledWith({ salon: 21 }, { salon: true })
     // Sans signaux donnés : aucune barre.
-    expect(handle.signals.apply).toHaveBeenCalledWith({})
+    expect(handle.signals.apply).toHaveBeenCalledWith({}, { salon: true })
+    expect(handle.setSun).toHaveBeenCalledWith(null)
+    expect(handle.reach).toHaveBeenCalledWith({})
+    expect(handle.ports.apply).toHaveBeenCalledWith({})
+    expect(handle.cables.apply).toHaveBeenCalledWith([])
+    expect(handle.cableEdit).toHaveBeenCalledWith(false)
     expect(handle.tintCameras).toHaveBeenCalledWith({ a: 'on' })
     expect(handle.matrixTheme).toHaveBeenCalledWith(false)
     expect(handle.tintDevices).toHaveBeenCalledWith({ salon: true, plug: true })
@@ -224,7 +248,7 @@ describe('useSceneBindings', () => {
   it('les barres de signal WiFi suivent les clims, la prise et la box', () => {
     const { handle, ref } = fakeScene()
     renderHook(() => useSceneBindings(ref, { ...base(), signalsKey: '{"salon":-61,"plug":null}' }, '{}', 'light'))
-    expect(handle.signals.apply).toHaveBeenCalledWith({ salon: -61, plug: null })
+    expect(handle.signals.apply).toHaveBeenCalledWith({ salon: -61, plug: null }, { salon: true })
     expect(handle.invalidate).toHaveBeenCalled()
   })
   it('« Heure actuelle » : le jour dosé par la clarté du ciel et la part de vitre découverte', () => {
@@ -235,6 +259,17 @@ describe('useSceneBindings', () => {
     // Aucun volet dans la scène factice : la part découverte est nulle.
     expect(handle.setDaylight).toHaveBeenLastCalledWith(0)
     expect(handle.matrixTheme).toHaveBeenCalledWith(true)
+    // Le soleil à sa vraie place (sunAt absent : l'instant 0).
+    expect(handle.setSun).toHaveBeenLastCalledWith(expect.anything())
+  })
+  it('les traits de la box, les voyants de port, les câbles et le mode édition suivent leur état', () => {
+    const { handle, ref } = fakeScene()
+    const state = { ...base(), reachKey: '{"salon":"on"}', portsKey: '{"1:3":true}', cablesKey: '[{"id":"c1","points":[]}]', cablesEditing: true }
+    renderHook(() => useSceneBindings(ref, state, '{}', 'light'))
+    expect(handle.reach).toHaveBeenCalledWith({ salon: 'on' })
+    expect(handle.ports.apply).toHaveBeenCalledWith({ '1:3': true })
+    expect(handle.cables.apply).toHaveBeenCalledWith([{ id: 'c1', points: [] }])
+    expect(handle.cableEdit).toHaveBeenCalledWith(true)
   })
   it('le voyant du radiateur : gris éteint ou inconnu, en vue Matrix vert allumé et rouge éteint', () => {
     const { plugLed, ref } = fakeScene()

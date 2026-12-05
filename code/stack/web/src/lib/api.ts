@@ -389,3 +389,15 @@ export const setAcSchedule = async (key: string, enabled: boolean): Promise<AcSc
 /** Les automatismes de Claude (récaps, alertes des caméras). */
 export const fetchClaudeAutomations = async (key: string): Promise<ClaudeAutomations> => (await request(key, '/ai/automations')).json()
 export const setClaudeAutomations = async (key: string, patch: Partial<ClaudeAutomations>): Promise<ClaudeAutomations> => (await putJson(key, '/ai/automations', patch)).json()
+
+/** Un câble dessiné dans la vue 3D de Home : son identifiant et ses sommets (x, y, z en mètres, repère de la scène). */
+export interface Cable {
+  id: string
+  points: [number, number, number][]
+}
+/** Les câbles de la vue 3D. */
+export const fetchCables = async (key: string): Promise<Cable[]> => ((await (await request(key, '/cables')).json()) as { cables: Cable[] }).cables
+/** Remplace tous les câbles de la vue 3D. */
+export const putCables = async (key: string, cables: Cable[]): Promise<void> => {
+  await putJson(key, '/cables', { cables })
+}
