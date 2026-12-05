@@ -39,6 +39,7 @@ import {
   GROUP_CLASS,
   GROUP_TITLE_CLASS,
   WIRED_LABEL,
+  ALWAYS_WIRED,
 } from './constants'
 import { groupByCategory, listedDevices, leaseText, formatRate, formatUptime, lineText } from './helpers'
 import type { BoxBlockProps } from './types'
@@ -61,8 +62,8 @@ const BoxBlock = ({ box, busy, failed, compact = false, onWifi, wifiExtra }: Box
           <DeviceIcon key="type" device={device} />,
           typeof device.signal === 'number' ? (
             <SignalBars key="signal" dbm={device.signal} band={device.band} />
-          ) : device.active && box.signalAccess === 'ok' ? (
-            // Connecté, mais pas parmi les appareils du WiFi (que la box a bien donnés) : il est branché par câble.
+          ) : ALWAYS_WIRED.some((name) => device.name.toLowerCase().includes(name)) || (device.active && box.signalAccess === 'ok') ? (
+            // Connecté, mais pas parmi les appareils du WiFi (que la box a bien donnés) : il est branché par câble. Le Freebox Player l'est toujours, même en veille.
             <span key="signal" className={WIRED_CLASS} title={WIRED_LABEL} role="img" aria-label={WIRED_LABEL}>
               <BsEthernet aria-hidden />
             </span>

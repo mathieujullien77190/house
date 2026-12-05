@@ -72,7 +72,7 @@ Les barres du signal :
 | 1 barre **rouge** | faible : sous −72 dBm |
 | barres grises | inconnu |
 
-La box ne dit pas qu'un appareil est câblé : un appareil **connecté** qui n'est **pas** dans sa liste WiFi est montré avec la prise. Si la box refuse de donner sa liste WiFi, rien n'est montré (ni barres ni prise).
+La box ne dit pas qu'un appareil est câblé : un appareil **connecté** qui n'est **pas** dans sa liste WiFi est montré avec la prise. Le **Freebox Player** (la box de la télé) a toujours la prise, même quand la box le dit hors ligne (en veille) : il est branché par câble. Si la box refuse de donner sa liste WiFi, rien n'est montré (ni barres ni prise).
 
 L'infobulle donne le niveau, la valeur et la bande (2,4 GHz, 5 GHz…). La colonne est vide pour un appareil câblé ou hors ligne. Si la box refuse la liste des stations WiFi, une ligne le dit sous le tableau : « Signal WiFi : la box refuse la liste des stations à l'application House (droit manquant). »
 

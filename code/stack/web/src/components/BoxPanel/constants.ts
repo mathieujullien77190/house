@@ -22,6 +22,8 @@ export const SPEC_LABELS = { line: 'Ligne', address: 'Adresse IP', down: 'Débit
 export const UNKNOWN = '–'
 /** Un appareil branché par câble (RJ45) : une prise à la place des barres du signal WiFi. */
 export const WIRED_LABEL = 'Câble (RJ45)'
+/** Les appareils toujours branchés par câble, même quand la box les dit hors ligne (en veille) : le Freebox Player (la box de la télé, RJ45 vers la box). */
+export const ALWAYS_WIRED = ['player']
 /** Une famille du matériel (onglet Box) : son titre, puis sa liste. */
 export const GROUP_CLASS = 'flex flex-col gap-1'
 export const GROUP_TITLE_CLASS = 'mt-2 text-[0.8rem] font-semibold text-muted'
