@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { seeded } from '@/components/House3D/primitives'
 import { copiesOf, limbsOf } from '@/test/batched'
-import { berriesOf, blossomOf, fruitsOf, piecesOf, sprinkleOf, tuftOf, tuftsOf, woodOf } from './branches'
+import { berriesOf, blossomOf, fruitsOf, piecesOf, sprinkleOf, tuftOf, tuftsOf, woodOf, limbsOf as treeLimbs } from './branches'
 
 describe('piecesOf', () => {
   it('des morceaux d’un même matériau, chacun à sa place, fondus en un seul maillage', () => {
@@ -206,5 +206,26 @@ describe('sprinkleOf', () => {
     sprinkleOf(seeded(5), limb, tuft, 0.3, 0.2)(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.05, 0, 0))
     expect(limb).toHaveBeenCalledTimes(1)
     expect(tuft).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('limbsOf', () => {
+  it('les tronçons du bois poussé dans un groupe, dans son repère, un bois après l’autre ; aucun ailleurs', () => {
+    const group = new THREE.Group()
+    expect(treeLimbs(group)).toEqual([])
+    const from = new THREE.Vector3(0, 0, 0)
+    const to = new THREE.Vector3(0, 1, 0)
+    const first = woodOf(new THREE.MeshStandardMaterial())
+    first.limb(from, to, 0.1, 0.05)
+    first.grow(group)
+    // Les bouts sont copiés : les déplacer après coup ne change rien.
+    to.y = 9
+    const second = woodOf(new THREE.MeshStandardMaterial())
+    second.limb(from, new THREE.Vector3(1, 0, 0), 0.04, 0.02)
+    second.grow(group)
+    expect(treeLimbs(group).map((limb) => [limb.to.toArray(), limb.thick, limb.thin])).toEqual([
+      [[0, 1, 0], 0.1, 0.05],
+      [[1, 0, 0], 0.04, 0.02],
+    ])
   })
 })

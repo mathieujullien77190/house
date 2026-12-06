@@ -5,6 +5,7 @@ import { BULB_OFF } from '@/components/House3D/primitives'
 import { cageComfort, cageFrame, cagePanels, cageRoof, cageTools, cageWire, planters } from './aviary'
 import { CAGE_HEIGHT, CAGE_LOW, GRASS, LOW, PANEL } from './constants'
 import { SITE } from './layout'
+import type { RoofMark } from './perches'
 
 const built = (build: (group: THREE.Group, m: ReturnType<typeof gardenMaterials>) => void) => {
   const group = new THREE.Group()
@@ -97,8 +98,16 @@ describe('cageRoof', () => {
   it('un toit de tôle en biais, au-dessus de la porte : une plaque et vingt-quatre ondes dans le sens de la pente', () => {
     const group = new THREE.Group()
     cageRoof(group)
-    expect(group.children).toHaveLength(1)
-    const roof = group.children[0]
+    // La tôle, et le repère du dessus de la cage pour le renard.
+    expect(group.children).toHaveLength(2)
+    const [roof, mark] = group.children
+    const top = mark.userData.foxRoof as RoofMark
+    expect(top.x).toEqual([SITE.backX, SITE.cageX2])
+    expect(top.z).toEqual([SITE.cageZ1, SITE.turnZ, SITE.cageZ2])
+    // À plat sur le grillage, puis en pente sur la tôle, plus bas au bord.
+    expect(top.y[0]).toBeCloseTo(CAGE_HEIGHT + 0.03)
+    expect(top.y[1]).toBeGreaterThan(top.y[2])
+    expect(top.y[1] - top.y[2]).toBeCloseTo(CAGE_HEIGHT - CAGE_LOW)
     expect(roof.type).toBe('Group')
     expect(roof.children).toHaveLength(25)
     expect(roof.position.x).toBeCloseTo(SITE.middleX)
@@ -183,7 +192,10 @@ describe('cagePanels', () => {
 
 describe('planters', () => {
   it('le grand bac et le long bac, creux (quatre planches) et pleins de terre, avec trois fougères et un hortensia', () => {
-    const { children, m } = built(planters)
+    const { children: all, m } = built(planters)
+    // Les oiseaux se posent sur le chant des deux planches de la longueur de chaque bac.
+    expect(all.filter((child) => child.userData.birdPerch !== undefined)).toHaveLength(4)
+    const children = all.filter((child) => child.userData.birdPerch === undefined)
     // Chaque bac : quatre planches et sa terre ; puis les quatre plantes.
     expect(children).toHaveLength(14)
     const bigBoards = children.slice(0, 4) as THREE.Mesh[]

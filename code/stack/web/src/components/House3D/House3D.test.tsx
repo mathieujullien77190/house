@@ -7,6 +7,7 @@ import type { Cable } from '@/lib/api'
 import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
 import { CABLE_START, CABLE_STEP, DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, WHEEL_STEP } from './constants'
 import type { Quality } from './constants'
+import type { Flock } from './garden/birds'
 import House3D from './House3D'
 import { INDOOR, OUTDOOR } from './layers'
 import { LIGHT_KEY } from './light'
@@ -60,6 +61,9 @@ interface FakeControls {
 
 const h = vi.hoisted(() => ({
   supported: true,
+  /** Les oiseaux du jardin vivent (ils redessinent la scène en continu : coupés sauf dans leurs propres tests). */
+  birds: false,
+  flocks: [] as Flock[],
   mobile: false,
   qualities: [] as Quality[],
   frameId: 0,
@@ -180,6 +184,18 @@ vi.mock('@/lib/api', async (original) => ({
   fetchCables: (key: string) => h.cables(key),
   putCables: (key: string, cables: Cable[]) => h.putCables(key, cables),
 }))
+vi.mock('@/components/House3D/garden/birds', async (original) => {
+  const actual = await original<typeof import('@/components/House3D/garden/birds')>()
+  return {
+    ...actual,
+    createFlock: (root: THREE.Object3D) => {
+      const flock = actual.createFlock(root, 11)
+      if (!h.birds) flock.birds.length = 0
+      h.flocks.push(flock)
+      return flock
+    },
+  }
+})
 // La scène est la vraie ; elle est seulement retenue pour y regarder la hotte et les lumières.
 vi.mock('./helpers', async (original) => {
   const actual = await original<typeof import('./helpers')>()
@@ -215,6 +231,7 @@ const shuttersOf = (commands: Record<string, ShutterCommand | null>): ShuttersSt
 
 beforeEach(() => {
   h.supported = true
+  h.birds = false
   h.mobile = false
   h.frameId = 0
   h.lamps = []
@@ -244,7 +261,7 @@ beforeEach(() => {
   localStorage.clear()
   // Presque tous les tests regardent le jour qui entre vraiment : le choix « Heure actuelle » (au départ, la vue est sur « Jour »).
   localStorage.setItem(LIGHT_KEY, 'now')
-  for (const list of [h.planKeys, h.renderers, h.controls, h.parts, h.qualities, h.resize, h.visibility, h.disconnected, h.frames, h.cancelled]) list.length = 0
+  for (const list of [h.flocks, h.planKeys, h.renderers, h.controls, h.parts, h.qualities, h.resize, h.visibility, h.disconnected, h.frames, h.cancelled]) list.length = 0
   stubCanvasContext(null)
   vi.stubGlobal(
     'ResizeObserver',
@@ -1850,5 +1867,88 @@ describe('House3D : le mode édition des câbles', () => {
     expect(group().visible).toBe(true)
     click()
     expect(group().visible).toBe(false)
+  })
+})
+
+describe('House3D : les oiseaux du jardin', () => {
+  let now = 1000
+  beforeEach(() => {
+    h.birds = true
+    now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+  })
+
+  it('ils vivent : la scène est redessinée en continu, au plus 30 fois par seconde ; hors de l’écran, plus rien ne tourne', () => {
+    render(<House3D apiKey="k" />)
+    const [flock] = h.flocks
+    expect(flock.birds).toHaveLength(7)
+    expect(root().children).toContain(flock.group)
+    expect(flock.group.layers.mask).toBe(1 << OUTDOOR)
+    const update = vi.spyOn(flock, 'update')
+    frame()
+    // La première image des oiseaux : un pas d'un quart de seconde au plus.
+    expect(update).toHaveBeenLastCalledWith(0.25)
+    expect(drawn()).toBe(1)
+    expect(h.frames).toHaveLength(1)
+    // Trop tôt : ni pas ni image, mais la suivante est demandée.
+    now += 10
+    frame()
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(drawn()).toBe(1)
+    expect(h.frames).toHaveLength(1)
+    now += 30
+    frame()
+    expect(update).toHaveBeenLastCalledWith(expect.closeTo(0.04))
+    expect(drawn()).toBe(2)
+    act(() => h.visibility[0]([{ isIntersecting: false }]))
+    now += 100
+    frame()
+    expect(update).toHaveBeenCalledTimes(2)
+    expect(h.frames).toHaveLength(0)
+  })
+
+  it('en vue Matrix ils sont cachés et immobiles ; en vue normale ils reviennent', () => {
+    render(<House3D apiKey="k" />)
+    const [flock] = h.flocks
+    frame()
+    fireEvent.click(screen.getByRole('button', { name: 'Vue Matrix' }))
+    expect(flock.group.visible).toBe(false)
+    const update = vi.spyOn(flock, 'update')
+    now += 100
+    frame()
+    expect(update).not.toHaveBeenCalled()
+    expect(h.frames).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Vue normale' }))
+    expect(flock.group.visible).toBe(true)
+    frame()
+    expect(update).toHaveBeenCalledTimes(1)
+  })
+
+  it('un clic sur un animal : la vue vient près de lui et le suit ; un clic ailleurs le lâche', () => {
+    render(<House3D apiKey="k" />)
+    const [flock] = h.flocks
+    frame()
+    const fox = flock.birds.find((bird) => bird.kind === 'fox')!
+    root().updateMatrixWorld(true)
+    const middle = fox.position.clone().setY(fox.position.y + 0.3)
+    look(middle.clone().add(new THREE.Vector3(0, 1, -4)), middle)
+    pointer('pointermove')
+    expect(canvas().style.cursor).toBe('pointer')
+    click()
+    const { target } = h.controls[0]
+    expect(target.distanceTo(fox.position)).toBeCloseTo(0)
+    expect(camera().position.distanceTo(target)).toBeCloseTo(3 * 0.85)
+    // Il bouge : la vue avance d'autant.
+    for (let step = 0; step < 200; step += 1) {
+      now += 250
+      frame()
+    }
+    expect(target.distanceTo(fox.position)).toBeCloseTo(0)
+    lookAway()
+    click()
+    const kept = target.clone()
+    now += 250
+    frame()
+    expect(target.distanceTo(kept)).toBeCloseTo(0)
   })
 })

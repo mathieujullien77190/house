@@ -6,6 +6,7 @@ import { box, cylinder, standard, woodTexture } from '@/components/House3D/primi
 import { reolink } from '@/components/House3D/reolink'
 import { DECK, GRASS, HEDGE, LOT, LOW, PANEL, PATH_STRIP, TERRACE } from './constants'
 import { SITE } from './layout'
+import { markPerch } from './perches'
 import { gardenX, gardenZ, planOf } from './plan'
 
 /** Les quatre poubelles à roulettes, sur le pavage : une grise à couvercle marron, deux grises à couvercle jaune, une vert sombre. */
@@ -25,6 +26,8 @@ export const bins = (group: THREE.Group, m: GardenMaterials): void => {
     // La jaune voisine de la verte est 20 cm plus basse que les autres.
     const tall = index === 2 ? 0.7 : 0.9
     group.add(box(0.56, tall, 0.5, body === 0x7f8388 ? grey : standard(body, 0.7), binX, 0.1 + tall / 2, z), box(0.62, 0.06, 0.54, standard(lid, 0.6), binX + 0.02, 0.13 + tall, z))
+    // Les oiseaux se posent sur le couvercle.
+    markPerch(group, new THREE.Vector3(binX + 0.02, 0.16 + tall, z - 0.2), new THREE.Vector3(binX + 0.02, 0.16 + tall, z + 0.2))
     for (const side of [-1, 1]) {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 14), iron)
       wheel.rotation.x = Math.PI / 2
@@ -61,13 +64,32 @@ export const gardenTable = (group: THREE.Group, toward: THREE.Vector3): void => 
   const top = cylinder(0.55, 0.55, 0.04, plastic, 0, 0.72, 0, 28)
   top.scale.z = 1.5
   set.add(top)
-  for (const [dx, dz] of [[-0.3, -0.5], [0.3, -0.5], [-0.3, 0.5], [0.3, 0.5]]) set.add(box(0.04, 0.7, 0.04, plastic, dx, 0.35, dz))
-  for (const [dx, dz, turn] of [[0, -1.2, 0], [0, 1.2, Math.PI], [-0.9, 0, Math.PI / 2], [0.9, 0, -Math.PI / 2]]) {
+  // Les oiseaux se posent sur le plateau (dans sa longueur, et en travers).
+  markPerch(set, new THREE.Vector3(0, 0.74, -0.65), new THREE.Vector3(0, 0.74, 0.65), 0, false, 'table')
+  markPerch(set, new THREE.Vector3(-0.42, 0.74, 0.25), new THREE.Vector3(0.42, 0.74, 0.25), 0, false, 'table')
+  for (const [dx, dz] of [
+    [-0.3, -0.5],
+    [0.3, -0.5],
+    [-0.3, 0.5],
+    [0.3, 0.5],
+  ])
+    set.add(box(0.04, 0.7, 0.04, plastic, dx, 0.35, dz))
+  for (const [dx, dz, turn] of [
+    [0, -1.2, 0],
+    [0, 1.2, Math.PI],
+    [-0.9, 0, Math.PI / 2],
+    [0.9, 0, -Math.PI / 2],
+  ]) {
     const chair = new THREE.Group()
     chair.position.set(dx, 0, dz)
     chair.rotation.y = turn
     chair.add(box(0.48, 0.04, 0.46, plastic, 0, 0.42, 0), box(0.48, 0.5, 0.04, plastic, 0, 0.68, -0.23))
-    for (const side of [-1, 1]) chair.add(box(0.04, 0.42, 0.04, plastic, side * 0.21, 0.21, 0.2), box(0.04, 0.42, 0.04, plastic, side * 0.21, 0.21, -0.2), box(0.04, 0.03, 0.44, plastic, side * 0.24, 0.6, 0))
+    for (const side of [-1, 1])
+      chair.add(
+        box(0.04, 0.42, 0.04, plastic, side * 0.21, 0.21, 0.2),
+        box(0.04, 0.42, 0.04, plastic, side * 0.21, 0.21, -0.2),
+        box(0.04, 0.03, 0.44, plastic, side * 0.24, 0.6, 0),
+      )
     set.add(chair)
   }
   group.add(set)
@@ -169,7 +191,11 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
   const rimTall = deckTop + LOW
   const rimY = deckTop - rimTall / 2
   const rim = (fromX: number, toX: number, fromZ: number, toZ: number): void => {
-    group.add(fromX === toX ? box(0.025, rimTall, Math.abs(toZ - fromZ), ipeWood, fromX, rimY, (fromZ + toZ) / 2) : box(Math.abs(toX - fromX), rimTall, 0.025, ipeWood, (fromX + toX) / 2, rimY, fromZ))
+    group.add(
+      fromX === toX
+        ? box(0.025, rimTall, Math.abs(toZ - fromZ), ipeWood, fromX, rimY, (fromZ + toZ) / 2)
+        : box(Math.abs(toX - fromX), rimTall, 0.025, ipeWood, (fromX + toX) / 2, rimY, fromZ),
+    )
   }
   rim(deckFrom - 0.025, deckTo + 0.025, deckFar - 0.0125, deckFar - 0.0125)
   rim(nookTo, deckTo + 0.025, edgeNear + 0.0125, edgeNear + 0.0125)
@@ -178,7 +204,14 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
   rim(deckTo + 0.0125, deckTo + 0.0125, deckFar, edgeNear)
   rim(nookTo + 0.0125, nookTo + 0.0125, edgeNear, nookNear)
   // Sur le dessus, une planche de 14 cm fait tout le tour de la terrasse (coin compris), coupée en onglet aux angles (en diagonale) ; 3 mm plus haute que les lattes, dont elle cache les bouts.
-  const outline: [number, number][] = [[deckFrom, deckFar], [deckTo, deckFar], [deckTo, edgeNear], [nookTo, edgeNear], [nookTo, nookNear], [deckFrom, nookNear]]
+  const outline: [number, number][] = [
+    [deckFrom, deckFar],
+    [deckTo, deckFar],
+    [deckTo, edgeNear],
+    [nookTo, edgeNear],
+    [nookTo, nookNear],
+    [deckFrom, nookNear],
+  ]
   const frameWide = 0.14
   // Le bord intérieur : chaque côté décalé de la largeur de la planche vers l'intérieur, et chaque angle là où deux côtés décalés se croisent (la coupe d'onglet).
   const inward = (index: number): [number, number, number, number] => {
@@ -210,12 +243,24 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
   const stepZ = deckFar - 0.025 - step.tread / 2
   group.add(box(step.to - step.from, step.top + LOW - slat.thick, step.tread, ipeWood, (step.from + step.to) / 2, (step.top - slat.thick - LOW) / 2, stepZ))
   const stepBoard = (step.tread - 2 * slat.gap) / 3
-  for (let board = 0; board < 3; board += 1) group.add(box(step.to - step.from, slat.thick, stepBoard, ipeWood, (step.from + step.to) / 2, step.top - slat.thick / 2, deckFar - 0.025 - stepBoard / 2 - board * (stepBoard + slat.gap)))
+  for (let board = 0; board < 3; board += 1)
+    group.add(
+      box(
+        step.to - step.from,
+        slat.thick,
+        stepBoard,
+        ipeWood,
+        (step.from + step.to) / 2,
+        step.top - slat.thick / 2,
+        deckFar - 0.025 - stepBoard / 2 - board * (stepBoard + slat.gap),
+      ),
+    )
   // Le bac de l'arbre : quatre planches de douglas (le bois clair de la cage) autour du carré, aussi hautes que le long bac des fougères de la cage (`GRASS + 0.225`), et de la terre dedans, au même niveau que la sienne.
   const potTop = GRASS + 0.225
   const potTall = potTop + LOW
   const potY = potTop - potTall / 2
-  for (const side of [-1, 1]) group.add(box(pot * 2 + 0.06, potTall, 0.03, post, treeX, potY, treeZ + side * (pot + 0.015)), box(0.03, potTall, pot * 2, post, treeX + side * (pot + 0.015), potY, treeZ))
+  for (const side of [-1, 1])
+    group.add(box(pot * 2 + 0.06, potTall, 0.03, post, treeX, potY, treeZ + side * (pot + 0.015)), box(0.03, potTall, pot * 2, post, treeX + side * (pot + 0.015), potY, treeZ))
   group.add(box(pot * 2, 0.02, pot * 2, soil, treeX, GRASS + 0.205 - 0.01, treeZ))
 }
 
@@ -236,9 +281,14 @@ export const powerLine = (group: THREE.Group): void => {
   const sag = 0.9
   const points = Array.from({ length: 17 }, (_, index) => {
     const share = index / 16
-    return from.clone().lerp(to, share).setY(from.y + (to.y - from.y) * share - sag * 4 * share * (1 - share))
+    return from
+      .clone()
+      .lerp(to, share)
+      .setY(from.y + (to.y - from.y) * share - sag * 4 * share * (1 - share))
   })
   group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, 0.012, 5), standard(0x1c1d20, 0.8)))
+  // Les oiseaux se posent sur le câble, d'un bout à l'autre.
+  points.slice(1).forEach((point, index) => markPerch(group, points[index], point, 0.012, true))
 }
 
 /**

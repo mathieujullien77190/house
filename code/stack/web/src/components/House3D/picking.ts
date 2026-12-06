@@ -24,6 +24,8 @@ export interface PickingDeps {
   invalidate: () => void
   /** La box est cliquée (ses traits sont montrés) ou ne l'est plus : les câbles dessinés se montrent avec elle. */
   onBox?: (on: boolean) => void
+  /** Les oiseaux du jardin : `under` dit si ce point de l'écran (pixels de la fenêtre) est sur l'un d'eux, `click` est appelé à chaque clic sans glisser (vrai : sur un oiseau). Un clic sur un oiseau ne fait rien d'autre. */
+  bird?: { under: (x: number, y: number) => boolean; click: (hit: boolean) => void }
 }
 
 /**
@@ -31,7 +33,7 @@ export interface PickingDeps {
  * s'éteint, une caméra s'ouvre, le radiateur commande la prise, un écran montre la vue d'une caméra, un volet monte ou descend), et la souris devient une main au-dessus d'une cible.
  * `dispose` retire tous les écouteurs.
  */
-export const createPicking = ({ host, canvas, camera, controls, root, lighting, tv, warnings, actions, invalidate, onBox }: PickingDeps): { dispose: () => void; setMatrix: (on: boolean) => void; refreshLinks: () => void; setReach: (reach: Record<string, Reach>) => void } => {
+export const createPicking = ({ host, canvas, camera, controls, root, lighting, tv, warnings, actions, invalidate, onBox, bird }: PickingDeps): { dispose: () => void; setMatrix: (on: boolean) => void; refreshLinks: () => void; setReach: (reach: Record<string, Reach>) => void } => {
   const noAutoscroll = (e: MouseEvent) => {
     if (e.button === 1) e.preventDefault()
   }
@@ -201,12 +203,16 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     pressed = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
   }
   const onPointerMove = (e: PointerEvent) => {
-    if (e.buttons === 0) canvas.style.cursor = lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() || sourceUnder() !== null || shutterUnder() ? 'pointer' : ''
+    if (e.buttons === 0) canvas.style.cursor = bird?.under(e.clientX, e.clientY) || lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() || sourceUnder() !== null || shutterUnder() ? 'pointer' : ''
   }
   const onPointerUp = (e: PointerEvent) => {
     const start = pressed
     pressed = null
     if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > CLICK_SLOP) return
+    // Les oiseaux d'abord : un clic sur l'un d'eux le fait suivre par la vue (un clic ailleurs arrête de le suivre, et agit comme d'habitude).
+    const onBird = bird?.under(e.clientX, e.clientY) ?? false
+    bird?.click(onBird)
+    if (onBird) return
     const lamp = lampUnder(e)
     // Le warning d'abord : il est dessiné par-dessus tout.
     const warning = warningUnder()

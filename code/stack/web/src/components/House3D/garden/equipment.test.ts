@@ -6,14 +6,19 @@ import { gardenMaterials } from '@/components/House3D/materials'
 import { DECK, GRASS, HEDGE, LOT, LOW, PANEL, PATH_DROP, PATH_STRIP, TERRACE } from './constants'
 import { bins, deck, gardenCamera, gardenTable, heatPump, powerLine, upturnedBin } from './equipment'
 import { SITE } from './layout'
+import type { PerchMark } from './perches'
 import { gardenX, gardenZ, planOf } from './plan'
 
 const built = (build: (group: THREE.Group, m: ReturnType<typeof gardenMaterials>) => void) => {
   const group = new THREE.Group()
   const m = gardenMaterials()
   build(group, m)
-  return { children: group.children, meshes: group.children as THREE.Mesh[], m }
+  // (Les repères des oiseaux, des objets vides, sont à part.)
+  const children = group.children.filter((child) => child.userData.birdPerch === undefined)
+  return { children, meshes: children as THREE.Mesh[], marks: marksOf(group), m }
 }
+
+const marksOf = (group: THREE.Object3D) => group.children.flatMap((child) => (child.userData.birdPerch ? [child.userData.birdPerch as PerchMark] : []))
 
 const sizeOf = (object: THREE.Object3D) => ((object as THREE.Mesh).geometry as THREE.BoxGeometry).parameters
 const colorOf = (mesh: THREE.Mesh) => (mesh.material as THREE.MeshStandardMaterial).color.getHex()
@@ -24,8 +29,11 @@ beforeEach(() => {
 
 describe('bins', () => {
   it('quatre poubelles à deux roues, en rang contre la haie de l’est : trois grises, une verte ; la jaune voisine de la verte 20 cm plus basse', () => {
-    const { meshes, m } = built(bins)
+    const { meshes, marks, m } = built(bins)
     expect(meshes).toHaveLength(16)
+    // Les oiseaux se posent sur chaque couvercle.
+    expect(marks).toHaveLength(4)
+    expect(marks.every((mark) => mark.radius === 0 && mark.to[2] - mark.from[2] > 0.39)).toBe(true)
     const wheels = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry')
     expect(wheels).toHaveLength(8)
     expect(wheels.every((wheel) => wheel.material === m.iron && wheel.position.y === 0.09)).toBe(true)
@@ -54,8 +62,11 @@ describe('gardenTable', () => {
     expect(group.children).toHaveLength(1)
     const [set] = group.children
     expect(set.type).toBe('Group')
-    expect(set.children).toHaveLength(9)
-    const [top, ...rest] = set.children as THREE.Mesh[]
+    // Les oiseaux se posent sur le plateau, en long et en travers.
+    expect(marksOf(set).map((mark) => mark.tag)).toEqual(['table', 'table'])
+    const meshes = set.children.filter((child) => child.userData.birdPerch === undefined)
+    expect(meshes).toHaveLength(9)
+    const [top, ...rest] = meshes as THREE.Mesh[]
     expect(top.geometry.type).toBe('CylinderGeometry')
     expect(top.scale.z).toBe(1.5)
     // Le plateau est au milieu du groupe : c'est le groupe qui est placé et tourné.
@@ -263,8 +274,15 @@ describe('powerLine', () => {
   it('un poteau de bois sur le trottoir, et le câble qui pend jusqu’au sommet du poteau d’acier du sas', () => {
     const group = new THREE.Group()
     powerLine(group)
-    expect(group.children).toHaveLength(3)
-    const [pole, arm, cable] = group.children as THREE.Mesh[]
+    const meshes = group.children.filter((child) => child.userData.birdPerch === undefined)
+    expect(meshes).toHaveLength(3)
+    const [pole, arm, cable] = meshes as THREE.Mesh[]
+    // Les oiseaux se posent sur le câble, d'un bout à l'autre.
+    const marks = marksOf(group)
+    expect(marks).toHaveLength(16)
+    expect(marks.every((mark) => mark.wire && mark.radius === 0.012)).toBe(true)
+    expect(marks[0].from[0]).toBe(pole.position.x)
+    expect(marks[15].to[0]).toBeCloseTo(MAST.x)
     expect((pole.geometry as THREE.CylinderGeometry).parameters.height).toBe(7.5)
     // Son pied est sur le trottoir, au niveau du portillon (51 cm sous le terrain, comme son chemin).
     const foot = pole.position.y - 3.75

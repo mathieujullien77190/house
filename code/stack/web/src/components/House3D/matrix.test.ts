@@ -114,6 +114,15 @@ describe('createMatrix', () => {
     expect(rock.visible).toBe(false)
   })
 
+  it('un oiseau du jardin n’est pas redessiné en traits : le moteur le cache', () => {
+    const root = new THREE.Group()
+    const bird = boxAt('bird', group('garden', root))
+    bird.userData.bird = true
+    createMatrix(root)(true)
+    expect(bird.visible).toBe(true)
+    expect(linesOf(root)).toHaveLength(0)
+  })
+
   it('un câble du mode édition reste tel quel : visible, son matériau gardé, sans arêtes', () => {
     const root = new THREE.Group()
     const furniture = group('furniture', root)

@@ -5,6 +5,7 @@ import { box, bulbBall, cylinder, fixtureBulb, fused, hueSensor, noShadow, stand
 import { wireTexture } from '@/components/House3D/textures'
 import { CAGE_HEIGHT, CAGE_LOW, GRASS, LOW, PANEL } from './constants'
 import { SITE } from './layout'
+import { markPerch, markRoof } from './perches'
 import { fern, hydrangea } from './plants'
 
 /** La cage à perruches : des poteaux et une ceinture en haut. */
@@ -81,6 +82,10 @@ export const cageRoof = (group: THREE.Group): void => {
   roof.add(box(roofLong, 0.012, roofSpan + 0.2, sheet, 0, 0, 0))
   for (let wave = 0; wave < 24; wave += 1) roof.add(box(0.05, 0.02, roofSpan + 0.2, sheet, -roofLong / 2 + 0.05 + wave * ((roofLong - 0.1) / 23), 0.01, 0))
   group.add(roof)
+  // Le dessus de la cage, grillagé (à plat) puis en tôle (en pente depuis l'arête) : le renard y marche.
+  const { cageX2, cageZ1, backX } = SITE
+  const slopeAt = (z: number): number => roof.position.y - ((z - roof.position.z) * (CAGE_HEIGHT - CAGE_LOW)) / roofSpan + 0.012
+  markRoof(group, { x: [backX, cageX2], z: [cageZ1, turnZ, cageZ2], y: [CAGE_HEIGHT + 0.03, slopeAt(turnZ), slopeAt(cageZ2)] })
 }
 
 /**
@@ -169,6 +174,8 @@ const tub = (group: THREE.Group, wood: THREE.Material, soil: THREE.Material, siz
     box(board, tall, wide - board * 2, wood, x + long / 2 - board / 2, bottom + tall / 2, z),
     box(long - board * 2, soilTop - bottom, wide - board * 2, soil, x, (bottom + soilTop) / 2, z),
   )
+  // Les oiseaux se posent sur le chant des deux planches de la longueur.
+  for (const side of [-1, 1]) markPerch(group, new THREE.Vector3(x - long / 2 + 0.06, top, z + side * (wide / 2 - board / 2)), new THREE.Vector3(x + long / 2 - 0.06, top, z + side * (wide / 2 - board / 2)), board / 2)
 }
 
 /** Les bacs de bois pleins de terre, devant la cage, et leurs plantes. */

@@ -109,6 +109,11 @@ const forkFeeder = (at: THREE.Vector3, facing: THREE.Vector3): THREE.Group => {
       material,
     )
   fork.add(grains(40, blond, [0.006, 0.004]), grains(22, dark, [0.012, 0.006]))
+  // Le fond du plateau, marqué pour les oiseaux (`userData.feederTray` : le côté du plateau, la hauteur et l'épaisseur de son rebord, sa hauteur au-dessus du sol) : son pied repère aussi le sol où picorent les moineaux.
+  const tray = new THREE.Object3D()
+  tray.position.set(0, top + wall, 0)
+  tray.userData.feederTray = { side, rim: rim - 2 * wall, wall, above: top + wall }
+  fork.add(tray)
   fork.position.copy(at)
   fork.rotation.y = Math.atan2(facing.x, facing.z)
   return named(fork, 'Mangeoire')

@@ -383,3 +383,33 @@ describe('createPicking : les traits de la vue Matrix', () => {
     expect(onBox).not.toHaveBeenCalled()
   })
 })
+
+describe('createPicking : les oiseaux du jardin', () => {
+  const withBird = (on: boolean) => {
+    const made = stage('ac')
+    made.picking.dispose()
+    const bird = { under: vi.fn(() => on), click: vi.fn() }
+    createPicking({ ...made, actions: { current: made.actions }, bird })
+    return { ...made, bird }
+  }
+
+  it('sur un oiseau : la souris devient une main, et le clic ne fait que le suivre', () => {
+    const { bird, canvas, pointer, click, actions } = withBird(true)
+    pointer('pointermove', { x: 40, y: 60 })
+    expect(bird.under).toHaveBeenLastCalledWith(40, 60)
+    expect(canvas.style.cursor).toBe('pointer')
+    click()
+    expect(bird.click).toHaveBeenCalledExactlyOnceWith(true)
+    expect(actions.ac).not.toHaveBeenCalled()
+  })
+
+  it('ailleurs : le clic le dit (l’oiseau suivi est lâché), puis agit comme d’habitude ; glisser n’est pas cliquer', () => {
+    const { bird, click, pointer, actions } = withBird(false)
+    click()
+    expect(bird.click).toHaveBeenCalledExactlyOnceWith(false)
+    expect(actions.ac).toHaveBeenCalledExactlyOnceWith('salon')
+    pointer('pointerdown')
+    pointer('pointerup', { x: 90 })
+    expect(bird.click).toHaveBeenCalledTimes(1)
+  })
+})

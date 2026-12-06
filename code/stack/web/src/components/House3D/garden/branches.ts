@@ -36,19 +36,37 @@ export interface Wood {
   grow: Pieces['grow']
 }
 
+/** Un tronçon de bois : ses deux bouts (repère du groupe où le bois pousse) et ses rayons. */
+export interface Limb {
+  from: THREE.Vector3
+  to: THREE.Vector3
+  thick: number
+  thin: number
+}
+
+const grown = new WeakMap<THREE.Object3D, Limb[]>()
+
+/** Les tronçons du bois qui a poussé dans ce groupe (`grow`), dans son repère : pour savoir où un oiseau peut se poser. Aucun : liste vide. */
+export const limbsOf = (group: THREE.Object3D): Limb[] => grown.get(group) ?? []
+
 /** Le bois d'une plante, de cette écorce : tous ses tronçons font un seul maillage. */
 export const woodOf = (bark: THREE.Material): Wood => {
   const pieces = piecesOf(bark)
   const place = new THREE.Object3D()
+  const limbs: Limb[] = []
   return {
     limb: (from, to, thick, thin) => {
+      limbs.push({ from: from.clone(), to: to.clone(), thick, thin })
       const span = to.clone().sub(from)
       place.position.copy(from).add(to).multiplyScalar(0.5)
       place.quaternion.setFromUnitVectors(UP, span.clone().normalize())
       place.updateMatrix()
       pieces.add(new THREE.CylinderGeometry(thin, thick, span.length(), 5), place.matrix)
     },
-    grow: pieces.grow,
+    grow: (group) => {
+      grown.set(group, [...limbsOf(group), ...limbs])
+      return pieces.grow(group)
+    },
   }
 }
 

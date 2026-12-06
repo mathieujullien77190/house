@@ -132,8 +132,8 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
         found.push({ mesh, edges: null, original: mesh.material })
         continue
       }
-      // Les câbles du mode édition : leur rose-rouge plein dans les deux vues, tels quels.
-      if (mesh.userData.cable === true) continue
+      // Les câbles du mode édition : leur rose-rouge plein dans les deux vues, tels quels. Les oiseaux du jardin : cachés par le moteur en vue Matrix.
+      if (mesh.userData.cable === true || mesh.userData.bird === true) continue
       // Les cartes ESP32 : en blanc plein, comme les clims et les caméras (en gris foncé en thème clair).
       if (espOf(mesh)) {
         found.push({ mesh, edges: null, original: mesh.material })

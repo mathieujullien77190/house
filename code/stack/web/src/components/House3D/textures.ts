@@ -195,11 +195,14 @@ export const onPhotoLoad = (watcher: () => void): (() => void) => {
   }
 }
 
+/** Prévient qu'une photo de `public/house3d/` vient d'arriver : il faut une image de plus pour la montrer. */
+const announceLoad = (): void => {
+  for (const watcher of watchers) watcher()
+}
+
 /** Une photo de `public/house3d/` (cadres, puzzles), chargée comme texture. */
 export const photoTexture = (file: string): THREE.Texture => {
-  const texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}house3d/${file}`, () => {
-    for (const watcher of watchers) watcher()
-  })
+  const texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}house3d/${file}`, announceLoad)
   texture.colorSpace = THREE.SRGBColorSpace
   return texture
 }

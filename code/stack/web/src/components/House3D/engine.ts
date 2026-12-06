@@ -20,6 +20,11 @@ import { createTv } from './tv'
 import { createPicking } from './picking'
 import { createMotionWarnings } from './warnings'
 import type { SceneHandle } from './types'
+import { createFlock } from '@/components/House3D/garden/birds'
+import { createBirdFollow } from './birdFollow'
+
+/** Les oiseaux du jardin sont redessinés au plus 30 fois par seconde. */
+const BIRD_FRAME_MS = 1000 / 30
 
 /** Ce qu'un clic dans la scène déclenche : l'allumage d'une lampe ou d'une clim, l'ouverture d'une caméra, la prise du radiateur, l'ordre d'un volet. */
 export interface Actions {
@@ -79,6 +84,9 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   sun.shadow.bias = -0.0005
   sun.layers.enable(OUTDOOR)
   scene.add(sun)
+  // Les oiseaux du jardin, avant le rangement en couches : ils sont dessinés avec le jardin.
+  const flock = createFlock(parts.root)
+  parts.root.add(flock.group)
   splitLayers(parts.root)
   const lighting = createLighting(parts.root)
   const tv = createTv(parts.root)
@@ -87,6 +95,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 260)
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enableDamping = true
+  const follow = createBirdFollow({ camera, controls, canvas: renderer.domElement, flock, invalidate: () => invalidate() })
   // La molette zoome vers ce qui est sous la souris, pas vers le point de pivot : sinon son pas dépend de la distance à ce pivot (qui
   // bouge quand on déplace la vue), et le zoom bute dessus sans raison apparente.
   controls.zoomToCursor = true
@@ -106,6 +115,8 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   // L'ombre du soleil est à refaire (à la première image, puis quand ce qui la porte change).
   let stale = true
   const shutters = shutterSlats(parts.root)
+  // `birdAt` : l'heure de la dernière image des oiseaux.
+  let birdAt = 0
   // Une lame de volet apparaît ou disparaît : il faut une image, et son ombre change aussi.
   const onSlat = () => {
     dirty = true
@@ -118,6 +129,15 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     const elapsed = Math.min(0.25, (now - last) / 1000)
     last = now
     const moving = stepShutters(shutters, elapsed, onSlat)
+    // Les oiseaux du jardin vivent : une image toutes les 33 ms (30 par seconde) tant que la vue est à l'écran et qu'ils sont montrés (pas en vue Matrix) ;
+    // la vue suit celui qu'on a cliqué.
+    const alive = visible && flock.group.visible && flock.birds.length > 0
+    if (alive && now - birdAt >= BIRD_FRAME_MS) {
+      flock.update(Math.min(0.25, (now - birdAt) / 1000))
+      follow.step()
+      birdAt = now
+      dirty = true
+    }
     // Hors de l'écran, rien n'est dessiné.
     if (visible) {
       // La caméra finit sa course (amortissement) : tant qu'elle bouge, son `change` redemande une image.
@@ -133,7 +153,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
         legend.update()
       }
     }
-    if (moving && frame === 0) frame = requestAnimationFrame(tick)
+    if ((moving || alive) && frame === 0) frame = requestAnimationFrame(tick)
   }
   const invalidate = (shadows = false) => {
     dirty = true
@@ -162,7 +182,8 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   const warnings = createMotionWarnings(parts.root)
   // Les câbles dessinés (rose-rouge) : montrés en mode édition, ou avec les traits de la box quand on la clique.
   const cableMode = { editing: false, box: false }
-  const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, warnings: warnings.sprites, actions: hooks.actions, invalidate, onBox: (on) => {
+  // Un clic sur un oiseau : la vue le suit (voir `createBirdFollow`).
+  const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, warnings: warnings.sprites, actions: hooks.actions, invalidate, bird: follow, onBox: (on) => {
     cableMode.box = on
     refreshCables()
   } })
@@ -225,6 +246,9 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   let background = 0x000000
   const matrix = (on: boolean) => {
     matrixShown = on
+    // Pas d'oiseau en vue Matrix : cachés, immobiles, et la vue n'en suit plus.
+    flock.show(!on)
+    follow.release()
     picking.setMatrix(on)
     showMatrix(on)
     showMatrix.tint()

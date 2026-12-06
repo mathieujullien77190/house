@@ -183,7 +183,7 @@ describe('buildGarden', () => {
     expect(fromCenter(conifer)).toBeLessThan(HEDGE.radius - 1.2 * UNITS_PER_METER)
     expect(conifer.position.distanceTo(palm.position)).toBeGreaterThan(2.45)
     // La table blanche (un groupe : un plateau ovale, quatre pieds, quatre chaises), posée après les arbres, à moins de 4 m du conifère.
-    const table = (garden.children as THREE.Group[]).find((child) => child.type === 'Group' && child.children.length === 9 && (child.children[0] as THREE.Mesh).geometry?.type === 'CylinderGeometry') as THREE.Group
+    const table = (garden.children as THREE.Group[]).find((child) => child.type === 'Group' && child.children.filter((part) => part.userData.birdPerch === undefined).length === 9 && (child.children[0] as THREE.Mesh).geometry?.type === 'CylinderGeometry') as THREE.Group
     expect(table.children[0].scale.z).toBe(1.5)
     expect(table.position.y).toBe(0)
     expect(table.position.distanceTo(conifer.position)).toBeLessThan(4)
@@ -256,5 +256,23 @@ describe('buildGarden', () => {
     const yellow = shrubs.filter((shrub) => (shrub.children as THREE.Mesh[]).some((part) => part.isMesh && (part.material as THREE.MeshStandardMaterial).color.getHex() === 0xf2cf2e))
     expect(yellow).toHaveLength(1)
     expect(yellow[0].position.z).toBe(Math.min(...shrubs.map((shrub) => shrub.position.z)))
+  })
+})
+
+describe('la mangeoire des oiseaux', () => {
+  beforeEach(() => {
+    stubCanvasContext(null)
+  })
+
+  it('le fond de son plateau est repéré pour les oiseaux : son côté, son rebord et sa hauteur au-dessus du sol', () => {
+    const trays: THREE.Object3D[] = []
+    buildGarden().traverse((child) => {
+      if (child.userData.feederTray) trays.push(child)
+    })
+    expect(trays).toHaveLength(1)
+    const { side, rim, wall, above } = trays[0].userData.feederTray as Record<string, number>
+    expect(side).toBeGreaterThan(rim)
+    expect(wall).toBeGreaterThan(0)
+    expect(above).toBeCloseTo(trays[0].position.y)
   })
 })
