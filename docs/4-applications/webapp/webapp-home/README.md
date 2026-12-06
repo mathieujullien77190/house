@@ -55,14 +55,15 @@ Le rappel sous la scène dit : « Glisse (clic gauche ou clic molette) pour tour
 
 Dans cet ordre de priorité, quand plusieurs choses sont sous le pointeur :
 
-1. **Un triangle d'alerte** au-dessus d'une caméra : ouvre la caméra sur ce clip (voir plus bas).
-2. **Une ampoule** : allume ou éteint la lampe Hue.
-3. **Une clim** : l'allume ou l'éteint.
-4. **Une caméra** (la plus proche de l'œil) : ouvre l'onglet Caméras sur sa page ([page d'une caméra](../webapp-camera/README.md)).
-5. **Le radiateur de la cage** : commande la prise du chauffage de la volière (voir [Chauffage](../../../3-maison/chauffage/README.md)).
-6. **Une source de traits** (en **vue Matrix seulement**, voir « Les traits » plus bas) : le pont Hue, la box, une carte ESP32 ou la box de la télé. Un clic tire les traits, un second les enlève.
-7. **Un écran** (télé, écrans du bureau) : y montre ce que voit une caméra de la scène, la suivante à chaque clic.
-8. **Une fenêtre à volet** : donne l'ordre contraire du dernier (monter s'il était descendu, descendre s'il était monté). Le volet s'anime pendant 15 s.
+1. **Un oiseau du jardin ou le renard** (vue normale seulement) : la vue vient près de lui (1,50 m ; un peu plus loin pour le renard) et **le suit**, en vol comme posé ou en marche. Un clic sur lui, ou ailleurs, le lâche ; un clic sur un autre animal passe à celui-là. La cible est tout son corps, et un peu autour pour les petits.
+2. **Un triangle d'alerte** au-dessus d'une caméra : ouvre la caméra sur ce clip (voir plus bas).
+3. **Une ampoule** : allume ou éteint la lampe Hue.
+4. **Une clim** : l'allume ou l'éteint.
+5. **Une caméra** (la plus proche de l'œil) : ouvre l'onglet Caméras sur sa page ([page d'une caméra](../webapp-camera/README.md)).
+6. **Le radiateur de la cage** : commande la prise du chauffage de la volière (voir [Chauffage](../../../3-maison/chauffage/README.md)).
+7. **Une source de traits** (en **vue Matrix seulement**, voir « Les traits » plus bas) : le pont Hue, la box, une carte ESP32 ou la box de la télé. Un clic tire les traits, un second les enlève.
+8. **Un écran** (télé, écrans du bureau) : y montre ce que voit une caméra de la scène, la suivante à chaque clic.
+9. **Une fenêtre à volet** : donne l'ordre contraire du dernier (monter s'il était descendu, descendre s'il était monté). Le volet s'anime pendant 15 s.
 
 ### Les traits (vue Matrix)
 
@@ -90,6 +91,21 @@ Le **téléphone** posé sur la table ronde, le **portable** ouvert sur la table
 - **Clims** : leur voyant et leur état, relus régulièrement.
 - **Pendule** : à l'heure.
 - Le jardin ne change pas avec les saisons ni la météo.
+- **Des oiseaux** y vivent (voir ci-dessous).
+
+### Les oiseaux du jardin
+
+Six oiseaux et un renard, à leur taille réelle, vivent dans le jardin en vue normale. Ils sont un décor : ils ne disent rien de la maison.
+
+| Oiseau | Taille | Sa vie |
+|---|---|---|
+| Deux **moineaux** | 15 cm | Par terre autour de la mangeoire, ils bougent souvent : au plus trois sauts de suite, avec un ou deux coups de bec après chaque saut ; de temps en temps ils se penchent, regardent ou se reposent un peu. De temps en temps ils s'envolent (battements d'ailes, vol plané, atterrissage) plus loin dans l'herbe ou sur la pergola (la barre la plus proche du jardin, là où il n'y a pas de végétation), et s'y reposent. |
+| Une **mésange charbonnière** et une **mésange huppée** | 14 cm et 12 cm | Elles se posent dans la **mangeoire**, donnent un à trois coups de bec, avancent ou font demi-tour (ou les deux), picorent encore, puis repartent pour un long moment sur le fil électrique, la pergola, la table blanche ou un arbre proche, où elles regardent, se penchent ou se reposent. |
+| Un **chardonneret** | 13 cm | Il avance dans l'herbe par petits sauts et picore doucement et longtemps, puis s'envole sur la pergola ou plus loin et s'y repose, en chantant parfois. De temps en temps il va dans la mangeoire. |
+| Un **pigeon ramier** | 40 cm | Posé sur le fil électrique, il descend longtemps dans l'herbe : il marche, picore, marche, picore, fait une pause, recommence ; puis remonte sur le fil. |
+| Un **renard** | 85 cm | Sur le toit de la cage des perruches (grillage et tôle) : il marche d'un bout à l'autre du toit en ligne droite, avec parfois un virage, sans jamais courir ; au bout il fait une pause puis demi-tour. Après quelques longueurs il s'arrête plus longtemps : assis (jusqu'à 1 minute), couché (jusqu'à 5 minutes), ou debout à regarder et flairer (jusqu'à 30 secondes). |
+
+Un clic sur un oiseau fait suivre la vue (voir « Ce qui se clique »).
 
 ### Les triangles d'alerte
 
@@ -117,13 +133,13 @@ Les objets ne sont plus que leurs arêtes : vertes sur fond noir en thème sombr
 | Températures | au-dessus de chaque clim et aux détecteurs Hue (salle de bain, cage) : pour une clim, en **vert** si elle tourne, **orange** si elle est éteinte, **rouge** si elle est injoignable ; **orange** aussi pour une simple mesure des détecteurs Hue ; « – » si inconnue |
 | Signal WiFi | trois barres (pour les clims, **vertes** si elle est allumée, **orange** éteinte, **rouges** injoignable ; pour les autres, la couleur du signal) au-dessus des clims, du radiateur de la cage, de la télé du salon (Freebox Player) et des **deux cartes ESP32 posées sous le bureau, sur la tablette du pied de droite** (celle des volets et celle des servos, en blanc en vue Matrix ; grises si la box les voit sans signal, absentes si elle ne les voit pas) : **3 vertes** bon signal (−60 dBm ou mieux), **2 orange** moyen (jusqu'à −72 dBm), **1 rouge** faible, **grises** inconnu |
 
-Les étiquettes et les barres se voient à travers les murs.
+Les étiquettes et les barres se voient à travers les murs. Les oiseaux du jardin ne sont pas montrés en vue Matrix.
 
 > Sur téléphone (moins de 1024 px de large), la scène **s'ouvre en vue Matrix** : elle est bien plus légère à dessiner. Le bouton « Vue normale » affiche la scène complète (ombres, herbe et haies un peu allégées pour ne pas ralentir le téléphone), et « Vue Matrix » y revient. Sur ordinateur, la scène s'ouvre en vue normale.
 
 ## Économie
 
-La scène n'est redessinée que quand quelque chose change (pas en boucle) et jamais quand elle est hors de l'écran ou que la page est cachée. Sur téléphone, la qualité est réduite (ombres, herbe).
+La scène n'est redessinée que quand quelque chose change, et jamais quand elle est hors de l'écran ou que la page est cachée. En vue normale, les oiseaux du jardin la font redessiner 30 fois par seconde tant qu'elle est à l'écran ; en vue Matrix (sans oiseaux), elle ne l'est que sur changement. Sur téléphone, la qualité est réduite (ombres, herbe).
 
 ---
 
