@@ -4,8 +4,8 @@ Composants **dumb** des deux apps (`web/` et `sync/web/`) : aucun état métier 
 
 - `src/index.ts` : barrel public. `src/tokens.css` : couleurs de la maison (`@theme`), clairs ou sombres selon le système, sauf si la page porte un attribut `data-theme` (la WebApp et la page de House Sync imposent leur thème avec leur bouton ; sombre via `:root:not([data-theme])` ou `:root[data-theme='dark']`), importé par chaque app après Tailwind, avec `@source` vers `ui/src`.
 - `src/components/<Nom>/` : même structure que le reste du projet. **Imports relatifs entre composants** (`../Button`) : seule exception à « jamais `../` », le paquet n'a pas d'alias résolu par ses consommateurs.
-- Liste des composants et options : `src/components/CLAUDE.md`.
-- `src/plan.ts` : types du plan de la maison (`PlanLamp`, `PlanRoom`, `PlanWall`, `PlanTree`, `PlanHedge`, `PlanGate`, `PlanCamera`, `PlanPlug`, `PlanRect`), de simples données. La WebApp n'en dessine plus la carte.
+- Règles et pièges des composants : `src/components/CLAUDE.md`.
+- `src/plan.ts` : type `PlanLamp` seulement (simple donnée).
 - Un composant avec ref ou effet de présentation (`ClipPlayer`) reste dumb : il ne tient aucune donnée.
 
 ## Storybook
@@ -14,14 +14,14 @@ Composants **dumb** des deux apps (`web/` et `sync/web/`) : aucun état métier 
 
 - Une story = `stories/<Section>/<Cas>/` avec `Cas.stories.tsx`, `Cas.fr.md` et `Cas.en.md` (deux phrases : ce que le cas montre, la chose non évidente), et un `<Story>.source.md` par story (snippet côté consommateur, import depuis `@house/ui`).
 - Helpers : `stories/source.ts` (`source()` sur la story, jamais sur le meta), `stories/i18n.ts` (`prose({ fr, en })` sur le meta), `stories/decorators.tsx` (`boxed`).
-- Sections (ordre de `.storybook/preview.ts`) : Base, Formulaires, Données, Médias, Caméras, Pages.
+- Sections : ordre de `.storybook/preview.ts`.
 - Un composant interactif a une démo dans le fichier de story, qui tient l'état.
 - Le Storybook n'est servi nulle part : on le lance sur le PC (`npm run storybook`), la CI le compile.
 
 ## Mobile
 
 - Lisible de 360 à 1024 px sans défilement horizontal, version bureau avec `lg:` (le seul point de rupture).
-- Sous 1024 px : une colonne, `Button` et `Tabs` plus hauts, `SpecList` empile nom et valeur, `PieChart` centré, `DataTable` en fiches « nom : valeur » (chaque cellule porte un `data-label`).
+- Sous 1024 px : une colonne, cibles plus hautes, `DataTable` en fiches « nom : valeur » (chaque cellule porte un `data-label`).
 - Valeurs longues coupées (`[overflow-wrap:anywhere]`), `minmax(0,1fr)` plutôt que `1fr`.
 
 ## Côté apps
