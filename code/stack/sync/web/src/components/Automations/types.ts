@@ -29,7 +29,7 @@ export interface LiveSources {
 }
 
 /** Une ligne à afficher : l'automatisation et son état du moment (null : rien de connu). */
-export interface AutomationRow extends Automation {
+interface AutomationRow extends Automation {
   state: string | null
 }
 

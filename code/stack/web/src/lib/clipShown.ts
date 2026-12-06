@@ -5,7 +5,7 @@ import type { EventRow } from '@/types'
  * Les caméras que le scan de Claude ne regarde jamais (les perruches : `--skip` de `remote/scan/house-claude-live.service`, à changer des deux côtés) :
  * leurs clips sont montrés tout de suite, même en cours.
  */
-export const CLAUDE_SKIPPED_CAMERAS: readonly string[] = ['voliere-interieur', 'voliere-exterieur']
+const CLAUDE_SKIPPED_CAMERAS: readonly string[] = ['voliere-interieur', 'voliere-exterieur']
 /**
  * Un clip fini depuis plus longtemps est montré même pas regardé : les clips d'avant la marque (1er déc 2026), et tous les clips quand le scan est en panne ou coupé
  * (sinon ils resteraient cachés pour toujours). En temps normal, un clip est regardé 1 à 3 min après sa fin, un peu plus quand plusieurs arrivent ensemble.

@@ -8,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { classifyLight, classifyScene, deviceVerdict, ORIGINS, scheduleAt, type Origin, type Schedule, type Trigger, type Verdict } from './hueOrigin.ts'
 import { openHueStream, type HueStream, type HueStreamItem, type HueStreamMessage } from './hueStream.ts'
 
-export const HUE_LOG_TABLE = 'hue_events'
+const HUE_LOG_TABLE = 'hue_events'
 
 export interface HueLogEntry {
   id: number

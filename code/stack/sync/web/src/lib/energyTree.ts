@@ -1,14 +1,14 @@
 import { formatDuration } from '@/lib/format'
 import type { CameraEnergy, EnergyNode, HeatingEnergy, LampEnergy, MachineEnergy } from '@/types'
 
-export const ENERGY_ROOT_LABEL = 'Consommation électrique (estimation)'
-export const CAMERAS_LABEL = 'Caméras'
-export const LAMPS_LABEL = 'Lampes Hue'
-export const HEATING_LABEL = 'Chauffage (prise volière)'
-export const MACHINE_LABEL = 'Mini PC (processeur seul)'
+const ENERGY_ROOT_LABEL = 'Consommation électrique (estimation)'
+const CAMERAS_LABEL = 'Caméras'
+const LAMPS_LABEL = 'Lampes Hue'
+const HEATING_LABEL = 'Chauffage (prise volière)'
+const MACHINE_LABEL = 'Mini PC (processeur seul)'
 
 /** Un appareil : ses chiffres viennent de l’API, pas d’une somme. */
-export const leafNode = (id: string, label: string, figures: Pick<EnergyNode, 'watts' | 'kwh' | 'cost' | 'on' | 'onSeconds' | 'onSince'>): EnergyNode => ({ id, label, ...figures, lit: null, children: [] })
+const leafNode = (id: string, label: string, figures: Pick<EnergyNode, 'watts' | 'kwh' | 'cost' | 'on' | 'onSeconds' | 'onSince'>): EnergyNode => ({ id, label, ...figures, lit: null, children: [] })
 
 /** Les appareils allumés sur ceux dont l’état est connu (les feuilles sous le nœud) ; null si aucun n’est connu. */
 const litOf = (children: EnergyNode[]): EnergyNode['lit'] => {

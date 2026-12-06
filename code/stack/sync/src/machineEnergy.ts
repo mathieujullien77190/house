@@ -9,11 +9,11 @@ import { messageOf, type Context } from './context.ts'
 import { addOnSecondsColumn, markOnTimeSince, ON_SECONDS_UPDATE, onTimeOf } from './onTime.ts'
 import { readCpuPower, type CpuPower } from './power.ts'
 
-export const MACHINE_ENERGY_TABLE = 'machine_energy'
+const MACHINE_ENERGY_TABLE = 'machine_energy'
 /** Le début du suivi (ISO), dans app_settings : posé au premier relevé. */
-export const MACHINE_SINCE_KEY = 'machine_energy_since'
+const MACHINE_SINCE_KEY = 'machine_energy_since'
 /** L'unique appareil suivi. */
-export const MACHINE_DEVICE = 'mini-pc'
+const MACHINE_DEVICE = 'mini-pc'
 
 export const createMachineEnergyTable = (db: DatabaseSync): void => {
   db.exec(`

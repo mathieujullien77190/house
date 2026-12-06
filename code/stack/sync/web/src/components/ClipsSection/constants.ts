@@ -6,7 +6,6 @@ export const COLUMNS = ['clip', 'H.264 · 720p', 'H.265 · 4K', 'modifié']
 export const MISSING_TEXT = '—'
 export const VERSION_CLASS = 'inline-flex flex-wrap items-center gap-2'
 export const OPEN_LABEL = 'voir'
-export const NUM_CLASS = 'tabular-nums'
 export const MUTED_CLASS = 'text-muted'
 
 export const VIEWS_LABEL = 'Clips'

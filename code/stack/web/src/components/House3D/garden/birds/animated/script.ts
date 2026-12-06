@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { arcOf, flyAt, headingTo, turnTo } from '@/components/House3D/garden/birds/flight'
-import { restPose } from '@/components/House3D/garden/birds/pose'
 import { createSchedule } from '@/components/House3D/garden/birds/steps'
 import type { Arc } from '@/components/House3D/garden/birds/types'
 import { clipLength } from './model'
@@ -157,7 +156,7 @@ export const createScript = (kind: AnimatedKind, manner: Manner, start: Site, dr
     }
     if (step.type === 'pivot') return { at: step.site.at.clone(), heading: turnTo(step.site.heading, step.h1, ease(lt, 0.1, step.dur - 0.1)), pose: faded('turn', lt) }
     const landing = step.dur - manner.land
-    const { at, heading } = flyAt(step, Math.min(1, lt / (step.dur - manner.land / 2)), restPose())
+    const { at, heading } = flyAt(step, Math.min(1, lt / (step.dur - manner.land / 2)))
     if (lt >= landing) {
       const time = ((lt - landing) / manner.land) * clipLength(kind, 'land')
       return { at, heading, pose: { from: { clip: 'fly', t: lt }, to: { clip: 'land', t: time }, mix: ease(lt, landing, landing + 0.12), rest: 0 } }

@@ -31,7 +31,6 @@ export const MUTED_CLASS = 'whitespace-normal text-muted lg:whitespace-nowrap'
 /** Une adresse IP (même une IPv6 longue) ne passe jamais à la ligne : le tableau défile dans son bloc si besoin. */
 /** Une adresse ou un identifiant (`id` des événements) : sur une seule ligne, jamais coupé. */
 export const IP_CLASS = 'whitespace-nowrap font-mono'
-export const NUM_CLASS = 'whitespace-normal tabular-nums lg:whitespace-nowrap'
 export const MEDIA_CLASS = 'inline-flex flex-wrap items-center gap-2'
 
 /** Ce que le filtre « valeur » choisit, selon la colonne de la table. */

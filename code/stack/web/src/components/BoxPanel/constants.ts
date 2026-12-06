@@ -47,15 +47,12 @@ export const WIFI_HELP = 'Allume ou coupe le WiFi de la box. Les appareils branc
 export const STATE_TITLE = 'État de la box'
 export const DEVICES_TITLE = 'Appareils du réseau'
 export const HEAD_CLASS = 'flex items-center justify-between gap-2'
-export const NAME_CLASS = 'text-[1.05rem] font-semibold'
 export const STATE_CLASS = 'text-[0.85rem] text-muted'
 export const ERROR_CLASS = 'text-[0.9rem] text-danger'
 export const CONFIRM_CLASS = 'flex flex-wrap items-center gap-2 text-[0.9rem]'
 /** Dans l onglet Box la liste s étend sans barre interne (la page défile) ; dans l aperçu de la carte, elle défile dans son bloc. */
 export const SCROLL_CLASS = 'overflow-x-auto'
 export const COMPACT_SCROLL_CLASS = 'max-h-44 overflow-x-auto overflow-y-auto'
-/** Sur grand écran, l'état et les appareils côte à côte ; sur téléphone une colonne. */
-export const COLUMNS_CLASS = 'grid grid-cols-1 gap-3 lg:grid-cols-2'
 
 export const GUESTS_POLL_MS = 30_000
 export const GUESTS_TITLE = 'Appareils invités'

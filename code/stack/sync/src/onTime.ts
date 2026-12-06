@@ -5,7 +5,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { addColumn } from './database.ts'
 
 /** Le début du suivi du temps allumé (ISO), dans app_settings : posé une fois, au premier relevé avec la colonne. */
-export const ON_TIME_SINCE_KEY = 'on_time_since'
+const ON_TIME_SINCE_KEY = 'on_time_since'
 
 /** La mise à jour de `seconds_on` d'une ligne existante : `:sec` nul (état inconnu) ne change rien, sinon on ajoute (une ligne d'avant, NULL, repart de 0). */
 export const ON_SECONDS_UPDATE = 'seconds_on = CASE WHEN :sec IS NULL THEN seconds_on ELSE COALESCE(seconds_on, 0) + :sec END'

@@ -40,7 +40,7 @@ const lanCameras = (cameras: CamerasService | undefined) => {
 }
 
 /** Les lampes que la page du réseau ne montre pas (identifiants du pont) : la lampe des perruches (« Perruche », 26, la zone « Volière »). Absentes de `/lan/state` ; la route de commande ne les refuse PAS (blocage côté page seulement). */
-export const LAN_EXCLUDED_LIGHTS: readonly string[] = ['26']
+const LAN_EXCLUDED_LIGHTS: readonly string[] = ['26']
 
 /** Les pièces du pont sans les lampes exclues. */
 const withoutExcluded = <T extends { lights: { id: string }[] }>(rooms: T[]): T[] => rooms.map((room) => ({ ...room, lights: room.lights.filter((light) => !LAN_EXCLUDED_LIGHTS.includes(light.id)) }))

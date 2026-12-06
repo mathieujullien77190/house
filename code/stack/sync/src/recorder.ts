@@ -2,7 +2,7 @@
 // de chacun (adresse de la dernière image, du direct).
 import { messageOf, type Context } from './context.ts'
 
-export type RecorderConfig = { cameras: Record<string, { live?: { go2rtc?: string; streams?: Record<string, string> } }> }
+type RecorderConfig = { cameras: Record<string, { live?: { go2rtc?: string; streams?: Record<string, string> } }> }
 export type RecorderEvent = {
   id: string
   camera: string

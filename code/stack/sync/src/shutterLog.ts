@@ -2,7 +2,7 @@
 // seul à écrire dans la base ; la clé d'unicité (happened_at, shutter, command) évite deux fois la même ligne.
 import type { DatabaseSync } from 'node:sqlite'
 
-export const SHUTTER_LOG_TABLE = 'shutter_log'
+const SHUTTER_LOG_TABLE = 'shutter_log'
 const COMMANDS = ['up', 'down', 'stop']
 
 export const createShutterLogTable = (db: DatabaseSync): void => {

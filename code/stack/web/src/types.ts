@@ -32,7 +32,7 @@ export interface CameraRow {
 export type ClaudeKind = 'person' | 'bird' | 'cat' | 'animal' | 'other'
 
 /** Ce que le Claude du mini PC a vu dans un clip (`remote/scan/`), et l'ancien jugement de l'utilisateur (garder, jeter : plus écrit, null pour tous les nouveaux). */
-export interface ClaudeSighting {
+interface ClaudeSighting {
   kind: ClaudeKind
   note: string
   model: string
@@ -130,7 +130,7 @@ export interface BoxState {
 }
 
 /** Une connexion ou déconnexion d'un invité de la box (`GET /box/guests`). */
-export interface BoxConnection {
+interface BoxConnection {
   /** Secondes depuis 1970. */
   at: number
   event: 'connect' | 'disconnect'

@@ -1,6 +1,6 @@
 // Les types de la description de l'API : une route documentée (RouteDoc, la source) et le document OpenAPI 3 qui en sort.
 
-export type Method = 'get' | 'post' | 'put' | 'delete'
+type Method = 'get' | 'post' | 'put' | 'delete'
 
 /** Le tag (le groupe) d'une route dans Swagger UI. */
 export type Group = 'Général' | 'Caméra' | 'Lumière' | 'Volet' | 'Prise' | 'Clim' | 'Box' | 'IA' | 'Page du réseau'
@@ -45,7 +45,7 @@ export interface BodyDoc {
 }
 
 /** La réponse en cas de succès. */
-export interface OkDoc {
+interface OkDoc {
   /** 200 par défaut. */
   status?: number
   description: string
@@ -76,7 +76,7 @@ export interface RouteDoc {
   errors?: number[]
 }
 
-export interface MediaType {
+interface MediaType {
   schema?: Schema
   example?: unknown
 }
@@ -108,7 +108,7 @@ export interface Operation {
   security?: Record<string, string[]>[]
 }
 
-export interface SecurityScheme {
+interface SecurityScheme {
   type: 'apiKey'
   in: 'header' | 'cookie'
   name: string

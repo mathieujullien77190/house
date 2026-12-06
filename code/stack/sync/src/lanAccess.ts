@@ -12,7 +12,7 @@ export interface LanAccess {
   ac: boolean
 }
 
-export const LAN_ACCESS_KEYS = ['enabled', 'cameras', 'shutters', 'lights', 'ac'] as const
+const LAN_ACCESS_KEYS = ['enabled', 'cameras', 'shutters', 'lights', 'ac'] as const
 
 export const DISABLED_LAN_ACCESS: LanAccess = { enabled: false, cameras: false, shutters: false, lights: false, ac: false }
 

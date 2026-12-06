@@ -12,7 +12,7 @@ export type ServoCommand = 'up' | 'down' | 'stop'
 export type ServoField = keyof ServoOrder
 
 /** Les trois ordres d'un volet. */
-export type ServoShutter = { [command in ServoCommand]: ServoOrder }
+type ServoShutter = { [command in ServoCommand]: ServoOrder }
 
 /** La configuration des servos (`GET`/`PUT /api/servos`) : l'adresse de l'ESP32 et, par numéro de volet, ses trois ordres. */
 export interface ServoSettings {

@@ -1,4 +1,3 @@
-import type { PlanRoom, PlanWall } from '@house/ui'
 import type { Positions } from './types'
 
 export const POLL_MS = 5000
@@ -9,9 +8,6 @@ export const UNKNOWN_MOTION_TEXT = 'Mouvement inconnu'
 export const DARK_TEXT = 'sombre'
 /** La clé de « busy » pendant « Tout allumer » ou « Tout éteindre » (la même que celle de @house/ui). */
 export const ALL_KEY = 'all'
-/** Le nom de l'étage, lu par les lecteurs d'écran (il n'est pas écrit dans le plan). */
-export const PLAN_TITLE = 'Rez-de-chaussée'
-/** Le nom du bouton retour de l'écran du plan (téléphone), lu par les lecteurs d'écran. */
 export const ERROR_TEXT = 'Le pont Hue n’a pas répondu.'
 export const NOT_CONFIGURED_TEXT = 'Le pont Hue n’est pas configuré (HUE_APP_KEY).'
 export const EMPTY_TEXT = 'Aucune lampe trouvée.'
@@ -43,46 +39,6 @@ export const EXCLUDED_FROM_ALL = ['voliere']
  * Les positions que le navigateur gardait avant que l'API ne les garde : lues comme les plus anciennes, jamais effacées ni réécrites.
  */
 export const LEGACY_STORAGE_KEY = 'house-lights-positions-v1'
-
-/**
- * Les pièces du rez-de-chaussée, la même géométrie que l'ancien plan du site de la maison (supprimé), ramenée à l'origine de la maison
- * (l'ancien plan la plaçait en 180, 100). Le salon est en L : il monte jusqu'à la cuisine.
- */
-export const PLAN_ROOMS: PlanRoom[] = [
-  // La chambre 1 descend jusqu'au mur de la chambre 2 (y = 190) : la partie gauche de l'ancien couloir est la chambre.
-  // Le mur entre la chambre 1 et la salle de bain / le couloir est à x = 135 (15 unités plus à gauche que sur l'ancien schéma).
-  { name: 'Chambre 1', rects: [{ x: 0, y: 0, w: 135, h: 190 }] },
-  { name: 'SdB', rects: [{ x: 135, y: 0, w: 75, h: 140 }] },
-  { name: 'Cuisine', rects: [{ x: 210, y: 0, w: 210, h: 140 }] },
-  { name: 'Escalier ↓ sous-sol', rects: [{ x: 420, y: 0, w: 120, h: 140 }] },
-  // Le couloir est la petite zone entre le mur de la chambre 1 (x = 135) et celui du salon (x = 210), là où est la lampe « Couloir ».
-  { name: 'Couloir', rects: [{ x: 135, y: 140, w: 75, h: 50 }] },
-  // L'entrée est deux fois plus étroite que sur l'ancien schéma (60 au lieu de 120), collée au mur est ; la place libérée est au salon.
-  // Devant la porte, dehors, le carré de l'entrée (1,5 m de large, de la même hauteur que la pièce : ses murs nord et sud sont dans l'alignement de ceux de l'entrée) : la maison n'est pas un rectangle parfait. Fondue à la pièce (un seul contour).
-  {
-    name: 'Entrée',
-    rects: [
-      { x: 480, y: 140, w: 60, h: 50 },
-      { x: 540, y: 140, w: 59, h: 50 },
-    ],
-  },
-  { name: 'Chambre 2', rects: [{ x: 0, y: 190, w: 210, h: 110 }] },
-  {
-    name: 'Salon',
-    rects: [
-      { x: 210, y: 140, w: 270, h: 160 },
-      { x: 420, y: 190, w: 120, h: 110 },
-    ],
-  },
-]
-
-/**
- * Les cloisons en plus du contour des pièces, en unités du plan. Entre « WC » et « SdB 5 », dans la colonne de la salle de bain
- * (x de 150 à 210) : un mur collé au mur de droite (x = 210) qui s'arrête à 170 et laisse 20 unités d'ouverture avant le mur de gauche.
- */
-export const PLAN_WALLS: PlanWall[] = [
-  { x1: 170, y1: 90, x2: 210, y2: 90 },
-]
 
 /**
  * Où sont posées les ampoules, par identifiant de lampe du pont : celles que tu as placées sur le plan (540 × 300, origine en haut
@@ -124,35 +80,6 @@ export const PLAN_CAGE = {
 }
 /** L'échelle du plan de la mosaïque : la maison fait 14 m (les 540 unités) sur 7,5 m (les 300), soit environ 39 unités le mètre. */
 export const UNITS_PER_METER = 39
-/** La terrasse orange clair autour de la maison : 1,5 m de large. */
-export const PLAN_TERRACE = 1.5 * UNITS_PER_METER
-export const PLAN_CAGE_LABEL = 'Cage à perruches'
-/** La zone dessinée du plan de la mosaïque : un terrain bien plus large que la maison, qui paraît plus petite. */
-export const PLAN_VIEW = { x: -325, y: -278, w: 1035, h: 1113 }
-/** Le terrain : un quart de cercle de 26 m de rayon (1014 unités, centre (700, -190), l arc côté rue au sud-ouest) plus une bande de 2 m (78 unités) au nord. */
-export const PLAN_GARDEN = 'M 700 -268 L -314 -268 L -314 -190 A 1014 1014 0 0 0 700 824 Z'
-/** Les arbres du terrain au départ (le plan de la mosaïque les laisse déplacer et garde leurs positions). */
-export const DEFAULT_TREES = [
-  { id: 't1', x: -242, y: -124, r: 16 },
-  { id: 't2', x: -196, y: 136, r: 18 },
-  { id: 't3', x: -60, y: 362, r: 14 },
-  { id: 't4', x: 113, y: 562, r: 18 },
-  { id: 't5', x: 348, y: 681, r: 16 },
-  { id: 't6', x: 601, y: 754, r: 14 },
-  { id: 't7', x: -150, y: -110, r: 16 },
-  { id: 't8', x: 80, y: -120, r: 14 },
-  { id: 't9', x: 250, y: -130, r: 18 },
-  { id: 't10', x: 640, y: 470, r: 16 },
-  { id: 't11', x: 650, y: 640, r: 14 },
-  { id: 't12', x: 600, y: 780, r: 16 },
-  // Trois arbres de plus, posés dehors de la propriété (à l'ouest, au-delà de l'arc de la rue) : à placer à la souris.
-  { id: 'dehors-1', x: -480, y: -120, r: 30 },
-  { id: 'dehors-2', x: -430, y: 120, r: 30 },
-  { id: 'dehors-3', x: -290, y: 430, r: 30 },
-  { id: 't13', x: 330, y: 560, r: 18 },
-  { id: 't14', x: 110, y: 600, r: 14 },
-  { id: 't15', x: 430, y: 690, r: 16 },
-]
 /** Le portail (à gauche, en haut mais pas tout en haut) et le portillon (en bas à droite, mais pas tout à droite), sur l'arc du terrain. */
 export const PLAN_GATES = [
   { id: 'portail', name: 'Portail', x1: -258, y1: 96, x2: -205, y2: 237 },
@@ -184,31 +111,6 @@ export const LAMP_PLACES: Record<string, { x: number; y: number }> = {
   '27': { x: 479.88, y: 164.02 },
   '28': { x: 236.17, y: 120.16 },
 }
-/** L entrée : une avancée de 1,5 m (sur 2 m de large), fondue dans le toit de la maison (un seul contour) et centrée sur la pièce Entrée (centre à 183 sur la carte de 333 de haut, d où y = 140). */
-export const PLAN_EXTENSION = { x: 540, y: 140, w: Math.round(1.5 * UNITS_PER_METER), h: 2 * UNITS_PER_METER }
-/** Le sol carrelé : à droite de la maison, de sa terrasse à la limite de propriété (x = 700) et jusqu au bas de la cage ; le sol de la cage elle-même ; le chemin du portillon. */
-export const PLAN_FLOORS = [
-  {
-    // Commence 2 unités en deçà du bord de la terrasse (637,5) : elles se chevauchent, pas de liseré entre elles.
-    x: Math.floor(540 + HOUSE_SHIFT + PLAN_TERRACE) - 2,
-    y: PLAN_CAGE.y + PLAN_CAGE.h,
-    w: 700 - Math.floor(540 + HOUSE_SHIFT + PLAN_TERRACE) + 2,
-    h: 358 - (PLAN_CAGE.y + PLAN_CAGE.h),
-  },
-  // Le joint entre le bas de la cage (y = -67) et le haut de la terrasse (y = -58,5), à droite de la maison : sans lui, un liseré sombre entre les carreaux.
-  { x: PLAN_CAGE.x, y: PLAN_CAGE.y + PLAN_CAGE.h, w: Math.round(540 + HOUSE_SHIFT + PLAN_TERRACE) - PLAN_CAGE.x, h: 10 },
-]
-/**
- * La haie sur toute la limite de propriété (à 14 unités en dedans) : l'arc, sauf au portail et au portillon ; le bord ouest et le bord nord
- * de la bande du haut ; le bord est, sauf à droite de la cage à perruches (de y = -262 à -67), seul endroit sans haie.
- */
-export const PLAN_HEDGES = [
-  'M -300 -190 A 1000 1000 0 0 0 -273 40',
-  'M -228 184 A 1000 1000 0 0 0 501 790',
-  'M 552 799 A 1000 1000 0 0 0 700 810',
-  'M -300 -190 L -300 -254 L 686 -254',
-  'M 686 -67 L 686 810',
-]
 /**
  * Deux caméras sur la cage à perruches : une en bas à droite qui regarde tout droit en haut, une en haut à gauche qui regarde tout droit
  * en bas ; leur champ de vision est un croissant (40 à 50°, de 24 unités (0,6 m) jusqu à 190 ou 260 : il part tout près de la caméra).
@@ -274,18 +176,9 @@ export const PLAN_GARAGE_CORNERS: [number, number][] = [
   [10, 93],
 ]
 /**
- * Le chemin carrelé de 1,5 m de large du portillon à la terrasse de la maison (y = 358) : son bout bas suit l'arc de la haie (rayon 1000)
- * pour ne pas dépasser dehors. Fondu dans le même tracé que le reste du pavage.
- */
-export const PLAN_FLOOR_PATHS = ['M 498 358 H 556 V 800 A 1000 1000 0 0 1 498 789 Z']
-/**
  * Les caméras de la maison qui sont sur le plan : le nom de la caméra (celui de l'API, le titre de sa vignette) et l'identifiant de son icône.
  * Passer la souris sur la vignette sélectionne l'icône ; sélectionner l'icône met la vignette en surbrillance.
  */
 export const PLAN_CAMERA_LINKS: Record<string, string> = { 'voliere-interieur': 'cage-bas-droite', 'voliere-exterieur': 'cage-haut-gauche', 'salon-de-jardin': 'cage-jardin', 'voliere-toit': 'entree' }
 /** La lampe « Perruche » (identifiant 26 du pont) dans la cage : au milieu (la cage va de 583 à 700 sur x, de -262 à -67 sur y). Son état est celui du pont. */
 export const PLAN_LAMP_POSITION = { x: 657, y: -143 }
-/** La prise connectée dans la cage, sous la lampe : son état (marche ou arrêt) est lu sur la prise. */
-export const PLAN_PLUG_POSITION = { x: 641, y: -96 }
-/** La lampe de la cage est dessinée de la taille de la prise (18 unités de large : rayon 9). */
-export const PLAN_LAMP_RADIUS = 9

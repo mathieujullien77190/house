@@ -10,7 +10,7 @@ import type { ShuttersService } from './shuttersService.ts'
 /** Un lever ou un coucher joué plus de deux heures après son heure est ignoré. */
 export const MAX_LATE_SECONDS = 7200
 /** Le décalage entre deux volets consécutifs : une minute. */
-export const STAGGER_SECONDS = 60
+const STAGGER_SECONDS = 60
 /** Le rythme du tour. */
 const TICK_MS = 60_000
 const DAY = 86400

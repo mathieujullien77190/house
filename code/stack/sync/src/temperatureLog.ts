@@ -6,8 +6,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import { messageOf, type Context } from './context.ts'
 import { fetchApi, type ApiTarget } from './power.ts'
 
-export const TEMPERATURE_TABLE = 'temperature_log'
-export const WEATHER_NAME = 'Météo'
+const TEMPERATURE_TABLE = 'temperature_log'
+const WEATHER_NAME = 'Météo'
 const HOUR_SECONDS = 3600
 
 /** Le nom d'une source en nom de colonne : sans accents, minuscules, lettres, chiffres et « _ » (« Clim Chambre matou » devient `clim_chambre_matou`). */

@@ -6,8 +6,8 @@ import type { DocStore } from './docStore.ts'
 export type ZonePoint = [number, number]
 export type Zones = Record<string, ZonePoint[]>
 
-export const MIN_POINTS = 3
-export const MAX_POINTS = 1000
+const MIN_POINTS = 3
+const MAX_POINTS = 1000
 const CAMERA = /^[\w-]{1,40}$/
 
 export const isCameraName = (name: string): boolean => CAMERA.test(name)

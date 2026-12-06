@@ -4,8 +4,8 @@
 /** Un sommet, en part de l'image : x de 0 (gauche) à 1 (droite), y de 0 (haut) à 1 (bas). */
 export type Point = [number, number]
 
-export const MIN_POINTS = 3
-export const MAX_POINTS = 1000
+const MIN_POINTS = 3
+const MAX_POINTS = 1000
 
 /** Un polygone valable : de 3 à 1000 sommets, chacun deux nombres entre 0 et 1. Rend null sinon. */
 export const parsePolygon = (value: unknown): Point[] | null => {

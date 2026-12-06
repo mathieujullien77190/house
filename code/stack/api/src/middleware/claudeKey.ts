@@ -5,7 +5,7 @@ import { timingSafeEqual } from 'node:crypto'
 import type { RequestHandler } from 'express'
 
 export const CLAUDE_KEY_HEADER = 'x-claude-key'
-export const MIN_CLAUDE_KEY_LENGTH = 16
+const MIN_CLAUDE_KEY_LENGTH = 16
 
 /** Ce que la clé de Claude peut faire : méthode et chemin complet. */
 const ALLOWED: [string, RegExp][] = [

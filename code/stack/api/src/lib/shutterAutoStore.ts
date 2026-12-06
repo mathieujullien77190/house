@@ -3,7 +3,7 @@
 // il évite de rejouer un ordre après un redémarrage, et d'agir sur un lever passé au moment où on active la règle.
 import type { DocStore } from './docStore.ts'
 
-export interface AutoState {
+interface AutoState {
   /** Ouvrir au lever du soleil. */
   open: boolean
   /** Fermer au coucher du soleil. */

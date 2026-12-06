@@ -13,7 +13,7 @@ export interface ServoOrder {
   hold: number
 }
 
-export interface ServoShutter {
+interface ServoShutter {
   up: ServoOrder
   down: ServoOrder
   stop: ServoOrder

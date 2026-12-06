@@ -14,7 +14,7 @@ export interface ServoOrder {
 }
 
 /** Les trois ordres d'un volet. */
-export interface ServoShutter {
+interface ServoShutter {
   up: ServoOrder
   down: ServoOrder
   stop: ServoOrder
@@ -29,7 +29,7 @@ export interface ServoConfig {
 
 const idle = (channel: number): ServoOrder => ({ channel, start: 0, end: 0, speed: 10, hold: 0.5 })
 
-export const DEFAULT_SERVO_SHUTTERS: Record<string, ServoShutter> = {
+const DEFAULT_SERVO_SHUTTERS: Record<string, ServoShutter> = {
   // Salon : les réglages validés à la main.
   '2': {
     down: { channel: 0, start: -42, end: -50, speed: 10, hold: 0.5 },

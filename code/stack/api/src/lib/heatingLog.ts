@@ -4,7 +4,7 @@ import type { Database } from '../db/database.ts'
 import type { JournalPost } from './journalClient.ts'
 
 /** D'où vient l'activation : la règle automatique, ou une commande de l'API (WebApp) avec une durée. Un geste sur la prise elle-même (bouton, appli Kasa) n'est pas noté. */
-export type HeatingOrigin = 'auto' | 'manuel'
+type HeatingOrigin = 'auto' | 'manuel'
 
 export interface HeatingEntry {
   /** Secondes depuis 1970. */

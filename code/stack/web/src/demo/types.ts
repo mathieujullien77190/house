@@ -9,7 +9,7 @@ export interface DemoRoom {
 }
 
 /** Une extinction en douceur en cours (la forme de `FadeState`, sans valeur manquante). */
-export interface DemoFade {
+interface DemoFade {
   fading: true
   ends_at: number
   started_at: number
@@ -18,7 +18,7 @@ export interface DemoFade {
 }
 
 /** Les réglages du chauffage automatique de la démo (la page Prise y lit et y écrit). */
-export interface DemoHeating {
+interface DemoHeating {
   enabled: boolean
   thresholdC: number
   minutes: number

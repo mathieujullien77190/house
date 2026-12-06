@@ -31,7 +31,6 @@ export const garden = (): Places => ({
     between([30, 1.5, 0], [31, 1.5, 0]),
     between([-2, 0.4, 1], [-1, 0.4, 1]),
   ],
-  trunks: [],
   roof: { x: [4, 8], z: [-2, 0, 2], y: [2, 2, 1.5] },
   feeder: { matrix: new THREE.Matrix4().makeTranslation(0, 1.3, 0), side: 0.28, above: 1.3, rim: 0.02, wall: 0.01 },
 })

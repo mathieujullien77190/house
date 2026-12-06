@@ -8,7 +8,7 @@ import { usePoll } from '@/lib/sharedPoll'
 import type { AcPatch, AcUnit } from '@/types'
 
 /** 'loading' avant la première réponse, 'none' : aucune unité configurée (503), 'off' : l'API ne répond pas, null : tout va bien. */
-export type AcProblem = 'loading' | 'none' | 'off' | null
+type AcProblem = 'loading' | 'none' | 'off' | null
 
 export interface AcUnits {
   /** Les unités, ou null tant qu'aucune lecture n'a réussi. */
@@ -22,7 +22,7 @@ export interface AcUnits {
 }
 
 /** Le salon en premier, les autres dans l'ordre de l'API (le tri est stable). */
-export const salonFirst = (units: AcUnit[]): AcUnit[] => [...units].sort((a, b) => Number(b.id === 'salon') - Number(a.id === 'salon'))
+const salonFirst = (units: AcUnit[]): AcUnit[] => [...units].sort((a, b) => Number(b.id === 'salon') - Number(a.id === 'salon'))
 
 export const useAcUnits = (apiKey: string): AcUnits => {
   const { data, error } = usePoll(acPoll, apiKey, POLL_MS)

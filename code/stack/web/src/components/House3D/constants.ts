@@ -380,7 +380,7 @@ export const CABLES_COUNT_TEXT = (count: number): string => (count === 0 ? 'Aucu
 export const CABLES_HINT = 'Chaque câble part du coin à droite quand on regarde le bureau, à terre. Chaque flèche l’allonge de 5 cm ; droite, gauche, avant et arrière sont ceux de qui regarde le bureau.'
 
 /** Le jaune du pont Hue en vue Matrix, et celui de ses traits vers les lampes. */
-export const HUE_COLOR = 0xffd400
+const HUE_COLOR = 0xffd400
 /** Les traits du pont Hue vers les lampes : jaune allumée, gris éteinte, rouge injoignable. */
 export const HUE_LINK_COLORS = { on: HUE_COLOR, off: 0x8a8f98, unreachable: 0xff2a1f }
 /** Les traits de la box : vert quand l'appareil répond, orange quand une clim est éteinte, rouge quand il ne répond pas. */

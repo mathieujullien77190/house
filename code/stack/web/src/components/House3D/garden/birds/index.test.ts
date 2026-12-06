@@ -34,15 +34,4 @@ describe('createFlock : les oiseaux du jardin de la maison', () => {
   it('un jardin vide : personne (la graine est tirée au hasard si on ne la donne pas)', () => {
     expect(createFlock(new THREE.Group()).birds).toEqual([])
   })
-
-  it('le pic épeiche, prêt mais absent de la volée, y vivrait sur les troncs', () => {
-    const { root } = buildScene(QUALITY.desktop)
-    FLOCK.push('woodpecker')
-    try {
-      expect(createFlock(root, 3).birds.at(-1)?.kind).toBe('woodpecker')
-      expect(createFlock(new THREE.Group(), 3).birds).toEqual([])
-    } finally {
-      FLOCK.pop()
-    }
-  })
 })

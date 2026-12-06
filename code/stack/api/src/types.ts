@@ -21,10 +21,10 @@ export interface EventRow {
   labelled_at?: number | null
 }
 
-export type Orientation = 'landscape' | 'portrait' | 'upright'
+type Orientation = 'landscape' | 'portrait' | 'upright'
 
 /** Le mode pluie d'une caméra (réglé dans House Sync) : éteint, pluie ou pluie forte. */
-export type RainMode = 'off' | 'rain' | 'heavy' | 'fog' | 'wind'
+type RainMode = 'off' | 'rain' | 'heavy' | 'fog' | 'wind'
 
 export interface CameraRow {
   camera: string

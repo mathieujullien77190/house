@@ -8,7 +8,7 @@ import { usePollInterval, usePollState } from '@/lib/sharedPoll'
 import type { ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 /** 'loading' avant la première réponse, 'none' : aucun volet configuré (503), 'off' : l'API ne répond pas, null : tout va bien. */
-export type ShuttersProblem = 'loading' | 'none' | 'off' | null
+type ShuttersProblem = 'loading' | 'none' | 'off' | null
 
 export interface Shutters {
   /** Les volets (et le mode simulation), ou null tant qu'aucune lecture n'a réussi. */

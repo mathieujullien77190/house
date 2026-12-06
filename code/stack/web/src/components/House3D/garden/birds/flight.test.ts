@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { indoors } from '@/components/House3D/layers'
 import { arcOf, flyAt, headingTo, turnTo } from './flight'
-import { restPose } from './pose'
 
 vi.mock('@/components/House3D/layers', () => ({ indoors: vi.fn(() => false) }))
 
@@ -50,20 +49,9 @@ describe('arcOf', () => {
 describe('flyAt', () => {
   const arc = (to: number) => ({ ...arcOf(new THREE.Vector3(), new THREE.Vector3(to, 0, 0), () => 0), h0: 1, h1: 2 })
 
-  it('part de son cap, suit sa route, prend celui d’arrivée ; ailes battantes entre les deux', () => {
-    const start = restPose()
-    expect(flyAt(arc(2), 0, start).heading).toBeCloseTo(1)
-    expect(start.flap).toBe(0)
-    expect(Math.cos(flyAt(arc(2), 1, restPose()).heading)).toBeCloseTo(Math.cos(2))
-    const middle = restPose()
-    flyAt(arc(2), 0.5, middle)
-    expect(middle).toMatchObject({ crouch: 0, flap: 1, tuck: 1, glide: 0, bank: 0 })
-  })
-
-  it('sur un long vol, il plane en virant', () => {
-    const pose = restPose()
-    flyAt(arc(10), 0.5, pose)
-    expect(pose.glide).toBe(1)
-    expect(pose.bank).toBeCloseTo(-0.3)
+  it('part de son cap, suit sa route, prend celui d’arrivée', () => {
+    expect(flyAt(arc(2), 0).heading).toBeCloseTo(1)
+    expect(Math.cos(flyAt(arc(2), 1).heading)).toBeCloseTo(Math.cos(2))
+    expect(flyAt(arc(2), 0.5).at.x).toBeCloseTo(1)
   })
 })

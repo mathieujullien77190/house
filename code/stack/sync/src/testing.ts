@@ -148,7 +148,7 @@ export interface BridgeAnswer {
   hang?: boolean
 }
 
-export interface FakeRequest extends EventEmitter {
+interface FakeRequest extends EventEmitter {
   options: RequestOptions
   destroyed: boolean
   idleMs: number

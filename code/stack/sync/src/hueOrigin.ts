@@ -46,7 +46,7 @@ export interface Schedule {
 }
 
 /** Une règle agit à l'heure pile : ses lampes bougent de 2 secondes avant (horloges) à 20 secondes après. */
-export const SCHEDULE_WINDOW = { before: 2, after: 20 }
+const SCHEDULE_WINDOW = { before: 2, after: 20 }
 
 /** La règle à heure fixe qui vient de partir à ce jour et à cette heure locale, ou null. */
 export const scheduleAt = (schedules: Schedule[], weekday: string, secondOfDay: number): Schedule | null =>
@@ -54,7 +54,7 @@ export const scheduleAt = (schedules: Schedule[], weekday: string, secondOfDay: 
 
 const ruleVerdict = (schedule: Schedule): Verdict => ({ origin: 'rule', detail: `règle à heure fixe du pont « ${schedule.name} » (${schedule.text})` })
 
-export const WINDOWS = {
+const WINDOWS = {
   button: 4000,
   scene: 4000,
   motion: 15_000,

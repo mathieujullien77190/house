@@ -23,7 +23,7 @@ describe('un perchoir', () => {
 
 describe('placesOf', () => {
   it('un jardin vide : rien', () => {
-    expect(placesOf(new THREE.Group())).toEqual({ perches: [], trunks: [], roof: null, feeder: null })
+    expect(placesOf(new THREE.Group())).toEqual({ perches: [], roof: null, feeder: null })
   })
 
   it('les branches presque à plat des arbres font des perchoirs, les gros tronçons debout des troncs (le pied d’abord)', () => {
@@ -43,16 +43,12 @@ describe('placesOf', () => {
     oak.scale.setScalar(2)
     // Le bois d'un massif qui n'est pas un arbre ne compte pas.
     root.add(oak, tree('plant', [[[0, 1, 0], [1, 1, 0], 0.05, 0.05]]))
-    const { perches, trunks } = placesOf(root)
+    const { perches } = placesOf(root)
     expect(perches).toHaveLength(1)
     expect(perches[0]).toMatchObject({ ra: 0.06, rb: 0.04, marked: false, wire: false, tag: null })
     expect(perches[0].a.toArray()).toEqual([10, 2, 0])
     expect(perches[0].heading).toBeCloseTo(Math.PI / 2)
     expect(perches[0].slope).toBeCloseTo(Math.hypot(2, 0.4) / 2)
-    expect(trunks.map((trunk) => [trunk.a.y, trunk.b.y, trunk.ra, trunk.rb])).toEqual([
-      [0, 2, 0.24, 0.16],
-      [0, 2, 0.22, 0.14],
-    ])
   })
 
   it('les endroits marqués, le toit et la mangeoire, dans le repère du jardin donné', () => {

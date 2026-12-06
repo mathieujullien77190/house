@@ -8,9 +8,9 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Context } from './context.ts'
 import { fetchApi, type ApiTarget } from './power.ts'
 
-export const BOX_KNOWN_TABLE = 'box_known'
-export const BOX_GUESTS_TABLE = 'box_guests'
-export const BOX_CONNECTIONS_TABLE = 'box_connections'
+const BOX_KNOWN_TABLE = 'box_known'
+const BOX_GUESTS_TABLE = 'box_guests'
+const BOX_CONNECTIONS_TABLE = 'box_connections'
 export const WATCH_INTERVAL_MS = 15_000
 
 export interface BoxDevice {
@@ -174,5 +174,3 @@ export const createBoxWatcher = (ctx: Context, targetOf: () => ApiTarget | null,
 
   return { poll }
 }
-
-export type BoxWatcher = ReturnType<typeof createBoxWatcher>

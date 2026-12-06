@@ -150,7 +150,7 @@ export type MotionEvent =
   { type: 'start'; at: number; score: number } | { type: 'end'; at: number; startedAt: number; durationSeconds: number; peak: number }
 
 /** Un calme plus court que cela ne casse pas un mouvement qui n'a pas encore duré assez (un objet qui bouge peut s'immobiliser une image) : au-delà, on oublie son début. */
-export const GAP_SECONDS = 1
+const GAP_SECONDS = 1
 
 /**
  * Un événement ne dure pas plus que cela : au-delà, il est fermé, et un mouvement qui continue en ouvre un nouveau. Sans limite, un bruit continu

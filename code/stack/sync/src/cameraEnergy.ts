@@ -8,9 +8,9 @@ import { messageOf, type Context } from './context.ts'
 import { addOnSecondsColumn, markOnTimeSince, ON_SECONDS_UPDATE, onTimeOf } from './onTime.ts'
 import { fetchCameraPower, type ApiTarget, type CameraPower } from './power.ts'
 
-export const CAMERA_ENERGY_TABLE = 'camera_energy'
+const CAMERA_ENERGY_TABLE = 'camera_energy'
 /** Le début du suivi (ISO), dans app_settings : posé au premier relevé. */
-export const SINCE_KEY = 'camera_energy_since'
+const SINCE_KEY = 'camera_energy_since'
 /** Un relevé vaut au plus 5 minutes : après une panne, on ne compte pas de consommation que personne n'a mesurée. */
 export const MAX_GAP_MS = 300_000
 const MINUTE_MS = 60_000
@@ -21,8 +21,8 @@ export const OFF_PEAK_PRICE_KWH = 0.1589
 export const PEAK_PRICE_KWH = 0.2142
 
 /** Les heures creuses (heure de Paris, la plage passe minuit) : des constantes, les mêmes que `api/src/lib/heatingSettings.ts` (Enedis, été comme hiver) ; si l'un change, changer l'autre. */
-export const OFF_PEAK_START = '23:10'
-export const OFF_PEAK_END = '07:10'
+const OFF_PEAK_START = '23:10'
+const OFF_PEAK_END = '07:10'
 
 /**
  * Les caméras que le switch lu par l'API ne voit pas (potager et portail sont sur le second switch, dont la lecture PoE est en attente : il parle HTTPS avec un certificat auto-signé) : une puissance **estimée** (W), celle

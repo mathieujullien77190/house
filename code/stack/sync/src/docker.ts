@@ -2,7 +2,7 @@
 // (power/house-docker.py). House Sync ne parle jamais au socket Docker : ce serait un accès root à la machine.
 import { readFile } from 'node:fs/promises'
 
-export interface DockerContainer {
+interface DockerContainer {
   name: string
   service: string
   image: string
@@ -25,7 +25,7 @@ export interface DockerContainer {
   processes: { pid: string; user: string; cpu: string; mem: string; command: string }[]
 }
 
-export interface DockerGlobal {
+interface DockerGlobal {
   engine: {
     version: string | null
     storageDriver: string | null

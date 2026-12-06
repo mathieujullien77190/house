@@ -4,8 +4,8 @@
 export type SignalLevel = 'good' | 'medium' | 'weak' | 'unknown'
 
 /** Bon à partir de −60 dBm, moyen jusqu'à −72 dBm, faible en dessous. */
-export const SIGNAL_GOOD_DBM = -60
-export const SIGNAL_MEDIUM_DBM = -72
+const SIGNAL_GOOD_DBM = -60
+const SIGNAL_MEDIUM_DBM = -72
 
 /** Le nombre de barres allumées de chaque niveau. */
 export const SIGNAL_BARS: Record<SignalLevel, number> = { good: 3, medium: 2, weak: 1, unknown: 0 }

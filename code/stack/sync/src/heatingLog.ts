@@ -3,7 +3,7 @@
 // l'API au moment de l'activation (tarif et puissance du moment) : House Sync le range sans le recalculer.
 import type { DatabaseSync } from 'node:sqlite'
 
-export const HEATING_LOG_TABLE = 'heating_log'
+const HEATING_LOG_TABLE = 'heating_log'
 
 export const createHeatingLogTable = (db: DatabaseSync): void => {
   db.exec(`

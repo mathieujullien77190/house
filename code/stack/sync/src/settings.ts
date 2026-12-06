@@ -7,8 +7,8 @@ import { isNight } from './sun.ts'
 
 // Les clips : toujours, seulement la nuit (de 30 min avant le coucher du soleil à 30 min après son lever), ou jamais.
 export const CLIP_MODES = ['always', 'night', 'off']
-export type ClipMode = 'always' | 'night' | 'off'
-export const NIGHT_MARGIN_SECONDS = 30 * 60
+type ClipMode = 'always' | 'night' | 'off'
+const NIGHT_MARGIN_SECONDS = 30 * 60
 /**
  * Le mode pluie d'une caméra : off (on ne fait rien) ou on. Allumé, quand la météo dit pluie ou pluie forte, la détection de mouvement est coupée (pas de clips) et une image est prise
  * toutes les `RAIN_SNAPSHOT_SECONDS` ; quand il ne pleut plus, tout revient comme avant (les réglages gardés ne changent jamais).
@@ -20,11 +20,11 @@ export const MAX_FOLIAGE_ZONES = 60
 export const MAX_STREAK_ZONES = 60
 export const MIN_STREAK_HEIGHT = 1
 export const MAX_STREAK_HEIGHT = 100
-export const DEFAULT_STREAK_HEIGHT = 10
+const DEFAULT_STREAK_HEIGHT = 10
 export type RainMode = 'off' | 'on'
 /** Le niveau qui s'applique à une caméra : éteint, pluie ou pluie forte (mode pluie), brouillard (mode brouillard, la nuit) ou vent (mode vent). */
 export type RainLevel = 'off' | 'rain' | 'heavy' | 'fog' | 'wind'
-export const RAIN_SNAPSHOT_SECONDS = 5
+const RAIN_SNAPSHOT_SECONDS = 5
 /** Images par seconde du direct 4K : de 1 à 25 (25 : toutes, au rythme de la caméra). */
 export const MAX_LIVE_FPS = 25
 /** La sensibilité de la détection de mouvement : de 1 (petits mouvements ignorés) à 5 (très sensible) ; 3 : les seuils de base. */

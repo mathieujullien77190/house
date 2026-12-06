@@ -11,7 +11,7 @@ export interface CpuSpecs {
   maxMhz: number | null
 }
 
-export interface DiskSpecs {
+interface DiskSpecs {
   model: string
   /** Capacité en octets. */
   size: number

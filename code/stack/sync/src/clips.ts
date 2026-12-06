@@ -17,12 +17,12 @@ export type Purged = { clips: number; snapshots: number; journal: number; events
 export const NOTHING_PURGED: Purged = { clips: 0, snapshots: 0, journal: 0, events: 0, merges: 0 }
 
 // Un clip peut ne pas être prêt au moment de la copie : on réessaie tant que l'enregistreur garde ses enregistrements.
-export const CLIP_RETRY_SECONDS = 6 * 3600
+const CLIP_RETRY_SECONDS = 6 * 3600
 // L'enregistreur écrit ses enregistrements par segments de 10 s : un clip demandé trop tôt après la fin de l'événement
 // est tronqué. On attend ce délai après la fin avant de copier.
-export const CLIP_SETTLE_SECONDS = 20
+const CLIP_SETTLE_SECONDS = 20
 /** Le ménage des clips passe **une fois par jour, à heure fixe** (heure de Paris) : un clip peut donc vivre jusqu'à N jours et presque 24 h (15 j 23 h pour N = 15), c'est voulu. */
-export const PURGE_AT = '04:00'
+const PURGE_AT = '04:00'
 /** Le jour (Paris) du dernier ménage fait, dans app_settings : le ménage ne se refait pas le même jour, même après un redémarrage. */
 export const PURGE_DONE_KEY = 'clips_purged_on'
 /** Si la liste des clips sauvegardés est illisible, le ménage sauté n'est retenté qu'au bout de ce délai (pas à chaque tour). */

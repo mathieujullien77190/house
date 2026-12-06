@@ -7,7 +7,7 @@ import type { DocStore } from './docStore.ts'
 
 /** `positive` : Claude a vu quelque chose ; `negative` : il n'a rien vu ; `doubt` : ni l'un ni l'autre. */
 export type ScanResult = 'positive' | 'negative' | 'doubt'
-export const SCAN_RESULTS: readonly ScanResult[] = ['positive', 'negative', 'doubt']
+const SCAN_RESULTS: readonly ScanResult[] = ['positive', 'negative', 'doubt']
 export const isScanResult = (value: unknown): value is ScanResult => SCAN_RESULTS.includes(value as ScanResult)
 
 export interface ScanEntry {

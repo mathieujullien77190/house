@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto'
 import type { DocStore } from './docStore.ts'
 
-export type AiRole = 'user' | 'assistant' | 'reset'
+type AiRole = 'user' | 'assistant' | 'reset'
 export type AiStatus = 'pending' | 'working' | 'done' | 'error'
 
 export interface AiMessage {

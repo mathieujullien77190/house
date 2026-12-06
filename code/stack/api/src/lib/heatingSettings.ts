@@ -34,11 +34,11 @@ export const DEFAULT_SETTINGS: HeatingSettings = {
   motionGuard: false,
 }
 
-export const MIN_THRESHOLD = -30
-export const MAX_THRESHOLD = 30
+const MIN_THRESHOLD = -30
+const MAX_THRESHOLD = 30
 /** Le même plafond que le minuteur de la prise. */
-export const MAX_MINUTES = 120
-export const MAX_COOLDOWN = 1440
+const MAX_MINUTES = 120
+const MAX_COOLDOWN = 1440
 
 /**
  * Les réglages demandés par une requête, fusionnés avec les actuels : une valeur absente garde l'ancienne.

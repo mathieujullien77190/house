@@ -1,12 +1,12 @@
-export type ClipMode = 'always' | 'night' | 'off'
+type ClipMode = 'always' | 'night' | 'off'
 
-export type Orientation = 'landscape' | 'portrait' | 'upright'
+type Orientation = 'landscape' | 'portrait' | 'upright'
 
 /** Le mode pluie : off ou on (on : il suit la météo). */
-export type RainMode = 'off' | 'on'
+type RainMode = 'off' | 'on'
 
 /** Le niveau de pluie qui s'applique maintenant : off, rain ou heavy. */
-export type RainLevel = 'off' | 'rain' | 'heavy' | 'fog' | 'wind'
+type RainLevel = 'off' | 'rain' | 'heavy' | 'fog' | 'wind'
 
 export interface CameraSetting {
   camera: string

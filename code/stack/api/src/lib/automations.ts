@@ -1,7 +1,7 @@
 // Les automatisations du pont Hue, mises en phrases : « Tous les jours à 10:00 », « Pièces : cuisine, Couloir », « Action : éteindre ».
 // Le pont (API v2, behavior_instance) garde chaque règle en JSON ; ici on n'en lit que ce qu'on sait dire. Des fonctions pures, sans réseau.
 
-export interface Rid {
+interface Rid {
   rid: string
   rtype: string
 }

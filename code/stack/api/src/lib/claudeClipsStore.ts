@@ -5,7 +5,7 @@ import type { DocStore } from './docStore.ts'
 
 /** La catégorie : humain, oiseau, chat, autre animal, autre (inhabituel). Un ancien `animal` est relu chat ou oiseau d'après sa note (`kindOfNote`). */
 export type ClaudeKind = 'person' | 'bird' | 'cat' | 'animal' | 'other'
-export const CLAUDE_KINDS: readonly ClaudeKind[] = ['person', 'bird', 'cat', 'animal', 'other']
+const CLAUDE_KINDS: readonly ClaudeKind[] = ['person', 'bird', 'cat', 'animal', 'other']
 /** L'importance des catégories, de la plus importante à la moins importante : elle décide de la catégorie d'un clip fusionné (et, dans un clip, de celle que choisit le scan). */
 export const KIND_IMPORTANCE: readonly ClaudeKind[] = ['person', 'animal', 'bird', 'cat', 'other']
 

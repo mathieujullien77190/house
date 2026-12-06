@@ -2,7 +2,7 @@
 // la box est dite injoignable (`reachable: false`) quand aucune des quatre ne répond. Le signal WiFi de chaque appareil vient des stations des points d'accès (cache de 10 s).
 import { FreeboxError, type FreeboxClient } from '../lib/freebox.ts'
 
-export interface BoxDevice {
+interface BoxDevice {
   name: string
   ip: string | null
   mac: string
@@ -18,7 +18,7 @@ export interface BoxDevice {
 }
 
 /** La liste des stations WiFi : lue (`ok`), refusée faute de droit (`denied`, la box répond `insufficient_rights`), ou illisible (`error`). */
-export type SignalAccess = 'ok' | 'denied' | 'error'
+type SignalAccess = 'ok' | 'denied' | 'error'
 
 export interface BoxState {
   configured: boolean
@@ -36,7 +36,7 @@ export interface BoxState {
 }
 
 /** Le WiFi invité de la box (réseau « invité » : une clé personnalisée). Le mot de passe n'est rendu que par `GET /box/guest-wifi`, jamais par `GET /box`. */
-export interface GuestWifi {
+interface GuestWifi {
   ssid: string | null
   password: string
   description: string | null
@@ -46,7 +46,7 @@ export interface GuestWifi {
 }
 
 /** Le filtrage par adresse MAC du WiFi de la box : son mode (`disabled`, `blacklist`, `whitelist`) et les adresses listées. */
-export interface MacFilter {
+interface MacFilter {
   state: string | null
   entries: { id: string; mac: string; type: string }[]
 }
@@ -184,7 +184,7 @@ const toDevice = (host: RawHost, leases: Set<string> | null, signals: Signals = 
   }
 
   /** Les appareils actifs d'abord, puis par nom. */
-  export const sortDevices = (devices: BoxDevice[]): BoxDevice[] =>
+const sortDevices = (devices: BoxDevice[]): BoxDevice[] =>
     [...devices].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }))
 
   /** `now` : les millisecondes depuis 1970 (injectée pour les essais), pour le cache des stations WiFi. */

@@ -3,7 +3,7 @@ import { SESSION_COOKIE } from '../middleware/session.ts'
 import { ROUTES } from './routes.ts'
 import type { Group, OpenApiDocument, Operation, Parameter, ResponseObject, RouteDoc, Schema } from './types.ts'
 
-export const KEY_HEADER_NAME = 'X-House-Key'
+const KEY_HEADER_NAME = 'X-House-Key'
 
 const TAGS: Record<Group, string> = {
   Général: 'Bienvenue, clé et session, certificat, ce document',

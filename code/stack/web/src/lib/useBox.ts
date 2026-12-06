@@ -7,7 +7,7 @@ import { fetchBox, setBoxWifi } from '@/lib/api'
 import type { BoxState } from '@/types'
 
 /** 'loading' avant la première réponse, 'off' : l'API ne répond pas, null : tout va bien. */
-export type BoxProblem = 'loading' | 'off' | null
+type BoxProblem = 'loading' | 'off' | null
 
 export interface BoxHook {
   /** L'état de la box, ou null tant qu'aucune lecture n'a réussi. */

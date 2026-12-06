@@ -26,7 +26,7 @@ export const clipOfId = (id: string): { at: number; camera: string } | null => {
 }
 
 /** L'icône et le nom de chaque catégorie dans l'alerte (les mêmes que la WebApp). */
-export const KIND_TEXT: Record<ClaudeKind, string> = { person: '👤 Humain', bird: '🐦 Oiseau', cat: '🐈 Chat', animal: '🦊 Autre animal', other: '❓ Autre' }
+const KIND_TEXT: Record<ClaudeKind, string> = { person: '👤 Humain', bird: '🐦 Oiseau', cat: '🐈 Chat', animal: '🦊 Autre animal', other: '❓ Autre' }
 const KIND_DEFAULT: Record<ClaudeKind, string> = { person: 'une personne', bird: 'un oiseau', cat: 'un chat', animal: 'un animal', other: 'quelque chose d’inhabituel' }
 /** Pas d'alerte pour ces catégories : ils passent tous les jours. */
 const QUIET: ReadonlySet<ClaudeKind> = new Set<ClaudeKind>(['cat', 'bird'])

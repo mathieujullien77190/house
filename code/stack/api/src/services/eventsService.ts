@@ -10,9 +10,9 @@ import type { SavedClipsStore } from '../lib/savedClipsStore.ts'
 import type { EventsRepository } from '../repositories/eventsRepository.ts'
 import type { EventDto, EventRow } from '../types.ts'
 
-export const MAX_EVENTS = 200
+const MAX_EVENTS = 200
 /** Avec une fenêtre (from, to), le client peut demander jusqu'à ce nombre d'événements. */
-export const MAX_WINDOW_EVENTS = 1000
+const MAX_WINDOW_EVENTS = 1000
 
 export interface EventsQuery {
   lastOnly: boolean

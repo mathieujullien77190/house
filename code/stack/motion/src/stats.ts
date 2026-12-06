@@ -91,7 +91,7 @@ export const tallPerMinute = (frames: StatFrame[], minHeight: number, durationSe
   return (total * 60) / Math.max(durationSeconds, MIN_RAIN_SECONDS)
 }
 
-export const FOLIAGE_SHARE = 0.3
+const FOLIAGE_SHARE = 0.3
 export const FOLIAGE_MIN_FRAMES = 5
 
 /** L'étiquette d'un mouvement d'après toutes ses images : la pluie l'emporte sur le feuillage ; rien : un mouvement ordinaire. */

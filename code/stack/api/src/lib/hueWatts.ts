@@ -4,7 +4,7 @@
 export const STANDBY_WATTS = 0.4
 
 /** La puissance maximale (watts) des modèles de la maison, d'après les fiches Hue, par `modelid`. */
-export const MODEL_WATTS: Record<string, number> = {
+const MODEL_WATTS: Record<string, number> = {
   /** Spot GU10 blanc ambiance. */
   LTG002: 5,
   /** Ampoule A60 E27 blanc ambiance. */

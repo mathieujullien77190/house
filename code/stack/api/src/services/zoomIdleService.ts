@@ -67,5 +67,3 @@ export const createZoomIdle = ({ cameras, zoom, viewers, log = console.log, now 
     },
   }
 }
-
-export type ZoomIdle = ReturnType<typeof createZoomIdle>

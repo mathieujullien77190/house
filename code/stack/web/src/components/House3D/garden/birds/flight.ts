@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { indoors } from '@/components/House3D/layers'
-import type { Arc, Pose } from './types'
+import type { Arc } from './types'
 
 /** Vitesse de vol (m/s) et hauteur de survol de la maison (m). */
 const FLIGHT = { speed: 3.2, over: 3.4 }
@@ -36,21 +36,11 @@ export const arcOf = (from: THREE.Vector3, to: THREE.Vector3, draw: () => number
   return { path, dur: Math.max(0.9, length / FLIGHT.speed), glide: flat > 7, dir }
 }
 
-/**
- * Où est l'oiseau à la part `f` (0 à 1) de ce vol, et son cap (il quitte `h0`, suit sa route, prend `h1` à l'arrivée) ; sa pose est complétée : accroupi au départ et
- * à l'arrivée, ailes qui battent et pattes repliées, et sur un long vol il plane un moment en virant.
- */
-export const flyAt = (arc: Arc & { h0: number; h1: number }, f: number, pose: Pose): { at: THREE.Vector3; heading: number } => {
+/** Où est l'oiseau à la part `f` (0 à 1) de ce vol, et son cap : il quitte `h0`, suit sa route, prend `h1` à l'arrivée. */
+export const flyAt = (arc: Arc & { h0: number; h1: number }, f: number): { at: THREE.Vector3; heading: number } => {
   const ease = THREE.MathUtils.smoothstep
   const s = ease(f, 0.04, 0.96)
   const ahead = arc.path(Math.min(1, s + 0.01)).sub(arc.path(Math.max(0, s - 0.01)))
   const way = headingTo(ahead.x, ahead.z)
-  pose.crouch = Math.max(0, 1 - Math.abs(f - 0.03) / 0.03, 1 - Math.abs(f - 0.98) / 0.02)
-  pose.flap = ease(f, 0.04, 0.1) * (1 - ease(f, 0.93, 0.98))
-  pose.tuck = pose.flap
-  if (arc.glide) {
-    pose.glide = ease(f, 0.3, 0.38) * (1 - ease(f, 0.72, 0.8))
-    pose.bank = -arc.dir * 0.3 * Math.sin(Math.PI * f)
-  }
   return { at: arc.path(s), heading: f < 0.5 ? turnTo(arc.h0, way, ease(f, 0.02, 0.12)) : turnTo(way, arc.h1, ease(f, 0.9, 0.99)) }
 }

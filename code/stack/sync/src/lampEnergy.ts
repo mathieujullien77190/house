@@ -8,9 +8,9 @@ import { messageOf, type Context } from './context.ts'
 import { addOnSecondsColumn, markOnTimeSince, ON_SECONDS_UPDATE, onTimeOf } from './onTime.ts'
 import { fetchLampPower, type ApiTarget, type LampPower } from './power.ts'
 
-export const LAMP_ENERGY_TABLE = 'lamp_energy'
+const LAMP_ENERGY_TABLE = 'lamp_energy'
 /** Le début du suivi (ISO), dans app_settings : posé au premier relevé. */
-export const LAMP_SINCE_KEY = 'lamp_energy_since'
+const LAMP_SINCE_KEY = 'lamp_energy_since'
 
 export const createLampEnergyTable = (db: DatabaseSync): void => {
   db.exec(`

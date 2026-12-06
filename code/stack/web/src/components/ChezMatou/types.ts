@@ -2,7 +2,7 @@ import type { AcPatch, AcUnit, HueRoom, ShutterCommand, ShutterInfo } from '@/ty
 import type { LightsRoom } from '@house/ui'
 
 /** Ce que la page autorise (les interrupteurs de House Sync), tel que `GET /lan/state` le rend. */
-export interface LanAccessFlags {
+interface LanAccessFlags {
   cameras: boolean
   shutters: boolean
   lights: boolean

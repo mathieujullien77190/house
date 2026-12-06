@@ -13,7 +13,7 @@ export interface Marker {
 }
 export type Markers = Record<string, Marker[]>
 
-export const MAX_MARKERS = 8
+const MAX_MARKERS = 8
 /** Les places permises, en parts de l'image : un repère peut sortir de la vidéo d'une demi-image de chaque côté. */
 export const MIN_PLACE = -0.5
 export const MAX_PLACE = 1.5

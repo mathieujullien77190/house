@@ -6,7 +6,7 @@ import { fetchCameraZoom, setCameraZoom } from '@/lib/api'
 import type { OpticalStage } from '@/lib/usePinchZoom'
 
 /** L'objectif va de ×1 à ×5 : la position de la caméra (0 à 28) est montrée sur cette échelle. */
-export const OPTICAL_MAX_LEVEL = 5
+const OPTICAL_MAX_LEVEL = 5
 /** Le silence après le dernier cran de molette avant d'envoyer la position. */
 export const SEND_DELAY_MS = 300
 /** Le temps que le niveau reste affiché après le dernier changement. */

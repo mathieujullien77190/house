@@ -7,7 +7,7 @@ import type { DocStore } from './docStore.ts'
 export type RecapKind = 'night' | 'day'
 export type RecapRating = 'interesting' | 'boring'
 
-export interface RecapPoint {
+interface RecapPoint {
   id: string
   /** Markdown simple, liens `house:` compris. */
   text: string
@@ -29,8 +29,8 @@ export interface Recap {
   points: RecapPoint[]
 }
 
-export const RECAP_KINDS: RecapKind[] = ['night', 'day']
-export const RECAP_RATINGS: RecapRating[] = ['interesting', 'boring']
+const RECAP_KINDS: RecapKind[] = ['night', 'day']
+const RECAP_RATINGS: RecapRating[] = ['interesting', 'boring']
 /** Les notes d'avant (quatre boutons), relues comme les deux d'aujourd'hui. */
 const OLD_RATINGS: Record<string, RecapRating> = { exceptional: 'interesting', weird: 'interesting', boring: 'boring' }
 export const MAX_RECAPS = 120

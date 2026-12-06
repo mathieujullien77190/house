@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import { limbsOf } from '@/components/House3D/garden/branches'
 import type { PerchMark, RoofMark } from '@/components/House3D/garden/perches'
 import { kindOf } from '@/components/House3D/merge'
-import { PERCH, TRUNK } from './constants'
-import type { Feeder, Perch, Places, Trunk } from './types'
+import { PERCH } from './constants'
+import type { Feeder, Perch, Places } from './types'
 
 /** Le rayon d'un perchoir à `u` (0 à 1 le long). */
 export const girth = (perch: Perch, u: number): number => THREE.MathUtils.lerp(perch.ra, perch.rb, u)
@@ -33,14 +33,12 @@ const treeLimbs = (root: THREE.Object3D, toRoot: THREE.Matrix4): { from: THREE.V
  * Les lieux où vivent les oiseaux dans `root`, dans son repère :
  * - les perchoirs : les branches presque à plat des arbres, et les endroits marqués (`userData.birdPerch` : le fil électrique, la pergola,
  *   la table blanche, les poubelles, les jardinières), pris tels quels ;
- * - les troncs : les tronçons de bois épais et presque debout, le pied d'abord ;
  * - la mangeoire (l'objet marqué `userData.feederTray`), null sans mangeoire.
  */
 export const placesOf = (root: THREE.Object3D): Places => {
   root.updateMatrixWorld(true)
   const toRoot = root.matrixWorld.clone().invert()
   const perches: Perch[] = []
-  const trunks: Trunk[] = []
   let feeder: Feeder | null = null
   let roof: RoofMark | null = null
   const perch = (a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, extra: Pick<Perch, 'marked' | 'wire' | 'tag'>): void => {
@@ -72,8 +70,6 @@ export const placesOf = (root: THREE.Object3D): Places => {
     const flat = Math.hypot(to.x - from.x, to.z - from.z)
     const radius = (thick + thin) / 2
     if (flat >= PERCH.flat && long / flat <= PERCH.slope && radius >= PERCH.thin) perch(from, to, thick, thin, { marked: false, wire: false, tag: null })
-    if (long >= TRUNK.long && flat / long <= TRUNK.lean && radius >= TRUNK.thick)
-      trunks.push(from.y <= to.y ? { a: from, b: to, ra: thick, rb: thin } : { a: to, b: from, ra: thin, rb: thick })
   }
-  return { perches, trunks, roof, feeder }
+  return { perches, roof, feeder }
 }
