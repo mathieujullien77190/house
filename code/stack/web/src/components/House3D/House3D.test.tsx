@@ -5,7 +5,7 @@ import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
 import type { Cable } from '@/lib/api'
 import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
-import { CABLE_START, CABLE_STEP, DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, WHEEL_STEP } from './constants'
+import { CABLE_START, CABLE_STEP, DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, ZOOM } from './constants'
 import type { Quality } from './constants'
 import type { Flock } from './garden/birds'
 import House3D from './House3D'
@@ -564,7 +564,8 @@ describe('House3D', () => {
     const element = host()
     aim(tagged('fixtureName', 'salon'), [1, -0.5, 1])
     view.unmount()
-    expect(h.cancelled).toEqual([1])
+    // La boucle (1), puis le glissement du pivot (aucun en cours : 0).
+    expect(h.cancelled).toEqual([1, 0])
     expect(h.disconnected.sort()).toEqual(['resize', 'visibility'])
     expect(h.controls[0].dispose).toHaveBeenCalledTimes(1)
     expect(h.controls[0].listeners.size).toBe(0)
@@ -783,7 +784,7 @@ describe('House3D : la molette et la vue Matrix', () => {
     return event
   }
 
-  it('la molette avance la caméra d’un pas fixe vers le pointeur, le pivot avec elle, sans limite de zoom', () => {
+  it('la molette avance la caméra d’une part de la distance vers le pointeur, le pivot avec elle, sans limite de zoom', () => {
     render(<House3D apiKey="k" />)
     frame()
     const [controls] = h.controls
@@ -793,19 +794,21 @@ describe('House3D : la molette et la vue Matrix', () => {
     const pivot = controls.target.clone()
     const event = wheel(-100)
     expect(event.defaultPrevented).toBe(true)
-    // Le pas est le même, quelle que soit la distance : une encoche = WHEEL_STEP.
-    expect(camera().position.distanceTo(before)).toBeCloseTo(WHEEL_STEP)
-    expect(controls.target.distanceTo(pivot)).toBeCloseTo(WHEEL_STEP)
+    // Le pas suit la distance à ce qui est sous le pointeur, entre les bornes du zoom.
+    const step = camera().position.distanceTo(before)
+    expect(step).toBeGreaterThanOrEqual(ZOOM.least - 1e-9)
+    expect(step).toBeLessThanOrEqual(ZOOM.most)
+    expect(controls.target.distanceTo(pivot)).toBeCloseTo(step)
     // Le zoom est dessiné.
     expect(h.frames).toHaveLength(1)
     frame()
     // Vers l'arrière : le même pas dans l'autre sens ; un grand coup de molette vaut au plus trois pas.
     const forward = camera().position.clone()
     wheel(100)
-    expect(camera().position.distanceTo(forward)).toBeCloseTo(WHEEL_STEP)
+    expect(camera().position.distanceTo(forward)).toBeCloseTo(step)
     expect(camera().position.distanceTo(before)).toBeCloseTo(0)
     wheel(5000)
-    expect(camera().position.distanceTo(before)).toBeCloseTo(3 * WHEEL_STEP)
+    expect(camera().position.distanceTo(before)).toBeCloseTo(3 * step)
     // Aucun cran : rien ne bouge.
     const still = camera().position.clone()
     wheel(0)

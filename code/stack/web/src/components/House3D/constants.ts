@@ -229,8 +229,11 @@ export const RECESS = { width: 0.62, bottom: 0.28, top: 0.86, depth: 0.35 }
 
 /** Un clic sur une ampoule : la souris n'a pas glissé de plus de tant de pixels entre l'appui et le relâchement. */
 export const CLICK_SLOP = 5
-/** Un cran de molette : de combien la caméra avance vers la souris (m), quelle que soit la distance. */
-export const WHEEL_STEP = 0.5
+/**
+ * Le zoom : un cran de molette avance la caméra d'une part de la distance à ce qui est sous la souris, entre `least` et `most` (m) : vite dans le jardin, finement de près.
+ * `far` : au-delà (m), ou sans rien dessous, c'est la distance prise. Au doigt, le pivot de la vue est replacé sur ce qui est au centre de l'écran (même plage) au début du geste.
+ */
+export const ZOOM = { share: 0.15, least: 0.1, most: 10, far: 40 }
 /** La couleur d'un écran éteint : les deux du bureau et la télé. */
 export const SCREEN_OFF = 0x06070a
 
@@ -388,3 +391,6 @@ export const REACH_COLORS = { on: 0x2fd45a, off: 0xff9a1f, down: 0xff2a1f }
 
 /** Le switch PoE de chaque caméra (le 1 par défaut) : les trois caméras du second switch (`SWITCH2_PORTS`). Avec son port, il dit quel voyant de quel switch s'allume. */
 export const CAMERA_SWITCH: Record<string, 1 | 2> = { 'voliere-toit': 2, potager: 2, portail: 2 }
+
+// Durée (ms) du glissement du pivot vers le point cliqué.
+export const PIVOT_GLIDE_MS = 300

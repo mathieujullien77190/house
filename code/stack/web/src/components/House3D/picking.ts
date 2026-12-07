@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { CLICK_SLOP, ESP_CONTROLS, ESP_LINK_COLOR, HUE_LINK_COLORS, REACH_COLORS, WHEEL_STEP } from './constants'
+import { CLICK_SLOP, ESP_CONTROLS, ESP_LINK_COLOR, HUE_LINK_COLORS, PIVOT_GLIDE_MS, REACH_COLORS, ZOOM } from './constants'
 import type { Actions } from './engine'
 import { acMeshes, cameraMeshes } from './live'
 import type { Tv } from './tv'
@@ -29,7 +29,7 @@ export interface PickingDeps {
 }
 
 /**
- * La souris dans la scène : la molette avance la caméra d'un pas fixe vers ce qui est sous le curseur, un clic sans glisser agit sur ce qu'il vise (une lampe ou une clim s'allume ou
+ * La souris dans la scène : la molette avance la caméra d'une part de la distance à ce qui est sous le curseur (`ZOOM`), un clic sans glisser agit sur ce qu'il vise (une lampe ou une clim s'allume ou
  * s'éteint, une caméra s'ouvre, le radiateur commande la prise, un écran montre la vue d'une caméra, un volet monte ou descend), et la souris devient une main au-dessus d'une cible.
  * `dispose` retire tous les écouteurs.
  */
@@ -46,15 +46,25 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
   // Les clics visent la maison comme le jardin.
   raycaster.layers.enableAll()
   const aim = new THREE.Vector2()
-  // La molette avance ou recule la caméra d'un pas fixe vers ce qui est sous la souris, sans limite : le pas ne dépend pas de la distance
-  // (le zoom de OrbitControls est un facteur : plus on s'approche, moins il avance). Le pivot suit la caméra, la distance au pivot ne change pas.
+  // La molette avance ou recule la caméra vers ce qui est sous la souris, d'une part de sa distance (`ZOOM`) : le pas suit l'échelle de la scène (le jardin se traverse en peu de crans,
+  // de près le pas reste fin). Le pivot suit la caméra, la distance au pivot ne change pas.
   const heading = new THREE.Vector3()
+  // La distance au premier objet visé par le rayon (les oiseaux, lignes et sprites ne comptent pas), `far` sans rien ; gardée un instant : le rayon coûte.
+  let measured = { at: -Infinity, distance: ZOOM.far }
+  const distanceAlong = (): number => {
+    const now = performance.now()
+    if (now - measured.at < 120) return measured.distance
+    const hit = raycaster.intersectObject(root, true).find(({ object }) => (object as THREE.Mesh).isMesh && object.visible && object.userData.bird !== true)
+    measured = { at: now, distance: Math.min(ZOOM.far, hit?.distance ?? ZOOM.far) }
+    return measured.distance
+  }
   const onWheel = (e: WheelEvent) => {
     e.preventDefault()
     e.stopImmediatePropagation()
     const rect = canvas.getBoundingClientRect()
     raycaster.setFromCamera(aim.set(((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2), camera)
-    heading.copy(raycaster.ray.direction).multiplyScalar((-Math.sign(e.deltaY) * WHEEL_STEP * Math.min(3, Math.abs(e.deltaY) / 100)) || 0)
+    const step = THREE.MathUtils.clamp(distanceAlong() * ZOOM.share, ZOOM.least, ZOOM.most)
+    heading.copy(raycaster.ray.direction).multiplyScalar((-Math.sign(e.deltaY) * step * Math.min(3, Math.abs(e.deltaY) / 100)) || 0)
     camera.position.add(heading)
     controls.target.add(heading)
     controls.update()
@@ -199,8 +209,35 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     return (hit?.object.userData.warning as { camera: string; id: string } | undefined) ?? null
   }
   let pressed: { x: number; y: number } | null = null
+  // Au doigt, le pincement et le glisser à deux doigts avancent d'une part de la distance au pivot : un pivot resté loin devant bloque le zoom, et rend le déplacement minuscule de près.
+  // Au début du geste, le pivot est donc replacé sur ce qui est au centre de l'écran (la caméra ne bouge pas).
+  const repivot = (): void => {
+    raycaster.setFromCamera(aim.set(0, 0), camera)
+    measured = { at: -Infinity, distance: ZOOM.far }
+    const distance = Math.max(ZOOM.least, distanceAlong())
+    controls.target.copy(camera.position).addScaledVector(raycaster.ray.direction, distance)
+  }
+  // Un clic sur le décor (rien d'autre à faire) en fait le centre de rotation : le pivot glisse vers le point touché, la vue se recentre dessus (le rayon est celui du clic).
+  let glide = 0
+  const pivotOn = (): void => {
+    const hit = raycaster.intersectObject(root, true).find(({ object }) => (object as THREE.Mesh).isMesh && object.visible && object.userData.bird !== true)
+    if (!hit) return
+    const from = controls.target.clone()
+    const start = performance.now()
+    cancelAnimationFrame(glide)
+    const step = (): void => {
+      const t = Math.min(1, (performance.now() - start) / PIVOT_GLIDE_MS)
+      controls.target.lerpVectors(from, hit.point, t * (2 - t))
+      controls.update()
+      invalidate()
+      if (t < 1) glide = requestAnimationFrame(step)
+    }
+    glide = requestAnimationFrame(step)
+  }
   const onPointerDown = (e: PointerEvent) => {
+    cancelAnimationFrame(glide)
     pressed = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
+    if (e.pointerType === 'touch') repivot()
   }
   const onPointerMove = (e: PointerEvent) => {
     if (e.buttons === 0) canvas.style.cursor = bird?.under(e.clientX, e.clientY) || lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() || sourceUnder() !== null || shutterUnder() ? 'pointer' : ''
@@ -266,6 +303,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
       }
       const shutter = shutterUnder()
       if (shutter) actions.current.shutter(shutter)
+      else pivotOn()
     }
   }
   canvas.addEventListener('pointerdown', onPointerDown)
@@ -286,6 +324,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     refreshLinks()
   }
   const dispose = () => {
+    cancelAnimationFrame(glide)
     clearLinks()
     root.remove(links)
     host.removeEventListener('mousedown', noAutoscroll)

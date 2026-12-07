@@ -4,6 +4,8 @@ import type { AnimatedKind, AnimatedPose, BirdData, ClipName, Frame, MeshData, P
 
 /** Les clips qui ne tournent pas en boucle. */
 const ONCE: ClipName[] = ['takeoff', 'land']
+/** Les maillages jamais montrés : les plumes de vol du pigeon (`feathers_mesh`, un flou de plumes qui clignote au décollage, en vol et à l'atterrissage), retirées à la demande. */
+const HIDDEN: Partial<Record<AnimatedKind, string[]>> = { pigeon: ['feathers_mesh'] }
 /** Au repos : la tête rentrée (radians) et le corps posé plus bas sur ses pattes, qui ne bougent pas (part de la longueur). */
 const REST = { head: 0.28, sink: 0.07 }
 /** Les sommets des pieds : à moins de cette hauteur (unités du modèle). */
@@ -210,7 +212,8 @@ export const buildAnimated = (kind: AnimatedKind): AnimatedModel => {
     const { visible } = clipOf(nameOf(kind, shown.clip))
     for (const mesh of skins) {
       const frames = visible[mesh.name]
-      mesh.visible = frames === undefined ? mesh.name === 'body' : frames[place(shown, frames.length)[0]] === '1'
+      if (HIDDEN[kind]?.includes(mesh.name)) mesh.visible = false
+      else mesh.visible = frames === undefined ? mesh.name === 'body' : frames[place(shown, frames.length)[0]] === '1'
     }
   }
   apply({ from: { clip: 'idle', t: 0 }, to: { clip: 'idle', t: 0 }, mix: 1, rest: 0 })

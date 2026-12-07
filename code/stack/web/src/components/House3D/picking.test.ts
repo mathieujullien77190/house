@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { ESP_LINK_COLOR, HUE_LINK_COLORS, REACH_COLORS, WHEEL_STEP } from './constants'
+import { ESP_LINK_COLOR, HUE_LINK_COLORS, PIVOT_GLIDE_MS, REACH_COLORS, ZOOM } from './constants'
 import type { Actions } from './engine'
 import { MATRIX_SHUTTER } from './matrix'
 import { createPicking } from './picking'
@@ -75,21 +75,25 @@ const wheel = (canvas: HTMLCanvasElement, deltaY: number): WheelEvent => {
 }
 
 describe('createPicking : la molette', () => {
-  it('avance la caméra et le pivot d’un pas fixe vers ce qui est sous la souris, et redemande une image', () => {
+  it('avance la caméra et le pivot d’une part de la distance vers ce qui est sous la souris, et redemande une image', () => {
     const { canvas, camera, controls, invalidate } = stage()
     const event = wheel(canvas, -100)
     expect(event.defaultPrevented).toBe(true)
-    expect(camera.position.z).toBeCloseTo(5 - WHEEL_STEP)
-    expect(controls.target.z).toBeCloseTo(-WHEEL_STEP)
+    // Le pas est une part de la distance à ce qui est sous la souris, entre les bornes.
+    const step = 5 - camera.position.z
+    expect(step).toBeGreaterThanOrEqual(ZOOM.least - 1e-9)
+    expect(step).toBeLessThanOrEqual(ZOOM.most)
+    expect(controls.target.z).toBeCloseTo(-step)
     expect(controls.update).toHaveBeenCalledTimes(1)
     expect(invalidate).toHaveBeenCalledTimes(1)
   })
   it('recule dans l’autre sens, au plus trois pas par coup, et ne bouge pas sans cran', () => {
     const { canvas, camera } = stage()
     wheel(canvas, 100)
-    expect(camera.position.z).toBeCloseTo(5 + WHEEL_STEP)
+    const step = camera.position.z - 5
+    expect(step).toBeGreaterThan(0)
     wheel(canvas, 9000)
-    expect(camera.position.z).toBeCloseTo(5 + WHEEL_STEP + 3 * WHEEL_STEP)
+    expect(camera.position.z).toBeCloseTo(5 + step + 3 * step)
     const before = camera.position.z
     wheel(canvas, 0)
     expect(camera.position.z).toBe(before)
@@ -102,6 +106,64 @@ describe('createPicking : la molette', () => {
     const left = Object.assign(new Event('mousedown', { cancelable: true }), { button: 0 })
     host.dispatchEvent(left)
     expect(left.defaultPrevented).toBe(false)
+  })
+})
+
+describe('createPicking : le pivot', () => {
+  const touch = (canvas: HTMLCanvasElement) => canvas.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 50, clientY: 50, button: 0, buttons: 1, pointerType: 'touch' }))
+
+  it('au doigt, l’appui replace le pivot sur ce qui est au centre de l’écran, sans bouger la caméra', () => {
+    const { canvas, camera, controls } = stage()
+    controls.target.set(0, 0, -50)
+    touch(canvas)
+    // La face avant du cube (1 m de côté, au centre) est à 4,5 m de la caméra.
+    expect(controls.target.distanceTo(new THREE.Vector3(0, 0, 0.5))).toBeCloseTo(0)
+    expect(camera.position.z).toBe(5)
+  })
+  it('au doigt, sans rien au centre de l’écran : le pivot à la distance `far`', () => {
+    const { canvas, controls, hit } = stage()
+    hit.visible = false
+    touch(canvas)
+    expect(controls.target.z).toBeCloseTo(5 - ZOOM.far)
+  })
+  it('un clic sur le décor fait glisser le pivot vers le point touché ; sans rien sous le clic, ou après le démontage, rien', () => {
+    const frames: (() => void)[] = []
+    const cancelled: number[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback))
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => cancelled.push(id))
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    try {
+      const { click, controls, invalidate, hit, picking } = stage()
+      controls.target.set(2, 0, 0.5)
+      click()
+      expect(frames).toHaveLength(1)
+      // À mi-durée : en chemin (la course ralentit à l'arrivée), une image de plus est demandée.
+      now.mockReturnValue(1000 + PIVOT_GLIDE_MS / 2)
+      frames[0]()
+      expect(controls.target.x).toBeCloseTo(0.5)
+      expect(invalidate).toHaveBeenCalled()
+      expect(frames).toHaveLength(2)
+      // À la fin : le pivot est sur la face avant du cube, plus rien n'est demandé.
+      now.mockReturnValue(1000 + 2 * PIVOT_GLIDE_MS)
+      frames[1]()
+      expect(controls.target.distanceTo(new THREE.Vector3(0, 0, 0.5))).toBeCloseTo(0)
+      expect(frames).toHaveLength(2)
+      // Rien sous le clic : pas de glissement.
+      hit.visible = false
+      click()
+      expect(frames).toHaveLength(2)
+      // Un nouvel appui et le démontage arrêtent le glissement en cours.
+      picking.dispose()
+      expect(cancelled).toContain(2)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+  it('à la souris, l’appui ne touche pas au pivot', () => {
+    const { pointer, controls } = stage()
+    controls.target.set(0, 0, -50)
+    pointer('pointerdown')
+    expect(controls.target.z).toBe(-50)
   })
 })
 
