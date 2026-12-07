@@ -108,6 +108,8 @@ Fichiers : `services/acService.ts`, `lib/mitsubishiClient.ts`.
 
 - Module Wi-Fi MAC-577IF-E, API **locale** : XML chiffré AES-128-CBC (clé par défaut d'un module non enregistré), trames CN105. Le module refuse `fetch` (403) : le client passe par `node:http`, une file par module. Réserver l'adresse de chaque module dans la Freebox.
 - `POST /ac/<id>` rend l'état avec le changement, **sans relire** (le module met 2 à 3 s).
+- **Consommation** (`watts`, `energyKwh` de `GET /ac`, trame 0x06) : un seul groupe extérieur pour les trois unités. Le module de la **chambre Matou** donne la puissance du **groupe entier**, même quand cette unité est éteinte ; salon et chambre invité ne donnent que leur ventilateur intérieur (1 à 20 W). Essai piloté du 7 décembre 2026 ; échelle en watts **confirmée au Linky** le même jour, mais le module **surestime d'environ 30 %** (rapport Linky / module de 0,78, 0,78 puis 0,76 sur trois mesures entre 300 et 550 W ; House Sync en tire un coût « estimé » à l'affichage). **Valeur gardée brute, sans facteur** (choix de l'utilisateur) : à revoir avec une mesure à forte puissance. Elle redescend lentement après l'arrêt (4 min). House Sync en tire la table `ac_energy` (`../../../sync/src/acEnergy.ts`).
+- Autres octets vus, non lus : trame 0x03 octet 5 (température extérieure), octets 11 à 13 (minutes de marche du compresseur) ; trame 0x06 octet 4 (compresseur en marche).
 
 ## Freebox (`/box`)
 

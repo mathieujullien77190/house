@@ -23,6 +23,14 @@ export interface AcReading {
   wideVane: string | null
   /** Le signal Wi-Fi du module en dBm. */
   rssi: number | null
+  /**
+   * La puissance électrique en watts que l'unité dit consommer (trame 0x06) ; null si elle ne la donne pas. Dans la maison (un groupe extérieur pour les trois unités),
+   * le module de la chambre Matou donne celle du **groupe extérieur entier** (même unité éteinte), les autres seulement leur ventilateur intérieur (essai du 7 décembre 2026).
+   * L'échelle est bien en watts, mais le module SURESTIME d'environ 30 % : comparé au Linky le 7 décembre 2026 (part de la clim : 419 VA au compteur pour 539 W lus, puis 300 VA pour 391 W ; rapport 0,78 les deux fois, mesuré entre 300 et 550 W seulement). Valeur gardée brute, sans correction (choix de l'utilisateur). Elle redescend aussi lentement après l'arrêt (4 min).
+   */
+  watts: number | null
+  /** Le compteur d'énergie de l'unité en kWh (pas de 0,1), depuis sa pose ; null si elle ne le donne pas. */
+  energyKwh: number | null
 }
 
 /** Ce qu'on change d'un coup : seuls les champs donnés bougent, les autres réglages de l'unité restent. */
@@ -124,9 +132,9 @@ export const commandFrame = (patch: AcPatch): string => {
   return Buffer.from([...frame, checksum(frame)]).toString('hex')
 }
 
-/** Les trames de l'état (<CODE><VALUE>) → la lecture : le type 0x02 donne l'alimentation, le mode, la consigne et le ventilateur ; le type 0x03, la température de la pièce. */
+/** Les trames de l'état (<CODE><VALUE>) → la lecture : le type 0x02 donne l'alimentation, le mode, la consigne et le ventilateur ; le type 0x03, la température de la pièce ; le type 0x06, la puissance (octets 5 et 6, watts) et le compteur d'énergie (octets 7 et 8, dixièmes de kWh). */
 export const parseReading = (values: string[], rssi: number | null): AcReading => {
-  const reading: AcReading = { power: false, mode: null, targetTemp: null, roomTemp: null, fan: null, vane: null, wideVane: null, rssi }
+  const reading: AcReading = { power: false, mode: null, targetTemp: null, roomTemp: null, fan: null, vane: null, wideVane: null, rssi, watts: null, energyKwh: null }
   for (const hex of values) {
     const bytes = [...Buffer.from(hex, 'hex')]
     if (bytes.length < 22 || bytes[0] !== 0xfc || bytes[1] !== 0x62) continue
@@ -141,6 +149,9 @@ export const parseReading = (values: string[], rssi: number | null): AcReading =
       reading.wideVane = WIDE_VANES[data[10] & 0x0f] ?? null
     } else if (data[0] === 0x03) {
       reading.roomTemp = data[6] ? (data[6] - 128) / 2 : 10 + data[3]
+    } else if (data[0] === 0x06) {
+      reading.watts = (data[5] << 8) | data[6]
+      reading.energyKwh = ((data[7] << 8) | data[8]) / 10
     }
   }
   return reading

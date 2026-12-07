@@ -91,9 +91,17 @@ test('la lecture : consigne et température de la pièce, nouvelle et ancienne f
     ],
     -50,
   )
-  assert.deepEqual(state, { power: true, mode: 'cool', targetTemp: 21.5, roomTemp: 20.5, fan: '1', vane: 'auto', wideVane: null, rssi: -50 })
+  assert.deepEqual(state, { power: true, mode: 'cool', targetTemp: 21.5, roomTemp: 20.5, fan: '1', vane: 'auto', wideVane: null, rssi: -50, watts: null, energyKwh: null })
   const old = parseReading([reading(0x02, { 3: 0, 4: 9, 5: 10, 6: 9, 7: 9 }), reading(0x03, { 3: 12 })], null)
-  assert.deepEqual(old, { power: false, mode: null, targetTemp: 21, roomTemp: 22, fan: null, vane: null, wideVane: null, rssi: null })
+  assert.deepEqual(old, { power: false, mode: null, targetTemp: 21, roomTemp: 22, fan: null, vane: null, wideVane: null, rssi: null, watts: null, energyKwh: null })
+})
+
+test('la lecture : la trame 0x06 donne la puissance en watts et le compteur en dixièmes de kWh', () => {
+  // 0x021b = 539 W ; 0xa215 = 41493 dixièmes = 4149,3 kWh
+  const state = parseReading([reading(0x06, { 5: 0x02, 6: 0x1b, 7: 0xa2, 8: 0x15 })], null)
+  assert.equal(state.watts, 539)
+  assert.equal(state.energyKwh, 4149.3)
+  assert.deepEqual(parseReading([reading(0x06, {})], null), { power: false, mode: null, targetTemp: null, roomTemp: null, fan: null, vane: null, wideVane: null, rssi: null, watts: 0, energyKwh: 0 })
 })
 
 test('le client : lecture, changement, file par module, erreurs', async () => {
