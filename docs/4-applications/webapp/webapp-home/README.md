@@ -47,8 +47,8 @@ Les câbles sont d’un **rose tirant sur le rouge**, avec une petite icône RJ4
 
 Le rappel sous la scène dit : « Glisse (clic gauche ou clic molette) pour tourner, clic droit pour déplacer, molette (ou pincement) pour zoomer. »
 
-- Souris : glisser avec le clic gauche (ou la molette enfoncée) pour tourner, clic droit pour déplacer, molette pour avancer vers le pointeur.
-- Doigts : glisser pour tourner, pincer pour zoomer.
+- Souris : glisser avec le clic gauche (ou la molette enfoncée) pour tourner, clic droit pour déplacer, molette pour avancer vers le pointeur : d'un pas proportionnel à la distance de ce qui est sous lui (quelques crans pour traverser le jardin, un pas fin de près). Un clic sur le décor (ni lampe, ni appareil, ni fenêtre) en fait le centre de rotation : la vue glisse vers le point touché et tourne ensuite autour.
+- Doigts : glisser pour tourner, pincer pour zoomer. Au début du geste, la vue tourne et zoome autour de ce qui est au centre de l'écran : on peut s'approcher aussi près qu'on veut, sans butée.
 - Un appui qui glisse de plus de quelques pixels compte comme un déplacement, pas comme un clic.
 
 ## Ce qui se clique

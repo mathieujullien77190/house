@@ -105,7 +105,7 @@ Les schémas de câblage sont dans la rubrique électronique : [volets Somfy](..
 
 ## Consommation
 
-House Sync estime la consommation dans l'onglet [Machine](../../4-applications/house-sync/sync-machine/README.md) : caméras (puissance PoE mesurée par le switch), lampes Hue (estimée d'après la luminosité), processeur du mini PC (mesuré, processeur seul) et chauffage. Ce sont des **estimations** : la consommation réelle du mini PC (carte mère, SSD, ventilateur) est plus haute.
+House Sync estime la consommation dans l'onglet [Machine](../../4-applications/house-sync/sync-machine/README.md) : caméras (puissance PoE mesurée par le switch), lampes Hue (estimée d'après la luminosité), processeur du mini PC (mesuré, processeur seul), chauffage et pompes à chaleur (puissance annoncée par les unités, le groupe extérieur étant compté sur la ligne de la chambre Matou). Ce sont des **estimations** : la consommation réelle du mini PC (carte mère, SSD, ventilateur) est plus haute.
 
 ---
 

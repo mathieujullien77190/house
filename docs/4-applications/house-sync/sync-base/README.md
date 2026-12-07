@@ -33,10 +33,11 @@ Au-dessus des lignes, selon la table :
 | une pastille verte | une étiquette (colonne `label` : pluie, feuillage…) |
 | un lien souligné en pointillés | une adresse (`url`) |
 | un montant à deux décimales | un coût en euros (`cost`) |
+| un nombre arrondi à trois décimales | tout autre nombre à virgule (« 47,734 ») ; la base garde la valeur complète |
 
 Les adresses IP et les identifiants restent sur une seule ligne ; si la table est trop large, elle défile dans son bloc.
 
-Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy`), du chauffage (`heating_log`) et des analyses de Claude (`claude_scans`), la ligne ne montre que les colonnes principales ; **un clic sur la ligne** ouvre le détail des autres colonnes, un second clic le referme.
+Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy`, `ac_energy` pour les pompes à chaleur), du chauffage (`heating_log`) et des analyses de Claude (`claude_scans`), la ligne ne montre que les colonnes principales ; **un clic sur la ligne** ouvre le détail des autres colonnes, un second clic le referme.
 
 ## Les tables
 
@@ -56,11 +57,12 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 | `camera_energy` | énergie des caméras, une ligne par caméra et par heure (heures creuses, pleines, coût) |
 | `lamp_energy` | la même chose pour chaque lampe Hue |
 | `machine_energy` | la même chose pour le processeur du mini PC |
+| `ac_energy` | la même chose pour chaque pompe à chaleur (la ligne `chambre-matou` porte le groupe extérieur entier) ; `cost` est le coût brut, `cost_estimated` le coût estimé (le brut ramené à ce que voit le compteur Linky, calculé à l'affichage) |
 | `temperature_log` | une ligne par heure : météo, chaque clim, chaque détecteur Hue |
 
 ### Le journal des analyses de Claude
 
-`claude_scans` est la **première table** de l'onglet et la seule **dépliée** dès le chargement (les autres sont repliées) : le résultat y est une pastille de couleur (**positif** en vert, **négatif** en gris, **doute** en orange) et la catégorie vue est écrite avec son icône (👤 humain, 🐦 oiseau, 🐈 chat, 🦊 autre animal, ❓ autre). Elle s'alimente toute seule : à chaque clip regardé, une ligne apparaît en 1 minute environ (le temps que House Sync recopie le résultat). Les clips que Claude n'a pas pu lire n'y sont pas : il les reprend plus tard. À la mise en service, ont été reprises les analyses déjà connues : les clips où Claude avait vu quelque chose et ceux qu'il avait dits vides ; les clips seulement marqués regardés, dont on ne sait ni l'heure ni le résultat, n'y sont pas. Voir [le scan des clips](../../../2-cameras/cameras-claude/README.md).
+`claude_scans` est la **première table** de l'onglet, repliée au départ comme les autres : le résultat y est une pastille de couleur (**positif** en vert, **négatif** en gris, **doute** en orange) et la catégorie vue est écrite avec son icône (👤 humain, 🐦 oiseau, 🐈 chat, 🦊 autre animal, ❓ autre). Elle s'alimente toute seule : à chaque clip regardé, une ligne apparaît en 1 minute environ (le temps que House Sync recopie le résultat). Les clips que Claude n'a pas pu lire n'y sont pas : il les reprend plus tard. À la mise en service, ont été reprises les analyses déjà connues : les clips où Claude avait vu quelque chose et ceux qu'il avait dits vides ; les clips seulement marqués regardés, dont on ne sait ni l'heure ni le résultat, n'y sont pas. Voir [le scan des clips](../../../2-cameras/cameras-claude/README.md).
 
 ### Le chauffage : les sommes
 
