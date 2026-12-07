@@ -35,7 +35,7 @@ const setup = (env: Record<string, string> = {}, prepare: (ctx: TestContext) => 
   const page = createPage(ctx, {
     hueLog: { list: (params) => (hueCalls.push(params.toString()), { status: { configured: false, listening: false, lastEventAt: null }, entries: [] }) },
     resetLiveFpsCheck: () => void resets.push('reset'),
-    watts: { cameras: () => new Map([['cam', 6.5]]), lamps: () => new Map([['Spot', 4]]), machine: () => 12.5, cameraOn: () => new Map([['cam', true]]), lampOn: () => new Map([['Spot', false]]) },
+    watts: { cameras: () => new Map([['cam', 6.5]]), lamps: () => new Map([['Spot', 4]]), machine: () => 12.5, cameraOn: () => new Map([['cam', true]]), lampOn: () => new Map([['Spot', false]]), ac: () => new Map([['salon', 20]]), acOn: () => new Map([['salon', true]]), acNames: () => new Map([['salon', 'Salon']]) },
     sunsetNext: () => sunset.next,
   })
   const call = async (spec: Call): Promise<FakeResponse> => {
@@ -131,7 +131,7 @@ test('les services de données', async () => {
   const settings = json(await get('/api/settings')) as { camera: string }[]
   assert.deepEqual(settings.map((s) => s.camera), ['cam'])
   const full = json(await get('/api/overview')) as { database: { tables: unknown[]; size: number }; backup: { disk: { total: number } } }
-  assert.equal(full.database.tables.length, 15)
+  assert.equal(full.database.tables.length, 16)
   assert.ok(full.backup.disk.total > 0)
   const light = json(await get('/api/overview?part=database')) as typeof full
   assert.equal(light.backup.disk.total, 0)
@@ -155,6 +155,11 @@ test('les services de données', async () => {
   assert.deepEqual(cameras.map((c) => [c.camera, c.watts, c.on, c.onSeconds, c.onSince]), [['autre', null, null, null, null], ['cam', 6.5, true, 600, null]])
   const lamps = (json(await get('/api/lamp-energy')) as { lamps: { lamp: string; watts: number | null; on: boolean | null; onSeconds: number | null }[] }).lamps
   assert.deepEqual(lamps.map((l) => [l.lamp, l.watts, l.on, l.onSeconds]), [['Spot', 4, false, 30], ['Eteinte', null, null, null]])
+  // Les pompes à chaleur : le nom, la puissance et l'état du dernier relevé ; une unité plus vue depuis le démarrage garde son identifiant pour nom.
+  assert.deepEqual(json(await get('/api/ac-energy')), { since: null, units: [], total: { kwh: 0, cost: 0 } })
+  ctx.db.exec("INSERT INTO ac_energy (unit, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES ('salon', 'h', 1, 0, 0.1, 30), ('muette', 'h', 0.5, 0, 0.1, NULL)")
+  const units = (json(await get('/api/ac-energy')) as { units: { unit: string; name: string; watts: number | null; on: boolean | null; onSeconds: number | null }[] }).units
+  assert.deepEqual(units.map((u) => [u.unit, u.name, u.watts, u.on, u.onSeconds]), [['salon', 'Salon', 20, true, 30], ['muette', 'muette', null, null, null]])
   assert.equal((await get('/api/inconnu')).status, 404)
   assert.equal((await get('/files/autre/chose.txt')).status, 404)
 })

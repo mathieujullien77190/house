@@ -17,6 +17,7 @@ import { createRecorder } from './recorder.ts'
 import { createSettings } from './settings.ts'
 import { createSnapshots } from './snapshots.ts'
 import { createWeather, WEATHER_POLL_MS } from './weather.ts'
+import { createAcEnergy, createAcEnergyTable } from './acEnergy.ts'
 import { createCameraEnergy, createCameraEnergyTable } from './cameraEnergy.ts'
 import { createTemperatureLog, createTemperatureTable } from './temperatureLog.ts'
 import { createLampEnergy, createLampEnergyTable } from './lampEnergy.ts'
@@ -67,6 +68,7 @@ export const startApp = async (deps: AppDeps) => {
   createCameraEnergyTable(db)
   createLampEnergyTable(db)
   createMachineEnergyTable(db)
+  createAcEnergyTable(db)
   createTemperatureTable(db)
 
   const rec = createRecorder(ctx)
@@ -79,6 +81,7 @@ export const startApp = async (deps: AppDeps) => {
   const cameraEnergy = createCameraEnergy(ctx, apiTarget)
   const lampEnergy = createLampEnergy(ctx, apiTarget)
   const machineEnergy = createMachineEnergy(ctx)
+  const acEnergy = createAcEnergy(ctx, apiTarget)
   const temperatures = createTemperatureLog(ctx, apiTarget)
   const poller = createPoller(ctx, { rec, events, clips, control, snapshots, scanLog: createScanLog(ctx) })
   // Les images toutes les 5, 10 ou 15 s : un minuteur à part (chaque seconde, pour tomber à une seconde près), car le tour de polling est de 30 s.
@@ -88,7 +91,7 @@ export const startApp = async (deps: AppDeps) => {
   void weather.poll()
   const weatherTimer = setInterval(() => void weather.poll(), WEATHER_POLL_MS)
   const sunset = createSunsetLights(ctx, apiTarget)
-  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn }, sunsetNext: sunset.next })
+  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names }, sunsetNext: sunset.next })
 
   // La surveillance de la box : les appareils connus et invités, leurs connexions (via GET /box de House API).
   const boxWatcher = createBoxWatcher(ctx, apiTarget)
@@ -99,15 +102,17 @@ export const startApp = async (deps: AppDeps) => {
   server.listen(config.pagePort, () => deps.log(`Page de House Sync en ${secure ? 'HTTPS' : 'HTTP'} sur le port ${config.pagePort}`))
 
   // L'énergie des caméras (estimation) : un relevé de la puissance PoE par minute.
-  // Celle des lampes Hue (la puissance estimée par House API) et celle du mini PC (le processeur seul) suivent le même rythme.
+  // Celle des lampes Hue (la puissance estimée par House API), celle du mini PC (le processeur seul) et celle des pompes à chaleur (la puissance dite par chaque unité) suivent le même rythme.
   void cameraEnergy.sample()
   void lampEnergy.sample()
   void machineEnergy.sample()
+  void acEnergy.sample()
   void temperatures.sample()
   const energyTimer = setInterval(() => {
     void cameraEnergy.sample()
     void lampEnergy.sample()
     void machineEnergy.sample()
+    void acEnergy.sample()
     void temperatures.sample()
   }, 60_000)
 

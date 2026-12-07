@@ -12,6 +12,7 @@ import { after, mock } from 'node:test'
 import { loadConfig, type Config } from './config.ts'
 import type { Context, Fetch } from './context.ts'
 import { initDatabase } from './database.ts'
+import { createAcEnergyTable } from './acEnergy.ts'
 import { createCameraEnergyTable } from './cameraEnergy.ts'
 import { createLampEnergyTable } from './lampEnergy.ts'
 import { createMachineEnergyTable } from './machineEnergy.ts'
@@ -69,6 +70,7 @@ export const testContext = (handler: Handler = () => new Response('', { status: 
     createCameraEnergyTable(db)
     createLampEnergyTable(db)
     createMachineEnergyTable(db)
+    createAcEnergyTable(db)
     createTemperatureTable(db)
   } finally {
     console.log = log

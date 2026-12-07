@@ -23,6 +23,7 @@ import type { HueLog } from './hueLog.ts'
 import { intSetting, readJsonObject, sendJson } from './http.ts'
 import { createAttemptLimiter } from './attempts.ts'
 import { readNetwork } from './network.ts'
+import { readAcEnergy } from './acEnergy.ts'
 import { readCameraEnergy } from './cameraEnergy.ts'
 import { readHeatingEnergy } from './heatingEnergy.ts'
 import { readTemperatures } from './temperatureLog.ts'
@@ -66,6 +67,10 @@ export interface CurrentWatts {
   /** Chaque caméra mesurée, chaque lampe : allumée en ce moment ? (absente : inconnu). */
   cameraOn: () => Map<string, boolean>
   lampOn: () => Map<string, boolean>
+  /** Les pompes à chaleur, par identifiant d'unité : puissance, allumée, nom affiché. */
+  ac: () => Map<string, number>
+  acOn: () => Map<string, boolean>
+  acNames: () => Map<string, string>
 }
 
 const CLIPS_LISTING_MS = 30_000
@@ -191,6 +196,13 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       const current = watts.lamps()
       const on = watts.lampOn()
       return sendJson(res, 200, { ...energy, lamps: energy.lamps.map((l) => ({ ...l, watts: current.get(l.lamp) ?? null, on: on.get(l.lamp) ?? null })) })
+    }
+    if (pathname === '/api/ac-energy') {
+      const energy = readAcEnergy(db)
+      const current = watts.ac()
+      const on = watts.acOn()
+      const names = watts.acNames()
+      return sendJson(res, 200, { ...energy, units: energy.units.map((u) => ({ ...u, name: names.get(u.unit) ?? u.unit, watts: current.get(u.unit) ?? null, on: on.get(u.unit) ?? null })) })
     }
     if (pathname === '/api/temperatures') return sendJson(res, 200, { points: readTemperatures(db, Math.floor(Date.now() / 1000), Math.min(366, Math.max(1, Number(params.get('days')) || 7))) })
     if (pathname === '/api/heating-energy') {

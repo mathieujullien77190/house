@@ -5,7 +5,7 @@ import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { afterEach, mock, test } from 'node:test'
-import { fetchCameraPower, fetchLampPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
+import { fetchAcPower, fetchCameraPower, fetchLampPower, parseAcPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
 import { tempDir } from './testing.ts'
 
 afterEach(() => {
@@ -82,6 +82,36 @@ test('fetchLampPower : lit /hue', async () => {
   const calls = fakeApi((_req, answer) => answer(200, JSON.stringify([{ lights: [{ id: '3', name: 'Spot', watts: 2, on: true, reachable: true }] }])))
   assert.deepEqual(await fetchLampPower(target), [{ lamp: 'Spot', watts: 2, on: true }])
   assert.equal(calls[0]?.[0], 'https://api:8080/hue')
+})
+
+test('parseAcPower : les unités qui répondent et donnent une puissance ; allumée = commandée en marche', () => {
+  assert.deepEqual(
+    parseAcPower({
+      units: [
+        { id: 'chambre-matou', name: 'Chambre Matou', reachable: true, power: false, watts: 540 },
+        { id: 'salon', name: 'Salon', reachable: true, power: true, watts: 12 },
+        { id: 'muette', name: 'Muette', reachable: false, power: false, watts: 3 },
+        { id: 'sans-puissance', name: 'Sans puissance', reachable: true, power: true, watts: null },
+        { id: 'infinie', name: 'Infinie', reachable: true, power: true, watts: Infinity },
+        { id: 7, name: 'Numéro', reachable: true, watts: 1 },
+        { id: 'sans-nom', reachable: true, watts: 1 },
+        null,
+      ],
+    }),
+    [
+      { unit: 'chambre-matou', name: 'Chambre Matou', watts: 540, on: false },
+      { unit: 'salon', name: 'Salon', watts: 12, on: true },
+    ],
+  )
+  assert.equal(parseAcPower({ units: 'x' }), null)
+  assert.equal(parseAcPower({}), null)
+  assert.equal(parseAcPower(null), null)
+})
+
+test('fetchAcPower : lit /ac', async () => {
+  const calls = fakeApi((_req, answer) => answer(200, JSON.stringify({ units: [{ id: 'salon', name: 'Salon', reachable: true, power: true, watts: 12 }] })))
+  assert.deepEqual(await fetchAcPower(target), [{ unit: 'salon', name: 'Salon', watts: 12, on: true }])
+  assert.equal(calls[0]?.[0], 'https://api:8080/ac')
 })
 
 test('fetchCameraPower : réponse valable', async () => {

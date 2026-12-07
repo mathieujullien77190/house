@@ -3,7 +3,7 @@ import { readdir, stat, statfs } from 'node:fs/promises'
 import type { DatabaseSync } from 'node:sqlite'
 import { cameraOrderSql, compareCameras } from './cameraOrder.ts'
 
-const TABLES = ['claude_scans', 'events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'heating_log', 'shutter_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'temperature_log']
+const TABLES = ['claude_scans', 'events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'heating_log', 'shutter_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'ac_energy', 'temperature_log']
 const MAX_PAGE_SIZE = 100
 
 export interface BackupFile {
@@ -101,6 +101,7 @@ const orderOf = (columns: string[]): string => {
   if (columns.includes('happened_at')) return 'ORDER BY happened_at DESC, id DESC'
   if (columns.includes('hour') && columns.includes('lamp')) return 'ORDER BY hour DESC, lamp'
   if (columns.includes('hour') && columns.includes('device')) return 'ORDER BY hour DESC, device'
+  if (columns.includes('hour') && columns.includes('unit')) return 'ORDER BY hour DESC, unit'
   if (columns.includes('hour')) return `ORDER BY hour DESC, ${cameraOrderSql()}`
   return `ORDER BY ${cameraOrderSql()}`
 }

@@ -87,6 +87,28 @@ export const parseLamps = (data: unknown): LampPower[] | null => {
   return [...lamps.values()]
 }
 
+export interface AcPower {
+  /** L'identifiant de l'unité (« chambre-matou »). */
+  unit: string
+  /** Son nom affiché. */
+  name: string
+  /** La puissance que l'unité dit consommer (`watts` de `GET /ac`). */
+  watts: number
+  /** Allumée (`power` de `GET /ac`). */
+  on: boolean
+}
+
+/** Les pompes à chaleur de `GET /ac` : celles qui répondent et donnent une puissance. */
+export const parseAcPower = (data: unknown): AcPower[] | null => {
+  const units = (data as { units?: unknown } | null)?.units
+  if (!Array.isArray(units)) return null
+  return units.flatMap((unit: { id?: unknown; name?: unknown; reachable?: unknown; watts?: unknown; power?: unknown }) =>
+    unit?.reachable === true && typeof unit.id === 'string' && typeof unit.name === 'string' && typeof unit.watts === 'number' && Number.isFinite(unit.watts)
+      ? [{ unit: unit.id, name: unit.name, watts: unit.watts, on: unit.power === true }]
+      : [],
+  )
+}
+
 /** Lit `path` chez House API (même clé, même CA) et le passe à `parse` ; échoue avec un message lisible. */
 export const fetchApi = <T>(target: ApiTarget, path: string, parse: (data: unknown) => T | null): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -136,3 +158,6 @@ export const fetchCameraPower = (target: ApiTarget): Promise<CameraPower[]> => f
 
 /** La puissance estimée des lampes Hue, lue chez House API (`GET /hue`). */
 export const fetchLampPower = (target: ApiTarget): Promise<LampPower[]> => fetchApi(target, '/hue', parseLamps)
+
+/** La puissance des pompes à chaleur, lue chez House API (`GET /ac`). */
+export const fetchAcPower = (target: ApiTarget): Promise<AcPower[]> => fetchApi(target, '/ac', parseAcPower)

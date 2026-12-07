@@ -42,6 +42,7 @@ const database = () => {
     CREATE TABLE camera_energy (camera TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (camera, hour));
     CREATE TABLE lamp_energy (lamp TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (lamp, hour));
     CREATE TABLE machine_energy (device TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (device, hour));
+    CREATE TABLE ac_energy (unit TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (unit, hour));
   `)
   const insert = db.prepare('INSERT INTO events (id, camera, started_at) VALUES (?, ?, ?)')
   insert.run('a', 'voliere-interieur', 1000)
@@ -245,6 +246,18 @@ test('readTable : lamp_energy, l’heure la plus récente d’abord, puis la lam
   assert.deepEqual(
     readTable(db, 'lamp_energy', 0, 20)?.items.map((row) => `${row.hour} ${row.lamp}`),
     ['2026-11-09T02:00:00.000Z a', '2026-11-09T01:00:00.000Z a', '2026-11-09T01:00:00.000Z b'],
+  )
+})
+
+test('readTable : ac_energy, l’heure la plus récente d’abord, puis l’unité', () => {
+  const db = database()
+  const insert = db.prepare('INSERT INTO ac_energy (unit, hour, wh_offpeak, wh_peak, cost) VALUES (?, ?, 1, 0, 0.1)')
+  insert.run('salon', '2026-12-07T01:00:00.000Z')
+  insert.run('chambre-matou', '2026-12-07T01:00:00.000Z')
+  insert.run('chambre-matou', '2026-12-07T02:00:00.000Z')
+  assert.deepEqual(
+    readTable(db, 'ac_energy', 0, 20)?.items.map((row) => `${row.hour} ${row.unit}`),
+    ['2026-12-07T02:00:00.000Z chambre-matou', '2026-12-07T01:00:00.000Z chambre-matou', '2026-12-07T01:00:00.000Z salon'],
   )
 })
 
