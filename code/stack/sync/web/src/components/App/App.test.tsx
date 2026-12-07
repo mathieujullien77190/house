@@ -17,6 +17,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchCameraEnergy: vi.fn(),
   fetchLampEnergy: vi.fn(),
   fetchMachineEnergy: vi.fn(),
+  fetchAcEnergy: vi.fn(),
   fetchSpecs: vi.fn(),
   fetchSystem: vi.fn(),
   fetchTable: vi.fn(),
@@ -58,6 +59,7 @@ beforeEach(() => {
   m.fetchNetwork.mockResolvedValue([link()])
   m.fetchCameraEnergy.mockResolvedValue({ since: '2026-11-08T12:00:00.000Z', cameras: [{ camera: 'cam', kwh: 0.5, cost: 0.08, watts: 5, on: true, onSeconds: 11_100, onSince: '2026-11-30T12:00:00.000Z' }], total: { kwh: 0.5, cost: 0.08 } })
   m.fetchLampEnergy.mockResolvedValue({ since: '2026-11-08T12:00:00.000Z', lamps: [{ lamp: 'Spot', kwh: 0.25, cost: 0.04, watts: 2.5, on: false, onSeconds: null, onSince: null }], total: { kwh: 0.25, cost: 0.04 } })
+  m.fetchAcEnergy.mockResolvedValue({ since: '2026-12-07T12:00:00.000Z', units: [{ unit: 'chambre-matou', name: 'Chambre Matou', kwh: 2, cost: 0.4, watts: 800, on: false, onSeconds: 0, onSince: '2026-12-07T12:00:00.000Z' }], total: { kwh: 2, cost: 0.4 } })
   m.fetchMachineEnergy.mockResolvedValue({ since: '2026-11-08T12:00:00.000Z', kwh: 0.75, cost: 0.12, watts: 12.5, on: true, onSeconds: 90, onSince: '2026-11-30T12:00:00.000Z' })
   m.fetchSpecs.mockResolvedValue(specs())
   m.fetchSystem.mockResolvedValue(system())
@@ -243,7 +245,7 @@ describe('onglet Machine', () => {
     expect(screen.getByText('Adresses IP de la maison')).toBeTruthy()
     expect(screen.getByText('En direct (2 dernières minutes)')).toBeTruthy()
     expect(screen.getByText('Consommation électrique (estimation)')).toBeTruthy()
-    expect(screen.getByText('20,0 W · 1,500 kWh · 0,24 € · 2 / 3 allumés')).toBeTruthy()
+    expect(screen.getByText('820,0 W · 3,500 kWh · 0,64 € · 2 / 4 allumés')).toBeTruthy()
     expect(screen.getByText('Caméras')).toBeTruthy()
     expect(screen.getByText('cam')).toBeTruthy()
     expect(screen.getByText('5,0 W · 0,500 kWh · 0,08 € · 1 / 1 allumés')).toBeTruthy()
@@ -255,6 +257,10 @@ describe('onglet Machine', () => {
     expect(screen.getByText('allumé —')).toBeTruthy()
     expect(screen.getByText('Mini PC (processeur seul)')).toBeTruthy()
     expect(screen.getByText('allumé 1 min')).toBeTruthy()
+    // Les pompes à chaleur : le coût brut et le coût estimé, l'unité qui porte le groupe extérieur est dite.
+    expect(screen.getByText('Pompes à chaleur')).toBeTruthy()
+    expect(screen.getByText('Chambre Matou + groupe extérieur')).toBeTruthy()
+    expect(screen.getByText('800,0 W · 2,000 kWh · 0,40 € brut · 0,31 € estimé · 0 / 1 allumés')).toBeTruthy()
     expect(m.fetchOverview).toHaveBeenLastCalledWith(true)
   })
 
@@ -262,6 +268,7 @@ describe('onglet Machine', () => {
     m.fetchCameraEnergy.mockRejectedValue(new Error('x'))
     m.fetchLampEnergy.mockRejectedValue(new Error('x'))
     m.fetchMachineEnergy.mockRejectedValue(new Error('x'))
+    m.fetchAcEnergy.mockRejectedValue(new Error('x'))
     m.fetchSystem.mockRejectedValue(new Error('x'))
     m.fetchSpecs.mockRejectedValue(new Error('x'))
     m.fetchNetwork.mockRejectedValue(new Error('x'))

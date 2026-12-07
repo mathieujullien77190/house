@@ -1,6 +1,6 @@
 # TableSection – une table de la base
 
-Une table de `events.db`, **repliée par défaut** (la page ne se charge qu'une fois dépliée), paginée (20 lignes). Exception : `claude_scans` (le journal des analyses de Claude, première table de la liste, `TABLES` de `sync/src/data.ts`) est **dépliée dès le chargement** (`OPEN_BY_DEFAULT`) ; ses colonnes `result` (pastille : positif vert, négatif gris, doute orange) et `kind` (icône et nom de la catégorie) sont rendues par `renderCell` (`RESULT_*`, `KIND_LABELS`).
+Une table de `events.db`, **repliée par défaut** (la page ne se charge qu'une fois dépliée), paginée (20 lignes). Aucune exception : toutes sont repliées à l'ouverture. `claude_scans` (le journal des analyses de Claude, première table de la liste, `TABLES` de `sync/src/data.ts`) : ses colonnes `result` (pastille : positif vert, négatif gris, doute orange) et `kind` (icône et nom de la catégorie) sont rendues par `renderCell` (`RESULT_*`, `KIND_LABELS`).
 
 ## Filtres
 
@@ -19,4 +19,6 @@ Une table de `events.db`, **repliée par défaut** (la page ne se charge qu'une 
 ## Rendu des cellules (`UI.tsx`)
 
 - Horodatage : deux lignes (`StackedDate`).
+- Nombre à virgule (hors `cost`, à deux décimales) : arrondi à 3 décimales à l'affichage (`decimalText`), jamais dans la base.
 - Clip ou image : bouton « voir » ; adresse : lien ; étiquette : pastille ; adresse IP : une ligne, jamais coupée.
+- **Colonne calculée** (`DERIVED_COLUMNS`) : `ac_energy.cost_estimated` = `cost` × `AC_LINKY_RATIO` (`lib/energyTree.ts`), ajoutée à droite de la ligne à l’affichage seulement (absente de la base : ni filtre ni tri).

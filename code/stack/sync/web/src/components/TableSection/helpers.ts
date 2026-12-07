@@ -11,6 +11,9 @@ export const mediaOf = (column: string, value: unknown): Media | null => {
 /** Un prix en euros, toujours arrondi à deux chiffres après la virgule (« 0,53 »). */
 export const euroAmount = (euros: number): string => euros.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+/** Un nombre à virgule : arrondi à 3 décimales pour l'affichage (« 47,734 ») ; la base garde la valeur entière. */
+export const decimalText = (value: number): string => value.toLocaleString('fr-FR', { maximumFractionDigits: 3 })
+
 /** Les colonnes dont la valeur est un horodatage, en secondes. */
 export const isTimestamp = (column: string, value: unknown): value is number => typeof value === 'number' && column.endsWith('_at')
 

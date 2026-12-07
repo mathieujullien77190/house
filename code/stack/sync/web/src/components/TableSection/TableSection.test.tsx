@@ -4,7 +4,7 @@ import * as api from '@/lib/api'
 import type { FilteredPage, Row, TableSummary } from '@/types'
 import TableSection from '@/components/TableSection'
 import { renderCell } from './UI'
-import { euroAmount, isTimestamp, mediaOf, sumsText } from './helpers'
+import { decimalText, euroAmount, isTimestamp, mediaOf, sumsText } from './helpers'
 
 vi.mock('@/lib/api', () => ({ fetchTable: vi.fn() }))
 const fetchTable = vi.mocked(api.fetchTable)
@@ -41,6 +41,13 @@ describe('euroAmount', () => {
     expect(euroAmount(1.5)).toBe('1,50')
     expect(euroAmount(0.5265)).toBe('0,53')
     expect(euroAmount(0)).toBe('0,00')
+  })
+})
+
+describe('decimalText', () => {
+  it('au plus trois décimales, sans zéros de fin', () => {
+    expect(decimalText(47.73388888)).toBe('47,734')
+    expect(decimalText(0.5)).toBe('0,5')
   })
 })
 
@@ -104,6 +111,10 @@ describe('renderCell', () => {
     expect(show('camera', 'cam').querySelector('span')?.textContent).toBe('cam')
     expect(show('ip', '1.2.3.4').querySelector('span')?.textContent).toBe('1.2.3.4')
     expect(show('autre', 'texte').textContent).toBe('texte')
+    expect(show('wh_peak', 12).textContent).toBe('12')
+    expect(show('wh_peak', 47.73388888).textContent).toBe('47,734')
+    expect(show('cost', 0.5265).textContent).toBe('0,53')
+    expect(show('cost_estimated', 0.5265).textContent).toBe('0,53')
   })
 })
 
@@ -217,14 +228,26 @@ describe('TableSection', () => {
 })
 
 describe('claude_scans', () => {
-  it('est dépliée dès le chargement (sa page se charge tout de suite), contrairement aux autres tables', async () => {
+  it('est repliée au chargement comme les autres tables : sa page ne se charge qu’au clic', async () => {
     const scans: TableSummary = { name: 'claude_scans', columns: ['scanned_at', 'camera', 'result', 'kind', 'clip_started_at'], count: 1, filters: { match: 'camera', date: true } }
     fetchTable.mockResolvedValue(page([{ scanned_at: 1796175493, camera: 'pommier', result: 'negative', kind: null, clip_started_at: 1796175405 }]))
     render(<TableSection table={scans} refreshTick={0} onOpen={() => undefined} />)
-    expect(await screen.findByText('négatif')).toBeTruthy()
-    expect(fetchTable).toHaveBeenCalled()
-    fetchTable.mockClear()
-    render(<TableSection table={events} refreshTick={0} onOpen={() => undefined} />)
     expect(fetchTable).not.toHaveBeenCalled()
+    open()
+    expect(await screen.findByText('négatif')).toBeTruthy()
+  })
+})
+
+describe('ac_energy', () => {
+  it('ajoute à droite la colonne calculée cost_estimated (le coût × le rapport du Linky), vide sans coût', async () => {
+    const table: TableSummary = { name: 'ac_energy', columns: ['unit', 'hour', 'wh_offpeak', 'wh_peak', 'cost', 'seconds_on'], count: 2 }
+    fetchTable.mockResolvedValue(page([{ unit: 'chambre-matou', hour: 'h1', wh_offpeak: 47.73388888, wh_peak: 0, cost: 1 }, { unit: 'salon', hour: 'h2', wh_offpeak: 1, wh_peak: 0, cost: null }]))
+    render(<TableSection table={table} refreshTick={0} onOpen={() => undefined} />)
+    open()
+    await screen.findByText('chambre-matou')
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['unit', 'hour', 'wh_offpeak', 'wh_peak', 'cost', 'cost_estimated'])
+    const cells = (unit: string) => [...(screen.getByText(unit).closest('tr') as HTMLElement).querySelectorAll('td')].slice(0, 6).map((cell) => cell.textContent)
+    expect(cells('chambre-matou')).toEqual(['chambre-matou', 'h1', '47,734', '0', '1,00', '0,77'])
+    expect(cells('salon')).toEqual(['salon', 'h2', '1', '0', 'null', 'null'])
   })
 })

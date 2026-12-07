@@ -17,6 +17,7 @@ const props = (patch: Partial<AppUIProps> = {}): AppUIProps => ({
   cameraEnergy: null,
   lampEnergy: null,
   machineEnergy: null,
+  acEnergy: null,
   heatingEnergy: null,
   system: null,
   specs: null,

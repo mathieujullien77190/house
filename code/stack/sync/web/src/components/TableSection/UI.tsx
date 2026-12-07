@@ -3,7 +3,7 @@ import { Button, StackedDate } from '@house/ui'
 import { splitSeconds } from '@/lib/format'
 import type { Cell, Media } from '@/types'
 import { BADGE_CLASS, CAMERA_CLASS, IP_CLASS, KIND_LABELS, LINK_CLASS, MEDIA_CLASS, MUTED_CLASS, NULL_TEXT, OPEN_LABEL, RESULT_CLASSES, RESULT_LABELS } from './constants'
-import { euroAmount, isTimestamp, mediaOf } from './helpers'
+import { decimalText, euroAmount, isTimestamp, mediaOf } from './helpers'
 
 /** Une cellule : les médias deviennent un bouton, les adresses des liens, les horodatages une date (sans le nombre de secondes), les étiquettes des pastilles. */
 export const renderCell = (column: string, value: Cell, onOpen: (media: Media) => void): ReactNode => {
@@ -27,12 +27,13 @@ export const renderCell = (column: string, value: Cell, onOpen: (media: Media) =
       </a>
     )
   }
-  if (column === 'cost' && typeof value === 'number') return euroAmount(value)
+  if ((column === 'cost' || column === 'cost_estimated') && typeof value === 'number') return euroAmount(value)
   if (column === 'label') return <span className={BADGE_CLASS}>{value}</span>
   // Le journal des analyses de Claude (`claude_scans`) : le résultat en pastille de couleur, la catégorie vue en icône et en mots.
   if (column === 'result' && typeof value === 'string') return <span className={RESULT_CLASSES[value] ?? BADGE_CLASS}>{RESULT_LABELS[value] ?? value}</span>
   if (column === 'kind' && typeof value === 'string') return KIND_LABELS[value] ?? value
   if (column === 'camera') return <span className={CAMERA_CLASS}>{value}</span>
   if (column === 'ip' || column === 'id') return <span className={IP_CLASS}>{value}</span>
+  if (typeof value === 'number' && !Number.isInteger(value)) return decimalText(value)
   return String(value)
 }

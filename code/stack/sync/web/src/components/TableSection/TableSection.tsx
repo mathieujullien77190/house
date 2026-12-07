@@ -6,16 +6,16 @@ import { useFilter } from '@/lib/useFilter'
 import type { FilteredPage, Row } from '@/types'
 import { sumsText } from './helpers'
 import { renderCell } from './UI'
-import { CLEAR_LABEL, DATE_LABEL, DETAIL_LABEL_CLASS, DETAIL_VALUE_CLASS, DETAILS_CLASS, MAIN_COLUMNS, MATCH_ALL, MATCH_LABELS, OPEN_BY_DEFAULT, PAGE_SIZE } from './constants'
+import { CLEAR_LABEL, DATE_LABEL, DETAIL_LABEL_CLASS, DETAIL_VALUE_CLASS, DERIVED_COLUMNS, DETAILS_CLASS, MAIN_COLUMNS, MATCH_ALL, MATCH_LABELS, PAGE_SIZE } from './constants'
 import type { TableSectionProps } from './types'
 
 /**
- * Une table de la base, paginée, repliée par défaut (sauf `OPEN_BY_DEFAULT` : le journal des analyses de Claude) : elle ne charge sa page qu'une fois dépliée,
+ * Une table de la base, paginée, repliée par défaut (toutes, sans exception) : elle ne charge sa page qu'une fois dépliée,
  * et la recharge quand la page de House Sync se rafraîchit.
  */
 const TableSection = ({ table, refreshTick, onOpen }: TableSectionProps) => {
   const [page, setPage] = useState(0)
-  const [collapsed, setCollapsed] = useState(!OPEN_BY_DEFAULT.includes(table.name))
+  const [collapsed, setCollapsed] = useState(true)
   const [data, setData] = useState<FilteredPage<Row> | null>(null)
   const { filter, change } = useFilter(() => setPage(0))
   // La ligne dépliée (tables à colonnes principales seulement).
@@ -45,7 +45,15 @@ const TableSection = ({ table, refreshTick, onOpen }: TableSectionProps) => {
   ) : undefined
   // Une table à colonnes principales montre celles-là (dans l'ordre de MAIN_COLUMNS) dans la ligne et le reste dans le détail, au clic.
   const main = MAIN_COLUMNS[table.name]
-  const columns = main ? main.filter((column) => table.columns.includes(column)) : table.columns
+  const derived = DERIVED_COLUMNS[table.name]
+  const stored = main ? main.filter((column) => table.columns.includes(column)) : table.columns
+  const columns = derived ? [...stored, derived.name] : stored
+  // La colonne calculée : la valeur d'origine × le facteur ; vide si l'origine n'est pas un nombre.
+  const cellOf = (row: Row, column: string) => {
+    if (column !== derived?.name) return row[column] ?? null
+    const source = row[derived.from]
+    return typeof source === 'number' ? source * derived.factor : null
+  }
   const secondary = main ? table.columns.filter((column) => !main.includes(column)) : []
   const keyOf = (row: Row, index: number) => String(row.id ?? `${row.camera ?? ''}-${row.taken_at ?? index}`)
   return (
@@ -53,7 +61,7 @@ const TableSection = ({ table, refreshTick, onOpen }: TableSectionProps) => {
       title={table.name}
       detail={`${data?.total ?? table.count} ligne(s)${sumsText(data?.sums ?? table.sums)}`}
       columns={columns}
-      rows={rows.map((row) => columns.map((column) => renderCell(column, row[column] ?? null, onOpen)))}
+      rows={rows.map((row) => columns.map((column) => renderCell(column, cellOf(row, column), onOpen)))}
       keys={rows.map(keyOf)}
       details={
         main

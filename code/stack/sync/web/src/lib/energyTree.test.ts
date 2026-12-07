@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { CameraEnergy, LampEnergy, MachineEnergy } from '@/types'
-import { buildEnergyTree, energyFigures, groupFigures, litText, onSinceTitle, onTimeText, sumNode } from './energyTree'
+import type { AcEnergy, CameraEnergy, LampEnergy, MachineEnergy } from '@/types'
+import { AC_LINKY_RATIO, buildEnergyTree, energyFigures, groupFigures, litText, onSinceTitle, onTimeText, sumNode } from './energyTree'
 
 const cameras: CameraEnergy = {
   since: '2026-11-08T12:00:00.000Z',
@@ -18,7 +18,36 @@ const lamps: LampEnergy = {
 const machine: MachineEnergy = { since: null, kwh: 1, cost: 0.15, watts: 10, on: true, onSeconds: 45, onSince: null }
 const heating: MachineEnergy = { since: null, kwh: 2, cost: 0.4, watts: 2000, on: true, onSeconds: 7200, onSince: '2026-11-20T09:00:00.000Z' }
 
+const ac: AcEnergy = {
+  since: '2026-12-07T12:00:00.000Z',
+  units: [
+    { unit: 'chambre-matou', name: 'Chambre Matou', kwh: 2, cost: 0.4, watts: 800, on: false, onSeconds: 0, onSince: '2026-12-07T12:00:00.000Z' },
+    { unit: 'salon', name: 'Salon', kwh: 0.1, cost: 0.02, watts: 20, on: true, onSeconds: 3600, onSince: '2026-12-07T12:00:00.000Z' },
+  ],
+  total: { kwh: 2.1, cost: 0.42 },
+}
+
 describe('energyTree', () => {
+  it('les pompes à chaleur : une branche, l’unité du groupe extérieur est dite, coût brut et coût estimé ; la racine somme le brut', () => {
+    const root = buildEnergyTree(null, null, machine, null, ac)!
+    expect(root.children.map((c) => [c.id, c.label])).toEqual([
+      ['machine', 'Mini PC (processeur seul)'],
+      ['ac', 'Pompes à chaleur'],
+    ])
+    const group = root.children[1]
+    expect(group.children.map((c) => [c.id, c.label])).toEqual([
+      ['ac:chambre-matou', 'Chambre Matou + groupe extérieur'],
+      ['ac:salon', 'Salon (ventilateur)'],
+    ])
+    expect(group.children[0].estimatedCost).toBeCloseTo(0.4 * AC_LINKY_RATIO)
+    expect(group.estimatedCost).toBeCloseTo(0.42 * AC_LINKY_RATIO)
+    expect(energyFigures(group.children[0])).toBe('800,0 W · 2,000 kWh · 0,40 € brut · 0,31 € estimé')
+    expect(groupFigures(group)).toBe('820,0 W · 2,100 kWh · 0,42 € brut · 0,32 € estimé · 1 / 2 allumés')
+    expect(root.estimatedCost).toBeUndefined()
+    expect(root.cost).toBeCloseTo(0.15 + 0.42)
+    expect(energyFigures(root)).toBe('830,0 W · 3,100 kWh · 0,57 €')
+  })
+
   it('sumNode : somme des enfants, une puissance inconnue compte pour 0', () => {
     const node = sumNode('x', 'X', buildEnergyTree(cameras, null, null)!.children[0].children)
     expect(node).toMatchObject({ watts: 5, kwh: 0.1 + 0.2, cost: 0.02 + 0.03 })

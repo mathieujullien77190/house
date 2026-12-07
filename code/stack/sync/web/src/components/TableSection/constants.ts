@@ -1,14 +1,19 @@
+import { AC_LINKY_RATIO } from '@/lib/energyTree'
+
 export const PAGE_SIZE = 20
 /** Les tables dont la ligne ne montre que les colonnes principales : le reste est dans le détail qui s'ouvre au clic. */
 export const MAIN_COLUMNS: Record<string, string[]> = {
   camera_energy: ['camera', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   lamp_energy: ['lamp', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   machine_energy: ['device', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
+  ac_energy: ['unit', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   heating_log: ['id', 'started_at', 'origin', 'minutes', 'temperature', 'cost'],
   claude_scans: ['scanned_at', 'camera', 'result', 'kind', 'clip_started_at'],
 }
-/** Les tables dépliées au chargement de l'onglet Base (les autres sont repliées) : le journal des analyses de Claude, la table qu'on regarde le plus. */
-export const OPEN_BY_DEFAULT: readonly string[] = ['claude_scans']
+/** Une colonne calculée à l'affichage, ajoutée à droite de la ligne (absente de la base, donc ni filtrée ni triée) : `ac_energy.cost_estimated` = le coût brut ramené à ce que voit le compteur Linky. */
+export const DERIVED_COLUMNS: Record<string, { name: string; from: string; factor: number }> = {
+  ac_energy: { name: 'cost_estimated', from: 'cost', factor: AC_LINKY_RATIO },
+}
 /** `claude_scans.result` : positif (Claude a vu quelque chose), négatif (rien), doute. */
 export const RESULT_LABELS: Record<string, string> = { positive: 'positif', negative: 'négatif', doubt: 'doute' }
 export const RESULT_CLASSES: Record<string, string> = {

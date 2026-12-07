@@ -80,6 +80,13 @@ export interface LampEnergy {
   total: { kwh: number; cost: number }
 }
 
+/** L'énergie des pompes à chaleur depuis le début du suivi, d'après la puissance que chaque unité dit consommer ; `since` : ISO, null tant qu'aucun relevé n'a réussi. L'unité « chambre-matou » porte le groupe extérieur entier. */
+export interface AcEnergy {
+  since: string | null
+  units: { unit: string; name: string; kwh: number; cost: number; watts: number | null; on: boolean | null; onSeconds: number | null; onSince: string | null }[]
+  total: { kwh: number; cost: number }
+}
+
 /** L'énergie du processeur du mini PC depuis le début du suivi (estimation, sans carte mère ni SSD) ; `since` : ISO, null tant qu'aucun relevé n'a réussi. */
 export interface MachineEnergy {
   since: string | null
@@ -110,6 +117,8 @@ export interface EnergyNode {
   watts: number | null
   kwh: number
   cost: number
+  /** Pompes à chaleur seulement : le coût ramené à ce que voit le compteur Linky (le coût brut × le rapport mesuré) ; absent ailleurs. */
+  estimatedCost?: number
   on: boolean | null
   onSeconds: number | null
   onSince: string | null

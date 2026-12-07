@@ -11,6 +11,7 @@ import {
   fetchCameraEnergy,
   fetchLampEnergy,
   fetchMachineEnergy,
+  fetchAcEnergy,
   fetchSunsetLights,
   fetchServos,
   fetchSettings,
@@ -91,6 +92,7 @@ describe('lectures', () => {
     ['fetchLampEnergy', fetchLampEnergy, '/api/lamp-energy'],
     ['fetchMachineEnergy', fetchMachineEnergy, '/api/machine-energy'],
     ['fetchHeatingEnergy', fetchHeatingEnergy, '/api/heating-energy'],
+    ['fetchAcEnergy', fetchAcEnergy, '/api/ac-energy'],
   ])('%s lit %s', async (_name, read, path) => {
     answer({ ok: true })
     expect(await read()).toEqual({ ok: true })
