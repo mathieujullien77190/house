@@ -13,7 +13,7 @@ export const RECAPS_DETAIL = 'À 8 h et à 20 h, dans le chat de Claude.'
 export const ALERTS_NAME = 'Alertes des caméras'
 export const ALERTS_DETAIL = 'Un humain, un autre animal ou quelque chose d’inhabituel vu par Claude : un message dans le chat (pas pour un chat ni un oiseau).'
 export const EMPTY_CLIPS_NAME = 'Supprimer les clips vides'
-export const EMPTY_CLIPS_DETAIL = 'Un clip où Claude est sûr de ne voir ni personne ni animal est supprimé, avec son événement. Jamais un clip sauvegardé, repéré ou en cours.'
+export const EMPTY_CLIPS_DETAIL = 'Un clip où Claude est sûr de ne voir ni personne ni animal (ou, orange ou vert, un doute) est supprimé, avec son événement. Jamais un clip sauvegardé, repéré ou en cours.'
 export const HEATING_NAME = 'Chauffage de la volière'
 /** Relue toutes les 30 s (page visible) : un réglage changé ailleurs se voit. */
 export const POLL_MS = 30000

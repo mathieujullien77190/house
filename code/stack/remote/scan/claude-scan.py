@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Le scan des clips par Claude, sur le mini PC (utilisateur Linux `claude`).
 
-Liste les clips orange (mouvement) et violets (yeux), jamais les bleus (pluie) ni les verts (feuillage), en fait des planches
+Liste les clips de toute couleur (sauf aux caméras de `--skip`), en fait des planches
 contact (9 images par planche, 1 par seconde) et les montre à `claude -p`. Les clips où il voit quelque chose sont marqués dans House API
 (`PUT /clips/<id>/claude`) avec leur catégorie (`KINDS` : humain, oiseau, chat, autre animal, autre) : la WebApp les montre de la couleur
 de la catégorie ; ils sont gardés (House Sync ne les efface jamais).
-Un clip orange où il est sûr de ne rien voir (réponse « none » explicite, jamais un doute, une réponse manquante ou illisible, ni un clip
-pas regardé) est signalé vide (`kind: none`) : House Sync le supprime au tour suivant, si l'interrupteur « Supprimer les clips vides » est activé.
+Un clip où il est sûr de ne rien voir (réponse « none » explicite), ou un clip orange ou vert où il doute (hors volière), est signalé vide
+(`kind: none` ; jamais une réponse manquante ou illisible, ni un clip pas regardé) : House Sync le supprime au tour suivant, si l'interrupteur « Supprimer les clips vides » est activé.
 Chaque clip regardé (une catégorie, rien ou doute ; pas un clip illisible ni sans réponse) est ensuite marqué regardé (`PUT /clips/<id>/checked`) :
 la WebApp ne montre un clip qu'une fois regardé (jamais un clip qui va être supprimé vide).
 
@@ -66,6 +66,9 @@ CLAUDE = shutil.which('claude') or os.path.expanduser('~/.local/bin/claude')
 IGNORED = set()
 # Tout clip où Claude ne voit rien peut être signalé vide, quelle que soit sa couleur (orange, violet, bleu, vert) ; un sauvegardé ou repéré, jamais.
 EMPTY_LABELS = {'motion', 'eyes', 'rain', 'foliage'}
+# Un doute n'est pas gardé non plus sur un clip orange (mouvement) ou vert (feuillage), sauf aux caméras de la volière.
+DOUBT_DROPPED_LABELS = {'motion', 'foliage'}
+AVIARY_CAMERAS = {'voliere-interieur', 'voliere-exterieur'}
 BATCH = 4  # Clips par appel : au-delà, le modèle perd les premières planches de vue (essai du 30 nov 2026 : 12 était trop).
 SHEET = 9
 # Au plus 15 planches par clip (135 images) : au-delà de 2 min 15 s, une image toutes les N secondes sur toute la durée.
@@ -270,6 +273,13 @@ def live_events(key, now, skipped):
     return sorted(events, key=lambda event: event['started_at']), now
 
 
+def discarded(event, kind, unsure):
+    """Vrai si le clip n'est pas à garder : rien de vu (toute couleur), ou un doute sur un clip orange ou vert hors volière."""
+    if kind == 'doubt':
+        return event.get('label') in DOUBT_DROPPED_LABELS and event['camera'] not in AVIARY_CAMERAS
+    return kind == 'none' and event['id'] not in unsure and event.get('label') in EMPTY_LABELS
+
+
 def scan(args, key, events, work):
     """Regarde les clips, marque ceux où il voit quelque chose (`KINDS`), signale vides ceux où il est sûr de ne rien voir ;
     rend {kind: nombre} et le nombre de clips lus."""
@@ -306,8 +316,8 @@ def scan(args, key, events, work):
             found[kind] += 1
             if not args.dry_run:
                 api(f"/clips/{event['id']}/claude", 'PUT', {'kind': kind, 'note': note, 'model': model[:40]}, key)
-        elif kind == 'none' and event['id'] not in unsure and event.get('label') in EMPTY_LABELS and not event.get('saved') and not event.get('claude'):
-            # Sûr de ne rien voir, sur un clip orange : signalé vide (House API range la décision si l'interrupteur est activé, House Sync supprime).
+        elif discarded(event, kind, unsure) and not event.get('saved') and not event.get('claude'):
+            # Rien à garder : signalé vide (House API range la décision si l'interrupteur est activé, House Sync supprime).
             found['none'] += 1
             if not args.dry_run:
                 # Un refus (clip parti entre-temps) ne fait pas rater le passage : le clip n'est simplement pas signalé.

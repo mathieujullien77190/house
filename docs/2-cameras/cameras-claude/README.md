@@ -2,7 +2,7 @@
 
 # Le scan des clips par Claude et les alertes
 
-Le Claude du mini PC regarde chaque nouveau clip du jardin et dit ce qu'il y voit, rangé dans une **catégorie** : humain, oiseau, chat, autre animal ou autre. Les clips repérés prennent la couleur de leur catégorie dans la frise, sont gardés, et donnent une alerte dans le chat de Claude sauf pour un chat ou un oiseau. Les clips où il est sûr de ne **rien** voir sont supprimés.
+Le Claude du mini PC regarde chaque nouveau clip du jardin et dit ce qu'il y voit, rangé dans une **catégorie** : humain, oiseau, chat, autre animal ou autre. Les clips repérés prennent la couleur de leur catégorie dans la frise, sont gardés, et donnent une alerte dans le chat de Claude sauf pour un chat ou un oiseau. Les clips où il est sûr de ne **rien** voir sont supprimés, comme les clips orange ou verts où il doute.
 
 ## Les catégories et leurs couleurs
 
@@ -38,7 +38,7 @@ Le Claude du mini PC regarde chaque nouveau clip du jardin et dit ce qu'il y voi
 3. En cas de doute, Claude demande une image en pleine résolution.
 4. Il répond par une catégorie et une note courte : « chat roux », « homme », « 2 merles », « renard ».
 5. Un clip où il voit quelque chose est **marqué** dans House API, avec sa catégorie, la note et le modèle.
-6. Un clip où Claude répond clairement « rien » est **signalé vide** (voir plus bas). Un doute (« forme sombre ») n'est jamais signalé vide.
+6. Un clip où Claude répond clairement « rien » est **signalé vide** (voir plus bas). Un doute (« forme sombre ») sur un clip **orange** ou **vert** est signalé vide aussi ; sur un clip violet ou bleu, il est gardé.
 7. Enfin, chaque clip qu'il a regardé (une catégorie, rien ou doute) est **marqué regardé** : la WebApp peut le montrer.
 
 8. Son résultat est **journalisé** : une ligne par clip regardé dans la table `claude_scans` de la base (l'heure, la caméra, **positif** s'il a vu quelque chose, **négatif** s'il n'a rien vu, ou doute). Un clip qu'il n'a pas pu lire n'y est pas.
@@ -52,7 +52,7 @@ Chaque fois que Claude regarde un clip, une ligne est ajoutée à la table `clau
 ## Les clips vides sont supprimés
 
 - Quand Claude est **sûr** de ne rien voir dans un clip (de toute couleur), House API note la décision et **House Sync supprime**, quelques secondes plus tard, le clip (ses deux versions, son son et ses contours) **et son événement** : il disparaît de la frise. Une ligne est écrite dans le journal de House Sync pour chaque clip supprimé.
-- **Jamais supprimés** : un clip **sauvegardé** (dont ceux enregistrés à la main), un clip encore **en cours**, un clip **repéré** (quelle que soit sa catégorie), un clip où Claude a **douté**, un clip qu'il n'a **pas pu regarder** (erreur, réponse illisible ou absente), et les clips qu'il ne regarde pas (caméras des perruches : ils suivent le ménage habituel).
+- **Jamais supprimés** : un clip **sauvegardé** (dont ceux enregistrés à la main), un clip encore **en cours**, un clip **repéré** (quelle que soit sa catégorie), un clip **violet** ou **bleu** où Claude a **douté**, un clip qu'il n'a **pas pu regarder** (erreur, réponse illisible ou absente), et les clips qu'il ne regarde pas (caméras des perruches : ils suivent le ménage habituel).
 - L'enregistreur garde encore sa propre copie 6 heures, comme pour tout clip, puis l'efface ; House Sync ne la recopie pas.
 
 ## Le nom des clips sauvegardés

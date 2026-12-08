@@ -48,7 +48,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`. Les constantes et durée
 
 ### Clips où Claude ne voit rien
 
-- Le scan (`../../remote/README.md`) dit **vide** un clip seulement s'il est sûr (jamais pour un doute ou une erreur). L'API range la décision (`claude-empty-clips`) **seulement si** l'interrupteur « Supprimer les clips vides » (`emptyClips`, par défaut activé) l'est ; coupé, rien n'est rattrapé à la réactivation.
+- Le scan (`../../remote/README.md`) dit **vide** un clip s'il est sûr de ne rien voir, ou s'il doute sur un clip orange ou vert (jamais pour une erreur). L'API range la décision (`claude-empty-clips`) **seulement si** l'interrupteur « Supprimer les clips vides » (`emptyClips`, par défaut activé) l'est ; coupé, rien n'est rattrapé à la réactivation.
 - `purgeEmptyClips` (`clips.ts`, chaque tour) supprime les fichiers puis **l'événement**. **Jamais supprimés** : clip sauvegardé, repéré par Claude (toute entrée de `claude-clips`), en cours, ni **fusionné** dont un absorbé est repéré. **Une liste illisible** (`claude-empty-clips`, `saved-clips`, `claude-clips`) : rien n'est supprimé.
 - Pour que l'original de l'enregistreur ne soit pas recopié, `syncEvents` saute un événement inconnu dont l'id est dans `claude-empty-clips`.
 

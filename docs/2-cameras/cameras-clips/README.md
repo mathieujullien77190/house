@@ -32,7 +32,7 @@ House Sync copie les clips et les images de chaque caméra sur le SSD du mini PC
 
 ## Les clips vides
 
-En plus du ménage de la nuit, un clip (de toute couleur) où Claude est sûr de ne rien voir est **supprimé tout de suite**, avec son événement (sauf s'il est sauvegardé, repéré ou en cours). Voir [Claude](../cameras-claude/README.md) ; l'interrupteur est dans l'onglet Automatisations de la WebApp.
+En plus du ménage de la nuit, un clip (de toute couleur) où Claude est sûr de ne rien voir, ou un clip orange ou vert où il doute, est **supprimé tout de suite**, avec son événement (sauf s'il est sauvegardé, repéré ou en cours). Voir [Claude](../cameras-claude/README.md) ; l'interrupteur est dans l'onglet Automatisations de la WebApp.
 
 ## Ce qui n'est jamais effacé
 
