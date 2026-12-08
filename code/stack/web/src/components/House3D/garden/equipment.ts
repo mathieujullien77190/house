@@ -111,11 +111,19 @@ export const heatPump = (group: THREE.Group, m: GardenMaterials): void => {
   const slabWest = house[3] - BASE.setback - 0.03
   const slabEast = SAS.east + OUTER_WALL - BASE.setback
   group.add(box(slabNorth - slabFrom, 0.14, slabEast - slabWest, concrete, (slabNorth + slabFrom) / 2, 0.05, (slabEast + slabWest) / 2))
-  group.add(box(0.85, 0.6, 0.33, standard(0xf2f2ee, 0.5), pumpX, 0.5, pumpZ))
-  for (const side of [-1, 1]) group.add(box(0.1, 0.08, 0.4, iron, pumpX + side * 0.28, 0.16, pumpZ))
-  const grille = cylinder(0.24, 0.24, 0.012, standard(0x9da1a6, 0.5, 0.4), pumpX - 0.1, 0.5, pumpZ + 0.17, 28)
+  // Le caisson, ses plots et sa grille : un appareil de la maison. `userData.solid` : blanc plein en vue Matrix ; `userData.heatPump` : la box y tire un trait
+  // (il n'a pas de WiFi à lui : sa puissance et sa température du dehors arrivent par le module WiFi d'une clim) ; `userData.temperatureId` : l'étiquette du dehors.
+  const unit = new THREE.Group()
+  unit.position.set(pumpX, 0.5, pumpZ)
+  unit.userData.solid = true
+  unit.userData.heatPump = true
+  unit.userData.temperatureId = 'outside'
+  unit.add(box(0.85, 0.6, 0.33, standard(0xf2f2ee, 0.5), 0, 0, 0))
+  for (const side of [-1, 1]) unit.add(box(0.1, 0.08, 0.4, iron, side * 0.28, -0.34, 0))
+  const grille = cylinder(0.24, 0.24, 0.012, standard(0x9da1a6, 0.5, 0.4), -0.1, 0, 0.17, 28)
   grille.rotation.x = Math.PI / 2
-  group.add(grille)
+  unit.add(grille)
+  group.add(unit)
 }
 
 /**

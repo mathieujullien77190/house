@@ -266,7 +266,7 @@ describe('App : onglets', () => {
     ['Lumière', 'lights'],
     ['Volet', 'shutters'],
     ['Clim', 'ac'],
-    ['Prise', 'plug'],
+    ['Volière', 'plug'],
     ['Box', 'box'],
   ])('l’onglet %s', (name, id) => {
     render(<App />)
@@ -485,7 +485,7 @@ describe('App : démo', () => {
     render(<App />)
     expect(screen.getByText(/Démo : données fictives/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Le projet sur GitHub' })).toHaveAttribute('href', 'https://github.com/mathieujullien77190/house')
-    for (const name of ['Home', 'Caméras', 'Lumière', 'Volet', 'Clim', 'Prise', 'Automatisations']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
+    for (const name of ['Home', 'Caméras', 'Lumière', 'Volet', 'Clim', 'Volière', 'Automatisations']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
     for (const name of ['Box', 'Invité']) expect(screen.queryByRole('tab', { name })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Claude/ })).toBeNull()
     expect(h.unreadArgs[1]).toBe(false)

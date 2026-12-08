@@ -11,7 +11,7 @@ const REFRESH_MS = 5_000
 export const usePlug = (apiKey: string, enabled: boolean): PlugState | null => usePlugControl(apiKey, enabled).plug
 
 /**
- * La même prise, et de quoi l'allumer ou l'éteindre : allumée, elle l'est pendant la durée réglée dans l'onglet Prise (`readPlugMinutes` ; l'API ne l'allume jamais sans fin).
+ * La même prise, et de quoi l'allumer ou l'éteindre : allumée, elle l'est pendant la durée réglée dans l'onglet Volière (`readPlugMinutes` ; l'API ne l'allume jamais sans fin).
  * L'état rendu par l'API remplace la lecture partagée tout de suite (une lecture partie avant le clic ne l'écrase pas).
  */
 export const usePlugControl = (apiKey: string, enabled: boolean): { plug: PlugState | null; toggle: () => void } => {

@@ -66,7 +66,7 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   const ac = useAcUnits(apiKey)
   const acPowers = acPowersOf(ac.units)
   const acKey = JSON.stringify(acPowers)
-  // La prise connectée (le chauffage de la cage) : son état, relu toutes les 5 s ; un clic sur le radiateur de la scène l'allume (pendant la durée de l'onglet Prise) ou l'éteint.
+  // La prise connectée (le chauffage de la cage) : son état, relu toutes les 5 s ; un clic sur le radiateur de la scène l'allume (pendant la durée de l'onglet Volière) ou l'éteint.
   const { plug, toggle: togglePlug } = usePlugControl(apiKey, true)
   const plugOn = plug ? plug.on : null
   // La température de chaque pièce (clims et détecteurs Hue).

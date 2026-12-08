@@ -1,4 +1,4 @@
-// La durée du chauffage réglée dans l'onglet Prise (curseur), gardée sur l'appareil : un clic sur le chauffage ailleurs (vue caméra, vue 3D) l'allume pendant cette durée.
+// La durée du chauffage réglée dans l'onglet Volière (curseur), gardée sur l'appareil : un clic sur le chauffage ailleurs (vue caméra, vue 3D) l'allume pendant cette durée.
 import { TIMER_DEFAULT, TIMER_MAX, TIMER_MIN } from '@/components/PlugPanel/constants'
 
 const STORAGE_KEY = 'house-plug-minutes'

@@ -347,6 +347,8 @@ export const LEGEND_LAYER_CLASS = 'pointer-events-none absolute inset-0 overflow
 export const LEGEND_LABEL_CLASS = 'absolute left-0 top-0 whitespace-nowrap rounded border border-black bg-white px-1.5 py-0.5 text-xs text-black'
 
 /** Ce que commande chaque carte ESP32 du bureau (`userData.espBoard`), par clé de volet (`SHUTTER_KEYS`) : la carte Somfy la cuisine, la carte des servos les trois volets Nice. Un clic sur la carte tire un trait vers chacun. */
+/** La clim dont le module WiFi relaie le groupe extérieur de la pompe à chaleur (sa puissance, la température du dehors). */
+export const HEAT_PUMP_UNIT = 'chambre-matou'
 export const ESP_CONTROLS: Record<string, string[]> = { shutters: ['cuisine'], servos: ['salon', 'pc', 'porte'] }
 /** La couleur du trait de la carte vers ce qu'elle commande. */
 export const ESP_LINK_COLOR = 0xffffff

@@ -121,8 +121,16 @@ describe('gardenTable', () => {
 describe('heatPump', () => {
   it('le caisson blanc sur deux plots, sa grille ronde en façade, sur une dalle dans l’angle du sas', () => {
     const { meshes, m } = built(heatPump)
-    expect(meshes).toHaveLength(5)
-    const [slab, body, footOne, footTwo, grille] = meshes
+    // La dalle, puis le groupe extérieur : un seul objet (caisson, plots, grille).
+    expect(meshes).toHaveLength(2)
+    const [slab, unit] = meshes
+    expect(unit.type).toBe('Group')
+    // Marqué : blanc plein en vue Matrix, cible du trait de la box, porteur de l'étiquette du dehors.
+    expect(unit.userData).toMatchObject({ solid: true, heatPump: true, temperatureId: 'outside' })
+    const [body, footOne, footTwo, grille] = unit.children as THREE.Mesh[]
+    expect(unit.children).toHaveLength(4)
+    unit.updateMatrixWorld(true)
+    const at = (object: THREE.Object3D) => object.getWorldPosition(new THREE.Vector3())
     // La dalle : du mur du sas au nu du soubassement, sans dépasser de la maison.
     expect(slab.material).toBe(m.concrete)
     const slabBox = new THREE.Box3().setFromObject(slab)
@@ -133,15 +141,17 @@ describe('heatPump', () => {
     expect(slabBox.max.y).toBeCloseTo(0.12)
     // Le caisson, sur ses plots, eux-mêmes sur la dalle.
     expect(sizeOf(body)).toMatchObject({ width: 0.85, height: 0.6, depth: 0.33 })
-    expect(body.position.x).toBeCloseTo(SAS.north + OUTER_WALL + 1.25)
-    expect(body.position.z).toBeCloseTo(ROOM.zMax + OUTER_WALL + 0.3)
+    expect(at(body).x).toBeCloseTo(SAS.north + OUTER_WALL + 1.25)
+    expect(at(body).z).toBeCloseTo(ROOM.zMax + OUTER_WALL + 0.3)
     expect([footOne.material, footTwo.material]).toEqual([m.iron, m.iron])
-    expect(footOne.position.y - 0.04).toBeCloseTo(0.12)
-    expect(footOne.position.y + 0.04).toBeCloseTo(body.position.y - 0.3)
+    expect(at(footOne).y - 0.04).toBeCloseTo(0.12)
+    expect(at(footOne).y + 0.04).toBeCloseTo(at(body).y - 0.3)
+    expect(at(footOne).x).toBeCloseTo(at(body).x - 0.28)
+    expect(at(footTwo).x).toBeCloseTo(at(body).x + 0.28)
     // La grille : un disque debout, sur la façade du caisson.
     expect(grille.geometry.type).toBe('CylinderGeometry')
     expect(grille.rotation.x).toBeCloseTo(Math.PI / 2)
-    expect(grille.position.z).toBeCloseTo(body.position.z + 0.33 / 2 + 0.005)
+    expect(at(grille).z).toBeCloseTo(at(body).z + 0.33 / 2 + 0.005)
   })
 })
 

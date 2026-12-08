@@ -1,4 +1,4 @@
-# PlugPanel – l'onglet Prise
+# PlugPanel – l'onglet Volière
 
 La prise connectée (`/plug`). Ce que fait l'API et le minuteur de la prise : `../../../../api/src/routes/CLAUDE.md`.
 

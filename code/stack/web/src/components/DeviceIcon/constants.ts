@@ -20,6 +20,7 @@ import {
   LuTv,
   LuWatch,
 } from 'react-icons/lu'
+import { MdOutlineOutlet } from 'react-icons/md'
 import { RiLightbulbFill } from 'react-icons/ri'
 import { TbAirConditioning } from 'react-icons/tb'
 
@@ -35,6 +36,8 @@ export const DEVICE_ICON_RULES: { pattern: RegExp; icon: IconType }[] = [
 /** Le type d'appareil de la box (`host_type`) : l'icône du plan quand il y en a une (caméra, clim, routeur). */
 export const TYPE_ICONS: Record<string, IconType> = {
   ip_camera: HiOutlineVideoCamera,
+  // Une prise connectée (les Tapo P110, type « Prise » choisi dans la box) : une prise murale, pas une fiche.
+  outlet: MdOutlineOutlet,
   thermostat: LuThermometer,
   workstation: LuMonitor,
   laptop: LuLaptop,
@@ -61,7 +64,7 @@ export const UNKNOWN_TYPE_ICON: IconType = LuCircleHelp
 export const ICON_CLASS = 'size-5 shrink-0 text-fg'
 
 /** Les familles du matériel (onglet Box : les appareils rangés par type), dans l'ordre d'affichage. */
-export const DEVICE_CATEGORIES = ['Réseau', 'Caméras', 'Lumières', 'Clims', 'Modules ESP32', 'Domotique', 'Ordinateurs', 'Téléphones et tablettes', 'TV et multimédia', 'Autres'] as const
+export const DEVICE_CATEGORIES = ['Réseau', 'Caméras', 'Lumières', 'Clims', 'Prises', 'Modules ESP32', 'Domotique', 'Ordinateurs', 'Téléphones et tablettes', 'TV et multimédia', 'Autres'] as const
 export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number]
 /** La famille d'après le nom ou le fabricant (les mêmes règles que les icônes), puis d'après le type de la box. */
 export const NAME_CATEGORIES: { pattern: RegExp; category: DeviceCategory }[] = [
@@ -73,6 +76,7 @@ export const NAME_CATEGORIES: { pattern: RegExp; category: DeviceCategory }[] = 
 ]
 export const TYPE_CATEGORIES: Record<string, DeviceCategory> = {
   ip_camera: 'Caméras',
+  outlet: 'Prises',
   thermostat: 'Domotique',
   workstation: 'Ordinateurs',
   laptop: 'Ordinateurs',

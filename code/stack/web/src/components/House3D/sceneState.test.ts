@@ -113,11 +113,16 @@ describe('temperaturesOf', () => {
       [unit({ roomTemp: 21.5 }), unit({ id: 'b', reachable: false })],
       [sensor({ id: '60', temperature: 23 }), sensor({ id: '54', name: 'motion cage', temperature: 18 }), sensor({ id: '57', name: 'motion cage EXT', temperature: 9 })],
     )
-    expect(temps).toEqual({ salon: 21.5, b: null, sdb: 23, 'cage-in': 18, 'cage-out': 9 })
+    expect(temps).toEqual({ salon: 21.5, b: null, sdb: 23, outside: null, 'cage-in': 18, 'cage-out': 9 })
   })
   it('un détecteur injoignable ou absent : inconnu ; sans clim lue, que les détecteurs', () => {
-    expect(temperaturesOf(null, [sensor({ id: '60', reachable: false })])).toEqual({ sdb: null, 'cage-in': null, 'cage-out': null })
-    expect(temperaturesOf(null, [])).toEqual({ sdb: null, 'cage-in': null, 'cage-out': null })
+    expect(temperaturesOf(null, [sensor({ id: '60', reachable: false })])).toEqual({ sdb: null, outside: null, 'cage-in': null, 'cage-out': null })
+    expect(temperaturesOf(null, [])).toEqual({ sdb: null, outside: null, 'cage-in': null, 'cage-out': null })
+  })
+  it('le dehors : la première clim qui répond et le donne (le groupe extérieur de la pompe à chaleur) ; aucune : inconnu', () => {
+    const units = [unit({ id: 'a', reachable: false, outsideTemp: 9 }), unit({ id: 'b', outsideTemp: null }), unit({ id: 'c' }), unit({ id: 'd', outsideTemp: -0.5 }), unit({ id: 'e', outsideTemp: 4 })]
+    expect(temperaturesOf(units, []).outside).toBe(-0.5)
+    expect(temperaturesOf(units.slice(0, 3), []).outside).toBeNull()
   })
 })
 

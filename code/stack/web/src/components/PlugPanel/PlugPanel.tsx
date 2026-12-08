@@ -44,7 +44,7 @@ import type { PlugPanelProps } from './types'
 /** Relue la prise toutes les 5 secondes. */
 const POLL_MS = 5000
 
-/** L'onglet Prise : l'état de la prise connectée (TP-Link Kasa), un bouton pour l'allumer ou l'éteindre, et un curseur pour l'allumer un temps donné. */
+/** L'onglet Volière : l'état de la prise connectée (TP-Link Kasa), un bouton pour l'allumer ou l'éteindre, et un curseur pour l'allumer un temps donné. */
 const PlugPanel = ({ apiKey, embedded = false }: PlugPanelProps) => {
   const [plug, setState] = useState<PlugState | null>(null)
   // 'loading' avant la première réponse, 'off' : prise injoignable, 'none' : pas de prise configurée (503).

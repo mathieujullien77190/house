@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { ESP_LINK_COLOR, HUE_LINK_COLORS, PIVOT_GLIDE_MS, REACH_COLORS, ZOOM } from './constants'
+import { ESP_LINK_COLOR, HEAT_PUMP_UNIT, HUE_LINK_COLORS, PIVOT_GLIDE_MS, REACH_COLORS, ZOOM } from './constants'
 import type { Actions } from './engine'
 import { MATRIX_SHUTTER } from './matrix'
 import { createPicking } from './picking'
@@ -307,6 +307,9 @@ const wiredStage = (bare = false) => {
   if (!bare) {
     at(50, { acUnit: 'salon' })
     at(60, { plug: true })
+    // Le groupe extérieur de la pompe à chaleur (deux morceaux marqués : un seul trait).
+    at(65, { heatPump: true })
+    at(66, { heatPump: true })
     at(70, { googleHome: true })
     at(80, { laptop: true })
     at(90, { phone: true })
@@ -381,12 +384,13 @@ describe('createPicking : les traits de la vue Matrix', () => {
   it('la box : un trait WiFi par appareil, vert s’il répond, orange pour une clim éteinte, rouge sinon ; la couleur suit `setReach`', () => {
     const { freebox, picking, click, colors, onBox, links } = wiredStage()
     picking.setMatrix(true)
-    // Sans état connu : tout est rouge (sept appareils : une clim, deux cartes, le radiateur, la Google Home, le portable, le téléphone).
+    // Sans état connu : tout est rouge (huit appareils : une clim, deux cartes, le radiateur, le groupe extérieur de la pompe à chaleur, la Google Home, le portable, le téléphone).
     click(freebox)
-    expect(colors()).toEqual(Array.from({ length: 7 }, () => REACH_COLORS.down))
+    expect(colors()).toEqual(Array.from({ length: 8 }, () => REACH_COLORS.down))
     expect(onBox).toHaveBeenLastCalledWith(true)
-    picking.setReach({ 'ac:salon': 'on', 'esp-shutters': 'off', plug: 'on', 'google-home': 'on', laptop: 'down', phone: 'on' })
-    expect(colors()).toEqual([REACH_COLORS.on, REACH_COLORS.off, REACH_COLORS.down, REACH_COLORS.on, REACH_COLORS.on, REACH_COLORS.down, REACH_COLORS.on])
+    // Le trait du groupe extérieur suit la clim qui le relaie (`HEAT_PUMP_UNIT`), ici éteinte.
+    picking.setReach({ 'ac:salon': 'on', [`ac:${HEAT_PUMP_UNIT}`]: 'off', 'esp-shutters': 'off', plug: 'on', 'google-home': 'on', laptop: 'down', phone: 'on' })
+    expect(colors()).toEqual([REACH_COLORS.on, REACH_COLORS.off, REACH_COLORS.down, REACH_COLORS.on, REACH_COLORS.off, REACH_COLORS.on, REACH_COLORS.down, REACH_COLORS.on])
     click(freebox)
     expect(onBox).toHaveBeenLastCalledWith(false)
     expect(links.children).toHaveLength(0)

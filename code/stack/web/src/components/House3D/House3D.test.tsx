@@ -1510,8 +1510,8 @@ describe('House3D : la vue Matrix suit la maison', () => {
   const matrix = () => fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
   // Les étiquettes de la vue Matrix (les warnings de mouvement sont aussi des sprites, dessinés par-dessus) : d'abord les six températures, puis les barres de signal WiFi.
   const matrixSprites = () => root().children.filter((child): child is THREE.Sprite => (child as THREE.Sprite).isSprite && child.renderOrder === 10)
-  const sprites = () => matrixSprites().slice(0, 6)
-  const signalSprites = () => matrixSprites().slice(6)
+  const sprites = () => matrixSprites().slice(0, 7)
+  const signalSprites = () => matrixSprites().slice(7)
 
   it('les cercles des clims : verts en marche, orange à l’arrêt, rouges sans état', () => {
     h.units = [unit('salon'), unit('chambre-invite', { power: false }), unit('chambre-matou', { reachable: false })]
@@ -1607,12 +1607,12 @@ describe('House3D : la vue Matrix suit la maison', () => {
     })
     const sensor = (id: string, name: string, temperature: number | null, reachable = true): HueSensor => ({ id, name, presence: null, presenceSince: null, temperature, lux: null, dark: null, battery: 100, reachable })
     const view = render(<House3D apiKey="k" />)
-    // Trois clims et trois détecteurs ; rien n'est encore lu : six « – », orange (aucun état de clim).
-    expect(matrixSprites()).toHaveLength(13)
-    expect(written).toEqual(Array.from({ length: 6 }, () => ['–', '#ff9a1f']))
+    // Trois clims, le groupe extérieur de la pompe à chaleur (le dehors) et trois détecteurs ; rien n'est encore lu : sept « – », orange (aucun état de clim).
+    expect(matrixSprites()).toHaveLength(14)
+    expect(written).toEqual(Array.from({ length: 7 }, () => ['–', '#ff9a1f']))
     expect(sprites().every((sprite) => !sprite.visible)).toBe(true)
     written.length = 0
-    h.units = [unit('salon', { roomTemp: 21.46 }), unit('chambre-invite', { power: false, roomTemp: 19 }), unit('chambre-matou', { reachable: false, roomTemp: 18 })]
+    h.units = [unit('salon', { roomTemp: 21.46, outsideTemp: -0.5 }), unit('chambre-invite', { power: false, roomTemp: 19 }), unit('chambre-matou', { reachable: false, roomTemp: 18 })]
     h.sensors = [
       sensor('60', 'Salle de bain', 23.04),
       sensor('54', 'Motion interieur', 12.3),
@@ -1621,12 +1621,13 @@ describe('House3D : la vue Matrix suit la maison', () => {
       sensor('99', 'extension', 30),
     ]
     view.rerender(<House3D apiKey="k" />)
-    // La clim en marche en vert, celle à l'arrêt en orange, l'injoignable sans température et en rouge ; les détecteurs en orange. Celui du dehors, injoignable, reste « – ».
+    // La clim en marche en vert, celle à l'arrêt en orange, l'injoignable sans température et en rouge ; le dehors (donné par la clim du salon) et les détecteurs en orange. Celui du dehors de la cage, injoignable, reste « – ».
     expect([...written].sort()).toEqual(
       [
         ['21,5°', '#2fd45a'],
         ['19,0°', '#ff9a1f'],
         ['–', '#ff3b30'],
+        ['-0,5°', '#ff9a1f'],
         ['23,0°', '#ff9a1f'],
         ['12,3°', '#ff9a1f'],
       ].sort(),

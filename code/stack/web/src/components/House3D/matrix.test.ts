@@ -445,6 +445,31 @@ describe('createAcLabels', () => {
     expect(new Set(sprites.map((sprite) => sprite.material.map)).size).toBe(3)
   })
 
+  it('un appareil qui porte une température (`userData.temperatureId`, le groupe extérieur de la pompe à chaleur) : son étiquette 55 cm au-dessus de lui', () => {
+    const context = fakeContext2d()
+    stubCanvasContext(context)
+    const root = new THREE.Group()
+    boxAt('salon', root).userData.acUnit = 'salon'
+    const pump = group('pompe', root)
+    pump.position.set(7, 0.5, -2)
+    pump.userData.temperatureId = 'outside'
+    root.updateMatrixWorld(true)
+    const labels = createAcLabels(root)
+    const sprites = root.children.filter((child): child is THREE.Sprite => (child as THREE.Sprite).isSprite)
+    expect(sprites.map((sprite) => sprite.position.toArray())).toEqual([
+      [1, expect.closeTo(2.3), 3],
+      [7, expect.closeTo(1.05), -2],
+    ])
+    // Sa température s'écrit comme celle d'un détecteur (orange : pas un état de clim).
+    const written: [string, string][] = []
+    context.fillText.mockImplementation((text: string) => written.push([text, context.fillStyle]))
+    labels.apply({ salon: 20, outside: -0.5 }, { salon: true })
+    expect(written).toEqual([
+      ['20,0°', '#2fd45a'],
+      ['-0,5°', '#ff9a1f'],
+    ])
+  })
+
   it('sans `extra` : seulement les clims', () => {
     stubCanvasContext(null)
     const root = new THREE.Group()

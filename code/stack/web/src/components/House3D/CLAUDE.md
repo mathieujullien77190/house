@@ -56,3 +56,5 @@ Un décor : les oiseaux ne lisent rien de la maison. Tous sont des **oiseaux ani
 - Pour savoir ce qu'un objet doit être (taille, place, intention) : les titres des `it(...)` du test voisin (`grep "it('" fichier.test.ts`) ; entre deux pushes les tests ne sont mis à jour qu'au push, le code et ses commentaires font foi.
 - Constructeurs testés sous jsdom (three.js sans WebGL). Conteneur : `WebGLRenderer` et `OrbitControls` simulés, `requestAnimationFrame` remplacé (`frame()`), hooks simulés, scène vraie.
 - Oiseaux : jardin factice `src/test/birds.ts`, faux déroulé `src/test/script.ts` ; plantes par lots `src/test/batched.ts` ; pas de contexte 2D sous jsdom : `src/test/canvas.ts`.
+
+- **Groupe extérieur de la pompe à chaleur** (`garden/equipment.ts`, `heatPump`) : un groupe marqué `userData.solid` (blanc plein en vue Matrix), `userData.heatPump` (la box y tire un trait WiFi de la couleur de la clim `HEAT_PUMP_UNIT`, qui relaie sa puissance et sa température) et `userData.temperatureId = "outside"` (étiquette de la température du dehors, `outsideTemp` de `/ac`, `temperaturesOf`).

@@ -26,7 +26,7 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'lights', label: 'Lumière' },
   { id: 'shutters', label: 'Volet' },
   { id: 'ac', label: 'Clim' },
-  { id: 'plug', label: 'Prise' },
+  { id: 'plug', label: 'Volière' },
   { id: 'box', label: 'Box' },
   { id: 'guest', label: 'Invité' },
   { id: 'automations', label: 'Automatisations' },

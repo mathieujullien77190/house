@@ -184,6 +184,8 @@ export interface AcUnit {
   targetTemp: number | null
   /** La température de la pièce en °C, lue par l'unité. */
   roomTemp: number | null
+  /** La température du dehors en °C, mesurée par le groupe extérieur ; null ou absente : pas donnée. */
+  outsideTemp?: number | null
   /** 'auto', 'quiet' ou '1' à '4'. */
   fan: string | null
   /** L'ailette : 'auto', '1' (haut) à '5' (bas) ou 'swing' (balayage). */
@@ -228,6 +230,8 @@ export interface HeatingStatus {
   cooldownMinutes: number
   /** La protection : un mouvement du détecteur intérieur éteint le chauffage. */
   motionGuard: boolean
+  /** Le mode bêta « maintien » : chauffes courtes et rapprochées pour tenir le seuil (la durée et le délai réglés ne servent pas). Absent d'une ancienne API. */
+  beta?: boolean
   lastActivationAt: number | null
   nextAllowedAt: number | null
   /** La température de la volière, null si inconnue. */
@@ -238,7 +242,7 @@ export interface HeatingStatus {
 
 /** Ce que PUT /plug/heating accepte (tout est facultatif). */
 export type HeatingSettingsBody = Partial<
-  Pick<HeatingStatus, 'enabled' | 'thresholdC' | 'minutes' | 'cooldownMinutes' | 'motionGuard'>
+  Pick<HeatingStatus, 'enabled' | 'thresholdC' | 'minutes' | 'cooldownMinutes' | 'motionGuard' | 'beta'>
 >
 
 /** Les trois ordres d'un volet roulant (le Somfy RTS ne rend aucune position). */

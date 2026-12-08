@@ -293,8 +293,9 @@ export const createAcLabels = (root: THREE.Object3D, extra: { id: string; at: TH
   }
   // Juste au-dessus de chaque clim, dans le repère de la scène.
   root.traverse((object) => {
-    const id = object.userData.acUnit as string | undefined
-    if (id && !labels.has(id)) label(id, (sprite) => root.worldToLocal(object.getWorldPosition(sprite.position)).add(new THREE.Vector3(0, 0.3, 0)))
+    // Une clim (sa pièce), ou un appareil qui porte une température (`userData.temperatureId` : le groupe extérieur de la pompe à chaleur, le dehors).
+    const id = (object.userData.acUnit ?? object.userData.temperatureId) as string | undefined
+    if (id && !labels.has(id)) label(id, (sprite) => root.worldToLocal(object.getWorldPosition(sprite.position)).add(new THREE.Vector3(0, object.userData.temperatureId ? 0.55 : 0.3, 0)))
   })
   // Et aux places données (`extra`) : les températures lues par les détecteurs Hue (salle de bain, cage à perruches).
   for (const { id, at } of extra) label(id, (sprite) => sprite.position.copy(at))
