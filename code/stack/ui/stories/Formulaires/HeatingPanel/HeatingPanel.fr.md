@@ -1,1 +1,1 @@
-La règle du chauffage automatique de la prise : la case, les champs (texte, nombre ou heure), « Enregistrer ». Tout est en texte : le parent convertit et envoie.
+La règle du chauffage automatique de la prise : la case, les champs (texte, nombre ou heure), « Enregistrer ». Tout est en texte : le parent convertit et envoie. Avec `modes`, un choix entre plusieurs modes (et sa phrase d'aide) remplace la case.

@@ -27,3 +27,5 @@ export const STEP_BUTTON_CLASS =
   'w-9 shrink-0 cursor-pointer rounded-lg border border-line bg-card text-[1rem] leading-none text-fg hover:border-accent focus-visible:outline-2 focus-visible:outline-accent max-lg:min-h-10 max-lg:w-11'
 export const STEP_BUTTON_COMPACT_CLASS =
   'w-6 shrink-0 cursor-pointer rounded-lg border border-line bg-card text-[0.8rem] leading-none text-fg hover:border-accent focus-visible:outline-2 focus-visible:outline-accent'
+/** Le choix du mode et sa phrase d'aide, l'un sous l'autre. */
+export const MODES_CLASS = 'flex flex-col items-start gap-1'

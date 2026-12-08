@@ -68,6 +68,40 @@ describe('HeatingPanel', () => {
   })
 })
 
+describe('HeatingPanel modes', () => {
+  const modes = (over: Partial<NonNullable<HeatingPanelProps['modes']>> = {}): NonNullable<HeatingPanelProps['modes']> => ({
+    label: 'Chauffage automatique',
+    options: [
+      { id: 'off', label: 'Rien' },
+      { id: 'rule', label: 'Règle' },
+      { id: 'beta', label: 'Bêta' },
+    ],
+    value: 'rule',
+    onChange: vi.fn(),
+    ...over,
+  })
+
+  it('le choix du mode remplace la case « activer » et renvoie le mode choisi', () => {
+    const m = modes({ hint: 'Chauffe la durée réglée' })
+    const p = props({ modes: m })
+    render(<HeatingPanel {...p} />)
+    expect(screen.queryByRole('tablist', { name: 'Activer la règle' })).toBeNull()
+    expect(screen.getByRole('tablist', { name: 'Chauffage automatique' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Règle' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('Chauffe la durée réglée').className).toContain('text-[0.8rem]')
+    fireEvent.click(screen.getByRole('tab', { name: 'Bêta' }))
+    expect(m.onChange).toHaveBeenCalledWith('beta')
+    expect(p.onEnabledChange).not.toHaveBeenCalled()
+  })
+
+  it('sans phrase d’aide, seul le choix est montré ; dans un bloc étroit, la phrase est plus petite', () => {
+    const { rerender } = render(<HeatingPanel {...props({ modes: modes() })} />)
+    expect(screen.queryByText('Chauffe la durée réglée')).toBeNull()
+    rerender(<HeatingPanel {...props({ modes: modes({ hint: 'Chauffe la durée réglée' }), compact: true })} />)
+    expect(screen.getByText('Chauffe la durée réglée').className).toContain('text-[0.68rem]')
+  })
+})
+
 describe('HeatingPanel compact', () => {
   const fields = [
     { id: 'a', label: 'Température (°C)', value: '3', kind: 'decimal' as const, onChange: vi.fn() },

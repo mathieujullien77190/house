@@ -8,6 +8,13 @@ export const BODY_CLASS = 'my-2 flex gap-2'
 export const SCALE_CLASS = 'relative h-[7.5rem] w-14 shrink-0 text-[0.7rem] tabular-nums text-muted'
 export const TICK_CLASS = 'absolute right-0 -translate-y-1/2'
 export const SVG_CLASS = 'h-[7.5rem] min-w-0 flex-1'
+/** Le graphique qui se zoome : plus haut, et ses gestes horizontaux ne font pas défiler la page (le défilement vertical reste au navigateur). */
+export const ZOOM_SCALE_CLASS = 'relative h-[13rem] w-14 shrink-0 text-[0.7rem] tabular-nums text-muted'
+export const ZOOM_SVG_CLASS = 'h-[13rem] min-w-0 flex-1 cursor-grab touch-pan-y select-none'
+export const ZOOM_BAR_CLASS = 'flex items-center justify-between gap-2 pl-[4rem] text-[0.7rem] text-muted'
+export const ZOOM_RESET_CLASS = 'cursor-pointer rounded-md border border-line bg-card px-2 py-0.5 text-[0.7rem] text-fg'
+export const ZOOM_HINT = 'Pincez pour zoomer, glissez pour déplacer, double toucher pour revenir.'
+export const ZOOM_RESET_LABEL = 'Tout voir'
 export const TIME_CLASS = 'flex justify-between pl-[4rem] text-[0.7rem] text-muted'
 export const GRID_CLASS = 'stroke-line'
 export const LINE_CLASS = 'fill-none [vector-effect:non-scaling-stroke]'
@@ -33,3 +40,12 @@ export const BG_CLASS = {
   muted: 'bg-muted',
   line: 'bg-line',
 } as const
+
+/** Le trait posé d'un clic et sa ligne de lecture (la date exacte, puis la valeur de chaque courbe à cet instant). */
+export const PICK_LINE_CLASS = 'stroke-fg [vector-effect:non-scaling-stroke]'
+export const PICK_SVG_CLASS = 'cursor-crosshair'
+export const PICK_ROW_CLASS = 'm-0 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 pl-[4rem] text-[0.75rem] tabular-nums'
+export const PICK_DATE_CLASS = 'font-semibold'
+export const PICK_VALUE_CLASS = 'flex items-center gap-1 text-muted'
+export const PICK_HINT = 'Touchez le graphique pour lire une date.'
+export const PICK_HINT_CLASS = 'm-0 pl-[4rem] text-[0.7rem] text-muted'

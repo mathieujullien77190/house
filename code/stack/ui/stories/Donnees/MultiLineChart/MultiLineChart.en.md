@@ -1,0 +1,1 @@
+Several curves on the same scale, with their legend. `zoomable` adds zooming along time (pinch, drag, double tap, wheel) and `pickable` drops a line on click that gives the exact date and the value of each curve; changing `zoomKey` goes back to the full view.

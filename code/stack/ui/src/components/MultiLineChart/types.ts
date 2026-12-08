@@ -30,6 +30,12 @@ export interface MultiLineChartProps {
   /** Le repère du bord gauche et du bord droit. */
   startLabel?: string
   endLabel?: string
+  /** Le zoom au doigt (pincer, déplacer, double toucher ; molette et glisser à la souris) dans le sens du temps ; le graphique est aussi plus haut. */
+  zoomable?: boolean
+  /** Avec `zoomable` : un changement de cette clé (autre période, autres données) revient à la vue entière. */
+  zoomKey?: string
+  /** Un clic (ou un toucher) pose un trait vertical à cet instant : sa date exacte et la valeur de chaque courbe s'affichent sous le graphique. */
+  pickable?: boolean
   /** Affiché quand aucune série n'a deux points. */
   emptyText: string
 }

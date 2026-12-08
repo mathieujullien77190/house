@@ -1,0 +1,1 @@
+Plusieurs courbes sur la même échelle, avec leur légende. `zoomable` ajoute le zoom dans le sens du temps (pincer, glisser, double toucher, molette) et `pickable` pose d'un clic un trait qui donne la date exacte et la valeur de chaque courbe ; changer `zoomKey` revient à la vue entière.

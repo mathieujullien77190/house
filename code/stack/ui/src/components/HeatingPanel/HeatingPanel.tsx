@@ -1,4 +1,5 @@
 import Button from '../Button'
+import Tabs from '../Tabs'
 import ToggleField from '../ToggleField'
 import {
   ACTIONS_CLASS,
@@ -15,6 +16,7 @@ import {
   INPUT_CLASS,
   INPUT_COMPACT_CLASS,
   INPUT_TYPES,
+  MODES_CLASS,
   STEP_BUTTON_CLASS,
   STEP_BUTTON_COMPACT_CLASS,
   STEP_LABELS,
@@ -25,7 +27,7 @@ import { stepValue } from './helpers'
 import type { HeatingPanelProps } from './types'
 
 /** La règle du chauffage automatique : la case, les champs, « Enregistrer ». Les valeurs et l'envoi sont au parent. */
-const HeatingPanel = ({ enabledLabel, enabled, onEnabledChange, fields, saveLabel, saving, onSave, error, compact = false }: HeatingPanelProps) => (
+const HeatingPanel = ({ enabledLabel, enabled, onEnabledChange, modes, fields, saveLabel, saving, onSave, error, compact = false }: HeatingPanelProps) => (
   <section className={compact ? BOX_COMPACT_CLASS : BOX_CLASS}>
     <form
       className={FORM_CLASS}
@@ -34,7 +36,14 @@ const HeatingPanel = ({ enabledLabel, enabled, onEnabledChange, fields, saveLabe
         onSave()
       }}
     >
-      <ToggleField label={enabledLabel} checked={enabled} onChange={onEnabledChange} />
+      {modes ? (
+        <div className={MODES_CLASS}>
+          <Tabs label={modes.label} options={modes.options} value={modes.value} onChange={modes.onChange} compact />
+          {modes.hint ? <span className={compact ? HINT_COMPACT_CLASS : HINT_CLASS}>{modes.hint}</span> : null}
+        </div>
+      ) : (
+        <ToggleField label={enabledLabel} checked={enabled} onChange={onEnabledChange} />
+      )}
       <div className={compact ? FIELDS_COMPACT_CLASS : FIELDS_CLASS}>
         {fields.map((field) => {
           const { kind } = field
