@@ -20,8 +20,10 @@ export interface Config {
   switchPoe2: { url: string; user: string; password: string; ports: Record<string, number>; fingerprint: string } | null
   /** Le pont Philips Hue (réseau de la maison) et sa clé d'application ; null sans clé : hue répond 503. */
   hue: { url: string; key: string } | null
-  /** La prise connectée TP-Link Kasa (réseau de la maison, port 9999) ; null sans PLUG_HOST : plug répond 503. */
-  plug: { host: string; port: number } | null
+  /** La prise connectée du chauffage (réseau de la maison) ; null sans PLUG_HOST : plug répond 503. `tapo` : le compte Tapo quand c'est une Tapo P110 (PLUG_TYPE=tapo, avec TAPO_EMAIL et TAPO_PASSWORD) ; null : une Kasa HS100 (port 9999). */
+  plug: { host: string; port: number; tapo: { email: string; password: string } | null } | null
+  /** La prise TP-Link Tapo P110 de la baie réseau (mesure seule) : adresse et compte Tapo ; null s'il en manque un : rack répond 503. */
+  rackPlug: { host: string; email: string; password: string } | null
   /** La Freebox (API locale v16) : adresse, application autorisée et son jeton ; null sans FREEBOX_APP_TOKEN. */
   freebox: { url: string; appId: string; appToken: string } | null
   /** Les climatisations Mitsubishi (AC_UNITS="salon:Salon:192.168.1.130" : identifiant, nom, adresse du module Wi-Fi de l'unité, séparés par des virgules) ; vide : ac répond 503. */
@@ -158,7 +160,10 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
     plugMotionSensor: env.PLUG_MOTION_SENSOR ?? 'motion interieur',
     plugTemperatureSensor: env.PLUG_TEMPERATURE_SENSOR || env.PLUG_MOTION_SENSOR || 'motion interieur',
     housePosition: { latitude: Number(env.HOUSE_LATITUDE ?? 48.52), longitude: Number(env.HOUSE_LONGITUDE ?? 2.64) },
-    plug: env.PLUG_HOST ? { host: env.PLUG_HOST, port: Number(env.PLUG_PORT ?? 9999) } : null,
+    plug: env.PLUG_HOST
+      ? { host: env.PLUG_HOST, port: Number(env.PLUG_PORT ?? 9999), tapo: env.PLUG_TYPE === 'tapo' && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null }
+      : null,
+    rackPlug: env.TAPO_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.TAPO_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
     recorderUrl: env.RECORDER_URL ? env.RECORDER_URL.replace(/\/+$/, '') : null,
     tls: cert && key && existsSync(cert) && existsSync(key) ? { cert, key } : null,
     caCert: env.CA_CERT ?? '',

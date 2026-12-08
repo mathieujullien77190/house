@@ -62,18 +62,29 @@ Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par Hou
 - `watts` est **estimé** (`lib/hueWatts.ts`). `/hue/automations` : API v2, certificat non vérifié (équipement du réseau). 503 sans `HUE_BRIDGE_IP` et `HUE_APP_KEY`.
 - **Extinction en douceur** (`/hue/lights/<id>/fade`) : transition du pont plus **minuteur du pont** (`house-fade-<id>`) qui éteint puis rend la luminosité d'avant (gardée dans sa description, `bri=<n>`) ; l'API peut s'arrêter.
 
-## Prise Kasa HS100
+- **Température du dehors** (`outsideTemp` de `GET /ac`) : mesurée par le groupe extérieur, relayée par chaque unité (trame 0x03, octet 5) ; House Sync la range dans `temperature_log.clim_exterieur`, la vue 3D l'affiche au-dessus du groupe extérieur.
 
-- `PLUG_HOST` (absent : 503), fixe (réservée sur la box), sans recherche réseau. Protocole local (`lib/kasaClient.ts`).
-- **Allumer sans durée est refusé (400)** : jamais allumée sans fin. La durée est le **minuteur de la prise** (`count_down` Kasa), pas de l'API : l'extinction a lieu même si l'API tombe. Si le minuteur ne se programme pas, la prise est rééteinte. Allumer ou éteindre pour de bon annule le minuteur.
+## Prise du chauffage (Tapo P110, ou Kasa HS100)
+
+- `PLUG_HOST` (absent : 503), fixe (réservée sur la box), sans recherche réseau. `PLUG_TYPE=tapo` avec `TAPO_EMAIL` et `TAPO_PASSWORD` : Tapo P110 (`createTapoPlugClient` de `lib/tapoClient.ts`, en service depuis le 7 déc 2026 : commandée **et mesurée**, `watts` dans `GET /plug`) ; sinon l'ancienne Kasa HS100 (`lib/kasaClient.ts`, sans mesure). Les deux ont la même forme (`PlugClient` de `services/plugService.ts`).
+- **Minuteur Tapo** : l'extinction automatique de la prise (`set_auto_off_config`, minutes entières, la durée demandée arrondie au-dessus). `startTimer` éteint, règle, rallume puis vérifie que le décompte tourne (sinon rééteint). Le réglage reste dans la prise : allumée à la main ensuite, elle s'éteint au bout de la dernière durée.
+- **Allumer sans durée est refusé (400)** : jamais allumée sans fin. La durée est le **minuteur de la prise** (extinction automatique Tapo, `count_down` Kasa), pas de l'API : l'extinction a lieu même si l'API tombe. Si le minuteur ne se programme pas, la prise est rééteinte. Allumer ou éteindre pour de bon annule le minuteur.
 - **« Éteindre au mouvement »** (`offOnMotion`, `services/plugService.ts`) : lit le détecteur `PLUG_MOTION_SENSOR` et éteint au premier **front montant** (un mouvement déjà en cours à l'armement ne compte pas), puis l'option s'efface ; état dans le document `plug-guard` (survit au redémarrage) ; dépend de l'API et du pont, contrairement au minuteur. `plug.disarm()` l'efface (appelé quand `motionGuard` est coupé).
 - Un mouvement qui coupe un chauffage de la règle (`origin: 'auto'` dans `plug-guard`) désactive aussi la règle (`onAutoCut`) ; un allumage manuel coupé ne touche pas à la règle.
+
+## Prise Tapo P110 de la baie réseau (`/rack`)
+
+- Elle alimente le mini PC, les deux switchs, la box et le pont Hue : **lecture seule**. `lib/tapoClient.ts` n'a **aucun ordre** marche / arrêt et il ne faut pas en ajouter (l'éteindre couperait toute la pile, sans moyen de la rallumer à distance).
+- `GET /rack` : `watts`, `todayWh`, `monthWh`, `on`, `rssi`, `model`. Sans `TAPO_HOST`, `TAPO_EMAIL`, `TAPO_PASSWORD` : 503 ; prise muette : 502.
+- Protocole local KLAP (port 80, firmware 1.4) : session dérivée du compte Tapo (jamais journalisé ni rendu), gardée et rouverte une fois si la prise la refuse ; une lecture à la fois. **L'appli Tapo doit avoir « compatibilité tierce » activée** (Moi → Tapo Lab), sinon `handshake1` répond 403.
+- House Sync la lit chaque minute pour l'arbre de consommation (`../../../sync/src/CLAUDE.md`, « Énergie »).
 
 ## Chauffage automatique
 
 Fichiers : `services/heatingService.ts`, `lib/heatingSettings.ts`, `heatingLog.ts`, `heatingCost.ts`, `sun.ts`.
 
 - **Règle** : un tour par minute ; `plug.startTimer(minutes, motionGuard)` quand règle activée, température de la volière sous le seuil, nuit (soleil pour `HOUSE_LATITUDE` / `HOUSE_LONGITUDE`), prise éteinte, et délai écoulé depuis le **début** de la dernière activation du journal (toute origine). C'est le minuteur de la prise qui éteint. Un geste direct sur la prise (bouton, appli Kasa) n'est ni vu ni noté.
+- **Mode bêta « maintien »** (`beta` des réglages, coupé par défaut) : mêmes conditions (règle activée, nuit, sous le seuil, prise éteinte), mais la durée vaut `betaMinutes` (1 min par demi-degré sous le seuil, de 1 à 5 min) et le délai depuis le début de la dernière activation vaut `BETA_GAP_SECONDS` (6 min) ; `minutes` et `cooldownMinutes` ne servent pas tant qu'il est actif.
 - **Température** : détecteur Hue `PLUG_TEMPERATURE_SENSOR` (défaut : le nom de `PLUG_MOTION_SENSOR`). Inconnue ou pont injoignable : pas de chauffage. Sans `HUE_*`, la règle ne tourne pas.
 - `PUT /plug/heating` : une valeur absente garde l'ancienne. Tarifs et puissance ne sont **pas** des réglages (ignorés). Document `heating` (absent ou abîmé = défauts).
 - **Journal** `heating_log` : une ligne par activation commandée par notre système, envoyée à House Sync (`POST /api/journal/heating`, `lib/journalClient.ts`) à chaque `startTimer` réussi ; une erreur d'envoi ne gêne jamais la prise. Seul House Sync écrit la base (`../../../sync/src/CLAUDE.md`) ; l'API relit la table.

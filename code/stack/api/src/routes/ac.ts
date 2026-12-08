@@ -1,4 +1,4 @@
-// ac : les climatisations Mitsubishi. GET /ac rend {units: [{id, name, reachable, power, mode, targetTemp, roomTemp, fan, vane, wideVane, rssi, watts, energyKwh}]} (une unité qui ne répond pas :
+// ac : les climatisations Mitsubishi. GET /ac rend {units: [{id, name, reachable, power, mode, targetTemp, roomTemp, outsideTemp (le dehors, mesuré par le groupe extérieur), fan, vane, wideVane, rssi, watts, energyKwh}]} (une unité qui ne répond pas :
 // reachable faux, le reste vide) ; POST /ac/<id> change un ou plusieurs réglages, les autres ne bougent pas : {"on": true|false}, {"mode": "heat"|"cool"|"dry"|"fan"|"auto"},
 // {"temperature": 16 à 31 par pas de 0,5}, {"fan": "auto"|"quiet"|"1"|"2"|"3"|"4"}, {"vane": "auto"|"1"…"5"|"swing"} (l'ailette haut / bas) et {"wideVane": "left"|"left-center"|"center"|"right-center"|"right"|"swing"} (l'ailette gauche / droite). Rend l'unité (l'état d'avant avec le changement appliqué : la lecture suivante le confirme).
 // 404 si l'unité n'existe pas, 400 si le corps est vide ou faux, 502 si le module ne répond pas. Sans unité configurée (AC_UNITS vide), 503.

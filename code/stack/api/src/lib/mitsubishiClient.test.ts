@@ -86,14 +86,17 @@ test('la lecture : consigne et température de la pièce, nouvelle et ancienne f
       'fc62',
       Buffer.from([0xfd, ...new Array<number>(21).fill(0)]).toString('hex'),
       reading(0x02, { 3: 1, 4: 3, 6: 2, 7: 0, 11: 0x80 + 43 }),
-      reading(0x03, { 6: 0x80 + 41 }),
+      reading(0x03, { 5: 0x80 + 7, 6: 0x80 + 41 }),
       reading(0x09, {}),
     ],
     -50,
   )
-  assert.deepEqual(state, { power: true, mode: 'cool', targetTemp: 21.5, roomTemp: 20.5, fan: '1', vane: 'auto', wideVane: null, rssi: -50, watts: null, energyKwh: null })
+  assert.deepEqual(state, { power: true, mode: 'cool', targetTemp: 21.5, roomTemp: 20.5, outsideTemp: 3.5, fan: '1', vane: 'auto', wideVane: null, rssi: -50, watts: null, energyKwh: null })
   const old = parseReading([reading(0x02, { 3: 0, 4: 9, 5: 10, 6: 9, 7: 9 }), reading(0x03, { 3: 12 })], null)
-  assert.deepEqual(old, { power: false, mode: null, targetTemp: 21, roomTemp: 22, fan: null, vane: null, wideVane: null, rssi: null, watts: null, energyKwh: null })
+  // le dehors : sous zéro, et absent quand l’octet vaut 0 ou 1
+  assert.equal(parseReading([reading(0x03, { 5: 0x80 - 5 })], null).outsideTemp, -2.5)
+  assert.equal(parseReading([reading(0x03, { 5: 1 })], null).outsideTemp, null)
+  assert.deepEqual(old, { power: false, mode: null, targetTemp: 21, roomTemp: 22, outsideTemp: null, fan: null, vane: null, wideVane: null, rssi: null, watts: null, energyKwh: null })
 })
 
 test('la lecture : la trame 0x06 donne la puissance en watts et le compteur en dixièmes de kWh', () => {
@@ -101,7 +104,7 @@ test('la lecture : la trame 0x06 donne la puissance en watts et le compteur en d
   const state = parseReading([reading(0x06, { 5: 0x02, 6: 0x1b, 7: 0xa2, 8: 0x15 })], null)
   assert.equal(state.watts, 539)
   assert.equal(state.energyKwh, 4149.3)
-  assert.deepEqual(parseReading([reading(0x06, {})], null), { power: false, mode: null, targetTemp: null, roomTemp: null, fan: null, vane: null, wideVane: null, rssi: null, watts: 0, energyKwh: 0 })
+  assert.deepEqual(parseReading([reading(0x06, {})], null), { power: false, mode: null, targetTemp: null, roomTemp: null, outsideTemp: null, fan: null, vane: null, wideVane: null, rssi: null, watts: 0, energyKwh: 0 })
 })
 
 test('le client : lecture, changement, file par module, erreurs', async () => {

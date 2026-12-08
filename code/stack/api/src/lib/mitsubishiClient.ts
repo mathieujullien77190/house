@@ -15,6 +15,11 @@ export interface AcReading {
   targetTemp: number | null
   /** La température de la pièce en °C, lue par l'unité. */
   roomTemp: number | null
+  /**
+   * La température du dehors en °C (pas de 0,5), mesurée par le groupe extérieur et relayée par l'unité (trame 0x03, octet 5 : (valeur − 128) / 2) ; null si l'unité ne la donne pas
+   * (octet à 0 ou 1). Le 8 décembre 2026 : 0 °C lu sur les trois unités pour −0,4 °C à la météo.
+   */
+  outsideTemp: number | null
   /** La vitesse du ventilateur : 'auto', 'quiet' ou 1 à 4. */
   fan: string | null
   /** L'ailette haut / bas : 'auto', '1' (en haut) à '5' (en bas) ou 'swing' (balayage). */
@@ -134,7 +139,7 @@ export const commandFrame = (patch: AcPatch): string => {
 
 /** Les trames de l'état (<CODE><VALUE>) → la lecture : le type 0x02 donne l'alimentation, le mode, la consigne et le ventilateur ; le type 0x03, la température de la pièce ; le type 0x06, la puissance (octets 5 et 6, watts) et le compteur d'énergie (octets 7 et 8, dixièmes de kWh). */
 export const parseReading = (values: string[], rssi: number | null): AcReading => {
-  const reading: AcReading = { power: false, mode: null, targetTemp: null, roomTemp: null, fan: null, vane: null, wideVane: null, rssi, watts: null, energyKwh: null }
+  const reading: AcReading = { power: false, mode: null, targetTemp: null, roomTemp: null, outsideTemp: null, fan: null, vane: null, wideVane: null, rssi, watts: null, energyKwh: null }
   for (const hex of values) {
     const bytes = [...Buffer.from(hex, 'hex')]
     if (bytes.length < 22 || bytes[0] !== 0xfc || bytes[1] !== 0x62) continue
@@ -149,6 +154,7 @@ export const parseReading = (values: string[], rssi: number | null): AcReading =
       reading.wideVane = WIDE_VANES[data[10] & 0x0f] ?? null
     } else if (data[0] === 0x03) {
       reading.roomTemp = data[6] ? (data[6] - 128) / 2 : 10 + data[3]
+      reading.outsideTemp = data[5] > 1 ? (data[5] - 128) / 2 : null
     } else if (data[0] === 0x06) {
       reading.watts = (data[5] << 8) | data[6]
       reading.energyKwh = ((data[7] << 8) | data[8]) / 10

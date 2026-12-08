@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
 import { join } from 'node:path'
 import { mock, test } from 'node:test'
 import { createApp, createMotionSource, createTemperatureSource } from './app.ts'
@@ -44,6 +46,7 @@ const baseConfig = (dir: string): Config => ({
   switchPoe2: null,
   hue: null,
   plug: null,
+  rackPlug: null,
   acUnits: [],
   cameraZooms: [],
   freebox: null,
@@ -129,11 +132,35 @@ test('la température de la volière : celle du détecteur nommé, ou null', asy
 
 test('une prise sans pont Hue : le journal se lit, la règle répond 503', async () => {
   await withTempDir(async (dir) => {
-    const config: Config = { ...prepare(dir), plug: { host: '127.0.0.1', port: 1 } }
+    const config: Config = { ...prepare(dir), plug: { host: '127.0.0.1', port: 1, tapo: null } }
     await serveApp(config, async (url) => {
       const key = { 'X-House-Key': KEY }
       assert.equal((await call(`${url}/plug/heating`, 'GET', undefined, key)).status, 503)
       assert.equal((await call(`${url}/plug/log`, 'GET', undefined, key)).status, 200)
+    })
+  })
+})
+
+test('les prises Tapo : celle du chauffage et celle de la baie sont branchées ; injoignables, 502', async (t) => {
+  // Aucun réseau : toute requête vers une prise échoue tout de suite.
+  t.mock.method(http, 'request', () => {
+    const request = Object.assign(new EventEmitter(), { end: () => void setImmediate(() => request.emit('error', new Error('ECONNREFUSED'))), destroy: () => undefined })
+    return request
+  })
+  await withTempDir(async (dir) => {
+    const account = { email: 'moi@exemple.fr', password: 'secret' }
+    const config: Config = { ...prepare(dir), plug: { host: '192.0.2.1', port: 9999, tapo: account }, rackPlug: { host: '192.0.2.2', ...account } }
+    await serveApp(config, async (url) => {
+      const key = { 'X-House-Key': KEY }
+      assert.equal((await call(`${url}/plug`, 'GET', undefined, key)).status, 502)
+      assert.equal((await call(`${url}/rack`, 'GET', undefined, key)).status, 502)
+      assert.equal((await call(`${url}/rack`)).status, 401)
+    })
+  })
+  // sans TAPO_* : 503
+  await withTempDir(async (dir) => {
+    await serveApp(prepare(dir), async (url) => {
+      assert.equal((await call(`${url}/rack`, 'GET', undefined, { 'X-House-Key': KEY })).status, 503)
     })
   })
 })
@@ -149,7 +176,7 @@ test('tous les services configurés : pont Hue, prise, switch, enregistreur', as
       const config: Config = {
         ...prepare(dir),
         hue: { url: bridge.url, key: 'cle' },
-        plug: { host: '127.0.0.1', port: 1 },
+        plug: { host: '127.0.0.1', port: 1, tapo: null },
         switchPoe: { url: 'http://127.0.0.1:1', user: 'a', password: 'b', ports: { cam: 1 } },
         switchPoe2: { url: 'http://127.0.0.1:2', user: 'a', password: 'b', ports: { cam2: 1 }, fingerprint: '' },
         recorderUrl: 'http://127.0.0.1:1',

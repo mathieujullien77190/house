@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { AcPatch, AcReading, MitsubishiClient } from '../lib/mitsubishiClient.ts'
 import { createAcService, UnknownAcUnit } from './acService.ts'
 
-const READING: AcReading = { power: true, mode: 'heat', targetTemp: 20, roomTemp: 19, fan: 'auto', vane: '2', wideVane: 'center', rssi: -40, watts: 800, energyKwh: 4149.3 }
+const READING: AcReading = { power: true, mode: 'heat', targetTemp: 20, roomTemp: 19, outsideTemp: 3.5, fan: 'auto', vane: '2', wideVane: 'center', rssi: -40, watts: 800, energyKwh: 4149.3 }
 
 const setup = () => {
   const state = { reads: 0, applied: [] as string[], down: new Set<string>(), time: 0 }
@@ -32,6 +32,7 @@ test('l’état : une unité qui ne répond pas est rendue vide, gardé 3 second
   assert.equal(chambre.reachable, false)
   assert.equal(chambre.power, false)
   assert.equal(chambre.targetTemp, null)
+  assert.equal(chambre.outsideTemp, null)
   await service.state()
   assert.equal(state.reads, 2)
   state.time = 3000
@@ -43,7 +44,7 @@ test('un changement : envoyé au module, rendu appliqué sur l’état d’avant
   const { state, service } = setup()
   const full = await service.update('salon', { power: false, mode: 'cool', temperature: 24, fan: '3', vane: 'swing', wideVane: 'left' })
   assert.deepEqual(state.applied, ['1.1.1.1 {"power":false,"mode":"cool","temperature":24,"fan":"3","vane":"swing","wideVane":"left"}'])
-  assert.deepEqual(full, { id: 'salon', name: 'Salon', reachable: true, power: false, mode: 'cool', targetTemp: 24, roomTemp: 19, fan: '3', vane: 'swing', wideVane: 'left', rssi: -40, watts: 800, energyKwh: 4149.3 })
+  assert.deepEqual(full, { id: 'salon', name: 'Salon', reachable: true, power: false, mode: 'cool', targetTemp: 24, roomTemp: 19, outsideTemp: 3.5, fan: '3', vane: 'swing', wideVane: 'left', rssi: -40, watts: 800, energyKwh: 4149.3 })
   // la lecture qui suit rend cet état sans interroger le module
   const reads = state.reads
   assert.equal((await service.state())[0].mode, 'cool')

@@ -91,6 +91,26 @@ test('le délai de réactivation se compte depuis le début de la dernière acti
   void heating
 })
 
+test('mode bêta : la durée suit l’écart au seuil, une chauffe possible 6 minutes après le début de la précédente', async (t) => {
+  const { state, heating, log, settings } = await setup(t)
+  settings.set({ ...DEFAULT_SETTINGS, beta: true, minutes: 30, cooldownMinutes: 120 })
+  // 1 °C pour un seuil de 3 °C : 4 minutes, pas les 30 réglées
+  await heating.tick()
+  assert.deepEqual(state.started, [[4, false, { origin: 'auto', temperature: 1, note: null }]])
+  log.append({ at: NIGHT / 1000, origin: 'auto', minutes: 4, temperature: 1, note: null, cost: null })
+  assert.equal((await heating.status()).nextAllowedAt, NIGHT / 1000 + 6 * 60)
+  // la prise s'est éteinte, 5 minutes après le début : trop tôt
+  state.on = false
+  state.celsius = 2.8
+  t.mock.timers.setTime(NIGHT + 5 * 60_000)
+  await heating.tick()
+  assert.equal(state.started.length, 1)
+  // 6 minutes après le début : une chauffe courte, près du seuil (le délai réglé de 2 h ne compte pas)
+  t.mock.timers.setTime(NIGHT + 6 * 60_000)
+  await heating.tick()
+  assert.deepEqual(state.started[1], [1, false, { origin: 'auto', temperature: 2.8, note: null }])
+})
+
 test('rien ne se passe : règle coupée, jour, pas assez froid, ou pas de pont Hue', async (t) => {
   const { state, heating, settings } = await setup(t)
   settings.set({ ...DEFAULT_SETTINGS, enabled: false })

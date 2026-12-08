@@ -4,7 +4,7 @@
 import { isNight, type Position } from '../lib/sun.ts'
 import { activationCost } from '../lib/heatingCost.ts'
 import type { Activation, HeatingLog } from '../lib/heatingLog.ts'
-import { mergeSettings, type HeatingSettings, type HeatingSettingsStore } from '../lib/heatingSettings.ts'
+import { BETA_GAP_SECONDS, betaMinutes, mergeSettings, type HeatingSettings, type HeatingSettingsStore } from '../lib/heatingSettings.ts'
 import type { PlugService } from './plugService.ts'
 
 /** Ce que plugService appelle à chaque allumage commandé par l'API : la ligne du journal, avec le coût prévu (prix, heures creuses et puissance constants). */
@@ -61,6 +61,9 @@ export const createHeatingService = ({ plug, settings, log, temperature, positio
     if (message) warn(`Chauffage : ${message}`)
   }
 
+  /** Le temps entre le début d'une activation et la suivante possible (secondes) : le délai réglé, ou celui du mode bêta. */
+  const gapSeconds = (rule: HeatingSettings): number => (rule.beta ? BETA_GAP_SECONDS : rule.cooldownMinutes * 60)
+
   let plugSaid = false
   const tick = async (): Promise<void> => {
     const rule = settings.get()
@@ -74,7 +77,8 @@ export const createHeatingService = ({ plug, settings, log, temperature, positio
     if (on) return
     const nowSeconds = Math.floor(Date.now() / 1000)
     const last = log.lastAt()
-    if (last !== null && nowSeconds - last < rule.cooldownMinutes * 60) return
+    // Mode bêta : des chauffes rapprochées (le délai réglé ne compte pas).
+    if (last !== null && nowSeconds - last < gapSeconds(rule)) return
     if (!isNight(nowSeconds, position, 0)) return
     let celsius: number | null
     try {
@@ -87,7 +91,8 @@ export const createHeatingService = ({ plug, settings, log, temperature, positio
     if (celsius >= rule.thresholdC) return
     try {
       // La coupure au mouvement suit la protection choisie (`motionGuard`).
-      await plug.startTimer(rule.minutes, rule.motionGuard, { origin: 'auto', temperature: celsius, note: null })
+      // Mode bêta : la durée suit l'écart au seuil (courte près du seuil), au lieu de la durée réglée.
+      await plug.startTimer(rule.beta ? betaMinutes(rule.thresholdC, celsius) : rule.minutes, rule.motionGuard, { origin: 'auto', temperature: celsius, note: null })
       plugSaid = false
     } catch {
       if (!plugSaid) warn('Chauffage : la prise ne répond pas : pas de chauffage')
@@ -123,7 +128,7 @@ export const createHeatingService = ({ plug, settings, log, temperature, positio
       return {
         ...rule,
         lastActivationAt: last,
-        nextAllowedAt: last === null ? null : last + rule.cooldownMinutes * 60,
+        nextAllowedAt: last === null ? null : last + gapSeconds(rule),
         temperature: celsius,
         night: isNight(Math.floor(Date.now() / 1000), position, 0),
         cold: celsius !== null && celsius < rule.thresholdC,

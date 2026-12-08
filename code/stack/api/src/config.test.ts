@@ -107,7 +107,8 @@ test('toutes les variables renseignées', async () => {
     assert.equal(config.plugTemperatureSensor, 'autre')
     assert.equal(loadConfig({ API_KEY: '12345678', PLUG_MOTION_SENSOR: 'a', PLUG_TEMPERATURE_SENSOR: 'b', HOUSE_LATITUDE: '10', HOUSE_LONGITUDE: '20' }).plugTemperatureSensor, 'b')
     assert.deepEqual(loadConfig({ API_KEY: '12345678', HOUSE_LATITUDE: '10', HOUSE_LONGITUDE: '20' }).housePosition, { latitude: 10, longitude: 20 })
-    assert.deepEqual(config.plug, { host: '192.168.1.200', port: 1234 })
+    assert.deepEqual(config.plug, { host: '192.168.1.200', port: 1234, tapo: null })
+    assert.equal(config.rackPlug, null)
     assert.equal(config.recorderUrl, 'http://motion:8080')
     assert.deepEqual(config.tls, { cert, key })
     assert.equal(config.caCert, 'ca.pem')
@@ -125,8 +126,22 @@ test('GO2RTC_URL, le switch par défaut, la prise par défaut, un certificat abs
   })
   assert.deepEqual(config.go2rtcUrls, ['http://solo:1984'])
   assert.deepEqual(config.switchPoe, { url: 'http://192.168.1.33', user: 'admin', password: 'pw', ports: {} })
-  assert.deepEqual(config.plug, { host: 'h', port: 9999 })
+  assert.deepEqual(config.plug, { host: 'h', port: 9999, tapo: null })
   assert.equal(config.tls, null)
+})
+
+test('les prises Tapo : celle de la baie avec TAPO_HOST et le compte, celle du chauffage avec PLUG_TYPE=tapo et le compte', () => {
+  const account = { TAPO_EMAIL: 'moi@exemple.fr', TAPO_PASSWORD: 'secret' }
+  const config = loadConfig({ API_KEY: '12345678', PLUG_HOST: 'h', PLUG_TYPE: 'tapo', TAPO_HOST: 'baie', ...account })
+  assert.deepEqual(config.plug, { host: 'h', port: 9999, tapo: { email: 'moi@exemple.fr', password: 'secret' } })
+  assert.deepEqual(config.rackPlug, { host: 'baie', email: 'moi@exemple.fr', password: 'secret' })
+  // sans PLUG_TYPE=tapo, la prise du chauffage reste une Kasa ; sans compte complet, pas de Tapo
+  assert.equal(loadConfig({ API_KEY: '12345678', PLUG_HOST: 'h', ...account }).plug?.tapo, null)
+  assert.equal(loadConfig({ API_KEY: '12345678', PLUG_HOST: 'h', PLUG_TYPE: 'tapo', TAPO_EMAIL: 'a' }).plug?.tapo, null)
+  assert.equal(loadConfig({ API_KEY: '12345678', PLUG_HOST: 'h', PLUG_TYPE: 'tapo', TAPO_PASSWORD: 'b' }).plug?.tapo, null)
+  assert.equal(loadConfig({ API_KEY: '12345678', ...account }).rackPlug, null)
+  assert.equal(loadConfig({ API_KEY: '12345678', TAPO_HOST: 'baie', TAPO_EMAIL: 'a' }).rackPlug, null)
+  assert.equal(loadConfig({ API_KEY: '12345678', TAPO_HOST: 'baie', TAPO_PASSWORD: 'b' }).rackPlug, null)
 })
 
 test('le deuxième switch : facultatif, il lui faut une adresse et un mot de passe, l’utilisateur par défaut est admin', () => {

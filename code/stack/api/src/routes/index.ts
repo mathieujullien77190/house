@@ -13,6 +13,7 @@ import type { EventsService } from '../services/eventsService.ts'
 import type { HeatingService } from '../services/heatingService.ts'
 import type { HueService } from '../services/hueService.ts'
 import type { PlugService } from '../services/plugService.ts'
+import type { TapoClient } from '../lib/tapoClient.ts'
 import type { AcService } from '../services/acService.ts'
 import type { ZoomService } from '../services/zoomService.ts'
 import type { ShuttersService } from '../services/shuttersService.ts'
@@ -31,6 +32,7 @@ import { liveRouter } from './live.ts'
 import type { LiveViewers } from '../services/liveViewersService.ts'
 import { boxRouter } from './box.ts'
 import { plugRouter } from './plug.ts'
+import { rackRouter } from './rack.ts'
 import { acRouter } from './ac.ts'
 import { zoomRouter } from './zoom.ts'
 import { shuttersRouter } from './shutters.ts'
@@ -64,6 +66,8 @@ export interface Services {
   hue: HueService | null
   /** Null quand aucune prise connectée n'est configurée. */
   plug: PlugService | null
+  /** La prise Tapo de la baie réseau (mesure seule) ; null ou absente sans TAPO_*. */
+  rack?: TapoClient | null
   /** Les climatisations Mitsubishi ; null sans AC_UNITS. */
   ac: AcService | null
   /** Le zoom optique des caméras qui en ont un ; null sans caméra à zoom configurée (les routes répondent 404). */
@@ -116,6 +120,7 @@ export const SECURED_PATHS = [
   '/poe',
   '/cameras',
   '/plug',
+  '/rack',
   '/shutters',
   '/ac',
   '/box',
@@ -173,6 +178,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(poeRouter(services.poe))
   router.use(zoomRouter(services.zoom))
   router.use(plugRouter(services.plug, services.heating))
+  router.use(rackRouter(services.rack ?? null))
   router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))

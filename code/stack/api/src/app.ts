@@ -38,6 +38,7 @@ import { createDocStore } from './lib/docStore.ts'
 import { createJournalPost } from './lib/journalClient.ts'
 import { createHeatingSettings } from './lib/heatingSettings.ts'
 import { createPlugService, type MotionSource } from './services/plugService.ts'
+import { createTapoClient, createTapoPlugClient } from './lib/tapoClient.ts'
 import { createEspSomfyDriver, createMockDriver } from './lib/shutterDriver.ts'
 import { createRoutingDriver, createServoDriver } from './lib/servoDriver.ts'
 import { readServoConfig } from './lib/servoConfig.ts'
@@ -89,7 +90,7 @@ export const createApp = (config: Config): Express => {
   const heatingLog = createHeatingLog(journalPost, db)
   const heatingSettings = createHeatingSettings(createDocStore(db, 'heating'))
   const plug = config.plug
-    ? createPlugService(createKasaClient(config.plug), { motion, doc: createDocStore(db, 'plug-guard'), record: createRecorder(heatingLog), onAutoCut: heatingSettings.disable })
+    ? createPlugService(config.plug.tapo ? createTapoPlugClient({ host: config.plug.host, ...config.plug.tapo }) : createKasaClient(config.plug), { motion, doc: createDocStore(db, 'plug-guard'), record: createRecorder(heatingLog), onAutoCut: heatingSettings.disable })
     : null
   // Les climatisations Mitsubishi : le module Wi-Fi de chaque unité (AC_UNITS) ; sans unité, /ac répond 503.
   const ac = config.acUnits.length > 0 ? createAcService({ units: config.acUnits, client: createMitsubishiClient() }) : null
@@ -156,6 +157,8 @@ export const createApp = (config: Config): Express => {
     claudeAutomations: createClaudeAutomations(createDocStore(db, 'claude-automations')),
     hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions'))) : null,
     plug,
+    // La prise Tapo de la baie réseau : mesure seule ; sans TAPO_*, /rack répond 503.
+    rack: config.rackPlug ? createTapoClient(config.rackPlug) : null,
     ac,
     // Le zoom optique des caméras qui en ont un (CAMERA_ZOOMS) ; aucune : /cameras/<nom>/zoom répond 404.
     zoom,

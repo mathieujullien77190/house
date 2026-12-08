@@ -29,7 +29,7 @@ interface Options {
   now?: () => number
 }
 
-const EMPTY: AcReading = { power: false, mode: null, targetTemp: null, roomTemp: null, fan: null, vane: null, wideVane: null, rssi: null, watts: null, energyKwh: null }
+const EMPTY: AcReading = { power: false, mode: null, targetTemp: null, roomTemp: null, outsideTemp: null, fan: null, vane: null, wideVane: null, rssi: null, watts: null, energyKwh: null }
 
 export const createAcService = ({ units, client, now = Date.now }: Options) => {
   const cache = new Map<string, { at: number; info: AcUnitInfo }>()

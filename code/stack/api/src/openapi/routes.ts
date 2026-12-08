@@ -186,7 +186,8 @@ export const ROUTES: RouteDoc[] = [
   { method: 'delete', path: '/hue/lights/{id}/fade', group: 'Lumière', summary: 'Annuler l’extinction en douceur', description: 'Supprime le minuteur et rend la luminosité d’avant en 2 s. Sans corps.', secured: true, params: { id: 'Identifiant de la lampe' }, ok: { description: 'L’extinction est annulée.' }, errors: [404, 503] },
 
   // Prise
-  { method: 'get', path: '/plug', group: 'Prise', summary: 'La prise connectée (chauffage)', description: 'alias, model, on, rssi, onTime, timerSeconds (ce qui reste du minuteur), offOnMotion.', secured: true, ok: { description: 'L’état de la prise.' }, errors: [502, 503] },
+  { method: 'get', path: '/rack', group: 'Prise', summary: 'La mesure de la prise de la baie réseau (Tapo P110)', description: 'watts (puissance actuelle), todayWh, monthWh (comptés par la prise), on, rssi, model. Lecture seule : cette prise ne se commande pas.', secured: true, ok: { description: 'La mesure de la prise.' }, errors: [502, 503] },
+  { method: 'get', path: '/plug', group: 'Prise', summary: 'La prise connectée (chauffage)', description: 'alias, model, on, rssi, onTime, timerSeconds (ce qui reste du minuteur), offOnMotion, watts (puissance mesurée, prise Tapo seulement).', secured: true, ok: { description: 'L’état de la prise.' }, errors: [502, 503] },
   {
     method: 'post',
     path: '/plug',
@@ -214,7 +215,7 @@ export const ROUTES: RouteDoc[] = [
       description: 'Réglages de la règle.',
       schema: {
         type: 'object',
-        properties: { enabled: flag, thresholdC: { type: 'number', minimum: -30, maximum: 30 }, minutes: { type: 'integer', minimum: 1, maximum: 120 }, cooldownMinutes: { type: 'integer', minimum: 1, maximum: 1440, description: 'Au moins minutes' }, motionGuard: { type: 'boolean', description: 'Un mouvement du détecteur intérieur éteint le chauffage' } },
+        properties: { beta: flag, enabled: flag, thresholdC: { type: 'number', minimum: -30, maximum: 30 }, minutes: { type: 'integer', minimum: 1, maximum: 120 }, cooldownMinutes: { type: 'integer', minimum: 1, maximum: 1440, description: 'Au moins minutes' }, motionGuard: { type: 'boolean', description: 'Un mouvement du détecteur intérieur éteint le chauffage' } },
       },
       example: { thresholdC: 3, minutes: 5, cooldownMinutes: 20 },
     },

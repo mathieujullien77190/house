@@ -6,6 +6,9 @@ import type { DocStore } from '../lib/docStore.ts'
 import type { Activation } from '../lib/heatingLog.ts'
 import type { KasaClient, PlugInfo } from '../lib/kasaClient.ts'
 
+/** Ce qu'une prise sait faire, Kasa ou Tapo. */
+export type PlugClient = Pick<KasaClient, 'info' | 'set' | 'startTimer'>
+
 export type PlugState = PlugInfo & {
   /** L'option « éteindre si le détecteur voit un mouvement » est armée. */
   offOnMotion: boolean
@@ -39,7 +42,7 @@ export interface ActivationMeta {
 }
 const MANUAL: ActivationMeta = { origin: 'manuel', temperature: null, note: null }
 
-export const createPlugService = (client: KasaClient, guard: GuardOptions = { motion: null, doc: null }) => {
+export const createPlugService = (client: PlugClient, guard: GuardOptions = { motion: null, doc: null }) => {
   let cached: { at: number; state: PlugInfo } | null = null
   const read = async (): Promise<PlugInfo> => {
     if (cached && Date.now() - cached.at < CACHE_MS) return cached.state

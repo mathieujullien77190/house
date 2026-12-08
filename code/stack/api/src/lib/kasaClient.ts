@@ -20,6 +20,8 @@ export interface PlugInfo {
   onTime: number
   /** Secondes avant que son minuteur ne l'éteigne, ou null s'il n'y en a pas. */
   timerSeconds: number | null
+  /** La puissance mesurée (W) : seulement une prise qui mesure (Tapo P110) ; absente ou null sinon. */
+  watts?: number | null
 }
 
 /** Une règle de minuteur de la prise (count_down) : `act` 0 = éteindre au bout de `delay` secondes, `remain` ce qui reste. */
