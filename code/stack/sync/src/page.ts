@@ -29,7 +29,7 @@ import { readHeatingEnergy } from './heatingEnergy.ts'
 import { readTemperatures } from './temperatureLog.ts'
 import { readLampEnergy } from './lampEnergy.ts'
 import { readMachineEnergy } from './machineEnergy.ts'
-import { readRackEnergy, readRackInside } from './rackEnergy.ts'
+import { readFridgeEnergy, readRackEnergy, readRackInside } from './rackEnergy.ts'
 import { HEATING_RUNS_MAX_SECONDS, readEnergySeries, readHeatingRuns } from './energySeries.ts'
 import type { ApiTarget } from './power.ts'
 import { parseRange } from './range.ts'
@@ -75,6 +75,8 @@ export interface CurrentWatts {
   acNames: () => Map<string, string>
   /** La baie réseau (prise Tapo) : puissance mesurée ; null ou absente : pas de relevé. */
   rack?: () => number | null
+  /** Le frigo (prise Tapo) : puissance mesurée ; null ou absente : pas de relevé. */
+  fridge?: () => number | null
   /** Le chauffage de la volière : puissance mesurée par sa prise ; null ou absente : pas de mesure (on garde l'estimation du journal). */
   heating?: () => number | null
 }
@@ -229,6 +231,10 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       // Les chauffes une à une (pics du chauffage) ; leurs mesures détaillées seulement pour une fenêtre courte.
       const runs = readHeatingRuns(db, Math.min(from, to), to, to - Math.min(from, to) <= HEATING_RUNS_MAX_SECONDS)
       return sendJson(res, 200, { points: readEnergySeries(db, Math.min(from, to), to), runs })
+    }
+    if (pathname === '/api/fridge-energy') {
+      const current = watts.fridge?.() ?? null
+      return sendJson(res, 200, { ...readFridgeEnergy(db), watts: current, on: current === null ? null : true })
     }
     if (pathname === '/api/rack-energy') {
       const current = watts.rack?.() ?? null

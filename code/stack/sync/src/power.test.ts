@@ -5,7 +5,7 @@ import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { afterEach, mock, test } from 'node:test'
-import { fetchAcPower, fetchCameraPower, fetchHeatingPower, fetchLampPower, fetchRackPower, parseAcPower, parseHeatingPower, parseRackPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
+import { fetchAcPower, fetchCameraPower, fetchFridgePower, fetchHeatingPower, fetchLampPower, fetchRackPower, parseAcPower, parseHeatingPower, parseRackPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
 import { tempDir } from './testing.ts'
 
 afterEach(() => {
@@ -127,6 +127,12 @@ test('parseHeatingPower : la puissance et l’état de la prise du chauffage ; u
   assert.equal(parseHeatingPower({ on: true, watts: null }), null)
   assert.equal(parseHeatingPower({ watts: Number.POSITIVE_INFINITY }), null)
   assert.equal(parseHeatingPower(null), null)
+})
+
+test('fetchFridgePower : lit /fridge', async () => {
+  const calls = fakeApi((_req, answer) => answer(200, JSON.stringify({ watts: 62, on: true })))
+  assert.deepEqual(await fetchFridgePower(target), { watts: 62 })
+  assert.deepEqual(calls.map((call) => call[0]), ['https://api:8080/fridge'])
 })
 
 test('fetchRackPower : lit /rack ; fetchHeatingPower : lit /plug', async () => {

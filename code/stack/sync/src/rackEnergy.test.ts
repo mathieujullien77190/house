@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH } from './cameraEnergy.ts'
 import type { ApiTarget, RackPower } from './power.ts'
-import { createHeatingMeter, createRackEnergy, readMeasuredHeating, readRackEnergy, readRackInside } from './rackEnergy.ts'
+import { createFridgeEnergy, createHeatingMeter, createRackEnergy, readFridgeEnergy, readMeasuredHeating, readRackEnergy, readRackInside } from './rackEnergy.ts'
 import { testContext } from './testing.ts'
 
 const at = (iso: string) => Date.parse(iso)
@@ -121,14 +121,15 @@ test('un trou de plus de 5 minutes est plafonné ; une prise muette ne compte ri
   near(rows('baie')[0].wh_offpeak, 1)
 })
 
-test('la baie contient le mini PC et les caméras depuis l’heure de son premier relevé, pas le chauffage ni elle-même', async () => {
+test('la baie contient le mini PC et les caméras depuis l’heure de son premier relevé, pas le chauffage, le frigo ni elle-même', async () => {
   const { ctx, rack } = setup('2026-12-07T02:30:00Z')
   await rack.sample()
   assert.deepEqual(readRackInside(ctx.db), { kwh: 0, cost: 0 })
   ctx.db.exec(`INSERT INTO camera_energy (camera, hour, wh_offpeak, wh_peak, cost) VALUES ('cam', '2026-12-07T01:00:00.000Z', 100, 0, 1), ('cam', '2026-12-07T02:00:00.000Z', 3, 1, 0.25)`)
   ctx.db.exec(`INSERT INTO machine_energy (device, hour, wh_offpeak, wh_peak, cost) VALUES
     ('mini-pc', '2026-12-07T01:00:00.000Z', 100, 0, 1), ('mini-pc', '2026-12-07T03:00:00.000Z', 6, 0, 0.5),
-    ('baie', '2026-12-07T03:00:00.000Z', 50, 0, 4), ('chauffage', '2026-12-07T03:00:00.000Z', 70, 0, 8)`)
+    ('baie', '2026-12-07T03:00:00.000Z', 50, 0, 4), ('chauffage', '2026-12-07T03:00:00.000Z', 70, 0, 8),
+    ('frigo', '2026-12-07T03:00:00.000Z', 30, 0, 2)`)
   assert.deepEqual(readRackInside(ctx.db), { kwh: 0.01, cost: 0.75 })
 })
 
@@ -144,4 +145,20 @@ test('le début survit à un redémarrage ; une base qui échoue est notée sans
   ctx.time.advance(60_000)
   assert.equal(await again.sample(), true)
   assert.ok(ctx.logs.some((line) => line.startsWith('Énergie de la baie réseau : ') && !line.includes('sauté')))
+})
+
+test('le frigo : ses relevés sous l’appareil `frigo`, à part de la baie', async () => {
+  const { ctx, rows } = setup('2026-12-07T02:00:00Z')
+  const fridge = createFridgeEnergy(ctx, () => target, async () => ({ watts: 60 }))
+  assert.deepEqual(readFridgeEnergy(ctx.db), EMPTY)
+  assert.equal(await fridge.sample(), true)
+  assert.equal(fridge.current(), 60)
+  ctx.time.advance(60_000)
+  await fridge.sample()
+  near(rows('frigo')[0].wh_offpeak, 1)
+  assert.equal(readFridgeEnergy(ctx.db).since, '2026-12-07T02:00:00.000Z')
+  near(readFridgeEnergy(ctx.db).kwh, 0.001)
+  assert.deepEqual(readRackEnergy(ctx.db), EMPTY)
+  // Le lecteur par défaut : sans API configurée, rien n'est lu.
+  assert.equal(await createFridgeEnergy(ctx, () => null).sample(), false)
 })

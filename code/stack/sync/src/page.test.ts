@@ -529,3 +529,17 @@ test('POST /api/journal : House API range une activation du chauffage et un ordr
   assert.equal((ctx.db.prepare('SELECT COUNT(*) AS n FROM heating_log').get() as { n: number }).n, 1)
   assert.equal((ctx.db.prepare('SELECT COUNT(*) AS n FROM shutter_log').get() as { n: number }).n, 1)
 })
+
+test('le frigo mesuré : sans relevé, puis avec la puissance de sa prise', async () => {
+  const { ctx, call, login, watts } = setup({ DOCKER_FILE: '', COMPOSE_FILE: '' })
+  const cookie = await login()
+  const get = async () => json(await call({ url: '/api/fridge-energy', cookie }))
+  const empty = { since: null, kwh: 0, cost: 0, onSeconds: null, onSince: null }
+  assert.deepEqual(await get(), { ...empty, watts: null, on: null })
+  watts.fridge = () => null
+  assert.deepEqual(await get(), { ...empty, watts: null, on: null })
+  watts.fridge = () => 62
+  ctx.db.exec("INSERT INTO app_settings (key, value) VALUES ('fridge_energy_since', '2026-12-07T02:30:00.000Z')")
+  ctx.db.exec("INSERT INTO machine_energy (device, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES ('frigo', '2026-12-07T02:00:00.000Z', 20, 0, 0.5, 1800)")
+  assert.deepEqual(await get(), { since: '2026-12-07T02:30:00.000Z', kwh: 0.02, cost: 0.5, onSeconds: 1800, onSince: '2026-12-07T02:30:00.000Z', watts: 62, on: true })
+})

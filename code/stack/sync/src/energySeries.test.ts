@@ -66,3 +66,9 @@ test('les chauffes : leurs mesures et la moyenne au-dessus de 5 W ; sans détail
     { at: from + 600, seconds: 60, watts: [], mean: null },
   ])
 })
+
+test('le frigo a sa propre source, hors du mini PC', () => {
+  const { db } = testContext()
+  db.exec(`INSERT INTO machine_energy (device, hour, wh_offpeak, wh_peak, cost) VALUES ('frigo', '${H10}', 30, 0, 2)`)
+  assert.deepEqual(readEnergySeries(db, seconds(H10), seconds(H11)), [{ source: 'fridge', at: seconds(H10), wh: 30, cost: 2 }])
+})

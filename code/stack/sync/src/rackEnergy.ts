@@ -1,4 +1,5 @@
-// L'énergie MESURÉE par les deux prises Tapo P110 de la maison, lues chez House API chaque minute :
+// L'énergie MESURÉE par les trois prises Tapo P110 de la maison, lues chez House API chaque minute :
+// - le frigo (`GET /fridge`, lecture seule), appareil `frigo` ;
 // - la baie réseau (`GET /rack`, lecture seule : cette prise n'est jamais commandée) : elle alimente le mini PC, les deux switchs (donc les caméras PoE),
 //   la box et le pont Hue. Cette mesure CONTIENT déjà les caméras et le mini PC, suivis ailleurs : la page la montre à part, hors du total ;
 // - le chauffage de la volière (`GET /plug`, `watts`) : la mesure remplace, à partir de son premier relevé, l'estimation « minutes × puissance du radiateur ».
@@ -8,12 +9,14 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { HOUR_MS, MAX_GAP_MS, OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH, slicesOf } from './cameraEnergy.ts'
 import { messageOf, type Context } from './context.ts'
-import { fetchHeatingPower, fetchRackPower, type ApiTarget, type RackPower } from './power.ts'
+import { fetchFridgePower, fetchHeatingPower, fetchRackPower, type ApiTarget, type RackPower } from './power.ts'
 
 /** La table du mini PC, partagée : la colonne `device` distingue les appareils. */
 const PLUG_ENERGY_TABLE = 'machine_energy'
 export const RACK_DEVICE = 'baie'
 export const HEATING_DEVICE = 'chauffage'
+export const FRIDGE_DEVICE = 'frigo'
+const FRIDGE_SINCE_KEY = 'fridge_energy_since'
 /** Le début de chaque suivi (ISO), dans app_settings : posé au premier relevé. */
 const RACK_SINCE_KEY = 'rack_energy_since'
 export const HEATING_MEASURED_SINCE_KEY = 'heating_measured_since'
@@ -43,12 +46,15 @@ export const readRackInside = (db: DatabaseSync): { kwh: number; cost: number } 
   if (since === null) return { kwh: 0, cost: 0 }
   const hour = new Date(Math.floor(Date.parse(since) / HOUR_MS) * HOUR_MS).toISOString()
   const cameras = db.prepare('SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM camera_energy WHERE hour >= ?').get(hour) as { wh: number | null; cost: number | null }
-  const machine = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${PLUG_ENERGY_TABLE} WHERE device NOT IN (?, ?) AND hour >= ?`).get(RACK_DEVICE, HEATING_DEVICE, hour) as { wh: number | null; cost: number | null }
+  const machine = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${PLUG_ENERGY_TABLE} WHERE device NOT IN (?, ?, ?) AND hour >= ?`).get(RACK_DEVICE, HEATING_DEVICE, FRIDGE_DEVICE, hour) as { wh: number | null; cost: number | null }
   return { kwh: ((cameras.wh ?? 0) + (machine.wh ?? 0)) / 1000, cost: (cameras.cost ?? 0) + (machine.cost ?? 0) }
 }
 
 /** Les totaux mesurés du chauffage depuis son premier relevé (`since` null : jamais mesuré). */
 export const readMeasuredHeating = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, HEATING_DEVICE, HEATING_MEASURED_SINCE_KEY)
+
+/** Les totaux du frigo depuis son premier relevé. */
+export const readFridgeEnergy = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, FRIDGE_DEVICE, FRIDGE_SINCE_KEY)
 
 export type RackFetcher = (target: ApiTarget) => Promise<RackPower>
 
@@ -109,6 +115,10 @@ const createPlugEnergy = (ctx: Context, targetOf: () => ApiTarget | null, spec: 
 /** La baie réseau : toujours alimentée tant qu'elle répond. */
 export const createRackEnergy = (ctx: Context, targetOf: () => ApiTarget | null, fetchRack: RackFetcher = fetchRackPower) =>
   createPlugEnergy(ctx, targetOf, { device: RACK_DEVICE, sinceKey: RACK_SINCE_KEY, name: 'de la baie réseau', fetch: fetchRack })
+
+/** Le frigo : toujours alimenté tant que sa prise répond. */
+export const createFridgeEnergy = (ctx: Context, targetOf: () => ApiTarget | null, fetchFridge: RackFetcher = fetchFridgePower) =>
+  createPlugEnergy(ctx, targetOf, { device: FRIDGE_DEVICE, sinceKey: FRIDGE_SINCE_KEY, name: 'du frigo', fetch: fetchFridge })
 
 /** Le chauffage de la volière, quand sa prise mesure (Tapo) : le temps allumé ne compte que prise allumée. */
 export const createHeatingMeter = (ctx: Context, targetOf: () => ApiTarget | null, fetchHeating: RackFetcher = fetchHeatingPower) =>

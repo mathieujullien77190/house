@@ -3,9 +3,9 @@
 // la prise du chauffage ne mesure : ensuite ses heures viennent de la mesure).
 import type { DatabaseSync } from 'node:sqlite'
 import { HEATER_WATTS } from './heatingEnergy.ts'
-import { HEATING_DEVICE, HEATING_MEASURED_SINCE_KEY, RACK_DEVICE } from './rackEnergy.ts'
+import { FRIDGE_DEVICE, HEATING_DEVICE, HEATING_MEASURED_SINCE_KEY, RACK_DEVICE } from './rackEnergy.ts'
 
-export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack'
+export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge'
 
 /** Un point : la source, le début de l'heure (secondes depuis 1970), l'énergie (Wh) et le coût (€) de cette heure. */
 export interface EnergyPoint {
@@ -25,7 +25,8 @@ export const HEATING_RUNS_MAX_SECONDS = 8 * 24 * HOUR_SECONDS + HOUR_SECONDS
 const HOURLY: { source: EnergySource; table: string; where: string }[] = [
   { source: 'cameras', table: 'camera_energy', where: '1 = 1' },
   { source: 'lamps', table: 'lamp_energy', where: '1 = 1' },
-  { source: 'machine', table: 'machine_energy', where: `device NOT IN ('${RACK_DEVICE}', '${HEATING_DEVICE}')` },
+  { source: 'machine', table: 'machine_energy', where: `device NOT IN ('${RACK_DEVICE}', '${HEATING_DEVICE}', '${FRIDGE_DEVICE}')` },
+  { source: 'fridge', table: 'machine_energy', where: `device = '${FRIDGE_DEVICE}'` },
   { source: 'heating', table: 'machine_energy', where: `device = '${HEATING_DEVICE}'` },
   { source: 'rack', table: 'machine_energy', where: `device = '${RACK_DEVICE}'` },
   { source: 'ac', table: 'ac_energy', where: '1 = 1' },

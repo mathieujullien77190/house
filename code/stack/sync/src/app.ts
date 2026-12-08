@@ -22,7 +22,7 @@ import { createCameraEnergy, createCameraEnergyTable } from './cameraEnergy.ts'
 import { createTemperatureLog, createTemperatureTable } from './temperatureLog.ts'
 import { createLampEnergy, createLampEnergyTable } from './lampEnergy.ts'
 import { createMachineEnergy, createMachineEnergyTable } from './machineEnergy.ts'
-import { createHeatingMeter, createRackEnergy } from './rackEnergy.ts'
+import { createFridgeEnergy, createHeatingMeter, createRackEnergy } from './rackEnergy.ts'
 import { createHeatingSamples, HEATING_SAMPLE_MS } from './heatingSamples.ts'
 import { createHeatingLogTable } from './heatingLog.ts'
 import { createShutterLogTable } from './shutterLog.ts'
@@ -85,6 +85,7 @@ export const startApp = async (deps: AppDeps) => {
   const machineEnergy = createMachineEnergy(ctx)
   const acEnergy = createAcEnergy(ctx, apiTarget)
   const rackEnergy = createRackEnergy(ctx, apiTarget)
+  const fridgeEnergy = createFridgeEnergy(ctx, apiTarget)
   const heatingMeter = createHeatingMeter(ctx, apiTarget)
   const heatingSamples = createHeatingSamples(ctx, apiTarget)
   const heatingSamplesTimer = setInterval(() => void heatingSamples.sample(), HEATING_SAMPLE_MS)
@@ -97,7 +98,7 @@ export const startApp = async (deps: AppDeps) => {
   void weather.poll()
   const weatherTimer = setInterval(() => void weather.poll(), WEATHER_POLL_MS)
   const sunset = createSunsetLights(ctx, apiTarget)
-  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names, rack: rackEnergy.current, heating: heatingMeter.current }, sunsetNext: sunset.next })
+  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names, rack: rackEnergy.current, fridge: fridgeEnergy.current, heating: heatingMeter.current }, sunsetNext: sunset.next })
 
   // La surveillance de la box : les appareils connus et invités, leurs connexions (via GET /box de House API).
   const boxWatcher = createBoxWatcher(ctx, apiTarget)
@@ -114,6 +115,7 @@ export const startApp = async (deps: AppDeps) => {
   void machineEnergy.sample()
   void acEnergy.sample()
   void rackEnergy.sample()
+  void fridgeEnergy.sample()
   void heatingMeter.sample()
   void temperatures.sample()
   const energyTimer = setInterval(() => {
@@ -122,6 +124,7 @@ export const startApp = async (deps: AppDeps) => {
     void machineEnergy.sample()
     void acEnergy.sample()
     void rackEnergy.sample()
+    void fridgeEnergy.sample()
     void heatingMeter.sample()
     void temperatures.sample()
   }, 60_000)
