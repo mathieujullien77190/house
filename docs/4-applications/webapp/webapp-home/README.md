@@ -75,7 +75,7 @@ Toutes ces sources sont en **blanc plein** : le pont Hue (le petit carré posé 
 | Source | Traits vers | Couleur du trait |
 |---|---|---|
 | Pont Hue | toutes les lampes de la maison | **jaune** lampe allumée, **gris** éteinte, **rouge** injoignable |
-| Box | les trois clims, le groupe extérieur de la pompe à chaleur, les deux cartes, le radiateur de la cage, la Google Home, le portable, le téléphone | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
+| Box | les trois clims, le groupe extérieur de la pompe à chaleur, les deux cartes, le radiateur de la cage, le frigo (par sa prise connectée), la Google Home, le portable, le téléphone | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
 | Carte ESP32 | les volets qu’elle commande (la carte Somfy : cuisine ; la carte des servos : salon, PC et porte) | la **couleur du volet** : violet fermé, bleu ciel ouvert |
 | Box de la télé | la télé | blanc |
 
@@ -83,7 +83,9 @@ Le **groupe extérieur de la pompe à chaleur** (le caisson blanc dehors, contre
 
 Le Player n’a pas de trait depuis la box : il est branché par câble. Les traits disparaissent en quittant la vue Matrix.
 
-Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, la Google Home, le portable et le téléphone), **Zigbee** (le pont Hue vers les lampes), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
+Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, le frigo, la Google Home, le portable et le téléphone), **Zigbee** (le pont Hue vers les lampes), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
+
+Le **frigo** (cuisine) est en blanc en vue Matrix.
 
 Le **téléphone** posé sur la table ronde, le **portable** ouvert sur la table basse et la **Google Home** (le petit galet sombre au bout du meuble télé, à côté de la plante) sont en blanc en vue Matrix ; le téléphone et le portable passent au vert quand la box les voit en ligne.
 
@@ -104,11 +106,19 @@ Six oiseaux et un renard, à leur taille réelle, vivent dans le jardin en vue n
 
 | Oiseau | Taille | Sa vie |
 |---|---|---|
-| Deux **moineaux** | 15 cm | Par terre autour de la mangeoire, ils bougent souvent : au plus trois sauts de suite, avec un ou deux coups de bec après chaque saut ; de temps en temps ils se penchent, regardent ou se reposent un peu. De temps en temps ils s'envolent (battements d'ailes, vol plané, atterrissage) plus loin dans l'herbe ou sur le fil électrique, et s'y reposent. |
-| Une **mésange charbonnière** et une **mésange huppée** | 14 cm et 12 cm | Elles se posent dans la **mangeoire**, donnent un à trois coups de bec, avancent ou font demi-tour (ou les deux), picorent encore, puis repartent pour un long moment sur le fil électrique, la table blanche ou un arbre proche, où elles regardent, se penchent ou se reposent. |
-| Un **chardonneret** | 13 cm | Il avance dans l'herbe par petits sauts et picore doucement et longtemps, puis s'envole sur le fil électrique ou plus loin et s'y repose, en chantant parfois. De temps en temps il va dans la mangeoire. |
-| Un **pigeon ramier** | 40 cm | Posé sur le fil électrique, il descend longtemps dans l'herbe : il marche, picore, marche, picore, fait une pause, recommence ; puis remonte sur le fil. |
+| Deux **moineaux** | 15 cm | Par terre autour de la mangeoire, ils ne font que sautiller (trois à dix sauts de suite) et picorer (un à trois coups de bec). De temps en temps ils s'envolent (battements d'ailes, vol plané, atterrissage) plus loin dans l'herbe ou sur le fil électrique, où seulement ils se reposent, se penchent et se retournent (sans sauter). |
+| Une **mésange charbonnière** et une **mésange huppée** | 14 cm et 12 cm | Elles se posent dans la **mangeoire**, donnent un à trois coups de bec, avancent ou font demi-tour (ou les deux), picorent encore, puis repartent pour un long moment sur le fil électrique, où elles regardent, se penchent ou se reposent. |
+| Un **chardonneret** | 13 cm | Il avance dans l'herbe par trois à dix petits sauts et picore à coups de bec francs, droit devant, à droite ou à gauche (trois au plus à la suite), puis s'envole sur le fil électrique ou plus loin et s'y repose, en chantant parfois. De temps en temps il va dans la mangeoire. |
+| Un **pigeon ramier** | 40 cm | Posé sur le fil électrique, il descend en arc de cercle (quelques coups d'aile, un long plané, des coups d'aile pour se poser) et reste longtemps dans l'herbe : il marche, picore, marche, picore, fait une pause, recommence ; puis remonte sur le fil. |
 | Un **renard** | 85 cm | Sur le toit de la cage des perruches (grillage et tôle) : il marche d'un bout à l'autre du toit en ligne droite, avec parfois un virage, sans jamais courir ; au bout il fait une pause puis demi-tour. Après quelques longueurs il s'arrête plus longtemps : assis (jusqu'à 1 minute), couché (jusqu'à 5 minutes), ou debout à regarder et flairer (jusqu'à 30 secondes). |
+
+Quand une **mésange** ou le **chardonneret** (pas les moineaux, qui volent sans paliers) descend, il ne plonge pas droit : il suit un **arc de cercle** et descend par **paliers** (il plane, un coup d’aile le remonte un peu, il replane), deux ou trois fois (le chardonneret, lui, entre dans la mangeoire par un seul palier et la quitte sans palier).
+
+En **montant** vers le fil, un oiseau bat des ailes tout du long (les mésanges et le chardonneret montent en plus par à-coups). En vol, le corps des oiseaux suit la pente de leur trajectoire.
+
+En picorant, les moineaux, les mésanges et le chardonneret donnent leurs coups de bec droit devant, à droite ou à gauche.
+
+Un oiseau se pose sur le fil **face au voisin** (dans le sens où il arrive), y reste, puis se **retourne** sur place vers le jardin avant de redescendre ; sur le fil, les oiseaux restent à **50 cm au moins** les uns des autres.
 
 Un clic sur un oiseau fait suivre la vue (voir « Ce qui se clique »).
 

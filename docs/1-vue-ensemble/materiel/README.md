@@ -93,7 +93,7 @@ Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi 
 | Climatisations | Mitsubishi, module WiFi MAC-577IF-E | Chambre invité, chambre Matou, salon ; commandées en local |
 | Prise connectée du chauffage | TP-Link Tapo P110, nommée « chauffage perruche » | Allume le radiateur de la volière avec un minuteur et mesure sa consommation |
 | Prise connectée de la baie | TP-Link Tapo P110 | Mesure la consommation du mini PC, des switchs, de la box et du pont Hue ; jamais commandée |
-| Prise connectée libre | TP-Link Tapo P110 | En réserve : sur le réseau, pas encore utilisée par la maison |
+| Prise connectée du frigo | TP-Link Tapo P110 | Mesure la consommation du frigo ; jamais commandée |
 | Répéteur WiFi | TP-Link RE365 | Porte le WiFi jusqu'à la prise |
 | Mangeoire (projet) | Freenove ESP32-S3 WROOM CAM + 2 servos | Remplir et vider la gamelle des perruches, avec une photo |
 
