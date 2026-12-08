@@ -12,7 +12,7 @@ import { readCpuPower, type CpuPower } from './power.ts'
 const MACHINE_ENERGY_TABLE = 'machine_energy'
 /** Le début du suivi (ISO), dans app_settings : posé au premier relevé. */
 const MACHINE_SINCE_KEY = 'machine_energy_since'
-/** L'unique appareil suivi. */
+/** L'appareil suivi ici ; la table porte aussi les prises mesurées (`rackEnergy.ts`, appareils `baie` et `chauffage`). */
 const MACHINE_DEVICE = 'mini-pc'
 
 export const createMachineEnergyTable = (db: DatabaseSync): void => {
@@ -43,7 +43,7 @@ export interface MachineEnergyTotals {
 /** Les totaux depuis le début. */
 export const readMachineEnergy = (db: DatabaseSync): MachineEnergyTotals => {
   const since = (db.prepare('SELECT value FROM app_settings WHERE key = ?').get(MACHINE_SINCE_KEY) as { value: string } | undefined)?.value ?? null
-  const row = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost, SUM(seconds_on) AS seconds FROM ${MACHINE_ENERGY_TABLE}`).get() as { wh: number | null; cost: number | null; seconds: number | null }
+  const row = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost, SUM(seconds_on) AS seconds FROM ${MACHINE_ENERGY_TABLE} WHERE device = ?`).get(MACHINE_DEVICE) as { wh: number | null; cost: number | null; seconds: number | null }
   return { since, kwh: (row.wh ?? 0) / 1000, cost: row.cost ?? 0, ...onTimeOf(db, row.seconds) }
 }
 

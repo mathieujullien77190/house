@@ -29,6 +29,8 @@ import { readHeatingEnergy } from './heatingEnergy.ts'
 import { readTemperatures } from './temperatureLog.ts'
 import { readLampEnergy } from './lampEnergy.ts'
 import { readMachineEnergy } from './machineEnergy.ts'
+import { readRackEnergy, readRackInside } from './rackEnergy.ts'
+import { HEATING_RUNS_MAX_SECONDS, readEnergySeries, readHeatingRuns } from './energySeries.ts'
 import type { ApiTarget } from './power.ts'
 import { parseRange } from './range.ts'
 import { readSavedIds } from './savedClips.ts'
@@ -71,6 +73,10 @@ export interface CurrentWatts {
   ac: () => Map<string, number>
   acOn: () => Map<string, boolean>
   acNames: () => Map<string, string>
+  /** La baie réseau (prise Tapo) : puissance mesurée ; null ou absente : pas de relevé. */
+  rack?: () => number | null
+  /** Le chauffage de la volière : puissance mesurée par sa prise ; null ou absente : pas de mesure (on garde l'estimation du journal). */
+  heating?: () => number | null
 }
 
 const CLIPS_LISTING_MS = 30_000
@@ -207,11 +213,26 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
     if (pathname === '/api/temperatures') return sendJson(res, 200, { points: readTemperatures(db, Math.floor(Date.now() / 1000), Math.min(366, Math.max(1, Number(params.get('days')) || 7))) })
     if (pathname === '/api/heating-energy') {
       const energy = readHeatingEnergy(db)
-      return sendJson(res, 200, { ...energy, on: energy.watts > 0 })
+      const measured = watts.heating?.() ?? null
+      const current = measured ?? energy.watts
+      return sendJson(res, 200, { ...energy, watts: current, on: current > 0 })
     }
     if (pathname === '/api/machine-energy') {
       const current = watts.machine()
       return sendJson(res, 200, { ...readMachineEnergy(db), watts: current, on: current !== null })
+    }
+    if (pathname === '/api/energy-series') {
+      // La fenêtre demandée (secondes) ; par défaut les 7 derniers jours.
+      const now = Math.floor(Date.now() / 1000)
+      const to = Number(params.get('to')) || now
+      const from = Number(params.get('from')) || to - 7 * 86_400
+      // Les chauffes une à une (pics du chauffage) ; leurs mesures détaillées seulement pour une fenêtre courte.
+      const runs = readHeatingRuns(db, Math.min(from, to), to, to - Math.min(from, to) <= HEATING_RUNS_MAX_SECONDS)
+      return sendJson(res, 200, { points: readEnergySeries(db, Math.min(from, to), to), runs })
+    }
+    if (pathname === '/api/rack-energy') {
+      const current = watts.rack?.() ?? null
+      return sendJson(res, 200, { ...readRackEnergy(db), inside: readRackInside(db), watts: current, on: current === null ? null : true })
     }
     if (pathname === '/api/table') {
       const { page, size } = pageParams(params)

@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import { mkdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { afterEach, mock, test } from 'node:test'
 import { DEFAULT_SERVOS } from './servos.ts'
-import { apiTargetOf, createPage, createPageServer } from './page.ts'
+import { apiTargetOf, createPage, createPageServer, type CurrentWatts } from './page.ts'
 import { fakeRequest, fakeResponse, putState, testContext, type FakeResponse, type TestContext } from './testing.ts'
 
 afterEach(() => {
@@ -32,10 +32,11 @@ const setup = (env: Record<string, string> = {}, prepare: (ctx: TestContext) => 
   const resets: string[] = []
   const hueCalls: string[] = []
   const sunset: { next: number | null } = { next: null }
+  const watts: CurrentWatts = { cameras: () => new Map([['cam', 6.5]]), lamps: () => new Map([['Spot', 4]]), machine: () => 12.5, cameraOn: () => new Map([['cam', true]]), lampOn: () => new Map([['Spot', false]]), ac: () => new Map([['salon', 20]]), acOn: () => new Map([['salon', true]]), acNames: () => new Map([['salon', 'Salon']]) }
   const page = createPage(ctx, {
     hueLog: { list: (params) => (hueCalls.push(params.toString()), { status: { configured: false, listening: false, lastEventAt: null }, entries: [] }) },
     resetLiveFpsCheck: () => void resets.push('reset'),
-    watts: { cameras: () => new Map([['cam', 6.5]]), lamps: () => new Map([['Spot', 4]]), machine: () => 12.5, cameraOn: () => new Map([['cam', true]]), lampOn: () => new Map([['Spot', false]]), ac: () => new Map([['salon', 20]]), acOn: () => new Map([['salon', true]]), acNames: () => new Map([['salon', 'Salon']]) },
+    watts,
     sunsetNext: () => sunset.next,
   })
   const call = async (spec: Call): Promise<FakeResponse> => {
@@ -53,7 +54,7 @@ const setup = (env: Record<string, string> = {}, prepare: (ctx: TestContext) => 
     const res = await call({ method: 'POST', url: '/login', body: { key: 'secret-key-123' } })
     return String(res.sentHeaders['Set-Cookie']).split(';')[0] ?? ''
   }
-  return { ctx, page, call, login, resets, hueCalls, sunset }
+  return { ctx, page, call, login, resets, hueCalls, sunset, watts }
 }
 
 const json = (res: FakeResponse): unknown => JSON.parse(res.text())
@@ -162,6 +163,47 @@ test('les services de données', async () => {
   assert.deepEqual(units.map((u) => [u.unit, u.name, u.watts, u.on, u.onSeconds]), [['salon', 'Salon', 20, true, 30], ['muette', 'muette', null, null, null]])
   assert.equal((await get('/api/inconnu')).status, 404)
   assert.equal((await get('/files/autre/chose.txt')).status, 404)
+})
+
+test('la baie réseau et le chauffage mesurés : sans relevé, puis avec la puissance des prises', async () => {
+  const { ctx, call, login, watts } = setup({ DOCKER_FILE: '', COMPOSE_FILE: '' })
+  const cookie = await login()
+  const get = async (url: string) => json(await call({ url, cookie }))
+  const empty = { since: null, kwh: 0, cost: 0, onSeconds: null, onSince: null }
+  assert.deepEqual(await get('/api/rack-energy'), { ...empty, inside: { kwh: 0, cost: 0 }, watts: null, on: null })
+  watts.rack = () => null
+  watts.heating = () => null
+  assert.deepEqual(await get('/api/rack-energy'), { ...empty, inside: { kwh: 0, cost: 0 }, watts: null, on: null })
+  assert.deepEqual(await get('/api/heating-energy'), { ...empty, watts: 0, on: false })
+  watts.rack = () => 41.5
+  watts.heating = () => 1800
+  ctx.db.exec("INSERT INTO app_settings (key, value) VALUES ('rack_energy_since', '2026-12-07T02:30:00.000Z')")
+  ctx.db.exec("INSERT INTO machine_energy (device, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES ('baie', '2026-12-07T02:00:00.000Z', 20, 0, 0.5, 1800), ('mini-pc', '2026-12-07T02:00:00.000Z', 5, 0, 0.25, 1800)")
+  assert.deepEqual(await get('/api/rack-energy'), { since: '2026-12-07T02:30:00.000Z', kwh: 0.02, cost: 0.5, onSeconds: 1800, onSince: '2026-12-07T02:30:00.000Z', inside: { kwh: 0.005, cost: 0.25 }, watts: 41.5, on: true })
+  assert.deepEqual(await get('/api/heating-energy'), { ...empty, watts: 1800, on: true })
+  // Une prise qui mesure 0 W : éteinte, même si le journal dit une activation en cours.
+  watts.heating = () => 0
+  ctx.db.exec(`INSERT INTO heating_log (started_at, origin, minutes) VALUES (${Math.floor(Date.now() / 1000) - 10}, 'auto', 5)`)
+  assert.deepEqual([(await get('/api/heating-energy') as { watts: number }).watts, (await get('/api/heating-energy') as { on: boolean }).on], [0, false])
+})
+
+test('/api/energy-series : les points et les chauffes de la fenêtre, 7 jours par défaut, le détail des chauffes seulement pour une fenêtre courte', async () => {
+  const { ctx, call, login } = setup({ DOCKER_FILE: '', COMPOSE_FILE: '' })
+  const cookie = await login()
+  const get = async (url: string) => json(await call({ url, cookie })) as { points: { source: string; at: number; wh: number; cost: number }[]; runs: { at: number; seconds: number; watts: number[]; mean: number | null }[] }
+  const now = Math.floor(Date.now() / 1000)
+  const hour = Math.floor((now - 3600) / 3600) * 3600
+  ctx.db.exec(`INSERT INTO lamp_energy (lamp, hour, wh_offpeak, wh_peak, cost) VALUES ('Spot', '${new Date(hour * 1000).toISOString()}', 4, 0, 0.5), ('Spot', '${new Date((hour - 30 * 86_400) * 1000).toISOString()}', 8, 0, 1)`)
+  ctx.db.exec("INSERT INTO app_settings (key, value) VALUES ('heating_measured_since', '2020-01-01T00:00:00.000Z')")
+  ctx.db.exec(`INSERT INTO heating_log (started_at, origin, minutes, watts) VALUES (${hour}, 'auto', 2, '1800, 1900')`)
+  const run = { at: hour, seconds: 120, watts: [1800, 1900], mean: 1850 }
+  assert.deepEqual(await get('/api/energy-series'), { points: [{ source: 'lamps', at: hour, wh: 4, cost: 0.5 }], runs: [run] })
+  assert.deepEqual(await get(`/api/energy-series?from=${hour}&to=${hour + 60}`), { points: [{ source: 'lamps', at: hour, wh: 4, cost: 0.5 }], runs: [run] })
+  // Les bornes inversées : la plus petite sert de début.
+  assert.deepEqual(await get(`/api/energy-series?from=${hour + 7200}&to=${hour + 60}`), { points: [{ source: 'lamps', at: hour, wh: 4, cost: 0.5 }], runs: [run] })
+  const long = await get(`/api/energy-series?from=${hour - 31 * 86_400}&to=${hour + 60}`)
+  assert.deepEqual(long.points.map((point) => point.wh), [8, 4])
+  assert.deepEqual(long.runs, [{ ...run, watts: [] }])
 })
 
 test('/api/table : une page d\'une table, ou 404', async () => {

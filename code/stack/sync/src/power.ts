@@ -87,6 +87,25 @@ export const parseLamps = (data: unknown): LampPower[] | null => {
   return [...lamps.values()]
 }
 
+/** La baie réseau : la puissance mesurée par sa prise Tapo (`watts` de `GET /rack`). */
+export interface RackPower {
+  watts: number
+  /** Allumée (la prise du chauffage) ; absente : toujours alimentée (la baie). */
+  on?: boolean
+}
+
+/** La prise du chauffage de `GET /plug` : sa puissance mesurée et son état ; null si elle ne mesure pas (prise Kasa : pas de `watts`). */
+export const parseHeatingPower = (data: unknown): RackPower | null => {
+  const plug = data as { watts?: unknown; on?: unknown } | null
+  return typeof plug?.watts === 'number' && Number.isFinite(plug.watts) ? { watts: plug.watts, on: plug.on === true } : null
+}
+
+/** La mesure de `GET /rack` ; null si elle n'a pas de puissance lisible. */
+export const parseRackPower = (data: unknown): RackPower | null => {
+  const watts = (data as { watts?: unknown } | null)?.watts
+  return typeof watts === 'number' && Number.isFinite(watts) ? { watts } : null
+}
+
 export interface AcPower {
   /** L'identifiant de l'unité (« chambre-matou »). */
   unit: string
@@ -158,6 +177,12 @@ export const fetchCameraPower = (target: ApiTarget): Promise<CameraPower[]> => f
 
 /** La puissance estimée des lampes Hue, lue chez House API (`GET /hue`). */
 export const fetchLampPower = (target: ApiTarget): Promise<LampPower[]> => fetchApi(target, '/hue', parseLamps)
+
+/** La puissance mesurée du chauffage de la volière, lue chez House API (`GET /plug`). */
+export const fetchHeatingPower = (target: ApiTarget): Promise<RackPower> => fetchApi(target, '/plug', parseHeatingPower)
+
+/** La puissance de la baie réseau, lue chez House API (`GET /rack`). */
+export const fetchRackPower = (target: ApiTarget): Promise<RackPower> => fetchApi(target, '/rack', parseRackPower)
 
 /** La puissance des pompes à chaleur, lue chez House API (`GET /ac`). */
 export const fetchAcPower = (target: ApiTarget): Promise<AcPower[]> => fetchApi(target, '/ac', parseAcPower)

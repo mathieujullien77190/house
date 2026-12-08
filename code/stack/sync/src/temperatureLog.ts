@@ -41,15 +41,21 @@ export interface TemperatureReading {
   celsius: number
 }
 
+/** Le nom de la température du dehors lue par le groupe extérieur de la pompe à chaleur. */
+export const OUTSIDE_NAME = 'Clim extérieur'
+
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 /** Les pièces des pompes à chaleur (`GET /ac`) : « Clim <nom> », celles qui répondent et donnent une température. */
 export const parseAcTemperatures = (data: unknown): TemperatureReading[] | null => {
   const units = (data as { units?: unknown } | null)?.units
   if (!Array.isArray(units)) return null
-  return units.flatMap((unit: { name?: unknown; reachable?: unknown; roomTemp?: unknown }) =>
+  const rooms = units.flatMap((unit: { name?: unknown; reachable?: unknown; roomTemp?: unknown }) =>
     unit?.reachable === true && typeof unit.name === 'string' && finite(unit.roomTemp) ? [{ name: `Clim ${unit.name}`, celsius: unit.roomTemp }] : [],
   )
+  // Le dehors, mesuré par le groupe extérieur que les unités partagent : la première unité qui répond et le donne (colonne `clim_exterieur`).
+  const outside = (units as { reachable?: unknown; outsideTemp?: unknown }[]).find((unit) => unit?.reachable === true && finite(unit.outsideTemp))?.outsideTemp
+  return finite(outside) ? [...rooms, { name: OUTSIDE_NAME, celsius: outside }] : rooms
 }
 
 /** Les détecteurs Hue (`GET /hue/sensors`) : « Hue <nom> », ceux qui donnent une température. */

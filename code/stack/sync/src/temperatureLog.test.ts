@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { columnOf, createTemperatureLog, createTemperatureTable, parseAcTemperatures, parseSensorTemperatures, readTemperatures, weatherTemperatureUrl } from './temperatureLog.ts'
+import { columnOf, OUTSIDE_NAME, createTemperatureLog, createTemperatureTable, parseAcTemperatures, parseSensorTemperatures, readTemperatures, weatherTemperatureUrl } from './temperatureLog.ts'
 import { testContext } from './testing.ts'
 import type { ApiTarget } from './power.ts'
 
 test('parseAcTemperatures : les unités qui répondent et ont une température', () => {
   const data = { units: [{ name: 'salon', reachable: true, roomTemp: 20.5 }, { name: 'matou', reachable: false, roomTemp: 18 }, { name: 'x', reachable: true, roomTemp: null }, null] }
   assert.deepEqual(parseAcTemperatures(data), [{ name: 'Clim salon', celsius: 20.5 }])
+  // Le dehors : la première unité qui répond et le donne.
+  const outside = { units: [{ name: 'salon', reachable: false, roomTemp: 20, outsideTemp: 9 }, { name: 'matou', reachable: true, roomTemp: 18, outsideTemp: null }, { name: 'invite', reachable: true, roomTemp: null, outsideTemp: -0.5 }, { name: 'x', reachable: true, outsideTemp: 4 }] }
+  assert.deepEqual(parseAcTemperatures(outside), [{ name: 'Clim matou', celsius: 18 }, { name: OUTSIDE_NAME, celsius: -0.5 }])
+  assert.equal(columnOf(OUTSIDE_NAME), 'clim_exterieur')
   assert.equal(parseAcTemperatures({}), null)
   assert.equal(parseAcTemperatures(null), null)
 })

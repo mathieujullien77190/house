@@ -5,7 +5,7 @@ import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { afterEach, mock, test } from 'node:test'
-import { fetchAcPower, fetchCameraPower, fetchLampPower, parseAcPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
+import { fetchAcPower, fetchCameraPower, fetchHeatingPower, fetchLampPower, fetchRackPower, parseAcPower, parseHeatingPower, parseRackPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
 import { tempDir } from './testing.ts'
 
 afterEach(() => {
@@ -112,6 +112,28 @@ test('fetchAcPower : lit /ac', async () => {
   const calls = fakeApi((_req, answer) => answer(200, JSON.stringify({ units: [{ id: 'salon', name: 'Salon', reachable: true, power: true, watts: 12 }] })))
   assert.deepEqual(await fetchAcPower(target), [{ unit: 'salon', name: 'Salon', watts: 12, on: true }])
   assert.equal(calls[0]?.[0], 'https://api:8080/ac')
+})
+
+test('parseRackPower : la puissance de la baie, ou null si elle n’est pas lisible', () => {
+  assert.deepEqual(parseRackPower({ watts: 41.5, on: true, todayWh: 3 }), { watts: 41.5 })
+  assert.equal(parseRackPower({ watts: '41' }), null)
+  assert.equal(parseRackPower({ watts: Number.NaN }), null)
+  assert.equal(parseRackPower(null), null)
+})
+
+test('parseHeatingPower : la puissance et l’état de la prise du chauffage ; une prise qui ne mesure pas = null', () => {
+  assert.deepEqual(parseHeatingPower({ watts: 1800, on: true }), { watts: 1800, on: true })
+  assert.deepEqual(parseHeatingPower({ watts: 0 }), { watts: 0, on: false })
+  assert.equal(parseHeatingPower({ on: true, watts: null }), null)
+  assert.equal(parseHeatingPower({ watts: Number.POSITIVE_INFINITY }), null)
+  assert.equal(parseHeatingPower(null), null)
+})
+
+test('fetchRackPower : lit /rack ; fetchHeatingPower : lit /plug', async () => {
+  const calls = fakeApi((_req, answer) => answer(200, JSON.stringify({ watts: 40, on: true })))
+  assert.deepEqual(await fetchRackPower(target), { watts: 40 })
+  assert.deepEqual(await fetchHeatingPower(target), { watts: 40, on: true })
+  assert.deepEqual(calls.map((call) => call[0]), ['https://api:8080/rack', 'https://api:8080/plug'])
 })
 
 test('fetchCameraPower : réponse valable', async () => {

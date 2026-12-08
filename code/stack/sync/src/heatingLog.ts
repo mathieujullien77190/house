@@ -2,6 +2,7 @@
 // (`POST /api/journal/heating`), seul à écrire dans la base ; la clé d'unicité (started_at, origin) évite deux fois la même ligne. Le coût (`cost`) est calculé par
 // l'API au moment de l'activation (tarif et puissance du moment) : House Sync le range sans le recalculer.
 import type { DatabaseSync } from 'node:sqlite'
+import { addColumn } from './database.ts'
 
 const HEATING_LOG_TABLE = 'heating_log'
 
@@ -19,6 +20,8 @@ export const createHeatingLogTable = (db: DatabaseSync): void => {
     );
     CREATE INDEX IF NOT EXISTS heating_log_started ON ${HEATING_LOG_TABLE} (started_at);
   `)
+  // Les puissances mesurées pendant la chauffe, une toutes les 10 s (`heatingSamples.ts`) : des watts séparés par des virgules.
+  addColumn(db, HEATING_LOG_TABLE, 'watts', 'TEXT')
 }
 
 const number = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)

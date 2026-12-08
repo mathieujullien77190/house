@@ -22,6 +22,8 @@ import { createCameraEnergy, createCameraEnergyTable } from './cameraEnergy.ts'
 import { createTemperatureLog, createTemperatureTable } from './temperatureLog.ts'
 import { createLampEnergy, createLampEnergyTable } from './lampEnergy.ts'
 import { createMachineEnergy, createMachineEnergyTable } from './machineEnergy.ts'
+import { createHeatingMeter, createRackEnergy } from './rackEnergy.ts'
+import { createHeatingSamples, HEATING_SAMPLE_MS } from './heatingSamples.ts'
 import { createHeatingLogTable } from './heatingLog.ts'
 import { createShutterLogTable } from './shutterLog.ts'
 import { createHouseStateTable, migrateHouseState } from './houseState.ts'
@@ -82,6 +84,10 @@ export const startApp = async (deps: AppDeps) => {
   const lampEnergy = createLampEnergy(ctx, apiTarget)
   const machineEnergy = createMachineEnergy(ctx)
   const acEnergy = createAcEnergy(ctx, apiTarget)
+  const rackEnergy = createRackEnergy(ctx, apiTarget)
+  const heatingMeter = createHeatingMeter(ctx, apiTarget)
+  const heatingSamples = createHeatingSamples(ctx, apiTarget)
+  const heatingSamplesTimer = setInterval(() => void heatingSamples.sample(), HEATING_SAMPLE_MS)
   const temperatures = createTemperatureLog(ctx, apiTarget)
   const poller = createPoller(ctx, { rec, events, clips, control, snapshots, scanLog: createScanLog(ctx) })
   // Les images toutes les 5, 10 ou 15 s : un minuteur à part (chaque seconde, pour tomber à une seconde près), car le tour de polling est de 30 s.
@@ -91,7 +97,7 @@ export const startApp = async (deps: AppDeps) => {
   void weather.poll()
   const weatherTimer = setInterval(() => void weather.poll(), WEATHER_POLL_MS)
   const sunset = createSunsetLights(ctx, apiTarget)
-  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names }, sunsetNext: sunset.next })
+  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names, rack: rackEnergy.current, heating: heatingMeter.current }, sunsetNext: sunset.next })
 
   // La surveillance de la box : les appareils connus et invités, leurs connexions (via GET /box de House API).
   const boxWatcher = createBoxWatcher(ctx, apiTarget)
@@ -107,12 +113,16 @@ export const startApp = async (deps: AppDeps) => {
   void lampEnergy.sample()
   void machineEnergy.sample()
   void acEnergy.sample()
+  void rackEnergy.sample()
+  void heatingMeter.sample()
   void temperatures.sample()
   const energyTimer = setInterval(() => {
     void cameraEnergy.sample()
     void lampEnergy.sample()
     void machineEnergy.sample()
     void acEnergy.sample()
+    void rackEnergy.sample()
+    void heatingMeter.sample()
     void temperatures.sample()
   }, 60_000)
 
@@ -133,6 +143,7 @@ export const startApp = async (deps: AppDeps) => {
     clearInterval(weatherTimer)
     clearInterval(boxTimer)
     clearInterval(energyTimer)
+    clearInterval(heatingSamplesTimer)
     clearInterval(sunsetTimer)
     hueLog.stop()
     server.closeAllConnections()
