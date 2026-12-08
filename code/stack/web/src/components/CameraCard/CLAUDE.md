@@ -32,7 +32,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 ## Mesures posées sur la vidéo
 
-- `CAMERA_SENSOR` (`constants.ts`) associe une caméra à son détecteur Hue (`lib/useSensors.ts`, `/hue/sensors`). Pour `voliere-interieur`, `CameraIndicators` ajoute la lampe « Perruche » (`CAMERA_LAMP`, `lib/useLamp.ts`) et le carré de la prise. Les symboles 🌧️ ☔ 🌫️ 💨 🏃 👁️ sont posés seuls (`SYMBOL_CLASS`).
+- `CAMERA_SENSOR` (`constants.ts`) associe une caméra à son détecteur Hue (`lib/useSensors.ts`, `/hue/sensors`). Pour `voliere-interieur`, `CameraIndicators` ajoute la lampe « Perruche » (`CAMERA_LAMP`, `lib/useLamp.ts`) et le carré de la prise. Dès `lg`, un curseur d'intensité de cette lampe (`../LampSlider`) suit le rond, sur la vignette comme sur la caméra ouverte ; le pont n'est appelé qu'au relâchement, une lampe éteinte s'allume. Les symboles 🌧️ ☔ 🌫️ 💨 🏃 👁️ sont posés seuls (`SYMBOL_CLASS`).
 - Champs de `GET /direct` : `rain`, `motion` (`settings.motion_now` de House Sync, et le zoom optique ne la met pas en pause), `eyes`.
 - Chaque indicateur est cliquable (`components/IndicatorHint`) sans ouvrir la caméra, **sauf la lampe et le chauffage** : un clic allume / éteint la lampe (`useLampControl`) ou la prise (`usePlugControl` : éteinte, le clic propose `PLUG_MINUTES`, **l'API ne l'allume jamais sans durée**) ; l'état rendu par l'API s'affiche tout de suite.
 

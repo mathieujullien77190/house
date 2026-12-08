@@ -7,6 +7,8 @@ export interface CameraIndicatorsProps {
   lamp: HueLight | null
   /** Un clic sur le rond de la lampe : l'allume ou l'éteint (sans : le clic ouvre l'infobulle). */
   onLamp?: () => void
+  /** Le curseur d'intensité de la lampe, sur ordinateur (sans : pas de curseur). */
+  onBrightness?: (bri: number) => Promise<void>
   /** Un clic sur le chauffage : l'allume (pendant la durée de l'onglet Volière) ou l'éteint. Sans : le clic ouvre l'infobulle. */
   onPlug?: () => void
   /** Le projecteur de la caméra, ou null (ou absent) : pas de rond. */

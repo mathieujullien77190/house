@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { flush } from '@/test/fetch'
 import type { Camera, EventRow, HueLight, HueSensor, PlugState } from '@/types'
-import { COLOR_TITLE } from '@/components/ColorOverlay/constants'
 import CameraCard from './CameraCard'
 import { AI_BUTTON_TITLE, NEXT_TITLE, PREVIOUS_TITLE } from './constants'
 
@@ -76,7 +75,6 @@ vi.mock('@/components/Timeline', () => ({
     return <div data-testid="timeline">{props.controls}</div>
   },
 }))
-vi.mock('@/components/ColorOverlay', () => ({ default: (props: any) => <i data-testid="color-overlay">{props.camera}</i> }))
 vi.mock('@/components/LiveAudio', () => ({ default: (props: any) => <i data-testid="live-audio">{props.camera}</i> }))
 vi.mock('@/components/SnapshotImage', () => ({ default: (props: any) => <div data-testid="snapshot">{props.at}</div> }))
 vi.mock('@house/ui', async (importOriginal) => ({
@@ -212,19 +210,6 @@ describe('CameraCard : le direct', () => {
     mount()
     expect(screen.getByTestId('videoActions')).toContainElement(screen.getByRole('tab', { name: 'L' }))
     expect(screen.getByTestId('actions')).not.toContainElement(screen.getByRole('tab', { name: 'L' }))
-  })
-  it('bouton « Couleurs » (essai) : colorise le direct au clic, s’éteint au second ; absent sur un clip', () => {
-    mount({ events: [event('a')] })
-    expect(screen.queryByTestId('color-overlay')).toBeNull()
-    const toggle = screen.getByRole('tab', { name: COLOR_TITLE })
-    expect(toggle).toHaveAttribute('aria-selected', 'false')
-    fireEvent.click(toggle)
-    expect(screen.getByTestId('color-overlay')).toHaveTextContent('voliere-interieur')
-    expect(screen.getByRole('tab', { name: COLOR_TITLE })).toHaveAttribute('aria-selected', 'true')
-    fireEvent.click(screen.getByRole('tab', { name: COLOR_TITLE }))
-    expect(screen.queryByTestId('color-overlay')).toBeNull()
-    pick(event('a'))
-    expect(screen.queryByRole('tab', { name: COLOR_TITLE })).toBeNull()
   })
   it('sur téléphone, le bouton de Claude à côté de « L / 4K », dans les actions ; seul sur un clip ; pas sur grand écran', () => {
     const onAskAi = vi.fn()

@@ -15,7 +15,7 @@ export const useLamp = (apiKey: string, lampId: string | undefined, enabled: boo
  * La même lampe, et de quoi l'allumer ou l'éteindre : l'état rendu par le pont remplace la lecture partagée tout de suite (toutes les vues le voient, une lecture partie avant le clic
  * ne l'écrase pas). Une lampe injoignable ne change pas.
  */
-export const useLampControl = (apiKey: string, lampId: string | undefined, enabled: boolean): { lamp: HueLight | null; toggle: () => void } => {
+export const useLampControl = (apiKey: string, lampId: string | undefined, enabled: boolean): { lamp: HueLight | null; toggle: () => void; setBrightness: (bri: number) => Promise<void> } => {
   const on = enabled && lampId !== undefined
   const { data } = usePoll(lightsPoll, apiKey, REFRESH_MS, on)
   const lamp = on && data ? (allLights(data).find((light) => light.id === lampId) ?? null) : null
@@ -25,5 +25,12 @@ export const useLampControl = (apiKey: string, lampId: string | undefined, enabl
       .then((rooms) => lightsPoll.set(apiKey, () => rooms))
       .catch(() => undefined)
   }
-  return { lamp, toggle }
+  const setBrightness = async (bri: number): Promise<void> => {
+    if (!lamp || !lamp.reachable) return
+    // Une lampe éteinte s'allume à cette intensité.
+    await setHue(apiKey, 'lights', lamp.id, { on: true, bri })
+      .then((rooms) => lightsPoll.set(apiKey, () => rooms))
+      .catch(() => undefined)
+  }
+  return { lamp, toggle, setBrightness }
 }

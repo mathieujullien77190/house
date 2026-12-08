@@ -102,3 +102,36 @@ describe('useLampControl', () => {
     expect(lamp.result.current.lamp?.on).toBe(true)
   })
 })
+
+describe('useLampControl : l’intensité', () => {
+  const rooms = [
+    {
+      id: 'r',
+      name: 'R',
+      on: false,
+      bri: 1,
+      lights: [
+        { id: '26', name: 'P', on: false, bri: 10, reachable: true },
+        { id: '27', name: 'Q', on: false, bri: 10, reachable: false },
+      ],
+    },
+  ]
+  const lit = [{ ...rooms[0], lights: [{ ...rooms[0].lights[0], on: true, bri: 200 }, rooms[0].lights[1]] }]
+
+  it('allume la lampe à l’intensité voulue ; rien sans lampe joignable ; un refus ne change rien', async () => {
+    vi.mocked(api.fetchLights).mockResolvedValue(rooms as never)
+    vi.mocked(api.setHue).mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(lit as never)
+    const none = renderHook(() => useLampControl('k2', undefined, true))
+    const unreachable = renderHook(() => useLampControl('k2', '27', true))
+    const lamp = renderHook(() => useLampControl('k2', '26', true))
+    await tick(0)
+    await act(() => none.result.current.setBrightness(200))
+    await act(() => unreachable.result.current.setBrightness(200))
+    expect(api.setHue).not.toHaveBeenCalled()
+    await act(() => lamp.result.current.setBrightness(200))
+    expect(lamp.result.current.lamp?.on).toBe(false)
+    await act(() => lamp.result.current.setBrightness(200))
+    expect(api.setHue).toHaveBeenLastCalledWith('k2', 'lights', '26', { on: true, bri: 200 })
+    expect(lamp.result.current.lamp?.bri).toBe(200)
+  })
+})

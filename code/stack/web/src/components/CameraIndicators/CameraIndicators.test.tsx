@@ -18,6 +18,17 @@ describe('CameraIndicators', () => {
     expect(screen.getByLabelText('Lampe Perruche : allumée')).toBeInTheDocument()
     expect(screen.getByLabelText('Prise : allumée')).toBeInTheDocument()
   })
+  it('le curseur d’intensité : avec `onBrightness` et une lampe joignable seulement', () => {
+    const onBrightness = vi.fn()
+    const { rerender } = render(<CameraIndicators temperatures={[]} lamp={lamp} plug={null} />)
+    expect(screen.queryByRole('slider')).toBeNull()
+    rerender(<CameraIndicators temperatures={[]} lamp={lamp} plug={null} onBrightness={onBrightness} />)
+    expect(screen.getByRole('slider')).toBeInTheDocument()
+    rerender(<CameraIndicators temperatures={[]} lamp={{ ...lamp, reachable: false }} plug={null} onBrightness={onBrightness} />)
+    expect(screen.queryByRole('slider')).toBeNull()
+    rerender(<CameraIndicators temperatures={[]} lamp={null} plug={null} onBrightness={onBrightness} />)
+    expect(screen.queryByRole('slider')).toBeNull()
+  })
   it('chaque indicateur s’explique au clic', () => {
     render(<CameraIndicators temperatures={['9,5 °C']} lamp={lamp} plug={plug} rain="rain" />)
     for (const name of ['Température 9,5 °C', 'Lampe Perruche allumée à 39 %', 'Chauffage allumé']) {

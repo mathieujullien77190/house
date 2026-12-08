@@ -8,11 +8,9 @@ import { setCameraPower, setClipSaved } from '@/lib/api'
 import { rememberClipDuration } from '@/lib/clipDurations'
 import { describeEvent } from '@/lib/format'
 import { liveSrc } from '@/lib/live'
-import { FiCrop, FiDroplet } from 'react-icons/fi'
+import { FiCrop } from 'react-icons/fi'
 import { SiClaude } from 'react-icons/si'
 import { CLAUDE_ICON_CLASS } from '@/components/App/constants'
-import ColorOverlay from '@/components/ColorOverlay'
-import { COLOR_TITLE, DROP_ICON_CLASS, DROP_ICON_ON_CLASS } from '@/components/ColorOverlay/constants'
 import { usePageVisible } from '@/lib/usePageVisible'
 import { useBigView } from '@/lib/useBigView'
 import LiveAudio from '@/components/LiveAudio'
@@ -155,7 +153,7 @@ const CameraCard = ({
   const temperatures = showTemperatures && isLive ? temperatureItems(sensors, [sensorId]) : []
   // Le rond de la lampe de la caméra (« Perruche » pour voliere-interieur), à côté de la température et seulement en direct comme elle.
   const lampId = CAMERA_LAMP[camera.name]
-  const { lamp, toggle: toggleLamp } = useLampControl(apiKey, lampId, lampId !== undefined && isLive)
+  const { lamp, toggle: toggleLamp, setBrightness } = useLampControl(apiKey, lampId, lampId !== undefined && isLive)
   // Le carré de la prise connectée, à côté du rond de la lampe (vert allumée, rouge éteinte), en direct aussi.
   const { plug, toggle: togglePlug } = usePlugControl(apiKey, CAMERA_WITH_PLUG.includes(camera.name) && isLive)
   // Le rond du projecteur (pommier, potager), en direct aussi.
@@ -169,6 +167,7 @@ const CameraCard = ({
         spotlight={spotlight}
         onSpotlight={toggleSpotlight}
         onLamp={toggleLamp}
+        onBrightness={setBrightness}
         onPlug={togglePlug}
         rain={camera.rain}
         eyes={camera.eyes}
@@ -183,7 +182,6 @@ const CameraCard = ({
   // La zone de surveillance du mouvement : un polygone (par défaut toute l'image) qu'on réduit en glissant ses sommets sur le direct ; House API le garde.
   // Tout ce qui est posé sur la vidéo (repères, indicateurs, heure, barre d'avancement, contours) est-il montré ? Le bouton en haut à gauche le cache ou le remontre.
   const [shown, setShown] = useState(true)
-  const [colorOn, setColorOn] = useState(false)
   const [editingZone, setEditingZone] = useState(false)
   const zone = useZone(apiKey, camera.name)
   const zoneEditing = editingZone && isLive && !placeholder && !mobile
@@ -349,7 +347,6 @@ const CameraCard = ({
           </div>
         ) : null}
         {clipReady || clipFailed ? null : still}
-        {colorOn && isLive && !placeholder && !pendingText ? <ColorOverlay apiKey={apiKey} camera={camera.name} /> : null}
         {zoneEditing ? <ZoneEditor points={zone.points} onChange={zone.change} onCommit={zone.commit} quarterTurn={turned} /> : null}
       </div>
     </RotatedMedia>
@@ -421,8 +418,7 @@ const CameraCard = ({
     ) : null
   const previousTab = mobile ? null : cameraTab(previous, 'previous', PREVIOUS_TITLE, PREVIOUS_ICON_PATH)
   const nextTab = cameraTab(next, 'next', NEXT_TITLE, NEXT_ICON_PATH)
-  // Essai : colorise le direct avec les teintes d'une image de jour (voir `ColorOverlay`), sur téléphone et grand écran.
-  // La zone de surveillance (grand écran, direct) : une icône en bas à droite, à côté de la goutte ; allumée tant qu'on modifie la zone.
+  // La zone de surveillance (grand écran, direct) : une icône en bas à droite, allumée tant qu'on modifie la zone.
   const zoneTab =
     mobile || selected || cursor !== null || placeholder ? null : (
       <Tabs<'zone' | 'none'>
@@ -430,17 +426,6 @@ const CameraCard = ({
         options={[{ id: 'zone', label: '', title: ZONE_BUTTON_LABEL, icon: <FiCrop className={ZONE_ICON_CLASS} aria-hidden /> }]}
         value={zoneEditing ? 'zone' : 'none'}
         onChange={() => setEditingZone((on) => !on)}
-        block
-        tiny
-      />
-    )
-  const colorTab =
-    selected || cursor !== null || placeholder ? null : (
-      <Tabs<'color' | 'none'>
-        label={COLOR_TITLE}
-        options={[{ id: 'color', label: '', title: COLOR_TITLE, icon: <FiDroplet className={colorOn ? DROP_ICON_ON_CLASS : DROP_ICON_CLASS} aria-hidden /> }]}
-        value={colorOn ? 'color' : 'none'}
-        onChange={() => setColorOn((on) => !on)}
         block
         tiny
       />
@@ -525,12 +510,11 @@ const CameraCard = ({
       details={mobile && shown ? indicators : undefined}
       // En vue en grand, l'heure en bas à droite : celle du clip (sa lecture) ou de l'image regardés, sinon l'heure présente.
       clock={bigView.big && shown ? <ValueChips values={[formatStamp(shownTime, true)]} /> : undefined}
-      // En bas à droite de la vidéo : l'icône du son (à sa gauche, le zoom optique ×1 à ×5, la goutte « Couleurs » puis la zone de surveillance) (au clic seulement : rien n'est demandé avant).
+      // En bas à droite de la vidéo : l'icône du son (à sa gauche, le zoom optique ×1 à ×5 puis la zone de surveillance) (au clic seulement : rien n'est demandé avant).
       sound={
         shown && isLive && !placeholder ? (
           <div className="flex items-center gap-2">
             {opticalTabs}
-            {colorTab}
             {zoneTab}
             <LiveAudio camera={camera.name} initialOn={soundOn} onChange={setSoundOn} />
           </div>

@@ -47,7 +47,7 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
   const temperatures = sensorId === undefined ? [] : temperatureItems(sensors, [sensorId])
   // Le rond de la lampe de la caméra (« Perruche » pour voliere-interieur), à côté de la température.
   const lampId = CAMERA_LAMP[camera.name]
-  const { lamp, toggle: toggleLamp } = useLampControl(apiKey, lampId, lampId !== undefined)
+  const { lamp, toggle: toggleLamp, setBrightness } = useLampControl(apiKey, lampId, lampId !== undefined)
   // Le clip, pas le mouvement : son début réel et sa durée (lue dans la vidéo).
   const clipSeconds = useClipDuration(lastEvent?.id ?? null, lastEvent?.clip_h264 ?? lastEvent?.clip ?? null)
   // Le carré de la prise connectée (vert allumée, rouge éteinte), à côté du rond de la lampe.
@@ -67,7 +67,7 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
       dot={<StatusDot state={off ? 'off' : 'on'} label={off ? OFF_TEXT : undefined} />}
       overlay={
         (temperatures.length > 0 || lamp !== null || spotlight !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes || camera.motion) && !placeholder ? (
-          <CameraIndicators temperatures={temperatures.map((item) => item.value)} lamp={lamp} plug={plug} spotlight={spotlight} onSpotlight={toggleSpotlight} onLamp={toggleLamp} onPlug={togglePlug} rain={camera.rain} eyes={camera.eyes} motion={camera.motion} />
+          <CameraIndicators temperatures={temperatures.map((item) => item.value)} lamp={lamp} plug={plug} spotlight={spotlight} onSpotlight={toggleSpotlight} onLamp={toggleLamp} onBrightness={setBrightness} onPlug={togglePlug} rain={camera.rain} eyes={camera.eyes} motion={camera.motion} />
         ) : undefined
       }
       media={
