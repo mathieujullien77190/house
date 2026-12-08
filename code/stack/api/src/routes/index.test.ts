@@ -47,6 +47,7 @@ test('les chemins protégés exigent la clé, welcome et logout non', async () =
     assert.equal((await call(`${url}/logout`)).status, 200)
     // pas de certificat configuré
     assert.equal((await call(`${url}/rootCA.crt`)).status, 404)
+    assert.ok(SECURED_PATHS.includes('/fridge'))
     for (const path of SECURED_PATHS) {
       assert.equal((await call(`${url}${path}`)).status, 401, path)
       assert.notEqual((await call(`${url}${path}`, 'GET', undefined, { 'X-House-Key': KEY })).status, 401, path)

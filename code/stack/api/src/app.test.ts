@@ -50,6 +50,7 @@ const baseConfig = (dir: string): Config => ({
   acUnits: [],
   cameraZooms: [],
   cameraSpotlights: [],
+  fridgePlug: null,
   freebox: null,
   shutters: [],
   shuttersAuto: [],
@@ -142,7 +143,7 @@ test('une prise sans pont Hue : le journal se lit, la règle répond 503', async
   })
 })
 
-test('les prises Tapo : celle du chauffage et celle de la baie sont branchées ; injoignables, 502', async (t) => {
+test('les prises Tapo : celles du chauffage, de la baie et du frigo sont branchées ; injoignables, 502', async (t) => {
   // Aucun réseau : toute requête vers une prise échoue tout de suite.
   t.mock.method(http, 'request', () => {
     const request = Object.assign(new EventEmitter(), { end: () => void setImmediate(() => request.emit('error', new Error('ECONNREFUSED'))), destroy: () => undefined })
@@ -150,18 +151,21 @@ test('les prises Tapo : celle du chauffage et celle de la baie sont branchées ;
   })
   await withTempDir(async (dir) => {
     const account = { email: 'moi@exemple.fr', password: 'secret' }
-    const config: Config = { ...prepare(dir), plug: { host: '192.0.2.1', port: 9999, tapo: account }, rackPlug: { host: '192.0.2.2', ...account } }
+    const config: Config = { ...prepare(dir), plug: { host: '192.0.2.1', port: 9999, tapo: account }, rackPlug: { host: '192.0.2.2', ...account }, fridgePlug: { host: '192.0.2.3', ...account } }
     await serveApp(config, async (url) => {
       const key = { 'X-House-Key': KEY }
       assert.equal((await call(`${url}/plug`, 'GET', undefined, key)).status, 502)
       assert.equal((await call(`${url}/rack`, 'GET', undefined, key)).status, 502)
       assert.equal((await call(`${url}/rack`)).status, 401)
+      assert.equal((await call(`${url}/fridge`, 'GET', undefined, key)).status, 502)
+      assert.equal((await call(`${url}/fridge`)).status, 401)
     })
   })
   // sans TAPO_* : 503
   await withTempDir(async (dir) => {
     await serveApp(prepare(dir), async (url) => {
       assert.equal((await call(`${url}/rack`, 'GET', undefined, { 'X-House-Key': KEY })).status, 503)
+      assert.equal((await call(`${url}/fridge`, 'GET', undefined, { 'X-House-Key': KEY })).status, 503)
     })
   })
 })

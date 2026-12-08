@@ -211,3 +211,11 @@ test('CAMERA_SPOTLIGHTS : même écriture que CAMERA_ZOOMS, « pommier » et « 
   ])
   assert.deepEqual(loadConfig({ API_KEY: '12345678', ...env, CAMERA_SPOTLIGHTS: 'none' }).cameraSpotlights, [])
 })
+
+test('la prise du frigo : FRIDGE_HOST avec le compte Tapo', () => {
+  const account = { TAPO_EMAIL: 'moi@exemple.fr', TAPO_PASSWORD: 'secret' }
+  assert.deepEqual(loadConfig({ API_KEY: '12345678', FRIDGE_HOST: 'frigo', ...account }).fridgePlug, { host: 'frigo', email: 'moi@exemple.fr', password: 'secret' })
+  assert.equal(loadConfig({ API_KEY: '12345678', ...account }).fridgePlug, null)
+  assert.equal(loadConfig({ API_KEY: '12345678', FRIDGE_HOST: 'frigo', TAPO_EMAIL: 'a' }).fridgePlug, null)
+  assert.equal(loadConfig({ API_KEY: '12345678', FRIDGE_HOST: 'frigo', TAPO_PASSWORD: 'b' }).fridgePlug, null)
+})

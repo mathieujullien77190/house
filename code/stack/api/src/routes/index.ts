@@ -34,6 +34,7 @@ import type { LiveViewers } from '../services/liveViewersService.ts'
 import { boxRouter } from './box.ts'
 import { plugRouter } from './plug.ts'
 import { rackRouter } from './rack.ts'
+import { fridgeRouter } from './fridge.ts'
 import { acRouter } from './ac.ts'
 import { zoomRouter } from './zoom.ts'
 import { spotlightRouter } from './spotlight.ts'
@@ -70,6 +71,8 @@ export interface Services {
   plug: PlugService | null
   /** La prise Tapo de la baie réseau (mesure seule) ; null ou absente sans TAPO_*. */
   rack?: TapoClient | null
+  /** La prise Tapo du frigo (mesure seule) ; null ou absente sans FRIDGE_HOST. */
+  fridge?: TapoClient | null
   /** Les climatisations Mitsubishi ; null sans AC_UNITS. */
   ac: AcService | null
   /** Le zoom optique des caméras qui en ont un ; null sans caméra à zoom configurée (les routes répondent 404). */
@@ -126,6 +129,7 @@ export const SECURED_PATHS = [
   '/spotlights',
   '/plug',
   '/rack',
+  '/fridge',
   '/shutters',
   '/ac',
   '/box',
@@ -185,6 +189,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(spotlightRouter(services.spotlight ?? null))
   router.use(plugRouter(services.plug, services.heating))
   router.use(rackRouter(services.rack ?? null))
+  router.use(fridgeRouter(services.fridge ?? null))
   router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))

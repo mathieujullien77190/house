@@ -72,6 +72,10 @@ Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par Hou
 - **« Éteindre au mouvement »** (`offOnMotion`, `services/plugService.ts`) : lit le détecteur `PLUG_MOTION_SENSOR` et éteint au premier **front montant** (un mouvement déjà en cours à l'armement ne compte pas), puis l'option s'efface ; état dans le document `plug-guard` (survit au redémarrage) ; dépend de l'API et du pont, contrairement au minuteur. `plug.disarm()` l'efface (appelé quand `motionGuard` est coupé).
 - Un mouvement qui coupe un chauffage de la règle (`origin: 'auto'` dans `plug-guard`) désactive aussi la règle (`onAutoCut`) ; un allumage manuel coupé ne touche pas à la règle.
 
+## Prise Tapo P110 du frigo (`/fridge`)
+
+- `FRIDGE_HOST` (même compte `TAPO_*`) : mêmes champs et mêmes codes que `/rack`. **Lecture seule**, aucun ordre à ajouter (couper le frigo gâterait les aliments).
+
 ## Prise Tapo P110 de la baie réseau (`/rack`)
 
 - Elle alimente le mini PC, les deux switchs, la box et le pont Hue : **lecture seule**. `lib/tapoClient.ts` n'a **aucun ordre** marche / arrêt et il ne faut pas en ajouter (l'éteindre couperait toute la pile, sans moyen de la rallumer à distance).

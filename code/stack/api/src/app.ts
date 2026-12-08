@@ -160,6 +160,8 @@ export const createApp = (config: Config): Express => {
     plug,
     // La prise Tapo de la baie réseau : mesure seule ; sans TAPO_*, /rack répond 503.
     rack: config.rackPlug ? createTapoClient(config.rackPlug) : null,
+    // La prise Tapo du frigo : mesure seule ; sans FRIDGE_HOST, /fridge répond 503.
+    fridge: config.fridgePlug ? createTapoClient(config.fridgePlug) : null,
     ac,
     // Le zoom optique des caméras qui en ont un (CAMERA_ZOOMS) ; aucune : /cameras/<nom>/zoom répond 404.
     zoom,
