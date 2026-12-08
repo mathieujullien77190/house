@@ -201,3 +201,13 @@ test('CAMERA_ZOOMS : nom:numéro, adresse et compte pris dans CAMERA<n>_*, entr�
   assert.deepEqual(loadConfig({ API_KEY: '12345678', ...env, CAMERA_ZOOMS: '' }).cameraZooms, [])
 })
 
+
+test('CAMERA_SPOTLIGHTS : même écriture que CAMERA_ZOOMS, « pommier » et « potager » par défaut', () => {
+  const env = { CAMERA5_IP: '10.0.0.5', CAMERA5_PASSWORD: 'p5', CAMERA7_IP: '10.0.0.7', CAMERA7_PASSWORD: 'p7' }
+  assert.deepEqual(loadConfig({ API_KEY: '12345678' }).cameraSpotlights, [])
+  assert.deepEqual(loadConfig({ API_KEY: '12345678', ...env }).cameraSpotlights, [
+    { camera: 'pommier', host: '10.0.0.7', user: 'admin', password: 'p7' },
+    { camera: 'potager', host: '10.0.0.5', user: 'admin', password: 'p5' },
+  ])
+  assert.deepEqual(loadConfig({ API_KEY: '12345678', ...env, CAMERA_SPOTLIGHTS: 'none' }).cameraSpotlights, [])
+})

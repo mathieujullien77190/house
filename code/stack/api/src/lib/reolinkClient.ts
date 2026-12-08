@@ -23,6 +23,10 @@ export interface ReolinkClient {
   getZoom: (camera: ReolinkCamera) => Promise<ZoomState>
   /** Demande la position `pos` ; la caméra répond tout de suite, l'objectif bouge ensuite. */
   setZoom: (camera: ReolinkCamera, pos: number) => Promise<void>
+  /** Le projecteur (la lumière blanche) de la caméra est-il allumé ? Lève une erreur si la caméra ne répond pas ou n'en a pas. */
+  getSpotlight: (camera: ReolinkCamera) => Promise<boolean>
+  /** Allume ou éteint le projecteur à la main (son mode automatique et sa luminosité, réglés dans l'appli de la caméra, ne sont pas touchés). */
+  setSpotlight: (camera: ReolinkCamera, on: boolean) => Promise<void>
 }
 
 /** La caméra est sur le réseau de la maison : elle répond en moins d'une seconde, ou pas du tout. */
@@ -34,7 +38,7 @@ export class ReolinkError extends Error {}
 interface Reply {
   code?: unknown
   range?: { ZoomFocus?: { zoom?: { pos?: { min?: unknown; max?: unknown } } } }
-  value?: { ZoomFocus?: { zoom?: { pos?: unknown } } }
+  value?: { ZoomFocus?: { zoom?: { pos?: unknown } }; WhiteLed?: { state?: unknown } }
 }
 
 const isInteger = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value)
@@ -71,6 +75,15 @@ export const createReolinkClient = (fetcher: typeof fetch = fetch): ReolinkClien
     },
     setZoom: async (camera, pos) => {
       await command(camera, 'StartZoomFocus', 0, { ZoomFocus: { channel: 0, pos, op: 'ZoomPos' } })
+    },
+    // Vérifié sur « pommier » : `GetWhiteLed` rend `state` (0 éteint, 1 allumé), avec le mode, la luminosité et l'horaire.
+    getSpotlight: async (camera) => {
+      const state = (await command(camera, 'GetWhiteLed', 0, { channel: 0 })).value?.WhiteLed?.state
+      if (state !== 0 && state !== 1) throw new ReolinkError('caméra : projecteur illisible')
+      return state === 1
+    },
+    setSpotlight: async (camera, on) => {
+      await command(camera, 'SetWhiteLed', 0, { WhiteLed: { channel: 0, state: on ? 1 : 0 } })
     },
   }
 }

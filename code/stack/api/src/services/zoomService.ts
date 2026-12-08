@@ -14,7 +14,7 @@ export class UnknownZoomCamera extends Error {}
 
 interface Options {
   cameras: ZoomCameraConfig[]
-  client: ReolinkClient
+  client: Pick<ReolinkClient, 'getZoom' | 'setZoom'>
   /** La pause des analyses de l'enregistreur pendant le zoom ; absente (pas d'enregistreur) : `paused` vaut toujours false. */
   pause?: Pick<ZoomPause, 'paused' | 'onSet' | 'observe'> | null
   /** Appelé après chaque réglage réussi (le retour à ×1 quand personne ne regarde, `zoomIdleService.ts`, repart de cet instant). */

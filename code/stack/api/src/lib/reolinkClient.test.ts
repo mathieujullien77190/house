@@ -68,6 +68,28 @@ test('aucune erreur ne porte l’adresse, le compte ni le mot de passe', async (
   }
 })
 
+test('getSpotlight : POST GetWhiteLed, rend allumé ou éteint ; un état illisible est une erreur', async () => {
+  const { calls, client } = fake([{ cmd: 'GetWhiteLed', code: 0, value: { WhiteLed: { state: 1, mode: 1, bright: 80 } } }])
+  assert.equal(await client.getSpotlight(CAMERA), true)
+  assert.match(calls[0].url, /cmd=GetWhiteLed&/)
+  assert.deepEqual(JSON.parse(calls[0].init.body as string), [{ cmd: 'GetWhiteLed', action: 0, param: { channel: 0 } }])
+  assert.equal(await fake([{ code: 0, value: { WhiteLed: { state: 0 } } }]).client.getSpotlight(CAMERA), false)
+  for (const reply of [{ code: 0 }, { code: 0, value: {} }, { code: 0, value: { WhiteLed: { state: 'on' } } }]) {
+    await assert.rejects(fake([reply]).client.getSpotlight(CAMERA), /illisible/)
+  }
+})
+
+test('setSpotlight : POST SetWhiteLed avec le seul état, ni mode ni luminosité', async () => {
+  const { calls, client } = fake([{ cmd: 'SetWhiteLed', code: 0, value: { rspCode: 200 } }])
+  await client.setSpotlight(CAMERA, true)
+  await client.setSpotlight(CAMERA, false)
+  assert.match(calls[0].url, /cmd=SetWhiteLed&/)
+  assert.deepEqual(
+    calls.map((entry) => JSON.parse(entry.init.body as string)),
+    [1, 0].map((state) => [{ cmd: 'SetWhiteLed', action: 0, param: { WhiteLed: { channel: 0, state } } }]),
+  )
+})
+
 test('utilise fetch par défaut', async () => {
   await assert.rejects(createReolinkClient().getZoom({ host: '127.0.0.1:1', user: 'u', password: 'p' }), /injoignable/)
 })

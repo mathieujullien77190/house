@@ -49,6 +49,7 @@ const baseConfig = (dir: string): Config => ({
   rackPlug: null,
   acUnits: [],
   cameraZooms: [],
+  cameraSpotlights: [],
   freebox: null,
   shutters: [],
   shuttersAuto: [],
@@ -324,6 +325,31 @@ test('le zoom optique d’une caméra qui répond : le réglage passe, et /direc
     await camera.close()
     await recorder.close()
   }
+})
+
+test('le projecteur des caméras : derrière la clé ; liste vide sans caméra configurée', async () => {
+  await withTempDir(async (dir) => {
+    await serveApp(prepare(dir), async (url) => {
+      const key = { 'X-House-Key': KEY }
+      assert.equal((await call(`${url}/spotlights`)).status, 401)
+      assert.equal((await call(`${url}/spotlights/pommier`, 'PUT', { on: true })).status, 401)
+      assert.deepEqual((await call(`${url}/spotlights`, 'GET', undefined, key)).body, [])
+      assert.equal((await call(`${url}/spotlights/pommier`, 'PUT', { on: true }, key)).status, 404)
+    })
+  })
+})
+
+test('le projecteur d’une caméra injoignable : état inconnu, puis 502 sans le détail', async () => {
+  await withTempDir(async (dir) => {
+    const config: Config = { ...prepare(dir), cameraSpotlights: [{ camera: 'pommier', host: '127.0.0.1:1', user: 'admin', password: 'secret-lamp' }] }
+    await serveApp(config, async (url) => {
+      const key = { 'X-House-Key': KEY }
+      assert.deepEqual((await call(`${url}/spotlights`, 'GET', undefined, key)).body, [{ camera: 'pommier', on: null }])
+      const reply = await call(`${url}/spotlights/pommier`, 'PUT', { on: true }, key)
+      assert.equal(reply.status, 502)
+      assert.doesNotMatch(JSON.stringify(reply.body), /secret-lamp|127\.0\.0\.1/)
+    })
+  })
 })
 
 test('les volets avec un ESP32 : le pilote réel, un ordre qui échoue rend 502', async () => {

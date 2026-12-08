@@ -47,6 +47,7 @@ import { createMitsubishiClient } from './lib/mitsubishiClient.ts'
 import { createAcService } from './services/acService.ts'
 import { createReolinkClient } from './lib/reolinkClient.ts'
 import { createZoomService } from './services/zoomService.ts'
+import { createSpotlightService } from './services/spotlightService.ts'
 import { createRecorderPause, createZoomPause } from './services/zoomPauseService.ts'
 import { createZoomIdle } from './services/zoomIdleService.ts'
 import { createLiveViewers } from './services/liveViewersService.ts'
@@ -162,6 +163,8 @@ export const createApp = (config: Config): Express => {
     ac,
     // Le zoom optique des caméras qui en ont un (CAMERA_ZOOMS) ; aucune : /cameras/<nom>/zoom répond 404.
     zoom,
+    // Le projecteur des caméras qui en ont un (CAMERA_SPOTLIGHTS), commandé depuis l'onglet Lumière.
+    spotlight: config.cameraSpotlights.length > 0 ? createSpotlightService({ cameras: config.cameraSpotlights, client: reolink }) : null,
     shutters,
     shuttersAuto,
     heating: plug

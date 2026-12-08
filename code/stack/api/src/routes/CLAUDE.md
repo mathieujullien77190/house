@@ -79,6 +79,14 @@ Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par Hou
 - Protocole local KLAP (port 80, firmware 1.4) : session dérivée du compte Tapo (jamais journalisé ni rendu), gardée et rouverte une fois si la prise la refuse ; une lecture à la fois. **L'appli Tapo doit avoir « compatibilité tierce » activée** (Moi → Tapo Lab), sinon `handshake1` répond 403.
 - House Sync la lit chaque minute pour l'arbre de consommation (`../../../sync/src/CLAUDE.md`, « Énergie »).
 
+## Projecteur des caméras (`/spotlights`)
+
+Fichiers : `routes/spotlight.ts`, `services/spotlightService.ts`, `lib/reolinkClient.ts` (`getSpotlight`, `setSpotlight` : `GetWhiteLed` / `SetWhiteLed` de l'API HTTP de la caméra, port 80 à activer sur elle, même compte que go2rtc).
+
+- Derrière la clé. Corps faux : 400 ; caméra sans projecteur : 404 ; caméra muette : 502, sans le détail (le compte est dans l’adresse appelée).
+- `CAMERA_SPOTLIGHTS` (défaut `pommier:7,potager:5`, écriture de `CAMERA_ZOOMS`). `GET /spotlights` : `[{camera, on}]`, `on` null si la caméra ne répond pas ; `PUT /spotlights/<caméra>` `{on}`. Seul l'état manuel est commandé : mode automatique et luminosité restent ceux de l'appli de la caméra.
+- Commandé depuis l'onglet Lumière de la WebApp ; la vue 3D ne fait que le montrer.
+
 ## Chauffage automatique
 
 Fichiers : `services/heatingService.ts`, `lib/heatingSettings.ts`, `heatingLog.ts`, `heatingCost.ts`, `sun.ts`.
