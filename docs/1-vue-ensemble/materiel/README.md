@@ -12,7 +12,7 @@ flowchart LR
     b_cam1["<b>voliere-exterieur</b><br/>RLC-810A · port 3"]
     b_cam2["<b>voliere-interieur</b><br/>RLC-810A · port 4"]
     b_cam3["<b>salon-de-jardin</b><br/>RLC-810A · port 7"]
-    b_cams2["<b>Switch 2</b><br/>voliere-toit<br/>potager · portail<br/>pommier (RLC-811A, zoom)<br/>pommier-inverse<br/>ports : SWITCH2_PORTS"]
+    b_cams2["<b>Switch 2</b><br/>voliere-toit<br/>potager · portail<br/>pommier (RLC-811A, zoom)<br/>potager : RLC-811A aussi<br/>pommier-inverse<br/>ports : SWITCH2_PORTS"]
   end
   subgraph p_pc["Mini PC"]
     b_mini["<b>Mini PC · Docker Compose</b><br/>ACEMAGIC K1 · Ryzen 5 7530U · 16 Go<br/>SSD 1 To : système, Docker, clips<br/>192.168.1.139 · mini.local"]
@@ -71,9 +71,9 @@ Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi 
 | `voliere-exterieur` | RLC-810A | La volière de l'extérieur ; posée de côté (image en portrait) | Switch 1, port 3 |
 | `salon-de-jardin` | RLC-810A | Le salon de jardin, à côté de la cage | Switch 1, port 7 |
 | `voliere-toit` | RLC-810A | La volière vue du toit | Switch 2, port 2 |
-| `pommier` | RLC-811A, zoom optique ×5 | Le pommier ; seule caméra à zoom en service | Switch 2 |
+| `pommier` | RLC-811A, zoom optique ×5 | Le pommier ; zoom en service | Switch 2 |
 | `pommier-inverse` | RLC-810A | Le pommier dans l'autre sens ; tournée dans ses réglages (portrait droit) | Switch 2 |
-| `potager` | RLC-810A | Le potager | Switch 2, port 3 |
+| `potager` | RLC-811A, zoom optique ×5 | Le potager | Switch 2, port 3 |
 | `portail` | RLC-811A, zoom optique ×5 | Le portail | Switch 2, port 4 |
 
 - **Consommation** : une RLC-810A consomme environ 5 W (12 W au plus, norme 802.3af) ; une RLC-811A environ 7 W.

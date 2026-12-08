@@ -19,6 +19,8 @@ Sous le titre « La maison en 3D » :
 | Vue du dessus | place la caméra au-dessus de l'espace de vie, comme un plan |
 | Réinitialiser la vue | revient à la vue d'arrivée (de biais, depuis le jardin) |
 | Vue Matrix / Vue normale | passe en vue « fil de fer » (Matrix) puis revient à la vue normale ; sur téléphone, la scène s'ouvre en vue Matrix, sur ordinateur en vue normale |
+| Projets | montre ou cache ce qui est en projet et n'existe pas encore : la pergola et sa glycine, la terrasse en bois avec le salon de jardin et sa moustiquaire, et le mobilier de la chambre de Matou (lit, table de chevet, bureau, chaise, rideau). Bleu (montrés) à l'ouverture ; dans les deux vues. |
+| Champ des caméras | vue Matrix seulement : montre ou cache, devant chaque caméra, une pyramide bleue translucide qui dessine ce qu'elle voit (son angle de vue), arrêtée au sol, à la hauteur de la maison et aux limites du terrain (le côté intérieur des haies), avec un trait à chaque endroit où elle est coupée ; certaines s'arrêtent aussi à ce qui leur cache la vue : le portail devant les récupérateurs d'eau (et lui descend jusqu'au sol du portail, en contrebas), le salon de jardin à la maison et au cerisier, le pommier à la maison, le toit de la volière à la maison et au bout de la cage (pour elle, le champ va jusqu'à la limite de propriété à droite, par-dessus la haie), le pommier inversé au gros buisson ; les deux caméras de la volière n'en ont pas ; pratique pour voir ce qui est couvert et où deux caméras se recoupent. Elle traverse les murs et ne suit pas le zoom. Bleu quand il est montré ; éteint en revenant à la vue normale |
 | Légende | montre ou cache le nom des plantes du jardin ; vue normale seulement ; bleu quand elle est montrée |
 | Câbles | le mode édition des câbles (voir plus bas) ; bleu quand il est allumé |
 
@@ -41,7 +43,7 @@ Sur ordinateur (pas sur téléphone, où les câbles se voient seulement), le bo
 4. **« Supprimer »** efface le câble en cours (s’il était déjà gardé, il est retiré de la maison, sans confirmation).
 5. **« Fini »** garde le câble. On peut en ajouter d’autres ; le bouton « Câbles » ferme le mode.
 
-Les câbles sont d’un **rose tirant sur le rouge**, avec une petite icône RJ45 au milieu, et **gardés par la maison** : ils restent après un rechargement et se voient sur tous les appareils. Ils ne s’affichent que **dans le mode édition** ou **quand on clique sur la box** (en vue Matrix, avec ses traits). Un câble réduit à son départ puis « Fini » disparaît.
+Les câbles sont d’un **rose tirant sur le rouge**, avec une petite icône RJ45 au milieu, et **gardés par la maison** : ils restent après un rechargement et se voient sur tous les appareils. Ils ne s’affichent que **dans le mode édition** ou **quand les liaisons « Box » sont choisies** (en vue Matrix, avec ses traits). Un câble réduit à son départ puis « Fini » disparaît.
 
 ## Se déplacer dans la scène
 
@@ -61,13 +63,14 @@ Dans cet ordre de priorité, quand plusieurs choses sont sous le pointeur :
 4. **Une clim** : l'allume ou l'éteint.
 5. **Une caméra** (la plus proche de l'œil) : ouvre l'onglet Caméras sur sa page ([page d'une caméra](../webapp-camera/README.md)).
 6. **Le radiateur de la cage** : commande la prise du chauffage de la volière (voir [Chauffage](../../../3-maison/chauffage/README.md)).
-7. **Une source de traits** (en **vue Matrix seulement**, voir « Les traits » plus bas) : le pont Hue, la box, une carte ESP32 ou la box de la télé. Un clic tire les traits, un second les enlève.
-8. **Un écran** (télé, écrans du bureau) : y montre ce que voit une caméra de la scène, la suivante à chaque clic.
-9. **Une fenêtre à volet** : donne l'ordre contraire du dernier (monter s'il était descendu, descendre s'il était monté). Le volet s'anime pendant 15 s.
+7. **Un écran** (télé, écrans du bureau) : y montre ce que voit une caméra de la scène, la suivante à chaque clic.
+8. **Une fenêtre à volet** : donne l'ordre contraire du dernier (monter s'il était descendu, descendre s'il était monté). Le volet s'anime pendant 15 s.
 
 ### Les traits (vue Matrix)
 
-Toutes ces sources sont en **blanc plein** : le pont Hue (le petit carré posé sur la caisse noire juste à côté de celle de la box, pour les cliquer séparément), la **box** (le boîtier rond sur la bibliothèque), les **cartes ESP32** (sous le bureau, sur la tablette du pied de droite) et la **box de la télé** (le Freebox Player, rangée dans le meuble sous la télé, derrière les portes de verre).
+En vue Matrix, un sélecteur **Rien / Box / ESP32 / Hue / TV box** choisit les traits montrés (**Rien** au départ, et en revenant à la vue normale). **ESP32** montre les deux cartes à la fois. Les appareils ne se cliquent pas pour cela.
+
+Toutes ces sources sont en **blanc plein** : le pont Hue (le petit carré posé sur la caisse noire juste à côté de celle de la box), la **box** (le boîtier rond sur la bibliothèque), les **cartes ESP32** (sous le bureau, sur la tablette du pied de droite) et la **box de la télé** (le Freebox Player, rangée dans le meuble sous la télé, derrière les portes de verre).
 
 | Source | Traits vers | Couleur du trait |
 |---|---|---|
@@ -101,9 +104,9 @@ Six oiseaux et un renard, à leur taille réelle, vivent dans le jardin en vue n
 
 | Oiseau | Taille | Sa vie |
 |---|---|---|
-| Deux **moineaux** | 15 cm | Par terre autour de la mangeoire, ils bougent souvent : au plus trois sauts de suite, avec un ou deux coups de bec après chaque saut ; de temps en temps ils se penchent, regardent ou se reposent un peu. De temps en temps ils s'envolent (battements d'ailes, vol plané, atterrissage) plus loin dans l'herbe ou sur la pergola (la barre la plus proche du jardin, là où il n'y a pas de végétation), et s'y reposent. |
-| Une **mésange charbonnière** et une **mésange huppée** | 14 cm et 12 cm | Elles se posent dans la **mangeoire**, donnent un à trois coups de bec, avancent ou font demi-tour (ou les deux), picorent encore, puis repartent pour un long moment sur le fil électrique, la pergola, la table blanche ou un arbre proche, où elles regardent, se penchent ou se reposent. |
-| Un **chardonneret** | 13 cm | Il avance dans l'herbe par petits sauts et picore doucement et longtemps, puis s'envole sur la pergola ou plus loin et s'y repose, en chantant parfois. De temps en temps il va dans la mangeoire. |
+| Deux **moineaux** | 15 cm | Par terre autour de la mangeoire, ils bougent souvent : au plus trois sauts de suite, avec un ou deux coups de bec après chaque saut ; de temps en temps ils se penchent, regardent ou se reposent un peu. De temps en temps ils s'envolent (battements d'ailes, vol plané, atterrissage) plus loin dans l'herbe ou sur le fil électrique, et s'y reposent. |
+| Une **mésange charbonnière** et une **mésange huppée** | 14 cm et 12 cm | Elles se posent dans la **mangeoire**, donnent un à trois coups de bec, avancent ou font demi-tour (ou les deux), picorent encore, puis repartent pour un long moment sur le fil électrique, la table blanche ou un arbre proche, où elles regardent, se penchent ou se reposent. |
+| Un **chardonneret** | 13 cm | Il avance dans l'herbe par petits sauts et picore doucement et longtemps, puis s'envole sur le fil électrique ou plus loin et s'y repose, en chantant parfois. De temps en temps il va dans la mangeoire. |
 | Un **pigeon ramier** | 40 cm | Posé sur le fil électrique, il descend longtemps dans l'herbe : il marche, picore, marche, picore, fait une pause, recommence ; puis remonte sur le fil. |
 | Un **renard** | 85 cm | Sur le toit de la cage des perruches (grillage et tôle) : il marche d'un bout à l'autre du toit en ligne droite, avec parfois un virage, sans jamais courir ; au bout il fait une pause puis demi-tour. Après quelques longueurs il s'arrête plus longtemps : assis (jusqu'à 1 minute), couché (jusqu'à 5 minutes), ou debout à regarder et flairer (jusqu'à 30 secondes). |
 

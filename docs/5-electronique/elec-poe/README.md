@@ -42,7 +42,7 @@ flowchart LR
   subgraph p_cam_toit["<b>Volière toit</b><br/>RLC-810A<br/>port 8"]
     n_cam_toit_in(["●"])
   end
-  subgraph p_cam_potager["<b>Potager</b><br/>RLC-810A<br/>switch 2"]
+  subgraph p_cam_potager["<b>Potager</b><br/>RLC-811A zoom<br/>switch 2"]
     n_cam_potager_in(["●"])
   end
   subgraph p_cam_pinv["<b>Pommier inv.</b><br/>RLC-810A<br/>switch 2"]
@@ -85,7 +85,7 @@ flowchart LR
 | voliere-interieur | Reolink RLC-810A | 1 | 4 |
 | salon-de-jardin | Reolink RLC-810A | 1 | 7 |
 | voliere-toit | Reolink RLC-810A | 1 | 8 |
-| potager | Reolink RLC-810A | 2 | dans `SWITCH2_PORTS` |
+| potager | Reolink RLC-811A (zoom optique) | 2 | dans `SWITCH2_PORTS` |
 | pommier-inverse | Reolink RLC-810A | 2 | dans `SWITCH2_PORTS` |
 | pommier | Reolink RLC-811A (zoom optique) | 2 | dans `SWITCH2_PORTS` |
 | portail | Reolink RLC-811A (zoom optique) | 2 | dans `SWITCH2_PORTS` |

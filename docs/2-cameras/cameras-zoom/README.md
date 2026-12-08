@@ -13,7 +13,7 @@ Deux zooms existent sur la page d'une caméra : le zoom **numérique**, sur tout
 
 ## Le zoom optique
 
-Pour les **Reolink RLC-811A** (zoom optique ×5) : `pommier` aujourd'hui, `portail` quand elle sera branchée et réglée.
+Pour les **Reolink RLC-811A** (zoom optique ×5) : `pommier` et `potager` aujourd'hui, `portail` quand son zoom sera réglé.
 
 - Boutons **×1 à ×5** sous « L / 4K » sur la vidéo (dans les actions sur téléphone), **sur le direct**, caméra allumée.
 - Un clic envoie l'objectif droit au niveau choisi ; le bouton le plus proche de la position réelle reste allumé.

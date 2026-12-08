@@ -79,6 +79,16 @@ La lampe « Perruche » de la Volière a un bouton en plus sous sa case, visible
 
 Le même bouton existe sur la page de la caméra de l'intérieur de la volière : [Page d'une caméra](../webapp-camera/README.md).
 
+## Les projecteurs des caméras
+
+Sous les lampes, un cadre **Projecteurs des caméras** : un interrupteur **Oui / Non** par caméra équipée d'un projecteur (lumière blanche) : `pommier` et `potager`.
+
+- **Oui** allume le projecteur, **Non** l'éteint, comme une lampe. L'état est relu toutes les 10 secondes.
+- Seul l'allumage à la main est commandé : le mode automatique du projecteur (la nuit, sur détection) et sa luminosité restent ceux réglés dans l'application de la caméra.
+- **(injoignable)**, interrupteur grisé : la caméra ne répond pas. Il faut qu'elle soit alimentée et que son accès HTTP (port 80) soit activé dans ses réglages réseau.
+- Le même projecteur se commande aussi depuis sa caméra (`pommier`, `potager`) : un rond **ampoule** posé sur la vidéo en direct (orange allumé, gris éteint, rouge injoignable), un clic l'allume ou l'éteint.
+- Dans la vue 3D de Home, un projecteur allumé se voit : un disque jaune sous l'objectif de la caméra et sa lumière sur le jardin (en vue Matrix, le disque seul). Il ne se commande pas depuis la vue 3D.
+
 ## Les détecteurs de mouvement
 
 Sous la grille de certaines zones, une ligne par détecteur :
