@@ -74,11 +74,11 @@ describe('bout : une série au sol', () => {
 })
 
 describe('sparrowPlan', () => {
-  it('sans pergola, pas de moineau', () => {
-    expect(sparrowPlan(spots({ pergola: null }), seeded(1))).toBeNull()
+  it('sans fil ni arbre proche, pas de moineau', () => {
+    expect(sparrowPlan(spots({ wire: null, tree: null }), seeded(1))).toBeNull()
   })
 
-  it('au plus trois sauts de suite, un ou deux coups de bec ; il vole sur la pergola ou plus loin, puis redescend', () => {
+  it('au plus trois sauts de suite, un ou deux coups de bec ; il vole sur le fil ou plus loin, puis redescend', () => {
     const calls = live(sparrowPlan)
     expect(longestHops(calls)).toBeLessThanOrEqual(1)
     expect(new Set(named(calls, 'repeat').map((call) => call[3]))).toEqual(new Set([1, 2]))
@@ -90,8 +90,8 @@ describe('sparrowPlan', () => {
 })
 
 describe('goldfinchPlan', () => {
-  it('sans pergola, pas de chardonneret', () => {
-    expect(goldfinchPlan(spots({ pergola: null }), seeded(1))).toBeNull()
+  it('sans fil ni arbre proche, pas de chardonneret', () => {
+    expect(goldfinchPlan(spots({ wire: null, tree: null }), seeded(1))).toBeNull()
   })
 
   it('il picore doucement et longtemps, chante parfois, va de temps en temps dans la mangeoire', () => {
@@ -112,7 +112,7 @@ describe('goldfinchPlan', () => {
 
 describe('visitorPlan : les mésanges', () => {
   it('sans nulle part où attendre, pas de mésange', () => {
-    expect(visitorPlan('greatTit')(spots({ wire: null, pergola: null, table: null, tree: null }), seeded(1))).toBeNull()
+    expect(visitorPlan('greatTit')(spots({ wire: null, table: null, tree: null }), seeded(1))).toBeNull()
   })
 
   it('elle attend longtemps à l’écart, puis dans le plateau : un à trois coups de bec, avance, demi-tour ou les deux', () => {

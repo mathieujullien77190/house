@@ -28,6 +28,13 @@ export const buildScene = (quality: Quality = QUALITY.desktop): SceneParts => {
   shareMaterials(root, (mesh) => mesh.userData.fixture === true || mesh.userData.acLed !== undefined || mesh.userData.plugLed === true)
   // Les fenêtres à volet (on les clique en entier) et la hotte restent entières.
   mergeStatic(root, [hoodParts, ...shutterWindows(root).map((window) => window.object)])
+  // Les projets (`userData.project` : pergola, terrasse en ipé et salon de jardin, mobilier de la chambre de Matou) restent hors du grand maillage, pour
+  // pouvoir être cachés ; chacun est fondu à part.
+  const projects: THREE.Object3D[] = []
+  root.traverse((child) => {
+    if (child.userData.project === true) projects.push(child)
+  })
+  for (const project of projects) mergeStatic(project, [])
   root.traverse((child) => {
     const mesh = child as THREE.Mesh
     if (mesh.isMesh) {

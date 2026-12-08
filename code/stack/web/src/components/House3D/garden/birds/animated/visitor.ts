@@ -14,13 +14,13 @@ const AWAY = { moments: 4, more: 3 }
 
 /**
  * La vie d'une mésange : elle se pose dans le plateau de la mangeoire, donne un à trois coups de bec aussitôt, avance, fait demi-tour ou les deux (sans sauter
- * de côté), de nouveau un à trois coups de bec, puis s'en va sur le fil, la pergola, la table ou un arbre proche, y attend longtemps (regarde, se penche, se
+ * de côté), de nouveau un à trois coups de bec, puis s'en va sur le fil, la table ou un arbre proche, y attend longtemps (regarde, se penche, se
  * repose) et revient.
  */
 export const visitorPlan =
   (kind: AnimatedKind): Planner =>
   (spots, draw) => {
-    const away = [spots.wire, spots.pergola, spots.table, spots.tree].filter((spot) => spot !== null)
+    const away = [spots.wire, spots.table, spots.tree].filter((spot) => spot !== null)
     if (away.length === 0) return null
     const perch = () => away[Math.floor(draw() * away.length)]()
     const script = createScript(kind, MANNER, perch(), draw)

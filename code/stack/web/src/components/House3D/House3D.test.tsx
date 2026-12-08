@@ -4,8 +4,8 @@ import type { PlanLamp } from '@house/ui'
 import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights/constants'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
 import type { Cable } from '@/lib/api'
-import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState } from '@/types'
-import { CABLE_START, CABLE_STEP, DAYLIGHT, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, ZOOM } from './constants'
+import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState, Spotlight } from '@/types'
+import { CABLE_START, CABLE_STEP, DAYLIGHT, FIELDS_LABEL, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, PROJECTS_LABEL, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, ZOOM } from './constants'
 import type { Quality } from './constants'
 import type { Flock } from './garden/birds'
 import House3D from './House3D'
@@ -83,6 +83,7 @@ const h = vi.hoisted(() => ({
   box: ((): Promise<BoxState> => new Promise<BoxState>(() => undefined)) as (key: string) => Promise<BoxState>,
   cables: ((): Promise<Cable[]> => Promise.resolve([])) as (key: string) => Promise<Cable[]>,
   putCables: ((): Promise<void> => Promise.resolve()) as (key: string, cables: Cable[]) => Promise<void>,
+  spotlights: ((): Promise<Spotlight[]> => Promise.resolve([])) as (key: string) => Promise<Spotlight[]>,
   /** Retire les voyants du switch de la scène construite (une scène sans rien qui clignote). */
   shots: [] as Shot[],
   planKeys: [] as string[],
@@ -181,6 +182,7 @@ vi.mock('@/lib/api', async (original) => ({
   fetchEvents: (key: string) => h.events(key),
   fetchLive: (key: string) => h.live(key),
   fetchBox: (key: string) => h.box(key),
+  fetchSpotlights: (key: string) => h.spotlights(key),
   fetchCables: (key: string) => h.cables(key),
   putCables: (key: string, cables: Cable[]) => h.putCables(key, cables),
 }))
@@ -252,6 +254,7 @@ beforeEach(() => {
   // La box non plus (pas de barres de signal pour le Player).
   h.box = vi.fn(() => new Promise<BoxState>(() => undefined))
   h.cables = vi.fn(() => Promise.resolve([]))
+  h.spotlights = vi.fn(() => new Promise<Spotlight[]>(() => undefined))
   h.putCables = vi.fn(() => Promise.resolve())
   // Un jour d'été à midi : le soleil de « Heure actuelle » est haut, quelle que soit l'heure de la machine.
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -480,7 +483,7 @@ describe('House3D', () => {
   it('les boutons : la vue du dessus et le retour à la vue de départ ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
     render(<House3D apiKey="k" />)
     // (Plus de bouton « Vent ».)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', 'Légende', 'Câbles'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', PROJECTS_LABEL, 'Légende', 'Câbles'])
     expect(h.parts[0].hood.visible).toBe(true)
     frame()
     fireEvent.click(screen.getByRole('button', { name: 'Vue du dessus' }))
@@ -1242,7 +1245,7 @@ describe('House3D : la qualité selon l’appareil', () => {
     expect(QUALITY.desktop.matrixStart).toBe(false)
     // La scène s'ouvre en vue Matrix : fond opaque, arêtes montrées, et le bouton propose la vue normale (pas de légende en Matrix).
     expect(renderer.setClearColor).toHaveBeenLastCalledWith(MATRIX_LIGHT.background, 1)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', MATRIX_LABEL.off])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', MATRIX_LABEL.off, PROJECTS_LABEL, FIELDS_LABEL])
     let edges = 0
     root().traverse((child) => {
       if ((child as THREE.LineSegments).isLineSegments && child.visible) edges += 1
@@ -1859,18 +1862,89 @@ describe('House3D : le mode édition des câbles', () => {
     expect(cableMeshes()).toHaveLength(3)
   })
 
-  it('un clic sur la box (vue Matrix) montre les câbles, un second les cache', async () => {
+  it('« Box » dans les liaisons (vue Matrix) montre les câbles, « Rien » les cache', async () => {
     h.cables = vi.fn(() => Promise.resolve([ONE]))
     render(<House3D apiKey="k" />)
     await settle()
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
-    // Le groupe de la box est à l'origine : on vise le milieu de ce qu'il dessine, de dessus.
-    const middle = new THREE.Box3().setFromObject(tagged('freebox', true)).getCenter(new THREE.Vector3())
-    look(middle.clone().add(new THREE.Vector3(0, 1.5, 0.01)), middle)
-    click()
+    fireEvent.click(screen.getByRole('tab', { name: 'Box' }))
     expect(group().visible).toBe(true)
-    click()
+    fireEvent.click(screen.getByRole('tab', { name: 'Rien' }))
     expect(group().visible).toBe(false)
+  })
+
+  it('quitter la vue Matrix remet les liaisons sur « Rien » et cache les câbles', async () => {
+    h.cables = vi.fn(() => Promise.resolve([ONE]))
+    render(<House3D apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Box' }))
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.off }))
+    expect(group().visible).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
+    expect(screen.getByRole('tab', { name: 'Rien' })).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
+describe('House3D : les projets, le champ des caméras et leur projecteur', () => {
+  const projects = () => {
+    const found: THREE.Object3D[] = []
+    root().traverse((child) => {
+      if (child.userData.project === true) found.push(child)
+    })
+    return found
+  }
+  const fieldsGroup = () => root().children.find((child) => child.children.length > 0 && child.children.every((part) => part.userData.field === true))
+
+  it('les projets sont montrés à l’ouverture ; le bouton les cache puis les remontre, avec leur ombre', () => {
+    render(<House3D apiKey="k" />)
+    expect(projects().length).toBeGreaterThanOrEqual(3)
+    expect(projects().every((project) => project.visible)).toBe(true)
+    while (h.frames.length > 0) frame()
+    fireEvent.click(screen.getByRole('button', { name: PROJECTS_LABEL }))
+    expect(projects().some((project) => project.visible)).toBe(false)
+    h.shots.length = 0
+    frame()
+    expect(h.shots.some((shot) => shot.stale)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: PROJECTS_LABEL }))
+    expect(projects().every((project) => project.visible)).toBe(true)
+  })
+
+  it('le champ des caméras : calculé à la première demande, montré ou caché, et toujours caché en quittant la vue Matrix', () => {
+    render(<House3D apiKey="k" />)
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
+    expect(fieldsGroup()).toBeUndefined()
+    fireEvent.click(screen.getByRole('button', { name: FIELDS_LABEL }))
+    const fields = fieldsGroup() as THREE.Object3D
+    expect(fields.visible).toBe(true)
+    // Huit caméras, dont les deux de la volière sans champ.
+    expect(fields.children).toHaveLength(6)
+    fireEvent.click(screen.getByRole('button', { name: FIELDS_LABEL }))
+    expect(fields.visible).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: FIELDS_LABEL }))
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.off }))
+    expect(fields.visible).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
+    expect(screen.getByRole('button', { name: FIELDS_LABEL })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('un projecteur allumé se voit sur le modèle de sa caméra, avec sa lumière sur le jardin', async () => {
+    h.spotlights = vi.fn(() => Promise.resolve([{ camera: 'pommier', on: true }, { camera: 'potager', on: false }]))
+    render(<House3D apiKey="k" />)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const spotsOf = (name: string) => {
+      const found: THREE.SpotLight[] = []
+      tagged('camera', name).traverse((child) => {
+        if ((child as THREE.SpotLight).isSpotLight) found.push(child as THREE.SpotLight)
+      })
+      return found
+    }
+    expect(spotsOf('pommier')).toHaveLength(1)
+    expect(spotsOf('pommier')[0].layers.mask).toBe(1 << OUTDOOR)
+    expect(spotsOf('potager')).toHaveLength(0)
   })
 })
 

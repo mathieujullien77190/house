@@ -1,4 +1,5 @@
 import type * as THREE from 'three'
+import type { LinkGroup } from './constants'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { CableLayer } from './cables'
 import type { SunPosition } from './sunPosition'
@@ -101,6 +102,14 @@ export interface SceneHandle {
   topView: () => void
   /** La vue « Matrix » : seulement les arêtes de la scène, en vert sur fond noir, et les caméras telles quelles. */
   matrix: (on: boolean) => void
+  /** Les traits de liaison montrés en vue Matrix (aucun, box, cartes ESP32, pont Hue, box de la télé). */
+  links: (group: LinkGroup) => void
+  /** Le projecteur des caméras (par nom de caméra : allumé, éteint, null inconnu) : un disque clair et sa lumière sur le jardin. */
+  spotlights: (states: Record<string, boolean | null>) => void
+  /** Le champ de vision des caméras (une pyramide translucide devant chacune), en vue Matrix. */
+  fields: (on: boolean) => void
+  /** Les projets (`userData.project`) : montrés ou cachés, dans les deux vues. */
+  projects: (on: boolean) => void
   /** La légende des plantes (vue normale) : le nom de chaque plante sur une étiquette au-dessus d'elle. */
   legend: (on: boolean) => void
   /** En vue Matrix, remet la couleur des cercles des lampes : jaunes allumées, rouges éteintes. */

@@ -7,7 +7,7 @@ import { reolink } from '@/components/House3D/reolink'
 import { gardenMaterials } from '@/components/House3D/materials'
 import { cageComfort, cageFrame, cagePanels, cageRoof, cageSensors, cageTools, cageWire, planters } from './aviary'
 import { binWalls, hedges, northFence, pathAndGates } from './borders'
-import { CAGE_HEIGHT, GRASS, HEDGE, LOT, PATH_STRIP, PAVING, TERRACE } from './constants'
+import { CAGE_HEIGHT, GRASS, HEDGE, LOT, PATCH_BUSH, PATH_STRIP, PAVING, TERRACE } from './constants'
 import { bins, deck, gardenCamera, gardenTable, heatPump, powerLine, upturnedBin } from './equipment'
 import { grassTufts, lawnFlowers, tuftsAround } from './grass'
 import { groundTerrace, lawns, paving, raisedTerrace, retainingWalls } from './ground'
@@ -23,11 +23,13 @@ import { cherryTree, cherryTrunk, clippedTree, medlarTree, prunusTree } from './
 /** Autour de l'objectif de la caméra du potager, le cerisier du fond est taillé (m). */
 const CAMERA_CLEARANCE = 0.9
 
+/** La place du cerisier du fond (repère du jardin) : 40 cm plus loin de la maison, et 30 cm plus près de la cage à perruches que le bord de la terrasse. Le champ de la caméra du salon de jardin s'y arrête. */
+export const backCherryPlace = (): THREE.Vector3 => new THREE.Vector3(SITE.house[1] + 2.4, GRASS, SITE.house[2] - TERRACE + 0.3)
+
 /** Le cerisier, au coin de la maison côté chambre d’invité (le coin nord-ouest), dans la partie basse du jardin : son tronc est aligné sur le bord de la terrasse. */
 const backCherry = (group: THREE.Group): void => {
   const { house } = SITE
-  // (40 cm plus loin de la maison, et 30 cm plus près de la cage à perruches que le bord de la terrasse.)
-  const place = new THREE.Vector3(house[1] + 2.4, GRASS, house[2] - TERRACE + 0.3)
+  const place = backCherryPlace()
   // Il est taillé devant la caméra du potager : rien de lui à moins de 90 cm de son objectif (une branche lui bouchait la vue).
   const lens = potagerCameraPlace().sub(place)
   const cherry = named(cherryTree(7, false, (at) => at.distanceTo(lens) < CAMERA_CLEARANCE), 'Cerisier')
@@ -173,7 +175,7 @@ const frontTrees = (group: THREE.Group): THREE.Vector3 => {
   const patchBush = named(laurelBush(157, [0x7fb552, 0x8fc25a, 0x6aa548], 6.1), 'Gros buisson 1')
   patchBush.name = 'tree'
   patchBush.scale.setScalar(0.5)
-  patchBush.position.set(gardenX(296), -0.75, gardenZ(-65))
+  patchBush.position.set(gardenX(PATCH_BUSH.planY), -0.75, gardenZ(PATCH_BUSH.planX))
   group.add(patchBush)
   const coniferAt = bigConifer.position
   // Près des poubelles, devant leur muret : un prunus au feuillage bordeaux, qui penche beaucoup du côté du portillon (décalé de 80 cm vers les spirées de l'est, pour l'éloigner du coin).
@@ -245,6 +247,8 @@ const pergolaOnTerrace = (group: THREE.Group): void => {
   const vine = named(wisteria(83), 'Glycine')
   vine.name = 'tree'
   pergola.add(vine)
+  // Un projet (bouton « Projets ») : cachée avec sa glycine.
+  pergola.userData.project = true
   group.add(pergola)
   // Dans la jardinière, du passage de la porte-fenêtre au chemin du portillon : deux orangers du Mexique, encore petits, répartis
   // également sur sa longueur (au tiers et aux deux tiers).
@@ -337,8 +341,12 @@ export const buildGarden = (grass = 1, leafyHedges = true): THREE.Group => {
   northFence(group)
   potager(group)
   lightWell(group)
-  deck(group, m)
-  lounge(group)
+  // Des projets (`userData.project`, bouton « Projets ») : la terrasse en ipé et le salon de jardin sous sa moustiquaire.
+  const projects = new THREE.Group()
+  projects.userData.project = true
+  deck(group, m, projects)
+  lounge(projects)
+  group.add(projects)
   gardenTable(group, frontTrees(group))
   pergolaOnTerrace(group)
   laurelByCage(group)

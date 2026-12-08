@@ -35,21 +35,17 @@ describe('spotsOf', () => {
     expect(step(new THREE.Vector3(50, 0, 50), 0, 0.2)).toBeNull()
   })
 
-  it('la barre de pergola la plus proche, dans sa part sans végétation ; le fil, la table, un arbre proche et assez haut ; rien quand il n’y en a pas', () => {
-    const { pergola, wire, table, tree } = spots()
+  it('le fil, la table, un arbre proche et assez haut ; rien quand il n’y en a pas', () => {
+    const { wire, table, tree } = spots()
     for (let index = 0; index < 30; index += 1) {
-      const bar = pergola!()
-      expect(bar.at.z).toBeCloseTo(2)
-      expect(bar.at.x).toBeGreaterThanOrEqual(-1 + 2 * 0.58)
-      expect(bar.at.x).toBeLessThanOrEqual(-1 + 2 * 0.95)
-      // En travers de la barre, d'un côté ou de l'autre.
-      expect(Math.abs(Math.cos(bar.heading))).toBeCloseTo(0)
+      // En travers du fil, d'un côté ou de l'autre.
+      expect(Math.abs(Math.cos(wire!().heading))).toBeCloseTo(0)
       expect(wire!().at.z).toBeCloseTo(-3)
       expect(table!().at.y).toBeCloseTo(0.76)
       expect(tree!().at.y).toBeCloseTo(1.52)
     }
     const bare = spotsOf({ ...garden(), perches: [] }, seeded(1))!
-    expect([bare.pergola, bare.wire, bare.table, bare.tree]).toEqual([null, null, null, null])
+    expect([bare.wire, bare.table, bare.tree]).toEqual([null, null, null])
   })
 
   it('le plateau de la mangeoire, traversé au cap voulu : deux places de part et d’autre de son milieu', () => {

@@ -1,4 +1,5 @@
-import { useBoxState, useCameraStates, useMotionKinds, usePageTheme, usePortStates, useSceneBindings } from './bindings'
+import type { LinkGroup } from './constants'
+import { useBoxState, useCameraStates, useMotionKinds, usePageTheme, usePortStates, useSceneBindings, useSpotlightBinding, useSpotlights } from './bindings'
 import { createEngine } from './engine'
 import House3DUI from './UI'
 import type { Actions } from './engine'
@@ -45,7 +46,29 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
     sceneRef.current?.legend(!legendOn)
     setLegendOn(!legendOn)
   }
+  // Le champ de vision des caméras (vue Matrix seulement) : éteint à chaque ouverture, et quand on quitte la vue Matrix.
+  const [fieldsOn, setFieldsOn] = useState(false)
+  const toggleFields = () => {
+    sceneRef.current?.fields(!fieldsOn)
+    setFieldsOn(!fieldsOn)
+  }
+  // Les projets (pergola, terrasse en ipé et salon de jardin, mobilier de la chambre de Matou) : montrés à chaque ouverture.
+  const [projectsOn, setProjectsOn] = useState(true)
+  const toggleProjects = () => {
+    sceneRef.current?.projects(!projectsOn)
+    setProjectsOn(!projectsOn)
+  }
+  // Les liaisons montrées en vue Matrix : aucune au départ, et en revenant à la vue normale.
+  const [links, setLinks] = useState<LinkGroup>('none')
+  const chooseLinks = (group: LinkGroup) => {
+    setLinks(group)
+    sceneRef.current?.links(group)
+  }
   const toggleMatrix = () => {
+    if (matrixOn) {
+      setFieldsOn(false)
+      setLinks('none')
+    }
     if (!matrixOn && legendOn) {
       sceneRef.current?.legend(false)
       setLegendOn(false)
@@ -146,6 +169,8 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   }, [supported, quality])
 
   const cameraStates = useCameraStates(apiKey)
+  // Le projecteur des caméras qui en ont un (commandé dans l'onglet Lumière) : montré sur leur modèle.
+  useSpotlightBinding(sceneRef, useSpotlights(apiKey), supported)
   const portsKey = usePortStates(apiKey)
   const pageTheme = usePageTheme()
   // Un warning au-dessus de chaque caméra qui a vu du mouvement (orange, ou violet pour des yeux), tant que son dernier clip n'est pas lu ; aucun pour une caméra
@@ -161,6 +186,12 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
       onLight={chooseLight}
       matrixOn={matrixOn}
       onMatrix={toggleMatrix}
+      projectsOn={projectsOn}
+      onProjects={toggleProjects}
+      links={links}
+      onLinks={chooseLinks}
+      fieldsOn={fieldsOn}
+      onFields={toggleFields}
       legendOn={legendOn}
       onLegend={toggleLegend}
       onTop={() => sceneRef.current?.topView()}

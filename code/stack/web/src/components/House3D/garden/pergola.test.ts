@@ -1,6 +1,5 @@
 import type * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import type { PerchMark } from './perches'
 import { buildPergola, PERGOLA, PERGOLA_FRONT } from './pergola'
 
 const sizeOf = (mesh: THREE.Mesh) => (mesh.geometry as THREE.BoxGeometry).parameters
@@ -18,13 +17,8 @@ describe('buildPergola', () => {
 
   const parts = () => (buildPergola().children as THREE.Mesh[]).filter((child) => child.isMesh)
 
-  it('les oiseaux se posent sur le dessus d’un chevron sur deux et d’une traverse sur deux, repérés « pergola »', () => {
-    const marks = buildPergola().children.flatMap((child) => (child.userData.birdPerch ? [child.userData.birdPerch as PerchMark] : []))
-    const { rafters, ties } = PERGOLA
-    expect(marks).toHaveLength(Math.ceil(rafters.rows.length / 2) + Math.ceil(ties.along.length / 2))
-    expect(marks.every((mark) => mark.tag === 'pergola' && !mark.wire && mark.from[1] === PERGOLA.top && mark.to[1] === PERGOLA.top)).toBe(true)
-    expect(marks[0].from[2]).toBe(rafters.rows[0])
-    expect(marks.at(-1)?.from[0]).toBe(ties.along[4])
+  it('aucun perchoir : les oiseaux ne se posent pas sur la pergola (un projet)', () => {
+    expect(buildPergola().children.some((child) => child.userData.birdPerch)).toBe(false)
   })
 
   it('six poteaux de 9 cm sur leurs pieds d’acier, coiffés d’un chapeau', () => {

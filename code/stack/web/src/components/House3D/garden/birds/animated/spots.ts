@@ -10,15 +10,13 @@ export interface Site {
 
 /** Le sol : la pelouse autour du pied de la mangeoire, entre ces distances (m), sans dépasser vers la terrasse (x) ni le mur (z). */
 const GROUND = { near: 0.3, far: 2.4, x: 2.2, z: 2.1 }
-/** Sur la pergola, une seule barre, la plus proche du jardin : sa part sans végétation (de `from` à `to`, 0 à 1 le long ; avant, la glycine la couvre). */
-const BAR = { from: 0.58, to: 0.95 }
 /** Sur le toit de la cage, le renard reste à cette distance des bords (m). */
 const EDGE = 0.32
 /** Le fil : les tronçons les plus proches ; les arbres proches : leurs branches à moins de `tree` m de la mangeoire, à plus de `high` m du sol. */
 const NEAR = { wires: 4, tree: 5, high: 0.8 }
 
 /**
- * Les endroits du jardin où vont les oiseaux, tirés avec `draw` : le sol, la barre de la pergola, le fil, la table, un arbre proche (null s'il n'y en a pas),
+ * Les endroits du jardin où vont les oiseaux, tirés avec `draw` : le sol, le fil, la table, un arbre proche (null s'il n'y en a pas),
  * le plateau de la mangeoire. Null sans mangeoire (son pied repère le sol).
  */
 export const spotsOf = ({ perches, feeder, roof }: Places, draw: () => number) => {
@@ -83,7 +81,6 @@ export const spotsOf = ({ perches, feeder, roof }: Places, draw: () => number) =
     grass,
     step,
     tray,
-    pergola: on(nearest(perches.filter((perch) => perch.tag === 'pergola'), 1), BAR.from, BAR.to),
     wire: on(nearest(perches.filter((perch) => perch.wire), NEAR.wires)),
     table: on(perches.filter((perch) => perch.tag === 'table')),
     tree: on(perches.filter((perch) => !perch.marked && away(perch) < NEAR.tree && Math.min(perch.a.y, perch.b.y) - foot.y > NEAR.high)),

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-export type PerchTag = 'pergola' | 'table'
+export type PerchTag = 'table'
 
 /** Un perchoir marqué sur un objet du jardin : ses deux bouts (repère du groupe qui le porte) et le rayon de ce que l'oiseau y serre (0 : une surface plate). */
 export interface PerchMark {

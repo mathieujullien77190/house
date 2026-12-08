@@ -9,18 +9,20 @@ const PECK: Span = [2.9, 3.8]
 const SLOW = { speed: 0.6, times: 4, more: 4 }
 /** Avant de s'envoler : de 4 à 7 séries au sol. */
 const BOUTS = [4, 4]
-/** Où il va ensuite : la part des envols vers la mangeoire, puis vers la pergola (le reste : plus loin dans l'herbe). */
-const GOES = { feeder: 0.3, pergola: 0.4 }
+/** Où il va ensuite : la part des envols vers la mangeoire, puis vers son perchoir, le fil (le reste : plus loin dans l'herbe). */
+const GOES = { feeder: 0.3, perch: 0.4 }
 /** Dans le plateau, le saut pour avancer (m). */
 const FORWARD = 0.015
 
 /**
  * La vie du chardonneret, comme celle des moineaux : par terre, il avance d'un à trois sauts puis picore doucement et longtemps ; après quelques séries, il vole
- * sur la pergola ou plus loin dans l'herbe, s'y repose, chante parfois. De temps en temps, il va manger dans la mangeoire.
+ * sur le fil électrique ou plus loin dans l'herbe, s'y repose, chante parfois. De temps en temps, il va manger dans la mangeoire.
  */
 export const goldfinchPlan: Planner = (spots, draw) => {
-  const { pergola, grass } = spots
-  if (!pergola) return null
+  // Son perchoir : le fil électrique, sinon un arbre proche (la pergola, un projet qu'on peut cacher, n'en est pas un).
+  const { grass } = spots
+  const perch = spots.wire ?? spots.tree
+  if (!perch) return null
   const script = createScript('goldfinch', MANNER, grass(), draw)
   const peck = (): void => script.repeat('peck', PECK, SLOW.times + Math.floor(draw() * SLOW.more), SLOW.speed)
   const rest = (): void => {
@@ -55,8 +57,8 @@ export const goldfinchPlan: Planner = (spots, draw) => {
       down = false
       return
     }
-    down = k >= GOES.feeder + GOES.pergola
-    script.fly(down ? grass() : pergola())
+    down = k >= GOES.feeder + GOES.perch
+    script.fly(down ? grass() : perch())
     rest()
   })
 }

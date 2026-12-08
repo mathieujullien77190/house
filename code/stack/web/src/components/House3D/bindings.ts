@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import type * as THREE from 'three'
-import { boxPoll, eventsPoll, livePoll, powerPoll } from '@/lib/polls'
+import { boxPoll, eventsPoll, livePoll, powerPoll, spotlightsPoll } from '@/lib/polls'
 import { usePoll } from '@/lib/sharedPoll'
-import type { BoxState, CameraPower, CameraRow, EventRow } from '@/types'
+import type { BoxState, CameraPower, CameraRow, EventRow, Spotlight } from '@/types'
 import type { Cable } from '@/lib/api'
 import { CAMERA_SWITCH } from './constants'
 import { HOUSE_LATITUDE, HOUSE_LONGITUDE } from '@/components/Weather/constants'
@@ -20,6 +20,8 @@ const POLL_MS = 5000
 /** La box (le signal WiFi du Player) : relue toutes les 30 s, dans la lecture partagée `boxPoll`. */
 const BOX_POLL_MS = 30_000
 const NO_POWER: CameraPower[] = []
+const NO_SPOTLIGHTS: Spotlight[] = []
+const SPOTLIGHT_POLL_MS = 10_000
 const NO_EVENTS: EventRow[] = []
 const NO_CAMERAS: CameraRow[] = []
 
@@ -50,6 +52,19 @@ export interface SceneState {
   sky: number
   animateUntil: RefObject<number>
   supported: boolean
+}
+
+/** Le projecteur des caméras (`spotlightsPoll`, partagé avec les caméras : un clic ailleurs se voit tout de suite ; relu toutes les 10 s) en texte JSON : nom de la caméra, puis allumé, éteint ou null. */
+export const useSpotlights = (apiKey: string): string => {
+  const { data = NO_SPOTLIGHTS } = usePoll(spotlightsPoll, apiKey, SPOTLIGHT_POLL_MS)
+  return JSON.stringify(Object.fromEntries(data.map((item) => [item.camera, item.on])))
+}
+
+/** Le projecteur des caméras suit son état. */
+export const useSpotlightBinding = (scene: RefObject<SceneHandle | null>, states: string, supported: boolean): void => {
+  useEffect(() => {
+    scene.current?.spotlights(JSON.parse(states) as Record<string, boolean | null>)
+  }, [scene, states, supported])
 }
 
 /** L'état des caméras, lu sur le switch PoE (`powerPoll`, partagé, demandé toutes les 5 s) en texte JSON : nom de la caméra, puis on, starting ou off. Une lecture ratée garde le dernier état. */

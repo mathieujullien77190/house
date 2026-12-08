@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { box, standard, woodTexture } from '@/components/House3D/primitives'
-import { markPerch } from './perches'
 
 /**
  * La pergola, d'après son modèle SketchUp (`pergolas.dae`, exporté en Collada et lu une fois ; il n'est pas dans le dépôt). Toutes les cotes
@@ -59,13 +58,7 @@ export const buildPergola = (): THREE.Group => {
   }
   for (const x of ties.along) group.add(box(ties.thick, ties.tall, deep, wood, x, beamY, deep / 2))
   for (const z of rafters.rows) group.add(box(rafters.long, rafters.tall, rafters.thick, wood, 0, beamY, z))
-  // Les oiseaux se posent sur le dessus des chevrons (un sur deux) et des traverses de chaque poteau.
-  rafters.rows.forEach((z, index) => {
-    if (index % 2 === 0) markPerch(group, new THREE.Vector3(-rafters.long / 2 + 0.15, PERGOLA.top, z), new THREE.Vector3(rafters.long / 2 - 0.15, PERGOLA.top, z), rafters.thick / 2, false, 'pergola')
-  })
-  ties.along.forEach((x, index) => {
-    if (index % 2 === 0) markPerch(group, new THREE.Vector3(x, PERGOLA.top, 0.15), new THREE.Vector3(x, PERGOLA.top, deep - 0.3), ties.thick / 2, false, 'pergola')
-  })
+  // Aucun perchoir marqué : les oiseaux ne se posent pas sur la pergola (un projet, qu'on peut cacher).
   for (const x of wires.along) group.add(box(0.006, 0.006, wires.long, steel, x, PERGOLA.top + 0.005, wires.at))
   return group
 }

@@ -106,7 +106,8 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
     const meshes: THREE.Mesh[] = []
     root.traverse((object) => {
       const mesh = object as THREE.Mesh
-      if (mesh.isMesh && !known.has(mesh)) meshes.push(mesh)
+      // Le champ de vision d'une caméra (`userData.field`, `fields.ts`) et le projecteur allumé (`userData.spotlight`, `spotlights.ts`) restent tels quels.
+      if (mesh.isMesh && !known.has(mesh) && mesh.userData.field !== true && mesh.userData.spotlight !== true) meshes.push(mesh)
     })
     const found: Pair[] = []
     for (const mesh of meshes) {

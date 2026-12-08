@@ -18,7 +18,11 @@ import {
   HOST_CLASS,
   INTRO_CLASS,
   LAMPS_ON_TEXT,
+  FIELDS_LABEL,
   LEGEND_LABEL,
+  LINK_OPTIONS,
+  LINKS_LABEL,
+  PROJECTS_LABEL,
   LIGHT_LABEL,
   LIGHT_OPTIONS,
   MATRIX_LABEL,
@@ -29,7 +33,7 @@ import {
   TOP_LABEL,
   VIEW_HEIGHT,
 } from './constants'
-import type { CableDirection } from './constants'
+import type { CableDirection, LinkGroup } from './constants'
 import type { LightMode } from './types'
 
 export interface House3DUIProps {
@@ -38,6 +42,15 @@ export interface House3DUIProps {
   light: LightMode
   onLight: (mode: LightMode) => void
   matrixOn: boolean
+  /** Le champ de vision des caméras est montré (vue Matrix seulement). */
+  /** Les projets (ce qui n'existe pas encore) sont montrés. */
+  projectsOn: boolean
+  onProjects: () => void
+  /** Les liaisons montrées (vue Matrix). */
+  links: LinkGroup
+  onLinks: (group: LinkGroup) => void
+  fieldsOn: boolean
+  onFields: () => void
   /** La légende des plantes : montrée ou non ; son bouton n'est là qu'en vue normale. */
   legendOn: boolean
   onLegend: () => void
@@ -71,6 +84,12 @@ const House3DUI = ({
   light,
   onLight,
   matrixOn,
+  links,
+  onLinks,
+  fieldsOn,
+  onFields,
+  projectsOn,
+  onProjects,
   legendOn,
   onLegend,
   onMatrix,
@@ -102,6 +121,14 @@ const House3DUI = ({
           <Button onClick={onTop}>{TOP_LABEL}</Button>
           <Button onClick={onReset}>{RESET_LABEL}</Button>
           <Button onClick={onMatrix}>{matrixOn ? MATRIX_LABEL.off : MATRIX_LABEL.on}</Button>
+          <Button onClick={onProjects} variant={projectsOn ? 'active' : undefined} aria-pressed={projectsOn}>
+            {PROJECTS_LABEL}
+          </Button>
+          {matrixOn ? (
+            <Button onClick={onFields} variant={fieldsOn ? 'active' : undefined} aria-pressed={fieldsOn}>
+              {FIELDS_LABEL}
+            </Button>
+          ) : null}
           {matrixOn ? null : (
             <Button onClick={onLegend} variant={legendOn ? 'active' : undefined} aria-pressed={legendOn}>
               {LEGEND_LABEL}
@@ -112,6 +139,7 @@ const House3DUI = ({
               {CABLES_LABEL}
             </Button>
           ) : null}
+          {matrixOn ? <Tabs label={LINKS_LABEL} options={LINK_OPTIONS} value={links} onChange={onLinks} compact /> : null}
           <span className={HINT_CLASS}>{LAMPS_ON_TEXT(lit, lamps)}</span>
         </div>
         {canEdit && editing ? (

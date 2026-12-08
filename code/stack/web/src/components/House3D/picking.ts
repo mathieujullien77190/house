@@ -1,3 +1,4 @@
+import type { LinkGroup } from './constants'
 import * as THREE from 'three'
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CLICK_SLOP, ESP_CONTROLS, ESP_LINK_COLOR, HEAT_PUMP_UNIT, HUE_LINK_COLORS, PIVOT_GLIDE_MS, REACH_COLORS, ZOOM } from './constants'
@@ -33,7 +34,7 @@ export interface PickingDeps {
  * s'éteint, une caméra s'ouvre, le radiateur commande la prise, un écran montre la vue d'une caméra, un volet monte ou descend), et la souris devient une main au-dessus d'une cible.
  * `dispose` retire tous les écouteurs.
  */
-export const createPicking = ({ host, canvas, camera, controls, root, lighting, tv, warnings, actions, invalidate, onBox, bird }: PickingDeps): { dispose: () => void; setMatrix: (on: boolean) => void; refreshLinks: () => void; setReach: (reach: Record<string, Reach>) => void } => {
+export const createPicking = ({ host, canvas, camera, controls, root, lighting, tv, warnings, actions, invalidate, onBox, bird }: PickingDeps): { dispose: () => void; setMatrix: (on: boolean) => void; refreshLinks: () => void; setReach: (reach: Record<string, Reach>) => void; showLinks: (group: LinkGroup) => void } => {
   const noAutoscroll = (e: MouseEvent) => {
     if (e.button === 1) e.preventDefault()
   }
@@ -166,14 +167,12 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
       .filter(({ key }) => ESP_CONTROLS[id].includes(key))
       .map(({ object, slats }) => ({ object, color: ((slats.userData.goal as number | undefined) ?? 0) >= 0.5 ? MATRIX_SHUTTER.closed : MATRIX_SHUTTER.open, kind: 'servo' as const }))
   }
-  const sourceUnder = (): string | null => !matrixOn ? null : sources.find(({ object }) => raycaster.intersectObject(object, true).length > 0)?.id ?? null
   const links = new THREE.Group()
   links.renderOrder = 11
-  // Les traits n'existent qu'en vue Matrix (les cartes et la box ne se cliquent que là) : le moteur dit quand la vue change.
-  let matrixOn = false
+  // Les traits n'existent qu'en vue Matrix : le moteur dit quand la vue change. Ce qui est montré se choisit au-dessus de la vue (`showLinks`), pas en cliquant les appareils.
   links.visible = false
   root.add(links)
-  let linked: string | null = null
+  let linked: LinkGroup = 'none'
   const clearLinks = (): void => {
     for (const part of [...links.children] as (THREE.Line | THREE.Sprite)[]) {
       part.geometry.dispose()
@@ -181,12 +180,8 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
       links.remove(part)
     }
   }
-  const showLinks = (id: string | null): void => {
-    linked = id
-    onBox?.(id === 'freebox')
-    clearLinks()
-    const source = sources.find((candidate) => candidate.id === id)
-    if (!source) return
+  // Les traits d'une source (la box, une carte, le pont, la box de la télé).
+  const drawFrom = (source: { id: string; object: THREE.Object3D }): void => {
     // Le milieu de ce qu'elle dessine (le groupe de la box est à l'origine : ses pièces ont leur place à elles).
     const from = root.worldToLocal(new THREE.Box3().setFromObject(source.object).getCenter(new THREE.Vector3()))
     // Un trait et, à son milieu, l'icône du type de liaison (WiFi, Zigbee, PoE, RJ45…) : un `Sprite` dessiné par-dessus tout.
@@ -206,6 +201,14 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
       return
     }
     for (const { object, color, kind } of targetsOf(source.id)) draw(root.worldToLocal(new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3())), color, kind)
+  }
+  const showLinks = (group: LinkGroup): void => {
+    linked = group
+    onBox?.(group === 'freebox')
+    clearLinks()
+    // « ESP32 » : les deux cartes à la fois.
+    for (const source of sources) if (group === 'esp' ? source.id in ESP_CONTROLS : source.id === group) drawFrom(source)
+    invalidate()
   }
   // Un warning de mouvement montré (il passe devant tout : il se voit à travers les murs) : la caméra et le clip à ouvrir.
   const warningUnder = (): { camera: string; id: string } | null => {
@@ -244,7 +247,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     if (e.pointerType === 'touch') repivot()
   }
   const onPointerMove = (e: PointerEvent) => {
-    if (e.buttons === 0) canvas.style.cursor = bird?.under(e.clientX, e.clientY) || lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() || sourceUnder() !== null || shutterUnder() ? 'pointer' : ''
+    if (e.buttons === 0) canvas.style.cursor = bird?.under(e.clientX, e.clientY) || lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder()  || shutterUnder() ? 'pointer' : ''
   }
   const onPointerUp = (e: PointerEvent) => {
     const start = pressed
@@ -272,12 +275,6 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
       }
       if (plugUnder()) {
         actions.current.plug()
-        return
-      }
-      const source = sourceUnder()
-      if (source) {
-        showLinks(linked === source ? null : source)
-        invalidate()
         return
       }
       const screen = tvUnder()
@@ -315,13 +312,12 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
   canvas.addEventListener('pointerup', onPointerUp)
 
   const setMatrix = (on: boolean): void => {
-    matrixOn = on
     links.visible = on
-    if (!on) showLinks(null)
+    if (!on) showLinks('none')
   }
   // Les lampes ont changé d'état : les traits du pont Hue (s'ils sont montrés) reprennent les bonnes couleurs.
   const refreshLinks = (): void => {
-    if (linked) showLinks(linked)
+    if (linked !== 'none') showLinks(linked)
   }
   const setReach = (next: Record<string, Reach>): void => {
     reach = next
@@ -337,5 +333,5 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     canvas.removeEventListener('pointermove', onPointerMove)
     canvas.removeEventListener('pointerup', onPointerUp)
   }
-  return { dispose, setMatrix, refreshLinks, setReach }
+  return { dispose, setMatrix, refreshLinks, setReach, showLinks }
 }

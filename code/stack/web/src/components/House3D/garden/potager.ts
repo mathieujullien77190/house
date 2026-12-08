@@ -133,7 +133,7 @@ export const potagerZone = (): { x0: number; x1: number; z0: number; z1: number 
 }
 
 /** Le coin du claustra des cuves (m, axes de la scène) : cuves, palettes, vigne et caméra en dépendent. Avancé de 1 m vers les bacs et de 50 cm vers la maison. */
-const tankCorner = (): [number, number] => [SITE.house[1] - 0.15 + 1, SITE.house[2] - 7.3 + POTAGER_SHIFT + 1.5 + 0.5]
+export const tankCorner = (): [number, number] => [SITE.house[1] - 0.15 + 1, SITE.house[2] - 7.3 + POTAGER_SHIFT + 1.5 + 0.5]
 
 /** La place de la caméra du potager, en haut du coin du claustra (repère du jardin). */
 export const potagerCameraPlace = (): THREE.Vector3 => {

@@ -53,6 +53,8 @@ export const GATE_HEIGHT = 1.65
 export const LOW = 0.2
 /** Dans cette partie basse, l'herbe est 10 cm plus haute que la bande de béton qui longe la maison : son niveau (m). */
 export const GRASS = -LOW + 0.1
+/** Le « Gros buisson 1 » (entre l'escalier, l'allée du garage et la terrasse), sur le plan : sa place sert aussi de bord au champ de la caméra `pommier-inverse`. */
+export const PATCH_BUSH = { planX: -65, planY: 296 }
 /** Les poubelles sont à 1,16 m de la façade des baies (mesuré). */
 export const BINS_FROM_FACADE = 1.16
 

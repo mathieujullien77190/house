@@ -130,8 +130,9 @@ export const heatPump = (group: THREE.Group, m: GardenMaterials): void => {
  * Devant le long bac, une terrasse en ipé (un brun moyen, uni), surélevée : des rangées de 4 m (`DECK.long`) de lattes de 3 m aux joints décalés d'un tiers, en travers du sens des bacs, à 1 cm
  * l'une de l'autre, et une planche de rive qui en fait le tour. Elle contourne le pied du laurier : un
  * carré y est laissé ouvert, bordé de bois plus haut que les lattes, comme un bac où l'arbre serait planté.
+ * `wood` : où poser le bois (le groupe des projets, qu'on peut cacher) ; la bande de béton et le chemin restent dans `group`.
  */
-export const deck = (group: THREE.Group, m: GardenMaterials): void => {
+export const deck = (group: THREE.Group, m: GardenMaterials, wood: THREE.Object3D = group): void => {
   const { post, soil } = m
   const { stepLine, cageZ1, treeX, treeZ } = SITE
   const slat = { long: DECK.long, wide: 0.14, gap: 0.01, thick: DECK.thick }
@@ -194,12 +195,12 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
     placed.updateMatrix()
     ipe.setMatrixAt(index, placed.matrix)
   })
-  group.add(ipe)
+  wood.add(ipe)
   // La planche de rive, du sol au dessus des lattes, tout autour (elle descend jusqu'au béton bas de derrière la maison) : elle suit aussi le coin de devant la cage.
   const rimTall = deckTop + LOW
   const rimY = deckTop - rimTall / 2
   const rim = (fromX: number, toX: number, fromZ: number, toZ: number): void => {
-    group.add(
+    wood.add(
       fromX === toX
         ? box(0.025, rimTall, Math.abs(toZ - fromZ), ipeWood, fromX, rimY, (fromZ + toZ) / 2)
         : box(Math.abs(toX - fromX), rimTall, 0.025, ipeWood, (fromX + toX) / 2, rimY, fromZ),
@@ -243,16 +244,16 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
     // Le plan de la forme (x, z) est couché à plat : son épaisseur descend du dessus.
     geometry.rotateX(Math.PI / 2)
     geometry.translate(0, deckTop + 0.003, 0)
-    group.add(new THREE.Mesh(geometry, ipeWood))
+    wood.add(new THREE.Mesh(geometry, ipeWood))
   })
   // Une marche de bois descend de la terrasse vers la bande de béton de derrière la maison (vers la fenêtre de la cave), sur toute la largeur de la bande :
   // 30 cm de giron, son dessus à mi-hauteur entre le béton et la terrasse, trois lattes posées dans le même sens que le bord.
   const step = { from: deckFrom, to: SITE.stepLine + TERRACE + BASE.setback, tread: 0.3, top: (deckTop - LOW) / 2 }
   const stepZ = deckFar - 0.025 - step.tread / 2
-  group.add(box(step.to - step.from, step.top + LOW - slat.thick, step.tread, ipeWood, (step.from + step.to) / 2, (step.top - slat.thick - LOW) / 2, stepZ))
+  wood.add(box(step.to - step.from, step.top + LOW - slat.thick, step.tread, ipeWood, (step.from + step.to) / 2, (step.top - slat.thick - LOW) / 2, stepZ))
   const stepBoard = (step.tread - 2 * slat.gap) / 3
   for (let board = 0; board < 3; board += 1)
-    group.add(
+    wood.add(
       box(
         step.to - step.from,
         slat.thick,
@@ -268,8 +269,8 @@ export const deck = (group: THREE.Group, m: GardenMaterials): void => {
   const potTall = potTop + LOW
   const potY = potTop - potTall / 2
   for (const side of [-1, 1])
-    group.add(box(pot * 2 + 0.06, potTall, 0.03, post, treeX, potY, treeZ + side * (pot + 0.015)), box(0.03, potTall, pot * 2, post, treeX + side * (pot + 0.015), potY, treeZ))
-  group.add(box(pot * 2, 0.02, pot * 2, soil, treeX, GRASS + 0.205 - 0.01, treeZ))
+    wood.add(box(pot * 2 + 0.06, potTall, 0.03, post, treeX, potY, treeZ + side * (pot + 0.015)), box(0.03, potTall, pot * 2, post, treeX + side * (pot + 0.015), potY, treeZ))
+  wood.add(box(pot * 2, 0.02, pot * 2, soil, treeX, GRASS + 0.205 - 0.01, treeZ))
 }
 
 /**

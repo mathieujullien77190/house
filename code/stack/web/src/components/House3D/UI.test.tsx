@@ -6,6 +6,12 @@ import type { House3DUIProps } from './UI'
 
 const props = (over: Partial<House3DUIProps> = {}): House3DUIProps => ({
   supported: true,
+  links: 'none' as const,
+  onLinks: vi.fn(),
+  fieldsOn: false,
+  projectsOn: true,
+  onProjects: vi.fn(),
+  onFields: vi.fn(),
   legendOn: false,
   onLegend: vi.fn(),
   light: 'day',
@@ -73,10 +79,37 @@ describe('House3DUI', () => {
   })
   it('en vue Matrix (l’ouverture d’un téléphone) : le bouton de la vue normale reste là, la légende non, ni onglets d’images', () => {
     render(<House3DUI {...props({ matrixOn: true, canEdit: false })} />)
-    expect(screen.getAllByRole('button')).toHaveLength(3)
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue normale', 'Projets', 'Champ des caméras'])
     expect(screen.queryByRole('button', { name: 'Légende' })).toBeNull()
     expect(screen.queryByRole('tab', { name: /^Vue \d$/ })).toBeNull()
     expect(document.querySelector('img')).toBeNull()
+  })
+  it('les projets : un bouton enfoncé tant qu’ils sont montrés, dans les deux vues', () => {
+    const p = props()
+    const view = render(<House3DUI {...p} />)
+    const button = screen.getByRole('button', { name: 'Projets' })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(button)
+    expect(p.onProjects).toHaveBeenCalledTimes(1)
+    view.rerender(<House3DUI {...props({ projectsOn: false, matrixOn: true })} />)
+    expect(screen.getByRole('button', { name: 'Projets' })).toHaveAttribute('aria-pressed', 'false')
+  })
+  it('le champ des caméras et les liaisons : en vue Matrix seulement', () => {
+    const p = props({ matrixOn: true })
+    const view = render(<House3DUI {...p} />)
+    const fields = screen.getByRole('button', { name: 'Champ des caméras' })
+    expect(fields).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(fields)
+    expect(p.onFields).toHaveBeenCalledTimes(1)
+    for (const name of ['Rien', 'Box', 'ESP32', 'Hue', 'TV box']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Rien' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: 'Hue' }))
+    expect(p.onLinks).toHaveBeenCalledWith('hue')
+    view.rerender(<House3DUI {...props({ matrixOn: true, fieldsOn: true })} />)
+    expect(screen.getByRole('button', { name: 'Champ des caméras' })).toHaveAttribute('aria-pressed', 'true')
+    view.rerender(<House3DUI {...props()} />)
+    expect(screen.queryByRole('button', { name: 'Champ des caméras' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Box' })).toBeNull()
   })
   it('le mode édition des câbles : le bouton Câbles, un bouton par câble gardé, ajouter', () => {
     const p = props({ editing: true, cableIds: ['a', 'b'] })

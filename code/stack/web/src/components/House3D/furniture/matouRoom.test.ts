@@ -75,7 +75,8 @@ describe('matouRoom', () => {
     expect(top.position.toArray()).toEqual([middleX, 0.725, REST.west + 0.302].map((value) => expect.closeTo(value) as number))
     expect(meshes.filter((mesh) => mesh.material === m.black && sizeOf(mesh).width === 0.035)).toHaveLength(4)
     // La chaise, devant le bureau, tournée vers lui.
-    const chair = group.children.find((child) => child.type === 'Group') as THREE.Group
+    const project = group.children.find((child) => child.userData.project === true) as THREE.Group
+    const chair = project.children.find((child) => child.type === 'Group') as THREE.Group
     expect(chair.position.x).toBeCloseTo(middleX)
     expect(chair.position.z).toBeCloseTo(REST.west + 0.002 + 0.6 + 0.12)
     expect(chair.children).toHaveLength(3)
@@ -95,7 +96,11 @@ describe('matouRoom', () => {
     expect(rod.position.z).toBe(MATOU_WINDOW.z)
   })
 
-  it('quarante-trois pièces en tout : la clim, la suspension, le lit et son chevet, le bureau et sa chaise, le rideau', () => {
-    expect(matouRoom(roomMaterials()).children).toHaveLength(43)
+  it('quarante-trois pièces en tout : la clim et la suspension, qui restent, et le mobilier dans un groupe de projet (lit et chevet, bureau et chaise, rideau)', () => {
+    const children = matouRoom(roomMaterials()).children
+    expect(children).toHaveLength(8)
+    const projects = children.filter((child) => child.userData.project === true)
+    expect(projects).toHaveLength(1)
+    expect(projects[0].children).toHaveLength(36)
   })
 })

@@ -343,6 +343,44 @@ export const MAST = {
 }
 /** Le bouton de la légende des plantes (vue normale seulement), son calque posé sur la scène et ses étiquettes : blanches, bord noir, texte noir. */
 export const LEGEND_LABEL = 'Légende'
+/** Le bouton des projets (ce qui n'existe pas encore : pergola, terrasse en ipé et salon de jardin, mobilier de la chambre de Matou) : montrés à l'ouverture. */
+export const PROJECTS_LABEL = 'Projets'
+/** Le bouton du champ de vision des caméras (vue Matrix seulement). */
+export const FIELDS_LABEL = 'Champ des caméras'
+/** Les traits de liaison montrés (vue Matrix) : aucun (au départ), ceux de la box, des deux cartes ESP32, du pont Hue ou de la box de la télé. */
+export type LinkGroup = 'none' | 'freebox' | 'esp' | 'hue' | 'player'
+export const LINKS_LABEL = 'Liaisons'
+export const LINK_OPTIONS: { id: LinkGroup; label: string }[] = [
+  { id: 'none', label: 'Rien' },
+  { id: 'freebox', label: 'Box' },
+  { id: 'esp', label: 'ESP32' },
+  { id: 'hue', label: 'Hue' },
+  { id: 'player', label: 'TV box' },
+]
+/**
+ * Le projecteur d'une caméra, allumé (vue 3D) : sa couleur, la force et la portée (m) de sa lumière, son ouverture (rad) ; `halo` : le rayon (m) et la couleur
+ * du disque à l'objectif, visibles sur fond clair comme sur fond noir.
+ */
+export const SPOTLIGHT = { color: 0xfff1d0, intensity: 120, distance: 18, angle: 0.75, halo: { radius: 0.08, color: 0xffc83d } }
+/** L'ouverture d'une RLC-810A (degrés, objectif fixe), prise pour toute caméra sans entrée dans `CAMERA_FIELDS`. */
+export const CAMERA_FIELD = { horizontal: 87, vertical: 44 }
+/** Les RLC-811A (zoom optique), au grand angle ; `trimRight`, `trimLeft` : des degrés retirés du côté droit ou gauche de la caméra (ce qu'un obstacle lui cache). */
+export const CAMERA_FIELDS: Record<string, { horizontal: number; vertical: number; trimRight?: number; trimLeft?: number }> = {
+  'voliere-toit': { ...CAMERA_FIELD, trimLeft: 10 },
+  pommier: { horizontal: 105, vertical: 55 },
+  portail: { horizontal: 105, vertical: 55 },
+  'pommier-inverse': { ...CAMERA_FIELD, trimRight: 17, trimLeft: 5 },
+  potager: { ...CAMERA_FIELD, trimRight: 5 },
+}
+/** Les caméras sans champ dessiné : les deux de la volière (elles ne regardent que la cage). */
+export const CAMERA_FIELD_NONE = ['voliere-exterieur', 'voliere-interieur']
+/** Jusqu'où la pyramide de vue est dessinée (mètres) : assez pour atteindre les limites du terrain, qui la coupent (`fieldLimits` de `fields.ts`). */
+export const CAMERA_FIELD_RANGE = 30
+/** Le haut du champ dessiné : la hauteur de la maison (plafond et dalle, m). */
+export const CAMERA_FIELD_TOP = ROOM.height + 0.25
+/** Le nombre de cordes qui approchent l'arc de la haie côté rue. */
+export const CAMERA_FIELD_ARC = 10
+export const CAMERA_FIELD_COLOR = 0x38bdf8
 export const LEGEND_LAYER_CLASS = 'pointer-events-none absolute inset-0 overflow-hidden'
 export const LEGEND_LABEL_CLASS = 'absolute left-0 top-0 whitespace-nowrap rounded border border-black bg-white px-1.5 py-0.5 text-xs text-black'
 

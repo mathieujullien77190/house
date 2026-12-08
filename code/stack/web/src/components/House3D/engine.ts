@@ -10,6 +10,8 @@ import { applyClock } from './live'
 import { createLighting } from './lighting'
 import { createCables } from './cables'
 import type { SunPosition } from './sunPosition'
+import { createFields } from './fields'
+import { createSpotlights } from './spotlights'
 import { createAcLabels, createMatrix, createSignalLabels } from './matrix'
 import { createLegend } from './legend'
 import { createSpill } from './spill'
@@ -244,6 +246,8 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   }
   let matrixShown = false
   let background = 0x000000
+  const showFields = createFields(parts.root)
+  const showSpotlights = createSpotlights(parts.root)
   const matrix = (on: boolean) => {
     matrixShown = on
     // Pas d'oiseau en vue Matrix : cachés, immobiles, et la vue n'en suit plus.
@@ -252,6 +256,8 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     picking.setMatrix(on)
     showMatrix(on)
     showMatrix.tint()
+    // Le champ des caméras n'existe qu'en vue Matrix.
+    if (!on) showFields(false)
     labels.show(on)
     signals.show(on)
     renderer.setClearColor(background, on ? 1 : 0)
@@ -296,7 +302,19 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   }, controls, lighting, spill: createSpill(parts.root), labels, signals, cables, cableEdit: (on) => {
       cableMode.editing = on
       refreshCables()
-    }, ports, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), focus: focusOn, reach: picking.setReach, topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, legend: (on) => {
+    }, ports, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), focus: focusOn, reach: picking.setReach, topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, links: picking.showLinks, spotlights: (states) => {
+      showSpotlights(states)
+      invalidate()
+    }, fields: (on) => {
+      showFields(on)
+      invalidate()
+    }, projects: (on) => {
+      parts.root.traverse((object) => {
+        if (object.userData.project === true) object.visible = on
+      })
+      // Leur ombre part ou revient avec eux.
+      invalidate(true)
+    }, legend: (on) => {
       legend.show(on)
       invalidate()
     }, tintLamps: () => {
