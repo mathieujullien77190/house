@@ -182,6 +182,7 @@ vi.mock('@/lib/api', async (original) => ({
   fetchEvents: (key: string) => h.events(key),
   fetchLive: (key: string) => h.live(key),
   fetchBox: (key: string) => h.box(key),
+  fetchFridge: () => Promise.reject(new Error('503')),
   fetchSpotlights: (key: string) => h.spotlights(key),
   fetchCables: (key: string) => h.cables(key),
   putCables: (key: string, cables: Cable[]) => h.putCables(key, cables),

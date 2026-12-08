@@ -11,6 +11,7 @@ describe('routes : la prise', () => {
     let clock = 1_000_000
     const demo = createDemoFetch(() => clock)
     expect(((await call(demo, '/plug')).json as PlugState).on).toBe(false)
+    expect((await call(demo, '/fridge')).json).toEqual({ watts: 62, on: true, rssi: -55 })
     expect((await call(demo, '/plug', 'POST', { on: true, minutes: 10, offOnMotion: true })).json).toMatchObject({ on: true, timerSeconds: 600, offOnMotion: true })
     clock += 90
     expect((await call(demo, '/plug')).json).toMatchObject({ on: true, onTime: 90, timerSeconds: 510 })

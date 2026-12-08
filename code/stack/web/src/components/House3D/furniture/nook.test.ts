@@ -69,6 +69,8 @@ describe('nook', () => {
     const fridge = group.children.find((child) => child.type === 'Group' && child.position.x === LAYOUT.fridge.x && child.userData.clockHand === undefined) as THREE.Group
     expect(fridge.position.z).toBeCloseTo(KITCHEN.zMax + 0.25)
     expect(fridge.rotation.y).toBeCloseTo(-Math.PI / 2)
+    // Marqué pour son trait de liaison, et en blanc plein en vue Matrix.
+    expect(fridge.userData).toEqual({ fridge: true, solid: true })
     const [body, , ...magnets] = fridge.children as THREE.Mesh[]
     expect(body.material).toBe(m.black)
     expect(sizeOf(body).height).toBe(1.85)

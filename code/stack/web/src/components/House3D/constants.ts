@@ -349,6 +349,8 @@ export const PROJECTS_LABEL = 'Projets'
 export const FIELDS_LABEL = 'Champ des caméras'
 /** Les traits de liaison montrés (vue Matrix) : aucun (au départ), ceux de la box, des deux cartes ESP32, du pont Hue ou de la box de la télé. */
 export type LinkGroup = 'none' | 'freebox' | 'esp' | 'hue' | 'player'
+/** La relecture de la prise du frigo (son trait de la box, vue Matrix). */
+export const FRIDGE_POLL_MS = 30_000
 export const LINKS_LABEL = 'Liaisons'
 export const LINK_OPTIONS: { id: LinkGroup; label: string }[] = [
   { id: 'none', label: 'Rien' },

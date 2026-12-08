@@ -1,3 +1,6 @@
+import { FRIDGE_POLL_MS } from './constants'
+import { fridgePoll } from '@/lib/polls'
+import { usePoll } from '@/lib/sharedPoll'
 import type { LinkGroup } from './constants'
 import { useBoxState, useCameraStates, useMotionKinds, usePageTheme, usePortStates, useSceneBindings, useSpotlightBinding, useSpotlights } from './bindings'
 import { createEngine } from './engine'
@@ -97,9 +100,10 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   const acTempsKey = JSON.stringify(temperaturesOf(ac.units, sensors))
   // Le signal WiFi des clims, de la prise et du Player (vue Matrix : trois barres au-dessus de chacun).
   const box = useBoxState(apiKey)
+  const { data: fridge = null } = usePoll(fridgePoll, apiKey, FRIDGE_POLL_MS)
   const signalsKey = JSON.stringify(signalsOf(ac.units, plug, box))
   // Ce que la box relie répond-il ? (les traits de la box en vue Matrix : vert joignable, rouge sinon.)
-  const reachKey = JSON.stringify(reachOf(ac.units, plug, box))
+  const reachKey = JSON.stringify(reachOf(ac.units, plug, box, fridge))
   // Un clic sur la clim de la scène l'allume ou l'éteint (rien si son état n'est pas connu).
   const toggleAc = (id: string) => {
     const power = acPowers[id] ?? null

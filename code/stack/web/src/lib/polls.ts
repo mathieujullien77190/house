@@ -1,5 +1,5 @@
 // Les ressources de House API lues par plusieurs composants à la fois, une lecture partagée chacune (`lib/sharedPoll.ts`).
-import { fetchAc, fetchBox, fetchEvents, fetchLights, fetchLive, fetchPlug, fetchPower, fetchSensors, fetchShutters, fetchSpotlights } from '@/lib/api'
+import { fetchAc, fetchBox, fetchEvents, fetchFridge, fetchLights, fetchLive, fetchPlug, fetchPower, fetchSensors, fetchShutters, fetchSpotlights } from '@/lib/api'
 import { createSharedPoll } from '@/lib/sharedPoll'
 
 /** `/events` : les 200 derniers événements (la page chaque seconde, la vue 3D). */
@@ -14,6 +14,9 @@ export const lightsPoll = createSharedPoll((apiKey) => fetchLights(apiKey))
 export const spotlightsPoll = createSharedPoll((apiKey) => fetchSpotlights(apiKey))
 /** `/hue/sensors` : les détecteurs (températures). */
 export const sensorsPoll = createSharedPoll((apiKey) => fetchSensors(apiKey))
+/** `/fridge` : la prise du frigo. */
+export const fridgePoll = createSharedPoll((apiKey) => fetchFridge(apiKey))
+
 /** `/plug` : la prise connectée. */
 export const plugPoll = createSharedPoll((apiKey) => fetchPlug(apiKey))
 /** `/ac` : les climatisations (onglet Clim, vue 3D, température de la barre). */

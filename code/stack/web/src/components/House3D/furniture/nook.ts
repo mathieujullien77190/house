@@ -147,6 +147,9 @@ const fridge = (group: THREE.Group, m: FurnitureMaterials): void => {
   const body = new THREE.Group()
   body.position.set(LAYOUT.fridge.x, 0, wallZ + 0.25)
   body.rotation.y = -Math.PI / 2
+  // Le frigo est sur une prise connectée : marqué (blanc en vue Matrix, trait WiFi de la box).
+  body.userData.fridge = true
+  body.userData.solid = true
   body.add(box(0.6, 1.85, 0.65, m.black, 0, 0.925, 0))
   body.add(box(0.6, 0.015, 0.64, m.metal, 0, 0.62, 0))
   const magnets = seeded(44)

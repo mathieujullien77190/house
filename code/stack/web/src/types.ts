@@ -208,6 +208,13 @@ export interface AcPatch {
 }
 
 /** La prise connectée (TP-Link Kasa), telle que House API la décrit. */
+/** La mesure de la prise du frigo. */
+export interface FridgeState {
+  watts: number
+  on: boolean
+  rssi: number
+}
+
 export interface PlugState {
   alias: string
   model: string

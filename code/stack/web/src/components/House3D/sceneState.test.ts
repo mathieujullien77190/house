@@ -152,7 +152,11 @@ describe('reachOf', () => {
   it('une clim répond en marche (on), à l’arrêt (off) ou pas du tout (down) ; la prise : répond ou non', () => {
     const reach = reachOf([unit({}), unit({ id: 'a', power: false }), unit({ id: 'b', reachable: false })], plug, undefined)
     expect(reach).toMatchObject({ 'ac:salon': 'on', 'ac:a': 'off', 'ac:b': 'down', plug: 'on' })
-    expect(reachOf(null, null, undefined)).toEqual({ plug: 'down', laptop: 'down', phone: 'down', 'google-home': 'down', 'esp-shutters': 'down', 'esp-servos': 'down' })
+    expect(reachOf(null, null, undefined)).toEqual({ plug: 'down', fridge: 'down', laptop: 'down', phone: 'down', 'google-home': 'down', 'esp-shutters': 'down', 'esp-servos': 'down' })
+  })
+  it('le frigo : joignable quand sa prise a répondu', () => {
+    expect(reachOf(null, null, undefined, { watts: 62, on: true, rssi: -55 }).fridge).toBe('on')
+    expect(reachOf(null, null, undefined, null).fridge).toBe('down')
   })
   it('le portable, le téléphone, la Google Home et les deux cartes ESP32 : joignables quand la box les voit actifs', () => {
     const reach = reachOf(null, null, box([{ name: 'PC-Portable', active: true }, { name: 'Core-M6', active: true }, { name: 'Google-Home-Mini', active: true }, { name: 'esp32-volet', active: true }, { name: 'esp32-57C22C', active: true }]))
