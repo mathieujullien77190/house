@@ -246,6 +246,8 @@ services:
       # La prise TP-Link Tapo P110 de la baie réseau (mini PC, switchs, box, pont Hue) : MESURE SEULE, jamais commandée. Adresse fixe et compte Tapo
       # (secrets, dans .env) ; dans l'appli Tapo, « compatibilité tierce » activée. S'il en manque un, GET /rack répond 503.
       TAPO_HOST: ${TAPO_HOST:-}
+      # La prise Tapo P110 du frigo (mesure seule, même compte).
+      FRIDGE_HOST: ${FRIDGE_HOST:-}
       TAPO_EMAIL: ${TAPO_EMAIL:-}
       TAPO_PASSWORD: ${TAPO_PASSWORD:-}
       # La Freebox (onglet Box) : API locale de la box, application autorisée et son jeton (secret, dans .env). Sans jeton, GET /box répond « non configurée ».
