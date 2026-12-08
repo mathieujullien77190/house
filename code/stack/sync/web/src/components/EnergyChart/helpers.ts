@@ -1,5 +1,5 @@
 import type { ChartSeries } from '@house/ui'
-import type { EnergyPoint, EnergySource, HeatingRun } from '@/types'
+import type { EnergyPoint, EnergySource, HeatingRun, LivePoint } from '@/types'
 import { DAY_SECONDS, HEATER_WATTS, HOUR_SECONDS, RANGE_DAYS, RUN_STEP_SECONDS, RUNS_MAX_DAYS, RUNS_NOTE, SOURCES, STEPS, TIME_MARKS } from './constants'
 import type { RangeId } from './constants'
 import type { SourceTotal } from './types'
@@ -83,6 +83,13 @@ export const buildSeries = (points: EnergyPoint[], shown: EnergySource[], window
     return drawn.length > 0 ? [{ id: source.id, label: source.label, tone: source.tone, points: drawn }] : []
   })
 }
+
+/** Les courbes de la vue « Instant » : les mesures telles quelles, sans moyenne. */
+export const buildLiveSeries = (points: LivePoint[], shown: EnergySource[], window: { from: number; to: number }): ChartSeries[] =>
+  SOURCES.filter((source) => shown.includes(source.id)).flatMap((source) => {
+    const mine = points.filter((point) => point.source === source.id && point.at >= window.from && point.at <= window.to).map((point) => ({ x: point.at, y: point.watts }))
+    return mine.length > 0 ? [{ id: source.id, label: source.label, tone: source.tone, points: mine }] : []
+  })
 
 /** Le total de chaque source affichée sur la fenêtre. */
 export const buildTotals = (points: EnergyPoint[], shown: EnergySource[], window: { from: number; to: number }): SourceTotal[] =>

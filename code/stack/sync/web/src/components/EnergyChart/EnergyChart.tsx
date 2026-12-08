@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { fetchEnergySeries } from '@/lib/api'
-import type { EnergyPoint, EnergySource, HeatingRun } from '@/types'
-import { DEFAULT_RANGE, DEFAULT_SOURCES, PERIOD_LABELS, SOURCES } from './constants'
+import { fetchEnergyLive, fetchEnergySeries } from '@/lib/api'
+import type { EnergyPoint, EnergySource, HeatingRun, LivePoint } from '@/types'
+import { DEFAULT_RANGE, DEFAULT_SOURCES, HOUR_SECONDS, INSTANT_NOTE, PERIOD_LABELS, SOURCES } from './constants'
 import type { RangeId } from './constants'
-import { buildSeries, buildTotals, dayText, noteOf, sumTotals, timeLabels, windowOf } from './helpers'
+import { buildLiveSeries, buildSeries, buildTotals, dayText, noteOf, sumTotals, timeLabels, windowOf } from './helpers'
 import type { EnergyChartProps } from './types'
 import EnergyChartUI from './UI'
 
@@ -11,6 +11,7 @@ import EnergyChartUI from './UI'
 const EnergyChart = ({ refreshTick, tree }: EnergyChartProps) => {
   const [points, setPoints] = useState<EnergyPoint[]>([])
   const [runs, setRuns] = useState<HeatingRun[]>([])
+  const [live, setLive] = useState<LivePoint[]>([])
   // L'instant de la dernière lecture : une période fixe va de là à N jours en arrière.
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
   const [range, setRange] = useState<RangeId>(DEFAULT_RANGE)
@@ -23,8 +24,10 @@ const EnergyChart = ({ refreshTick, tree }: EnergyChartProps) => {
       const at = Math.floor(Date.now() / 1000)
       const asked = windowOf(range, at, from, to)
       try {
-        const result = await fetchEnergySeries(asked.from, asked.to)
+        // En vue « Instant », les mesures de la dernière heure en plus des cumuls par heure (pour le tableau).
+        const [result, measures] = await Promise.all([fetchEnergySeries(asked.from, asked.to), range === 'instant' ? fetchEnergyLive() : []])
         if (!cancelled) {
+          setLive(measures)
           setPoints(result.points)
           setRuns(result.runs)
           setNow(at)
@@ -40,7 +43,10 @@ const EnergyChart = ({ refreshTick, tree }: EnergyChartProps) => {
   }, [refreshTick, range, from, to])
   const window = windowOf(range, now, from, to)
   // La période de chaque source, affichée ou non : le tableau les montre toutes.
-  const totals = buildTotals(points, SOURCES.map((source) => source.id), window)
+  // En vue « Instant », seule l'heure en cours est comptée (`buildTotals` retire une heure au début de la fenêtre).
+  const instant = range === 'instant'
+  const counted = instant ? { from: Math.floor(window.to / HOUR_SECONDS) * HOUR_SECONDS + HOUR_SECONDS, to: window.to } : window
+  const totals = buildTotals(points, SOURCES.map((source) => source.id), counted)
   return (
     <EnergyChartUI
       range={range}
@@ -51,10 +57,10 @@ const EnergyChart = ({ refreshTick, tree }: EnergyChartProps) => {
       onTo={setTo}
       shown={shown}
       onToggle={(source) => setShown((current) => (current.includes(source) ? current.filter((id) => id !== source) : [...current, source]))}
-      series={buildSeries(points, shown, window, runs)}
+      series={instant ? buildLiveSeries(live, shown, window) : buildSeries(points, shown, window, runs)}
       domain={window}
       timeLabels={timeLabels(window)}
-      note={noteOf(window, shown.includes('heating'))}
+      note={instant ? INSTANT_NOTE : noteOf(window, shown.includes('heating'))}
       sum={sumTotals(totals)}
       tree={tree}
       period={Object.fromEntries(totals.map((total) => [total.id, { kwh: total.kwh, cost: total.cost }]))}

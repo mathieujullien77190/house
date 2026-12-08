@@ -4,9 +4,10 @@ import * as api from '@/lib/api'
 import { buildEnergyTree } from '@/lib/energyTree'
 import type { EnergyPoint, HeatingRun } from '@/types'
 import EnergyChart from '@/components/EnergyChart'
-import { DAY_SECONDS, EMPTY_TEXT, NONE_TEXT, RUNS_NOTE } from './constants'
+import { DAY_SECONDS, EMPTY_TEXT, HOUR_SECONDS, INSTANT_NOTE, NONE_TEXT, RUNS_NOTE } from './constants'
 
-vi.mock('@/lib/api', () => ({ fetchEnergySeries: vi.fn() }))
+vi.mock('@/lib/api', () => ({ fetchEnergySeries: vi.fn(), fetchEnergyLive: vi.fn() }))
+const fetchEnergyLive = vi.mocked(api.fetchEnergyLive)
 const fetchEnergySeries = vi.mocked(api.fetchEnergySeries)
 
 const lastWindow = () => {
@@ -16,6 +17,8 @@ const lastWindow = () => {
 const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
 
 beforeEach(() => {
+  fetchEnergyLive.mockReset()
+  fetchEnergyLive.mockResolvedValue([])
   fetchEnergySeries.mockReset()
   fetchEnergySeries.mockResolvedValue({ points: [], runs: [] })
 })
@@ -67,6 +70,25 @@ describe('EnergyChart', () => {
     // Sans le chauffage, la note ne parle plus des chauffes.
     fireEvent.click(screen.getByRole('button', { name: 'Chauffage volière' }))
     expect(screen.getByText('Moyenne par heure.')).toBeTruthy()
+  })
+
+  it('« Instant » : les mesures de la dernière heure, une courbe par source, relues à chaque rafraîchissement', async () => {
+    const at = Math.floor(Date.now() / 1000)
+    fetchEnergyLive.mockResolvedValue([
+      { source: 'rack', at: at - 120, watts: 40 },
+      { source: 'rack', at: at - 60, watts: 55 },
+      { source: 'cameras', at: at - 60, watts: 12 },
+    ])
+    const { container, rerender } = render(<EnergyChart refreshTick={0} tree={null} />)
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(1))
+    expect(fetchEnergyLive).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('tab', { name: 'Instant' }))
+    await waitFor(() => expect(fetchEnergyLive).toHaveBeenCalledTimes(1))
+    expect(lastWindow().to - lastWindow().from).toBe(HOUR_SECONDS)
+    expect(screen.getByText(INSTANT_NOTE)).toBeTruthy()
+    await waitFor(() => expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0))
+    rerender(<EnergyChart refreshTick={1} tree={null} />)
+    await waitFor(() => expect(fetchEnergyLive).toHaveBeenCalledTimes(2))
   })
 
   it('« Dates… » montre deux dates, et chacune recharge la période choisie', async () => {

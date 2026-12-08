@@ -21,6 +21,7 @@ import { createAcEnergy, createAcEnergyTable } from './acEnergy.ts'
 import { createCameraEnergy, createCameraEnergyTable } from './cameraEnergy.ts'
 import { createTemperatureLog, createTemperatureTable } from './temperatureLog.ts'
 import { createLampEnergy, createLampEnergyTable } from './lampEnergy.ts'
+import { createLiveSeries } from './liveSeries.ts'
 import { createMachineEnergy, createMachineEnergyTable } from './machineEnergy.ts'
 import { createFridgeEnergy, createHeatingMeter, createRackEnergy } from './rackEnergy.ts'
 import { createHeatingSamples, HEATING_SAMPLE_MS } from './heatingSamples.ts'
@@ -98,7 +99,9 @@ export const startApp = async (deps: AppDeps) => {
   void weather.poll()
   const weatherTimer = setInterval(() => void weather.poll(), WEATHER_POLL_MS)
   const sunset = createSunsetLights(ctx, apiTarget)
-  const page = createPage(ctx, { hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names, rack: rackEnergy.current, fridge: fridgeEnergy.current, heating: heatingMeter.current }, sunsetNext: sunset.next })
+  // La vue « Instant » du graphique : la dernière puissance de chaque source, gardée une heure en mémoire.
+  const liveSeries = createLiveSeries({ cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, ac: acEnergy.current, rack: rackEnergy.current, fridge: fridgeEnergy.current, heating: heatingMeter.current }, ctx.now)
+  const page = createPage(ctx, { live: liveSeries.read, hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names, rack: rackEnergy.current, fridge: fridgeEnergy.current, heating: heatingMeter.current }, sunsetNext: sunset.next })
 
   // La surveillance de la box : les appareils connus et invités, leurs connexions (via GET /box de House API).
   const boxWatcher = createBoxWatcher(ctx, apiTarget)
@@ -110,24 +113,13 @@ export const startApp = async (deps: AppDeps) => {
 
   // L'énergie des caméras (estimation) : un relevé de la puissance PoE par minute.
   // Celle des lampes Hue (la puissance estimée par House API), celle du mini PC (le processeur seul) et celle des pompes à chaleur (la puissance dite par chaque unité) suivent le même rythme.
-  void cameraEnergy.sample()
-  void lampEnergy.sample()
-  void machineEnergy.sample()
-  void acEnergy.sample()
-  void rackEnergy.sample()
-  void fridgeEnergy.sample()
-  void heatingMeter.sample()
-  void temperatures.sample()
-  const energyTimer = setInterval(() => {
-    void cameraEnergy.sample()
-    void lampEnergy.sample()
-    void machineEnergy.sample()
-    void acEnergy.sample()
-    void rackEnergy.sample()
-    void fridgeEnergy.sample()
-    void heatingMeter.sample()
+  // Les points « Instant » sont pris une fois tous les relevés du tour terminés.
+  const sampleEnergy = (): void => {
+    void Promise.allSettled([cameraEnergy.sample(), lampEnergy.sample(), machineEnergy.sample(), acEnergy.sample(), rackEnergy.sample(), fridgeEnergy.sample(), heatingMeter.sample()]).then(liveSeries.record)
     void temperatures.sample()
-  }, 60_000)
+  }
+  sampleEnergy()
+  const energyTimer = setInterval(sampleEnergy, 60_000)
 
   // L'allumage des lampes au coucher du soleil : un tour par minute (l'heure prévue, une fois par jour).
   void sunset.tick()

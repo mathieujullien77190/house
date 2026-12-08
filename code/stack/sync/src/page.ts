@@ -31,6 +31,7 @@ import { readLampEnergy } from './lampEnergy.ts'
 import { readMachineEnergy } from './machineEnergy.ts'
 import { readFridgeEnergy, readRackEnergy, readRackInside } from './rackEnergy.ts'
 import { HEATING_RUNS_MAX_SECONDS, readEnergySeries, readHeatingRuns } from './energySeries.ts'
+import type { LivePoint } from './liveSeries.ts'
 import type { ApiTarget } from './power.ts'
 import { parseRange } from './range.ts'
 import { readSavedIds } from './savedClips.ts'
@@ -84,9 +85,9 @@ export interface CurrentWatts {
 const CLIPS_LISTING_MS = 30_000
 const SNAPSHOTS_LISTING_MS = 5 * 60_000
 
-export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; resetLiveFpsCheck: () => void; watts: CurrentWatts; sunsetNext: () => number | null }) => {
+export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; resetLiveFpsCheck: () => void; watts: CurrentWatts; sunsetNext: () => number | null; live: () => LivePoint[] }) => {
   const { db, config, settings } = ctx
-  const { hueLog, resetLiveFpsCheck, watts, sunsetNext } = deps
+  const { hueLog, resetLiveFpsCheck, watts, sunsetNext, live } = deps
   const testServo = createServoTester({ fetch: ctx.fetch })
   const dataDir = config.dataDir
   const webDir = config.webDir
@@ -223,6 +224,7 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
       const current = watts.machine()
       return sendJson(res, 200, { ...readMachineEnergy(db), watts: current, on: current !== null })
     }
+    if (pathname === '/api/energy-live') return sendJson(res, 200, { points: live() })
     if (pathname === '/api/energy-series') {
       // La fenêtre demandée (secondes) ; par défaut les 7 derniers jours.
       const now = Math.floor(Date.now() / 1000)

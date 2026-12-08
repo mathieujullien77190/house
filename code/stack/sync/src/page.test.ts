@@ -34,6 +34,7 @@ const setup = (env: Record<string, string> = {}, prepare: (ctx: TestContext) => 
   const sunset: { next: number | null } = { next: null }
   const watts: CurrentWatts = { cameras: () => new Map([['cam', 6.5]]), lamps: () => new Map([['Spot', 4]]), machine: () => 12.5, cameraOn: () => new Map([['cam', true]]), lampOn: () => new Map([['Spot', false]]), ac: () => new Map([['salon', 20]]), acOn: () => new Map([['salon', true]]), acNames: () => new Map([['salon', 'Salon']]) }
   const page = createPage(ctx, {
+    live: () => [{ source: 'rack', at: 60, watts: 42 }],
     hueLog: { list: (params) => (hueCalls.push(params.toString()), { status: { configured: false, listening: false, lastEventAt: null }, entries: [] }) },
     resetLiveFpsCheck: () => void resets.push('reset'),
     watts,
@@ -204,6 +205,12 @@ test('/api/energy-series : les points et les chauffes de la fenêtre, 7 jours pa
   const long = await get(`/api/energy-series?from=${hour - 31 * 86_400}&to=${hour + 60}`)
   assert.deepEqual(long.points.map((point) => point.wh), [8, 4])
   assert.deepEqual(long.runs, [{ ...run, watts: [] }])
+})
+
+test('/api/energy-live : les puissances de la dernière heure', async () => {
+  const { call, login } = setup()
+  const cookie = await login()
+  assert.deepEqual(json(await call({ url: '/api/energy-live', cookie })), { points: [{ source: 'rack', at: 60, watts: 42 }] })
 })
 
 test('/api/table : une page d\'une table, ou 404', async () => {

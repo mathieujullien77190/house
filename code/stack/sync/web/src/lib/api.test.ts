@@ -15,6 +15,7 @@ import {
   fetchRackEnergy,
   fetchFridgeEnergy,
   fetchEnergySeries,
+  fetchEnergyLive,
   fetchSunsetLights,
   fetchServos,
   fetchSettings,
@@ -116,6 +117,12 @@ describe('lectures', () => {
     expect(lastCall()[0]).toBe('/api/energy-series?from=10&to=20')
     answer({ points: [] })
     expect(await fetchEnergySeries(10, 20)).toEqual({ points: [], runs: [] })
+  })
+
+  it('fetchEnergyLive lit les mesures de la dernière heure', async () => {
+    answer({ points: [{ at: 1 }] })
+    expect(await fetchEnergyLive()).toEqual([{ at: 1 }])
+    expect(lastCall()[0]).toBe('/api/energy-live')
   })
 
   it('fetchOverview : complète ou seulement la base', async () => {

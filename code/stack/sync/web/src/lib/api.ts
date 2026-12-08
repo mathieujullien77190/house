@@ -4,7 +4,7 @@ import type { LanAccessKey, LanAccessSettings } from '@/components/LanAccess'
 import type { SunsetLightsSettings } from '@/components/SunsetLights'
 import type { ServoPatch, ServoSettings } from '@/components/ServosSettings'
 import { NO_FILTER, filterQuery } from '@/lib/filter'
-import type { AcEnergy, EnergyPoint, HeatingRun, RackEnergy, CameraEnergy, ClipGroup, Docker, Filter, FilteredPage, HeatingEnergy, HueBridge, TemperaturePoint, LampEnergy, MachineEnergy, NetworkInterface, Overview, Page, Row, Specs, System } from '@/types'
+import type { AcEnergy, EnergyPoint, LivePoint, HeatingRun, RackEnergy, CameraEnergy, ClipGroup, Docker, Filter, FilteredPage, HeatingEnergy, HueBridge, TemperaturePoint, LampEnergy, MachineEnergy, NetworkInterface, Overview, Page, Row, Specs, System } from '@/types'
 
 export class ApiError extends Error {
   status: number
@@ -87,6 +87,7 @@ export const fetchEnergySeries = async (from: number, to: number): Promise<{ poi
   const data = (await (await request(`/api/energy-series?from=${from}&to=${to}`)).json()) as { points: EnergyPoint[]; runs?: HeatingRun[] }
   return { points: data.points, runs: data.runs ?? [] }
 }
+export const fetchEnergyLive = async (): Promise<LivePoint[]> => ((await (await request('/api/energy-live')).json()) as { points: LivePoint[] }).points
 export const fetchRackEnergy = async (): Promise<RackEnergy> => (await request('/api/rack-energy')).json()
 
 /** La consommation mesurée du frigo. */

@@ -14,8 +14,9 @@ export const SOURCES: { id: EnergySource; label: string; tone: SliceTone }[] = [
 /** Au départ : tout sauf les caméras et le processeur, déjà contenus dans la baie mesurée. */
 export const DEFAULT_SOURCES: EnergySource[] = ['ac', 'heating', 'rack', 'fridge', 'lamps']
 
-export type RangeId = 'day' | 'week' | 'month' | 'all' | 'custom'
+export type RangeId = 'instant' | 'day' | 'week' | 'month' | 'all' | 'custom'
 export const RANGES: { id: RangeId; label: string }[] = [
+  { id: 'instant', label: 'Instant' },
   { id: 'day', label: '24 h' },
   { id: 'week', label: '7 jours' },
   { id: 'month', label: '30 jours' },
@@ -23,8 +24,11 @@ export const RANGES: { id: RangeId; label: string }[] = [
   { id: 'custom', label: 'Dates…' },
 ]
 /** Les jours de chaque période fixe ; « Tout » : la fenêtre la plus longue servie. */
-export const RANGE_DAYS: Record<Exclude<RangeId, 'custom'>, number> = { day: 1, week: 7, month: 30, all: 400 }
+export const RANGE_DAYS: Record<Exclude<RangeId, 'custom'>, number> = { instant: 1 / 24, day: 1, week: 7, month: 30, all: 400 }
 export const DEFAULT_RANGE: RangeId = 'week'
+
+/** La phrase sous le graphique en vue « Instant ». */
+export const INSTANT_NOTE = 'Dernière heure : une mesure par minute.'
 
 /** Le graphique ne montre que la puissance. */
 export const WATTS_SUFFIX = 'W'
@@ -57,7 +61,7 @@ export const CHART_LABEL = 'Consommation électrique dans le temps, une courbe p
 export const EMPTY_TEXT = 'Pas assez de relevés sur cette période.'
 export const NONE_TEXT = 'Aucune source choisie.'
 /** L'en-tête de la colonne « période » du tableau, selon la période choisie. */
-export const PERIOD_LABELS: Record<RangeId, string> = { day: 'Sur 24 h', week: 'Sur 7 jours', month: 'Sur 30 jours', all: 'Sur tout le suivi', custom: 'Sur la période' }
+export const PERIOD_LABELS: Record<RangeId, string> = { instant: 'Heure en cours', day: 'Sur 24 h', week: 'Sur 7 jours', month: 'Sur 30 jours', all: 'Sur tout le suivi', custom: 'Sur la période' }
 
 export const BAR_CLASS = 'my-2 flex flex-wrap items-center gap-2'
 export const DATES_CLASS = 'flex flex-wrap items-center gap-2 text-[0.85rem] text-muted'

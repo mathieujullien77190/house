@@ -15,7 +15,7 @@ Script TypeScript Node 24 (`src/index.ts`, simple point d'entrée), sans dépend
 - `POST /login` avec `HOUSE_KEY` = `API_KEY` : clé de moins de 8 caractères = aucune session ; trop d'essais ratés par adresse : 429 (`attempts.ts`, `session.ts`).
 - Réglages : `/api/settings`, `/api/servos`, `/api/lan-access`, `/api/sunset-lights` (`src/CLAUDE.md`).
 - `/api/overview?part=database` évite de parcourir le disque ; sinon `clips/` et `snapshots/` sont listés à part et mis en cache (~140 000 fichiers : 2 à 4 s sans cache).
-- `/api/camera-energy`, `/api/lamp-energy`, `/api/machine-energy`, `/api/heating-energy`, `/api/ac-energy`, `/api/rack-energy` : arbre de consommation de l'onglet Consommation ; `/api/energy-series?from=&to=` (secondes) : énergie et coût par source et par heure, pour son graphique (`energySeries.ts`).
+- `/api/camera-energy`, `/api/lamp-energy`, `/api/machine-energy`, `/api/heating-energy`, `/api/ac-energy`, `/api/rack-energy` : arbre de consommation de l'onglet Consommation ; `/api/energy-series?from=&to=` (secondes) : énergie et coût par source et par heure, pour son graphique (`energySeries.ts`) ; `/api/energy-live` : puissances de la dernière heure, gardées en mémoire (`liveSeries.ts`, vue « Instant »).
 - `/files/…` gère `Range` (206, `range.ts`). Pagination bornée (`data.ts`). Une erreur de requête répond 500 sans arrêter le service.
 
 ## Découpe du code
