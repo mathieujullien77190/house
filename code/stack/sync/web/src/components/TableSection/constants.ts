@@ -47,3 +47,13 @@ export const MATCH_LABELS: Record<'camera' | 'name' | 'cle', string> = {
 export const MATCH_ALL: Record<'camera' | 'name' | 'cle', string> = { camera: 'Toutes', name: 'Tous', cle: 'Toutes' }
 export const DATE_LABEL = 'Date'
 export const CLEAR_LABEL = 'Effacer les filtres'
+
+/** La courbe d'une ligne : `heating_log.watts` porte les puissances mesurées pendant la chauffe (une toutes les 10 s, séparées par des virgules), dessinées dans le détail. */
+export const CURVE_COLUMNS: Record<string, { column: string; start: string; stepSeconds: number; label: string; unit: string }> = {
+  heating_log: { column: 'watts', start: 'started_at', stepSeconds: 10, label: 'Puissance pendant la chauffe', unit: ' W' },
+}
+/** Sous ce seuil (W), le chauffage ne chauffe pas : ces valeurs (la descente à zéro) ne sont ni dessinées ni comptées dans la moyenne. */
+export const CURVE_MIN_WATTS = 5
+export const CURVE_CLASS = 'mt-2 flex flex-col gap-1'
+export const CURVE_NOTE_CLASS = 'm-0 font-mono text-[0.78rem] text-muted'
+export const CURVE_EMPTY_TEXT = 'Pas assez de mesures pour une courbe.'

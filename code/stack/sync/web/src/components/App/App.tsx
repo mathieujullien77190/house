@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '@/lib/useTheme'
 import { EMPTY_HISTORY, addSystemSample, type LiveHistory } from '@/lib/live'
-import { fetchAcEnergy, fetchCameraEnergy, fetchHeatingEnergy, fetchLampEnergy, fetchMachineEnergy, fetchOverview, fetchDocker, fetchHue, fetchNetwork, fetchSpecs, fetchSystem, isLoginRequired, login, logout } from '@/lib/api'
-import type { AcEnergy, CameraEnergy, Media, Docker, HeatingEnergy, HueBridge, LampEnergy, MachineEnergy, NetworkInterface, Overview, Specs, System } from '@/types'
+import { fetchAcEnergy, fetchRackEnergy, fetchCameraEnergy, fetchHeatingEnergy, fetchLampEnergy, fetchMachineEnergy, fetchOverview, fetchDocker, fetchHue, fetchNetwork, fetchSpecs, fetchSystem, isLoginRequired, login, logout } from '@/lib/api'
+import type { AcEnergy, RackEnergy, CameraEnergy, Media, Docker, HeatingEnergy, HueBridge, LampEnergy, MachineEnergy, NetworkInterface, Overview, Specs, System } from '@/types'
 import AppUI from './UI'
 import { DEFAULT_TAB, DESKTOP_QUERY, DOCS_HASH, LIVE_CAPACITY, LIVE_MS, REFRESH_MS } from './constants'
 import type { Status, TabId } from './types'
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+
+/** L'onglet d'ouverture : Documentation si l'adresse est celle d'une page de la doc (favori, lien reçu) ; mais un rechargement de la page revient toujours à l'onglet par défaut et retire cette adresse. */
+const firstTab = (): TabId => {
+  if (!window.location.hash.startsWith(DOCS_HASH)) return DEFAULT_TAB
+  const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  if (navigation?.type !== 'reload') return 'docs'
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  return DEFAULT_TAB
+}
 
 /** Une lecture secondaire : si elle échoue la page marche quand même (null), sauf une session expirée, qui ramène au formulaire. */
 const soft = <T,>(request: Promise<T>): Promise<T | null> =>
@@ -30,6 +39,7 @@ const App = () => {
   const [machineEnergy, setMachineEnergy] = useState<MachineEnergy | null>(null)
   const [heatingEnergy, setHeatingEnergy] = useState<HeatingEnergy | null>(null)
   const [acEnergy, setAcEnergy] = useState<AcEnergy | null>(null)
+  const [rackEnergy, setRackEnergy] = useState<RackEnergy | null>(null)
   const [system, setSystem] = useState<System | null>(null)
   const [specs, setSpecs] = useState<Specs | null>(null)
   const [docker, setDocker] = useState<Docker | null>(null)
@@ -41,7 +51,7 @@ const App = () => {
   const [loadedAt, setLoadedAt] = useState('')
   const [media, setMedia] = useState<Media | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
-  const [tab, setTab] = useState<TabId>(() => (window.location.hash.startsWith(DOCS_HASH) ? 'docs' : DEFAULT_TAB))
+  const [tab, setTab] = useState<TabId>(firstTab)
 
   // Compte les déconnexions : un chargement parti avant « Quitter » ne doit pas rouvrir la page quand il finit.
   const generation = useRef(0)
@@ -57,18 +67,23 @@ const App = () => {
     } else if (target === 'system') {
       // Le reste est secondaire (si une mesure ne se lit pas, la page marche quand même) et se charge en parallèle.
       const next = await fetchOverview(true)
-      const [nextEnergy, nextLampEnergy, nextMachineEnergy, nextHeatingEnergy, nextAcEnergy, nextSystem, nextSpecs, nextNetwork, nextBridge] = await Promise.all([soft(fetchCameraEnergy()), soft(fetchLampEnergy()), soft(fetchMachineEnergy()), soft(fetchHeatingEnergy()), soft(fetchAcEnergy()), soft(fetchSystem()), soft(fetchSpecs()), soft(fetchNetwork()), soft(fetchHue())])
+      const [nextSystem, nextSpecs, nextNetwork, nextBridge] = await Promise.all([soft(fetchSystem()), soft(fetchSpecs()), soft(fetchNetwork()), soft(fetchHue())])
       if (generation.current !== started) return
       setOverview(next)
+      setSystem(nextSystem)
+      setSpecs(nextSpecs)
+      setNetwork(nextNetwork)
+      setBridge(nextBridge)
+    } else if (target === 'energy') {
+      // La consommation : chaque source est secondaire (une mesure qui ne se lit pas n'a pas de ligne) ; le graphique se lit lui-même.
+      const [nextEnergy, nextLampEnergy, nextMachineEnergy, nextHeatingEnergy, nextAcEnergy, nextRackEnergy] = await Promise.all([soft(fetchCameraEnergy()), soft(fetchLampEnergy()), soft(fetchMachineEnergy()), soft(fetchHeatingEnergy()), soft(fetchAcEnergy()), soft(fetchRackEnergy())])
+      if (generation.current !== started) return
       setCameraEnergy(nextEnergy)
       setLampEnergy(nextLampEnergy)
       setMachineEnergy(nextMachineEnergy)
       setHeatingEnergy(nextHeatingEnergy)
       setAcEnergy(nextAcEnergy)
-      setSystem(nextSystem)
-      setSpecs(nextSpecs)
-      setNetwork(nextNetwork)
-      setBridge(nextBridge)
+      setRackEnergy(nextRackEnergy)
     } else if (target === 'docker') {
       const next = await soft(fetchDocker())
       if (generation.current === started) setDocker(next)
@@ -171,6 +186,7 @@ const App = () => {
       machineEnergy={machineEnergy}
       heatingEnergy={heatingEnergy}
       acEnergy={acEnergy}
+      rackEnergy={rackEnergy}
       system={system}
       specs={specs}
       history={history}

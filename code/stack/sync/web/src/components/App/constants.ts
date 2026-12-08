@@ -12,6 +12,7 @@ export const DOCS_HASH = '#doc/'
 export const TABS: { id: TabId; label: string }[] = [
   { id: 'db', label: 'Base' },
   { id: 'disk', label: 'Disque' },
+  { id: 'energy', label: 'Consommation' },
   { id: 'system', label: 'Machine' },
   { id: 'docker', label: 'Docker' },
   { id: 'automations', label: 'Automatisations' },
@@ -63,7 +64,6 @@ export const NETWORK_MISSING_TEXT = 'Réseau indisponible.'
 export const MEMORY_CHART_LABEL = 'Mémoire utilisée et disponible'
 export const CPU_CHART_LABEL = 'Part du processeur utilisée et libre'
 export const SYSTEM_MISSING_TEXT = 'Mesure indisponible.'
-export const ENERGY_MISSING_TEXT = 'Consommation électrique (estimation) indisponible.'
 export const LOADING_TEXT = 'Chargement…'
 
 /** Les graphiques l'un sous l'autre de 360 à 1024 px (mobile), côte à côte au-delà (bureau). */
@@ -86,7 +86,9 @@ export const ADDRESS_ROWS: string[][] = [
   ['192.168.1.81', 'Pont Philips Hue', '80, 443'],
   ['192.168.1.144', 'ESP32 des volets Somfy (ESPSomfy-RTS, volet cuisine)', '80'],
   ['192.168.1.115', 'ESP32 servos des volets (page « Volet salon »)', '80'],
-  ['192.168.1.200', 'Prise TP-Link Kasa HS100', '9999'],
+  ['192.168.1.201', 'Prise TP-Link Tapo P110 (chauffage de la volière)', '80'],
+  ['192.168.1.114', 'Prise TP-Link Tapo P110 (baie réseau, mesure)', '80'],
+  ['192.168.1.101', 'Prise TP-Link Tapo P110 (libre, pas encore utilisée)', '80'],
   ['192.168.1.130', 'Clim chambre invité (module MAC-577IF-E)', '80'],
   ['192.168.1.91', 'Clim chambre Matou (module MAC-577IF-E)', '80'],
   ['192.168.1.6', 'Clim salon (module MAC-577IF-E)', '80'],

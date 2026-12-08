@@ -12,6 +12,8 @@ import {
   fetchLampEnergy,
   fetchMachineEnergy,
   fetchAcEnergy,
+  fetchRackEnergy,
+  fetchEnergySeries,
   fetchSunsetLights,
   fetchServos,
   fetchSettings,
@@ -93,6 +95,7 @@ describe('lectures', () => {
     ['fetchMachineEnergy', fetchMachineEnergy, '/api/machine-energy'],
     ['fetchHeatingEnergy', fetchHeatingEnergy, '/api/heating-energy'],
     ['fetchAcEnergy', fetchAcEnergy, '/api/ac-energy'],
+    ['fetchRackEnergy', fetchRackEnergy, '/api/rack-energy'],
   ])('%s lit %s', async (_name, read, path) => {
     answer({ ok: true })
     expect(await read()).toEqual({ ok: true })
@@ -103,6 +106,14 @@ describe('lectures', () => {
     answer({ points: [{ at: 1 }] })
     expect(await fetchTemperatures(7)).toEqual([{ at: 1 }])
     expect(lastCall()[0]).toBe('/api/temperatures?days=7')
+  })
+
+  it('fetchEnergySeries lit les points et les chauffes de la fenêtre ; sans chauffes dans la réponse : aucune', async () => {
+    answer({ points: [{ at: 1 }], runs: [{ at: 2 }] })
+    expect(await fetchEnergySeries(10, 20)).toEqual({ points: [{ at: 1 }], runs: [{ at: 2 }] })
+    expect(lastCall()[0]).toBe('/api/energy-series?from=10&to=20')
+    answer({ points: [] })
+    expect(await fetchEnergySeries(10, 20)).toEqual({ points: [], runs: [] })
   })
 
   it('fetchOverview : complète ou seulement la base', async () => {

@@ -1,5 +1,4 @@
-import { formatDuration } from '@/lib/format'
-import type { AcEnergy, CameraEnergy, EnergyNode, HeatingEnergy, LampEnergy, MachineEnergy } from '@/types'
+import type { AcEnergy, RackEnergy, CameraEnergy, EnergyNode, HeatingEnergy, LampEnergy, MachineEnergy } from '@/types'
 
 const ENERGY_ROOT_LABEL = 'Consommation électrique (estimation)'
 const CAMERAS_LABEL = 'Caméras'
@@ -7,10 +6,9 @@ const LAMPS_LABEL = 'Lampes Hue'
 const HEATING_LABEL = 'Chauffage (prise volière)'
 const MACHINE_LABEL = 'Mini PC (processeur seul)'
 const AC_LABEL = 'Pompes à chaleur'
-/** L'unité dont le module donne la puissance du groupe extérieur entier (les autres ne donnent que leur ventilateur intérieur). */
-const AC_OUTDOOR_UNIT = 'chambre-matou'
-const AC_OUTDOOR_SUFFIX = ' + groupe extérieur'
-const AC_FAN_SUFFIX = ' (ventilateur)'
+/** La baie réseau, mesurée par sa prise : elle contient le mini PC, les caméras (PoE des switchs) et le reste (switchs, box, pont Hue, reste du mini PC). */
+const RACK_LABEL = 'Baie réseau (mesurée)'
+const RACK_REST_LABEL = 'Reste (switchs, box, pont Hue, reste du mini PC)'
 /** Ce que le compteur Linky voit de la puissance annoncée par les unités : mesuré trois fois le 7 décembre 2026 (0,78, 0,78 et 0,76). La base garde la valeur brute ; ce rapport ne sert qu'au « coût estimé » affiché. */
 export const AC_LINKY_RATIO = 0.77
 
@@ -38,45 +36,49 @@ export const sumNode = (id: string, label: string, children: EnergyNode[]): Ener
 })
 
 /** L’arbre de la consommation : racine (tout), puis caméras, lampes Hue, mini PC, chauffage et pompes à chaleur, puis chaque appareil ; null si aucune source ne répond. Une source absente n’a pas de branche. */
-export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy | null, machine: MachineEnergy | null, heating: HeatingEnergy | null = null, ac: AcEnergy | null = null): EnergyNode | null => {
+export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy | null, machine: MachineEnergy | null, heating: HeatingEnergy | null = null, ac: AcEnergy | null = null, rack: RackEnergy | null = null): EnergyNode | null => {
   const groups: EnergyNode[] = []
-  if (cameras) {
-    const leaves = cameras.cameras.map((c) => leafNode(`camera:${c.camera}`, c.camera, c))
-    groups.push(sumNode('cameras', CAMERAS_LABEL, leaves))
+  const machineNode = machine ? leafNode('machine', MACHINE_LABEL, machine) : null
+  const camerasNode = cameras ? sumNode('cameras', CAMERAS_LABEL, cameras.cameras.map((c) => leafNode(`camera:${c.camera}`, c.camera, c))) : null
+  const inside = [machineNode, camerasNode].filter((node): node is EnergyNode => node !== null)
+  if (rack && rack.since !== null) {
+    // La baie mesurée contient le mini PC et les caméras : ils y sont rangés, suivis du reste (la mesure moins eux). Le reste n'existe que depuis la mesure :
+    // son énergie et son coût sont ceux de la baie moins ceux du mini PC et des caméras sur la même période (`inside`), jamais sous zéro.
+    const rest = leafNode('rack-rest', RACK_REST_LABEL, {
+      watts: rack.watts === null ? null : Math.max(0, rack.watts - inside.reduce((sum, node) => sum + (node.watts ?? 0), 0)),
+      kwh: Math.max(0, rack.kwh - (rack.inside?.kwh ?? 0)),
+      cost: Math.max(0, rack.cost - (rack.inside?.cost ?? 0)),
+      on: rack.on,
+      onSeconds: rack.onSeconds,
+      onSince: rack.onSince,
+    })
+    groups.push(sumNode('rack', RACK_LABEL, [...inside, rest]))
+  } else {
+    groups.push(...inside.slice().reverse())
   }
   if (lamps) {
     const leaves = lamps.lamps.map((l) => leafNode(`lamp:${l.lamp}`, l.lamp, l))
     groups.push(sumNode('lamps', LAMPS_LABEL, leaves))
   }
-  if (machine) groups.push(leafNode('machine', MACHINE_LABEL, machine))
   if (heating) groups.push(leafNode('heating', HEATING_LABEL, heating))
   if (ac) {
-    const leaves = ac.units.map((u) => ({ ...leafNode(`ac:${u.unit}`, `${u.name}${u.unit === AC_OUTDOOR_UNIT ? AC_OUTDOOR_SUFFIX : AC_FAN_SUFFIX}`, u), estimatedCost: u.cost * AC_LINKY_RATIO }))
-    const group = sumNode('ac', AC_LABEL, leaves)
-    groups.push({ ...group, estimatedCost: group.cost * AC_LINKY_RATIO })
+    // Une seule ligne : les unités partagent un groupe extérieur, leur détail (une unité porte tout le groupe, les autres leur ventilateur) n'a pas de sens par pièce.
+    // Puissance, énergie et coût : la somme des unités ; allumée : dès qu'une unité l'est ; temps allumé : celui de l'unité restée le plus longtemps en marche.
+    const known = ac.units.filter((u) => u.on !== null)
+    const timed = ac.units.flatMap((u) => (u.onSeconds === null ? [] : [{ onSeconds: u.onSeconds, onSince: u.onSince }]))
+    const longest = timed.reduce<(typeof timed)[number] | null>((best, u) => (best === null || u.onSeconds > best.onSeconds ? u : best), null)
+    const cost = ac.units.reduce((sum, u) => sum + u.cost, 0)
+    groups.push({
+      ...leafNode('ac', AC_LABEL, {
+        watts: ac.units.some((u) => u.watts !== null) ? ac.units.reduce((sum, u) => sum + (u.watts ?? 0), 0) : null,
+        kwh: ac.units.reduce((sum, u) => sum + u.kwh, 0),
+        cost,
+        on: known.length === 0 ? null : known.some((u) => u.on),
+        onSeconds: longest?.onSeconds ?? null,
+        onSince: longest?.onSince ?? null,
+      }),
+      estimatedCost: cost * AC_LINKY_RATIO,
+    })
   }
   return groups.length > 0 ? sumNode('root', ENERGY_ROOT_LABEL, groups) : null
 }
-
-const wattsText = (watts: number | null): string => (watts === null ? '— W' : `${watts.toFixed(1).replace('.', ',')} W`)
-const kwhText = (kwh: number): string => `${kwh.toFixed(3).replace('.', ',')} kWh`
-const euroText = (euros: number): string => `${euros.toFixed(2).replace('.', ',')} €`
-
-/** Le coût d’un nœud ; pour les pompes à chaleur, les deux : « 0,40 € brut · 0,31 € estimé ». */
-const costText = (node: EnergyNode): string => (node.estimatedCost === undefined ? euroText(node.cost) : `${euroText(node.cost)} brut · ${euroText(node.estimatedCost)} estimé`)
-
-/** Les trois chiffres d’un nœud : puissance actuelle, énergie depuis le début, coût. */
-export const energyFigures = (node: EnergyNode): string => `${wattsText(node.watts)} · ${kwhText(node.kwh)} · ${costText(node)}`
-
-/** Le quatrième chiffre d’un appareil : « allumé 3 j 04 h 12 » ; « allumé — » tant que son temps n’a jamais été relevé. */
-export const onTimeText = (node: EnergyNode): string => `allumé ${node.onSeconds === null ? '—' : formatDuration(node.onSeconds)}`
-
-/** L’infobulle du temps allumé : depuis quand il est suivi (« depuis le 2 déc. 2026 ») ; vide si on ne le sait pas. */
-export const onSinceTitle = (node: EnergyNode): string | undefined =>
-  node.onSince === null ? undefined : `depuis le ${new Date(node.onSince).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' })}`
-
-/** Pour un groupe : « 6 / 8 allumés » (les appareils dont l’état est connu) ; vide si aucun ne l’est. */
-export const litText = (node: EnergyNode): string => (node.lit ? `${node.lit.on} / ${node.lit.total} allumés` : '')
-
-/** Ce que montre un groupe replié : les trois chiffres, puis le nombre d’appareils allumés s’il est connu. */
-export const groupFigures = (node: EnergyNode): string => [energyFigures(node), litText(node)].filter((part) => part !== '').join(' · ')

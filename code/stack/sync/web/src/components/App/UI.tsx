@@ -1,10 +1,10 @@
 import { Fragment, Suspense, lazy } from 'react'
-import { Button, CodeBlock, Collapsible, Notice, Page, LineChart, PieChart, SimpleTable, SpecList, TopBar } from '@house/ui'
+import { Button, CodeBlock, Collapsible, Notice, Page, LineChart, PieChart, SimpleTable, SpecList, TopBar, Totals } from '@house/ui'
 import Automations from '@/components/Automations'
 import ClipsSection from '@/components/ClipsSection'
 import SettingsSection from '@/components/SettingsSection'
 import KeyForm from '@/components/KeyForm'
-import EnergyTree from '@/components/EnergyTree'
+import EnergyChart from '@/components/EnergyChart'
 import MediaPanel from '@/components/MediaPanel'
 import TableSection from '@/components/TableSection'
 import TemperatureChart from '@/components/TemperatureChart'
@@ -20,13 +20,13 @@ import {
 } from '@/lib/docker'
 import { memoryPercent } from '@/lib/live'
 import { buildEnergyTree } from '@/lib/energyTree'
+import { liveTotals } from '@/lib/liveWatts'
 import { buildBridgeItems, bridgeSummary } from '@/lib/hue'
 import { buildLinkItems, linkSummary } from '@/lib/network'
 import { buildSpecItems } from '@/lib/specs'
 import { buildCpuChart, buildMemoryChart } from '@/lib/system'
 import {
   BACKUP_TITLE,
-  ENERGY_MISSING_TEXT,
   CPU_CHART_LABEL,
   CPU_MEMORY_TITLE,
   MEMORY_CHART_LABEL,
@@ -82,7 +82,7 @@ import type { AppUIProps } from './types'
 /** La documentation (le texte de toutes ses pages et Mermaid) n'est chargée qu'à l'ouverture de son onglet. */
 const Documentation = lazy(() => import('@/components/Documentation'))
 
-const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, system, specs, docker, history, network, bridge, specsOpen, loadedAt, media, refreshTick, tab, onTab, onConnect, onLogout, theme, onTheme, onOpen, onClose }: AppUIProps) => {
+const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, rackEnergy = null, system, specs, docker, history, network, bridge, specsOpen, media, refreshTick, tab, onTab, onConnect, onLogout, theme, onTheme, onOpen, onClose }: AppUIProps) => {
   const ready = status === 'ready'
   const memoryChart = system ? buildMemoryChart(system) : null
   const cpuChart = system ? buildCpuChart(system) : null
@@ -91,8 +91,8 @@ const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEne
   const specItems = specs ? buildSpecItems(specs) : []
   const linkItems = network ? buildLinkItems(network) : []
   const diskChart = overview ? buildDiskChart(overview) : null
-  const energyTree = buildEnergyTree(cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy)
-  const statusText = status === 'checking' ? CHECKING_TEXT : status === 'locked' ? LOCKED_TEXT : loadedAt ? `mis à jour ${loadedAt}` : ''
+  const energyTree = buildEnergyTree(cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, rackEnergy)
+  const statusText = status === 'checking' ? CHECKING_TEXT : status === 'locked' ? LOCKED_TEXT : ''
   return (
     <Page>
       <TopBar
@@ -213,9 +213,11 @@ const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEne
                   )}
                 </div>
               </Collapsible>
-              <div className={GRID_CLASS}>
-                <section>{energyTree ? <EnergyTree node={energyTree} /> : <Notice text={ENERGY_MISSING_TEXT} />}</section>
-              </div>
+            </>
+          ) : tab === 'energy' ? (
+            <>
+              <Totals totals={liveTotals(rackEnergy, heatingEnergy, acEnergy)} />
+              <EnergyChart refreshTick={refreshTick} tree={energyTree} />
             </>
           ) : tab === 'docker' ? (
             <>

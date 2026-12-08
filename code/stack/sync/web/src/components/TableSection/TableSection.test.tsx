@@ -4,7 +4,7 @@ import * as api from '@/lib/api'
 import type { FilteredPage, Row, TableSummary } from '@/types'
 import TableSection from '@/components/TableSection'
 import { renderCell } from './UI'
-import { decimalText, euroAmount, isTimestamp, mediaOf, sumsText } from './helpers'
+import { curvePoints, curveSummary, decimalText, euroAmount, isTimestamp, mediaOf, sumsText } from './helpers'
 
 vi.mock('@/lib/api', () => ({ fetchTable: vi.fn() }))
 const fetchTable = vi.mocked(api.fetchTable)
@@ -224,6 +224,35 @@ describe('TableSection', () => {
     expect(screen.getByText('gel annoncé')).toBeTruthy()
     fireEvent.click(row)
     await waitFor(() => expect(screen.queryByText('note')).toBeNull())
+  })
+})
+
+describe('courbe d’une chauffe', () => {
+  it('curvePoints : une valeur par pas depuis le début, sans celles sous le seuil ni les textes faux ; vide si la cellule n’est pas une liste', () => {
+    expect(curvePoints('1800, 1810,x,3,1790', 100, 10, 5)).toEqual([
+      { x: 100, y: 1800 },
+      { x: 110, y: 1810 },
+      { x: 140, y: 1790 },
+    ])
+    expect(curvePoints(null, 100, 10, 5)).toEqual([])
+    expect(curvePoints('1800', null, 10, 5)).toEqual([])
+  })
+
+  it('curveSummary : moyenne, minimum, maximum et nombre de mesures ; vide sans point', () => {
+    expect(curveSummary([{ y: 100 }, { y: 200.4 }, { y: 300 }], ' W')).toBe('moyenne 200 W · de 100 à 300 W · 3 mesures')
+    expect(curveSummary([], ' W')).toBe('')
+  })
+
+  it('heating_log : la courbe des puissances sous le détail de la ligne qui en porte, rien pour une ligne sans mesure', async () => {
+    fetchTable.mockResolvedValue(page([{ id: 1, started_at: 5, origin: 'règle', minutes: 5, temperature: 4.5, cost: 0.12, watts: '1800,1810,1790' }, { id: 2, started_at: 6, origin: 'main', minutes: 10, temperature: null, cost: 0.04, watts: null }]))
+    const table: TableSummary = { name: 'heating_log', columns: ['id', 'started_at', 'origin', 'minutes', 'temperature', 'cost', 'watts'], count: 2 }
+    render(<TableSection table={table} refreshTick={0} onOpen={() => undefined} />)
+    open()
+    fireEvent.click((await screen.findByText('règle')).closest('tr') as HTMLElement)
+    expect(await screen.findByText(/^moyenne 1.800 W · de 1.790 à 1.810 W · 3 mesures$/)).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Puissance pendant la chauffe' })).toBeTruthy()
+    fireEvent.click(screen.getByText('main').closest('tr') as HTMLElement)
+    await waitFor(() => expect(screen.queryByText(/^moyenne/)).toBeNull())
   })
 })
 

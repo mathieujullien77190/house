@@ -1,10 +1,10 @@
 import type { LiveHistory } from '@/lib/live'
 import type { Theme } from '@/lib/useTheme'
-import type { AcEnergy, CameraEnergy, Media, Docker, HeatingEnergy, HueBridge, LampEnergy, MachineEnergy, NetworkInterface, Overview, Specs, System } from '@/types'
+import type { AcEnergy, RackEnergy, CameraEnergy, Media, Docker, HeatingEnergy, HueBridge, LampEnergy, MachineEnergy, NetworkInterface, Overview, Specs, System } from '@/types'
 
 export type Status = 'locked' | 'checking' | 'ready'
 
-export type TabId = 'db' | 'disk' | 'system' | 'docker' | 'automations' | 'settings' | 'docs'
+export type TabId = 'db' | 'disk' | 'energy' | 'system' | 'docker' | 'automations' | 'settings' | 'docs'
 
 export interface AppUIProps {
   status: Status
@@ -17,6 +17,8 @@ export interface AppUIProps {
   machineEnergy: MachineEnergy | null
   heatingEnergy: HeatingEnergy | null
   acEnergy: AcEnergy | null
+  /** La baie réseau mesurée ; absente : pas de ligne. */
+  rackEnergy?: RackEnergy | null
   /** La mémoire et le processeur, null tant qu'ils ne sont pas lus. */
   system: System | null
   /** Les caractéristiques de la machine, null tant qu'elles ne sont pas lues. */

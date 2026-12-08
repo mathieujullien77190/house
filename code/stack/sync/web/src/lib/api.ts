@@ -4,7 +4,7 @@ import type { LanAccessKey, LanAccessSettings } from '@/components/LanAccess'
 import type { SunsetLightsSettings } from '@/components/SunsetLights'
 import type { ServoPatch, ServoSettings } from '@/components/ServosSettings'
 import { NO_FILTER, filterQuery } from '@/lib/filter'
-import type { AcEnergy, CameraEnergy, ClipGroup, Docker, Filter, FilteredPage, HeatingEnergy, HueBridge, TemperaturePoint, LampEnergy, MachineEnergy, NetworkInterface, Overview, Page, Row, Specs, System } from '@/types'
+import type { AcEnergy, EnergyPoint, HeatingRun, RackEnergy, CameraEnergy, ClipGroup, Docker, Filter, FilteredPage, HeatingEnergy, HueBridge, TemperaturePoint, LampEnergy, MachineEnergy, NetworkInterface, Overview, Page, Row, Specs, System } from '@/types'
 
 export class ApiError extends Error {
   status: number
@@ -83,6 +83,11 @@ export const fetchTemperatures = async (days: number): Promise<TemperaturePoint[
 export const fetchHeatingEnergy = async (): Promise<HeatingEnergy> => (await request('/api/heating-energy')).json()
 export const fetchMachineEnergy = async (): Promise<MachineEnergy> => (await request('/api/machine-energy')).json()
 export const fetchAcEnergy = async (): Promise<AcEnergy> => (await request('/api/ac-energy')).json()
+export const fetchEnergySeries = async (from: number, to: number): Promise<{ points: EnergyPoint[]; runs: HeatingRun[] }> => {
+  const data = (await (await request(`/api/energy-series?from=${from}&to=${to}`)).json()) as { points: EnergyPoint[]; runs?: HeatingRun[] }
+  return { points: data.points, runs: data.runs ?? [] }
+}
+export const fetchRackEnergy = async (): Promise<RackEnergy> => (await request('/api/rack-energy')).json()
 
 export const fetchTable = async (name: string, page: number, size: number, filter: Filter = NO_FILTER): Promise<FilteredPage<Row>> =>
   (await request(`/api/table?name=${encodeURIComponent(name)}&page=${page}&size=${size}${filterQuery(filter)}`)).json()

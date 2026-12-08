@@ -1,0 +1,115 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '@/lib/api'
+import { buildEnergyTree } from '@/lib/energyTree'
+import type { EnergyPoint, HeatingRun } from '@/types'
+import EnergyChart from '@/components/EnergyChart'
+import { DAY_SECONDS, EMPTY_TEXT, NONE_TEXT, RUNS_NOTE } from './constants'
+
+vi.mock('@/lib/api', () => ({ fetchEnergySeries: vi.fn() }))
+const fetchEnergySeries = vi.mocked(api.fetchEnergySeries)
+
+const lastWindow = () => {
+  const [from, to] = fetchEnergySeries.mock.calls[fetchEnergySeries.mock.calls.length - 1]
+  return { from, to }
+}
+const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+
+beforeEach(() => {
+  fetchEnergySeries.mockReset()
+  fetchEnergySeries.mockResolvedValue({ points: [], runs: [] })
+})
+
+describe('EnergyChart', () => {
+  it('au départ : 7 jours, tout sauf les caméras et le processeur, la note de l’intervalle, et le tableau sans arbre', async () => {
+    render(<EnergyChart refreshTick={0} tree={null} />)
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(1))
+    expect(lastWindow().to - lastWindow().from).toBe(7 * DAY_SECONDS)
+    expect(screen.getByText('Consommation dans le temps')).toBeTruthy()
+    expect(screen.getByText('0,00 kWh · 0,00 €')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: '7 jours' }).getAttribute('aria-selected')).toBe('true')
+    expect(pressed('Pompes à chaleur')).toBe('true')
+    expect(pressed('Caméras')).toBe('false')
+    expect(pressed('Mini PC (processeur)')).toBe('false')
+    expect(screen.getByText(EMPTY_TEXT)).toBeTruthy()
+    expect(screen.getByText('Moyenne par tranche de 3 heures.')).toBeTruthy()
+    expect(screen.getByText('Consommation électrique indisponible.')).toBeTruthy()
+  })
+
+  it('trace une courbe par source affichée ; la période de chaque source va au tableau, affichée ou non', async () => {
+    const at = Math.floor(Date.now() / 1000) - 3_600
+    const points: EnergyPoint[] = [
+      { source: 'ac', at: at - 86_400, wh: 500, cost: 0.1 },
+      { source: 'ac', at, wh: 1500, cost: 0.3 },
+      { source: 'machine', at, wh: 250, cost: 0.05 },
+    ]
+    fetchEnergySeries.mockResolvedValue({ points, runs: [] })
+    const tree = buildEnergyTree(null, null, { since: null, kwh: 9, cost: 1.5, watts: 10, on: true, onSeconds: 45, onSince: null })
+    const { container } = render(<EnergyChart refreshTick={0} tree={tree} />)
+    await waitFor(() => expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0))
+    // Le total du graphique : le processeur n'est pas compté en plus, la baie mesurée le contient.
+    expect(await screen.findByText('2,00 kWh · 0,40 €')).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Sur 7 jours' })).toBeTruthy()
+    const row = screen.getByText('Mini PC (processeur seul)').closest('tr') as HTMLElement
+    expect(row.textContent).toContain('0,25 kWh · 0,05 €')
+  })
+
+  it('une autre période recharge ; sur 24 h le chauffage montre chaque chauffe', async () => {
+    const run: HeatingRun = { at: Math.floor(Date.now() / 1000) - 600, seconds: 300, watts: [1800, 1810], mean: 1805 }
+    fetchEnergySeries.mockResolvedValue({ points: [], runs: [run] })
+    const { container } = render(<EnergyChart refreshTick={0} tree={null} />)
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('tab', { name: '24 h' }))
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(2))
+    expect(lastWindow().to - lastWindow().from).toBe(DAY_SECONDS)
+    expect(await screen.findByText(`Moyenne par heure. ${RUNS_NOTE}`)).toBeTruthy()
+    await waitFor(() => expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0))
+    // Sans le chauffage, la note ne parle plus des chauffes.
+    fireEvent.click(screen.getByRole('button', { name: 'Chauffage volière' }))
+    expect(screen.getByText('Moyenne par heure.')).toBeTruthy()
+  })
+
+  it('« Dates… » montre deux dates, et chacune recharge la période choisie', async () => {
+    render(<EnergyChart refreshTick={0} tree={null} />)
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(1))
+    expect(screen.queryByLabelText('Du')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Dates…' }))
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(2))
+    fireEvent.change(screen.getByLabelText('Du'), { target: { value: '2026-11-01' } })
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(3))
+    fireEvent.change(screen.getByLabelText('au'), { target: { value: '2026-11-03' } })
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(4))
+    expect(lastWindow().to - lastWindow().from).toBe(3 * DAY_SECONDS)
+    expect((screen.getByLabelText('Du') as HTMLInputElement).value).toBe('2026-11-01')
+    expect((screen.getByLabelText('au') as HTMLInputElement).value).toBe('2026-11-03')
+  })
+
+  it('les sources se cochent et se décochent ; aucune : le graphique laisse la place à une phrase', async () => {
+    render(<EnergyChart refreshTick={0} tree={null} />)
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Caméras' }))
+    expect(pressed('Caméras')).toBe('true')
+    for (const name of ['Pompes à chaleur', 'Chauffage volière', 'Baie réseau (mesurée)', 'Caméras', 'Lampes Hue']) fireEvent.click(screen.getByRole('button', { name }))
+    expect(screen.getByText(NONE_TEXT)).toBeTruthy()
+    expect(screen.queryByText(EMPTY_TEXT)).toBeNull()
+  })
+
+  it('recharge à chaque rafraîchissement de la page ; une lecture en échec garde ce qui est montré', async () => {
+    const { rerender } = render(<EnergyChart refreshTick={0} tree={null} />)
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(1))
+    fetchEnergySeries.mockRejectedValue(new Error('coupure'))
+    rerender(<EnergyChart refreshTick={1} tree={null} />)
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(2))
+    expect(screen.getByText('Consommation dans le temps')).toBeTruthy()
+  })
+
+  it('une réponse arrivée après le démontage est ignorée', async () => {
+    let resolve: (value: { points: EnergyPoint[]; runs: HeatingRun[] }) => void = () => undefined
+    fetchEnergySeries.mockReturnValue(new Promise((done) => (resolve = done)))
+    const { unmount } = render(<EnergyChart refreshTick={0} tree={null} />)
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(1))
+    unmount()
+    await act(async () => resolve({ points: [], runs: [] }))
+    expect(fetchEnergySeries).toHaveBeenCalledTimes(1)
+  })
+})

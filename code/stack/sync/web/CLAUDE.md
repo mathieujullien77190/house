@@ -4,16 +4,17 @@ Projet Vite + React + TypeScript à part, mêmes conventions que la WebApp (`../
 
 ## Structure
 
-- `lib/api.ts` : services de House Sync, session par cookie. `components/App` : barre du haut, clé, sept onglets.
+- `lib/api.ts` : services de House Sync, session par cookie. `components/App` : barre du haut, clé, huit onglets.
 - **Thème** : clair par défaut, choisi par le bouton de la barre (pas le réglage du système), `localStorage` `house-theme` (`lib/useTheme.ts`), `data-theme` sur la page, comme la WebApp.
 - **Seule la page affichée est chargée** (`loadTab` dans `App.tsx`), relue toutes les 15 s (sauf média ouvert). Base et Disque : `GET /api/overview?part=database` (sans parcourir le disque).
 
 ## Onglets
 
 - **Base** : `TableSection` (`components/TableSection/CLAUDE.md`). **Disque** : `ClipsSection`. **Docker** : une fiche par conteneur. **Réglages** : `components/SettingsSection/CLAUDE.md`.
-- **Machine** : adresses IP de la maison = tableau écrit à la main (`ADDRESS_ROWS` dans `App/constants.ts`) : **à tenir à jour quand une adresse change**. Arbre de consommation (`components/EnergyTree`, `lib/energyTree.ts`) : un groupe somme les puissances, énergies et coûts de ses enfants mais **ne somme pas** les durées (il montre « n / m allumés »).
+- **Machine** : adresses IP de la maison = tableau écrit à la main (`ADDRESS_ROWS` dans `App/constants.ts`) : **à tenir à jour quand une adresse change**.
+- **Consommation** : en haut, les puissances mesurées en direct (`lib/liveWatts.ts` : baie, chauffage, pompe à chaleur = unité `chambre-matou` qui porte le groupe extérieur, et leur somme) ; puis graphique dans le temps (`components/EnergyChart` : période fixe ou deux dates, sources à cocher ; lit `GET /api/energy-series`, des points par heure et les chauffes ; le total ne compte pas deux fois ce que la baie mesurée contient) puis **un seul tableau** (`components/EnergyTable`, rendu par `EnergyChart` qui lui passe la période) : les lignes sont les nœuds de l'arbre de `lib/energyTree.ts` (sous-lignes au clic), colonnes puissance du moment, énergie et coût de la période du graphique (par source ; le « reste » de la baie = baie − mini PC − caméras ; « — » pour une caméra ou une lampe seule), énergie et coût depuis le début, temps allumé. Un groupe somme puissances, énergies et coûts de ses enfants mais **ne somme pas** les durées (« n / m »). Le graphique ne montre que la puissance, moyennée par intervalle selon la période (`STEPS` de `EnergyChart/constants.ts` : 1 h, 3 h, 12 h, 1 jour ; les chauffes une à une seulement jusqu'à 2 jours), sans zoom ; un clic y pose un trait de lecture (`pickable` de `MultiLineChart`).
 - **Automatisations** : catalogue écrit à la main (`AUTOMATIONS`) : **à tenir à jour quand une automatisation change** (`components/Automations/CLAUDE.md`).
-- **Documentation** : README de `docs/` (ci-dessous) ; adresse `#doc/<page>[#<ancre>]` (`DOCS_HASH` dans `App/constants.ts`) ; chargé à l'ouverture seulement (`lazy`).
+- **Documentation** : README de `docs/` (ci-dessous) ; adresse `#doc/<page>[#<ancre>]` (`DOCS_HASH` dans `App/constants.ts`) : ouvre sur l'onglet, sauf au **rechargement** de la page, qui revient à Base et retire l'adresse (`firstTab` de `App.tsx`) ; chargé à l'ouverture seulement (`lazy`).
 
 ## Documentation
 

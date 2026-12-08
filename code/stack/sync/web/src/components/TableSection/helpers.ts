@@ -25,3 +25,21 @@ export const sumsText = (sums: Record<string, number> | undefined): string => {
   const euros = euroAmount(sums.cost)
   return ` · activé ${duration} · ${euros} €`
 }
+
+/** Les valeurs d'une liste « 1812, 1807, … » avec leur instant (début + rang × pas), sans celles sous le seuil ; vide si la cellule n'est pas une liste. */
+export const curvePoints = (value: unknown, start: unknown, stepSeconds: number, minimum: number): { x: number; y: number }[] => {
+  if (typeof value !== 'string' || typeof start !== 'number') return []
+  return value
+    .split(',')
+    .map((text, index) => ({ x: start + index * stepSeconds, y: Number(text) }))
+    .filter((point) => Number.isFinite(point.y) && point.y > minimum)
+}
+
+/** « moyenne 1 812 W · de 1 784 à 1 909 W · 61 mesures » ; vide sans point. */
+export const curveSummary = (points: { y: number }[], unit: string): string => {
+  if (points.length === 0) return ''
+  const values = points.map((point) => point.y)
+  const whole = (watts: number): string => Math.round(watts).toLocaleString('fr-FR')
+  const mean = values.reduce((sum, watts) => sum + watts, 0) / values.length
+  return `moyenne ${whole(mean)}${unit} · de ${whole(Math.min(...values))} à ${whole(Math.max(...values))}${unit} · ${values.length} mesures`
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { AcEnergy, CameraEnergy, LampEnergy, MachineEnergy } from '@/types'
-import { AC_LINKY_RATIO, buildEnergyTree, energyFigures, groupFigures, litText, onSinceTitle, onTimeText, sumNode } from './energyTree'
+import type { AcEnergy, CameraEnergy, LampEnergy, MachineEnergy, RackEnergy } from '@/types'
+import { AC_LINKY_RATIO, buildEnergyTree, sumNode } from './energyTree'
 
 const cameras: CameraEnergy = {
   since: '2026-11-08T12:00:00.000Z',
@@ -21,31 +21,43 @@ const heating: MachineEnergy = { since: null, kwh: 2, cost: 0.4, watts: 2000, on
 const ac: AcEnergy = {
   since: '2026-12-07T12:00:00.000Z',
   units: [
-    { unit: 'chambre-matou', name: 'Chambre Matou', kwh: 2, cost: 0.4, watts: 800, on: false, onSeconds: 0, onSince: '2026-12-07T12:00:00.000Z' },
-    { unit: 'salon', name: 'Salon', kwh: 0.1, cost: 0.02, watts: 20, on: true, onSeconds: 3600, onSince: '2026-12-07T12:00:00.000Z' },
+    { unit: 'chambre-matou', name: 'Chambre Matou', kwh: 2, cost: 0.4, watts: 800, on: false, onSeconds: 600, onSince: '2026-12-07T12:00:00.000Z' },
+    { unit: 'salon', name: 'Salon', kwh: 0.1, cost: 0.02, watts: 20, on: true, onSeconds: 3600, onSince: '2026-12-07T13:00:00.000Z' },
+    { unit: 'chambre-invite', name: 'Chambre invité', kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null },
   ],
   total: { kwh: 2.1, cost: 0.42 },
 }
+const rack: RackEnergy = { since: '2026-12-07T12:00:00.000Z', kwh: 3, cost: 0.6, watts: 60, on: true, onSeconds: 900, onSince: '2026-12-07T12:00:00.000Z', inside: { kwh: 1, cost: 0.2 } }
 
 describe('energyTree', () => {
-  it('les pompes à chaleur : une branche, l’unité du groupe extérieur est dite, coût brut et coût estimé ; la racine somme le brut', () => {
+  it('les pompes à chaleur : une seule ligne qui somme les unités, coût brut et coût estimé ; la racine somme le brut', () => {
     const root = buildEnergyTree(null, null, machine, null, ac)!
     expect(root.children.map((c) => [c.id, c.label])).toEqual([
       ['machine', 'Mini PC (processeur seul)'],
       ['ac', 'Pompes à chaleur'],
     ])
-    const group = root.children[1]
-    expect(group.children.map((c) => [c.id, c.label])).toEqual([
-      ['ac:chambre-matou', 'Chambre Matou + groupe extérieur'],
-      ['ac:salon', 'Salon (ventilateur)'],
-    ])
-    expect(group.children[0].estimatedCost).toBeCloseTo(0.4 * AC_LINKY_RATIO)
-    expect(group.estimatedCost).toBeCloseTo(0.42 * AC_LINKY_RATIO)
-    expect(energyFigures(group.children[0])).toBe('800,0 W · 2,000 kWh · 0,40 € brut · 0,31 € estimé')
-    expect(groupFigures(group)).toBe('820,0 W · 2,100 kWh · 0,42 € brut · 0,32 € estimé · 1 / 2 allumés')
+    const line = root.children[1]
+    expect(line.children).toEqual([])
+    expect(line.watts).toBe(820)
+    expect(line.kwh).toBeCloseTo(2.1)
+    expect(line.cost).toBeCloseTo(0.42)
+    expect(line.estimatedCost).toBeCloseTo(0.42 * AC_LINKY_RATIO)
+    // Allumée dès qu'une unité l'est ; le temps allumé est celui de l'unité restée le plus longtemps en marche.
+    expect(line.on).toBe(true)
+    expect(line.onSeconds).toBe(3600)
+    expect(line.onSince).toBe('2026-12-07T13:00:00.000Z')
+    // L'ordre des unités ne change rien.
+    expect(buildEnergyTree(null, null, null, null, { ...ac, units: [...ac.units].reverse() })!.children[0]).toMatchObject({ onSeconds: 3600, onSince: '2026-12-07T13:00:00.000Z' })
     expect(root.estimatedCost).toBeUndefined()
     expect(root.cost).toBeCloseTo(0.15 + 0.42)
-    expect(energyFigures(root)).toBe('830,0 W · 3,100 kWh · 0,57 €')
+  })
+
+  it('des pompes à chaleur sans rien de connu : puissance, état et temps allumé inconnus', () => {
+    const unknown: AcEnergy = { since: null, units: [{ unit: 'salon', name: 'Salon', kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null }], total: { kwh: 0, cost: 0 } }
+    const line = buildEnergyTree(null, null, null, null, unknown)!.children[0]
+    expect(line).toMatchObject({ watts: null, on: null, onSeconds: null, onSince: null, kwh: 0, cost: 0, estimatedCost: 0 })
+    const off: AcEnergy = { since: null, units: [{ unit: 'salon', name: 'Salon', kwh: 0, cost: 0, watts: 0, on: false, onSeconds: 0, onSince: null }], total: { kwh: 0, cost: 0 } }
+    expect(buildEnergyTree(null, null, null, null, off)!.children[0]).toMatchObject({ watts: 0, on: false, onSeconds: 0, onSince: null })
   })
 
   it('sumNode : somme des enfants, une puissance inconnue compte pour 0', () => {
@@ -53,20 +65,49 @@ describe('energyTree', () => {
     expect(node).toMatchObject({ watts: 5, kwh: 0.1 + 0.2, cost: 0.02 + 0.03 })
   })
 
-  it('arbre complet : racine, trois branches, feuilles par appareil', () => {
+  it('sans baie mesurée : racine, caméras, mini PC, lampes, feuilles par appareil', () => {
     const root = buildEnergyTree(cameras, lamps, machine)!
     expect(root.label).toBe('Consommation électrique (estimation)')
     expect(root.children.map((c) => [c.id, c.label])).toEqual([
       ['cameras', 'Caméras'],
-      ['lamps', 'Lampes Hue'],
       ['machine', 'Mini PC (processeur seul)'],
+      ['lamps', 'Lampes Hue'],
     ])
     expect(root.children[0].children.map((c) => c.id)).toEqual(['camera:a', 'camera:b'])
-    expect(root.children[1].children.map((c) => c.id)).toEqual(['lamp:Spot'])
-    expect(root.children[2].children).toEqual([])
+    expect(root.children[1].children).toEqual([])
+    expect(root.children[2].children.map((c) => c.id)).toEqual(['lamp:Spot'])
     expect(root.watts).toBeCloseTo(5 + 4.25 + 10)
     expect(root.kwh).toBeCloseTo(0.3 + 0.5 + 1)
     expect(root.cost).toBeCloseTo(0.05 + 0.07 + 0.15)
+    // Une baie jamais mesurée (`since` nul) ne fait pas de branche.
+    expect(buildEnergyTree(cameras, lamps, machine, null, null, { ...rack, since: null })!.children.map((c) => c.id)).toEqual(['cameras', 'machine', 'lamps'])
+  })
+
+  it('la baie mesurée contient le mini PC, les caméras et le reste (la mesure moins eux, jamais sous zéro)', () => {
+    const root = buildEnergyTree(cameras, lamps, machine, heating, ac, rack)!
+    expect(root.children.map((c) => c.id)).toEqual(['rack', 'lamps', 'heating', 'ac'])
+    const branch = root.children[0]
+    expect(branch.label).toBe('Baie réseau (mesurée)')
+    expect(branch.children.map((c) => c.id)).toEqual(['machine', 'cameras', 'rack-rest'])
+    const rest = branch.children[2]
+    expect(rest.label).toBe('Reste (switchs, box, pont Hue, reste du mini PC)')
+    expect(rest.watts).toBeCloseTo(60 - 10 - 5)
+    expect(rest.kwh).toBeCloseTo(2)
+    expect(rest.cost).toBeCloseTo(0.4)
+    expect(rest).toMatchObject({ on: true, onSeconds: 900, onSince: '2026-12-07T12:00:00.000Z' })
+    // La branche somme ses enfants : la puissance retombe sur la mesure de la prise.
+    expect(branch.watts).toBeCloseTo(60)
+  })
+
+  it('la baie seule, sans puissance lue ni détail de son contenu : le reste vaut la baie ; un contenu plus gros que la mesure le ramène à zéro', () => {
+    const alone = buildEnergyTree(null, null, null, null, null, { ...rack, watts: null, inside: undefined })!
+    expect(alone.children[0].children.map((c) => c.id)).toEqual(['rack-rest'])
+    expect(alone.children[0].children[0]).toMatchObject({ watts: null, kwh: 3, cost: 0.6 })
+    const small = buildEnergyTree(cameras, null, machine, null, null, { ...rack, watts: 8, inside: { kwh: 9, cost: 9 } })!
+    expect(small.children[0].children[2]).toMatchObject({ watts: 0, kwh: 0, cost: 0 })
+    // Un mini PC sans puissance lue compte pour 0 dans ce que la baie contient.
+    const blind = buildEnergyTree(cameras, null, { ...machine, watts: null }, null, null, rack)!
+    expect(blind.children[0].children[2].watts).toBeCloseTo(60 - 5)
   })
 
   it('le chauffage est une feuille de plus, dans le total', () => {
@@ -84,36 +125,15 @@ describe('energyTree', () => {
     expect(buildEnergyTree(null, null, null)).toBeNull()
   })
 
-  it('les trois chiffres : W à une décimale, kWh à trois, euros au centime ; « — » sans puissance connue', () => {
-    const root = buildEnergyTree(cameras, lamps, machine)!
-    expect(energyFigures(root)).toBe('19,3 W · 1,800 kWh · 0,27 €')
-    expect(energyFigures(root.children[0].children[1])).toBe('— W · 0,200 kWh · 0,03 €')
-  })
-
-  it('le temps allumé d’un appareil : durée, « allumé — » si jamais relevé, infobulle « depuis le … » si connue', () => {
-    const [a, b] = buildEnergyTree(cameras, null, null)!.children[0].children
-    expect(onTimeText(a)).toBe('allumé 2 h 05')
-    expect(onSinceTitle(a)).toBe('depuis le 30 nov. 2026')
-    expect(onTimeText(b)).toBe('allumé —')
-    expect(onSinceTitle(b)).toBeUndefined()
-    const heatingLeaf = buildEnergyTree(null, null, null, heating)!.children[0]
-    expect(onTimeText(heatingLeaf)).toBe('allumé 2 h 00')
-    expect(onSinceTitle(heatingLeaf)).toBe('depuis le 20 nov. 2026')
-  })
-
   it('un groupe ne somme pas les durées : il compte les appareils allumés dont l’état est connu', () => {
     const root = buildEnergyTree(cameras, lamps, machine, heating)!
     expect(root.onSeconds).toBeNull()
     expect(root.onSince).toBeNull()
     expect(root.children[0].lit).toEqual({ on: 1, total: 1 })
-    expect(root.children[1].lit).toEqual({ on: 0, total: 1 })
+    expect(root.children[2].lit).toEqual({ on: 0, total: 1 })
     expect(root.lit).toEqual({ on: 3, total: 4 })
-    expect(litText(root)).toBe('3 / 4 allumés')
-    expect(groupFigures(root.children[1])).toBe('4,3 W · 0,500 kWh · 0,07 € · 0 / 1 allumés')
     const unknown = sumNode('x', 'X', [buildEnergyTree(cameras, null, null)!.children[0].children[1]])
     expect(unknown.lit).toBeNull()
-    expect(litText(unknown)).toBe('')
-    expect(groupFigures(unknown)).toBe('0,0 W · 0,200 kWh · 0,03 €')
     expect(sumNode('y', 'Y', [unknown, buildEnergyTree(null, lamps, null)!.children[0]]).lit).toEqual({ on: 0, total: 1 })
   })
 })

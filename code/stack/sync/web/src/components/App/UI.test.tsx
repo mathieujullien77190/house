@@ -4,11 +4,11 @@ import { overview } from '@/lib/fixtures'
 import { EMPTY_HISTORY } from '@/lib/live'
 import { EMPTY_TEXT } from '@/components/TemperatureChart/constants'
 import { INTRO_TEXT as AUTOMATIONS_INTRO } from '@/components/Automations/constants'
-import { fetchSettings, fetchSunsetLights } from '@/lib/api'
+import { fetchEnergySeries, fetchSettings, fetchSunsetLights } from '@/lib/api'
 import AppUI from './UI'
 import type { AppUIProps } from './types'
 
-vi.mock('@/lib/api', () => ({ fetchTable: vi.fn(async () => ({ items: [], total: 0, page: 0, size: 20, options: [] })), fetchClips: vi.fn(), fetchSettings: vi.fn(), fetchSunsetLights: vi.fn(async () => null), fetchTemperatures: vi.fn(async () => []) }))
+vi.mock('@/lib/api', () => ({ fetchTable: vi.fn(async () => ({ items: [], total: 0, page: 0, size: 20, options: [] })), fetchClips: vi.fn(), fetchSettings: vi.fn(), fetchSunsetLights: vi.fn(async () => null), fetchTemperatures: vi.fn(async () => []), fetchEnergySeries: vi.fn(async () => ({ points: [], runs: [] })) }))
 
 const props = (patch: Partial<AppUIProps> = {}): AppUIProps => ({
   status: 'ready',
@@ -41,9 +41,10 @@ const props = (patch: Partial<AppUIProps> = {}): AppUIProps => ({
 })
 
 describe('AppUI', () => {
-  it('prêt mais pas encore daté : aucun texte d’état ; une courbe de thread vide affiche un tiret', () => {
+  it('prêt : aucun texte d’état ; une courbe de thread vide affiche un tiret', () => {
     render(<AppUI {...props({ history: { cpu: [], memory: [], threads: [[], [12]] } })} />)
-    expect(screen.queryByText(/mis à jour/)).toBeNull()
+    expect(screen.queryByText('Vérification…')).toBeNull()
+    expect(screen.queryByText('Entrez votre clé.')).toBeNull()
     expect(screen.getByText('Thread 0')).toBeTruthy()
     expect(screen.getAllByText('12 %').length).toBeGreaterThan(0)
   })
@@ -74,5 +75,12 @@ describe('AppUI', () => {
     const withLog = { ...base, database: { ...base.database, tables: [{ name: 'temperature_log', columns: ['date', 'meteo'], count: 0, filters: { match: null, date: true } }] } }
     render(<AppUI {...props({ tab: 'db', overview: withLog })} />)
     expect(await screen.findByText(EMPTY_TEXT)).toBeTruthy()
+  })
+  it('onglet Consommation sans rien de lu : des tirets en direct, le graphique, et le tableau dit indisponible', async () => {
+    render(<AppUI {...props({ tab: 'energy' })} />)
+    expect(screen.getByText('Total en direct').previousElementSibling?.textContent).toBe('— W')
+    expect(screen.getByText('Consommation dans le temps')).toBeTruthy()
+    expect(screen.getByText('Consommation électrique indisponible.')).toBeTruthy()
+    await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalled())
   })
 })

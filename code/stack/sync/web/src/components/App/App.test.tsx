@@ -18,6 +18,9 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchLampEnergy: vi.fn(),
   fetchMachineEnergy: vi.fn(),
   fetchAcEnergy: vi.fn(),
+  fetchHeatingEnergy: vi.fn(),
+  fetchRackEnergy: vi.fn(),
+  fetchEnergySeries: vi.fn(),
   fetchSpecs: vi.fn(),
   fetchSystem: vi.fn(),
   fetchTable: vi.fn(),
@@ -61,6 +64,9 @@ beforeEach(() => {
   m.fetchLampEnergy.mockResolvedValue({ since: '2026-11-08T12:00:00.000Z', lamps: [{ lamp: 'Spot', kwh: 0.25, cost: 0.04, watts: 2.5, on: false, onSeconds: null, onSince: null }], total: { kwh: 0.25, cost: 0.04 } })
   m.fetchAcEnergy.mockResolvedValue({ since: '2026-12-07T12:00:00.000Z', units: [{ unit: 'chambre-matou', name: 'Chambre Matou', kwh: 2, cost: 0.4, watts: 800, on: false, onSeconds: 0, onSince: '2026-12-07T12:00:00.000Z' }], total: { kwh: 2, cost: 0.4 } })
   m.fetchMachineEnergy.mockResolvedValue({ since: '2026-11-08T12:00:00.000Z', kwh: 0.75, cost: 0.12, watts: 12.5, on: true, onSeconds: 90, onSince: '2026-11-30T12:00:00.000Z' })
+  m.fetchHeatingEnergy.mockResolvedValue({ since: '2026-11-20T12:00:00.000Z', kwh: 4, cost: 0.7, watts: 1800, on: true, onSeconds: 7200, onSince: '2026-11-20T12:00:00.000Z' })
+  m.fetchRackEnergy.mockResolvedValue({ since: '2026-12-07T12:00:00.000Z', kwh: 1.5, cost: 0.3, watts: 60, on: true, onSeconds: 900, onSince: '2026-12-07T12:00:00.000Z', inside: { kwh: 0.5, cost: 0.1 } })
+  m.fetchEnergySeries.mockResolvedValue({ points: [], runs: [] })
   m.fetchSpecs.mockResolvedValue(specs())
   m.fetchSystem.mockResolvedValue(system())
   m.fetchTable.mockResolvedValue(tablePage([{ id: 'e1', camera: 'cam', started_at: 5, clip_path: 'clips/cam/e1.mp4' }]))
@@ -73,7 +79,7 @@ beforeEach(() => {
 const tab = (name: string) => screen.getByRole('tab', { name })
 const ready = async () => {
   render(<App />)
-  await screen.findByText(/mis à jour/)
+  await screen.findByRole('tab', { name: 'Base' })
 }
 const goTo = async (name: string) => {
   fireEvent.click(tab(name))
@@ -91,9 +97,8 @@ describe('connexion', () => {
     m.fetchOverview.mockRejectedValueOnce(locked())
     render(<App />)
     await signIn()
-    expect(await screen.findByText(/mis à jour/)).toBeTruthy()
+    expect(await screen.findByText('Base SQLite')).toBeTruthy()
     expect(m.login).toHaveBeenCalledWith('ma-cle')
-    expect(screen.getByText('Base SQLite')).toBeTruthy()
   })
 
   it('une clé refusée : le message, et le formulaire reste', async () => {
@@ -218,7 +223,7 @@ describe('onglet Base et Disque', () => {
     await screen.findByText('Entrez votre clé.')
     m.fetchOverview.mockResolvedValue(overview())
     await signIn()
-    await screen.findByText(/mis à jour/)
+    await screen.findByRole('tab', { name: 'Base' })
     const pending = deferred<ReturnType<typeof overview>>()
     m.fetchOverview.mockReturnValue(pending.promise)
     fireEvent.click(tab('Base'))
@@ -236,7 +241,7 @@ describe('onglet Base et Disque', () => {
 })
 
 describe('onglet Machine', () => {
-  it('montre caractéristiques, disque, réseau, pont, adresses, courbes, camemberts et consommation', async () => {
+  it('montre caractéristiques, disque, réseau, pont, adresses (les prises Tapo comprises), courbes et camemberts', async () => {
     await ready()
     await goTo('Machine')
     expect(await screen.findByText('Caractéristiques')).toBeTruthy()
@@ -244,31 +249,13 @@ describe('onglet Machine', () => {
     expect(screen.getByText('Pont Hue')).toBeTruthy()
     expect(screen.getByText('Adresses IP de la maison')).toBeTruthy()
     expect(screen.getByText('En direct (2 dernières minutes)')).toBeTruthy()
-    expect(screen.getByText('Consommation électrique (estimation)')).toBeTruthy()
-    expect(screen.getByText('820,0 W · 3,500 kWh · 0,64 € · 2 / 4 allumés')).toBeTruthy()
-    expect(screen.getByText('Caméras')).toBeTruthy()
-    expect(screen.getByText('cam')).toBeTruthy()
-    expect(screen.getByText('5,0 W · 0,500 kWh · 0,08 € · 1 / 1 allumés')).toBeTruthy()
-    expect(screen.getByText('allumé 3 h 05')).toBeTruthy()
-    expect(screen.getAllByTitle('depuis le 30 nov. 2026')).toHaveLength(2)
-    expect(screen.getByText('Lampes Hue')).toBeTruthy()
-    expect(screen.getByText('Spot')).toBeTruthy()
-    expect(screen.getByText('2,5 W · 0,250 kWh · 0,04 € · 0 / 1 allumés')).toBeTruthy()
-    expect(screen.getByText('allumé —')).toBeTruthy()
-    expect(screen.getByText('Mini PC (processeur seul)')).toBeTruthy()
-    expect(screen.getByText('allumé 1 min')).toBeTruthy()
-    // Les pompes à chaleur : le coût brut et le coût estimé, l'unité qui porte le groupe extérieur est dite.
-    expect(screen.getByText('Pompes à chaleur')).toBeTruthy()
-    expect(screen.getByText('Chambre Matou + groupe extérieur')).toBeTruthy()
-    expect(screen.getByText('800,0 W · 2,000 kWh · 0,40 € brut · 0,31 € estimé · 0 / 1 allumés')).toBeTruthy()
+    expect(screen.getByText('Prise TP-Link Tapo P110 (baie réseau, mesure)')).toBeTruthy()
+    expect(screen.getByText('Processeur et mémoire (RAM)')).toBeTruthy()
+    expect(m.fetchCameraEnergy).not.toHaveBeenCalled()
     expect(m.fetchOverview).toHaveBeenLastCalledWith(true)
   })
 
   it('chaque mesure qui manque est dite, le reste de la page marche', async () => {
-    m.fetchCameraEnergy.mockRejectedValue(new Error('x'))
-    m.fetchLampEnergy.mockRejectedValue(new Error('x'))
-    m.fetchMachineEnergy.mockRejectedValue(new Error('x'))
-    m.fetchAcEnergy.mockRejectedValue(new Error('x'))
     m.fetchSystem.mockRejectedValue(new Error('x'))
     m.fetchSpecs.mockRejectedValue(new Error('x'))
     m.fetchNetwork.mockRejectedValue(new Error('x'))
@@ -278,7 +265,6 @@ describe('onglet Machine', () => {
     await goTo('Machine')
     expect(await screen.findByText('Caractéristiques indisponibles.')).toBeTruthy()
     expect(screen.getByText('Réseau indisponible.')).toBeTruthy()
-    expect(screen.getByText('Consommation électrique (estimation) indisponible.')).toBeTruthy()
     expect(screen.getAllByText('Mesure indisponible.')).toHaveLength(2)
     expect(screen.queryByText('Place sur le disque')).toBeNull()
     expect(screen.queryByText('Pont Hue')).toBeNull()
@@ -352,6 +338,60 @@ describe('onglet Machine', () => {
   })
 })
 
+describe('onglet Consommation', () => {
+  const live = () => ['Baie réseau (prise)', 'Chauffage volière (prise)', 'Pompe à chaleur (entrée principale)', 'Total en direct'].map((label) => screen.getByText(label).previousElementSibling?.textContent)
+
+  it('les puissances mesurées en direct, le graphique et le tableau par appareil, sans relire la vue d’ensemble', async () => {
+    await ready()
+    const calls = m.fetchOverview.mock.calls.length
+    await goTo('Consommation')
+    expect(await screen.findByText('Consommation par appareil')).toBeTruthy()
+    await waitFor(() => expect(live()).toEqual(['60 W', `${(1800).toLocaleString('fr-FR')} W`, '800 W', `${(2660).toLocaleString('fr-FR')} W`]))
+    expect(screen.getByText('Consommation dans le temps')).toBeTruthy()
+    expect(m.fetchEnergySeries).toHaveBeenCalled()
+    // Le tableau : la baie mesurée (qui contient le mini PC et les caméras), les lampes, le chauffage, les pompes à chaleur.
+    expect(screen.getByRole('button', { name: /Baie réseau \(mesurée\)/, expanded: false })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Lampes Hue/, expanded: false })).toBeTruthy()
+    expect(screen.getByText('Chauffage (prise volière)')).toBeTruthy()
+    expect(screen.getByText('2,00 kWh · 0,40 € (0,31 € estimé)')).toBeTruthy()
+    expect(screen.queryByText('Mini PC (processeur seul)')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Baie réseau \(mesurée\)/, expanded: false }))
+    expect(screen.getByText('Mini PC (processeur seul)')).toBeTruthy()
+    expect(m.fetchOverview.mock.calls.length).toBe(calls)
+  })
+
+  it('chaque source qui manque est dite : aucune puissance en direct, pas de tableau', async () => {
+    m.fetchCameraEnergy.mockRejectedValue(new Error('x'))
+    m.fetchLampEnergy.mockRejectedValue(new Error('x'))
+    m.fetchMachineEnergy.mockRejectedValue(new Error('x'))
+    m.fetchHeatingEnergy.mockRejectedValue(new Error('x'))
+    m.fetchAcEnergy.mockRejectedValue(new Error('x'))
+    m.fetchRackEnergy.mockRejectedValue(new Error('x'))
+    await ready()
+    await goTo('Consommation')
+    expect(await screen.findByText('Consommation électrique indisponible.')).toBeTruthy()
+    expect(live()).toEqual(['— W', '— W', '— W', '— W'])
+  })
+
+  it('une session expirée pendant le chargement ramène au formulaire', async () => {
+    await ready()
+    m.fetchRackEnergy.mockRejectedValue(locked())
+    fireEvent.click(tab('Consommation'))
+    expect(await screen.findByText('Entrez votre clé.')).toBeTruthy()
+  })
+
+  it('un chargement parti avant « Quitter » est ignoré', async () => {
+    await ready()
+    const pending = deferred<Awaited<ReturnType<typeof api.fetchRackEnergy>>>()
+    m.fetchRackEnergy.mockReturnValue(pending.promise)
+    fireEvent.click(tab('Consommation'))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter' }))
+    await screen.findByText('Entrez votre clé.')
+    await act(async () => pending.resolve({ since: null, kwh: 0, cost: 0, watts: 60, on: true, onSeconds: null, onSince: null }))
+    expect(screen.getByText('Entrez votre clé.')).toBeTruthy()
+  })
+})
+
 describe('onglet Docker', () => {
   it('conteneurs, configuration globale et docker-compose.yml', async () => {
     await ready()
@@ -412,5 +452,14 @@ describe('onglet Documentation', () => {
     await ready()
     expect(await screen.findByRole('button', { name: 'Réseau et adresses', current: 'page' })).toBeTruthy()
     window.history.replaceState(null, '', '#')
+  })
+
+  it('au rechargement de la page, l’adresse #doc/<page> est retirée et la page revient à Base', async () => {
+    window.history.replaceState(null, '', '#doc/1-vue-ensemble/reseau')
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'reload' } as unknown as PerformanceEntry])
+    await ready()
+    expect(tab('Base').getAttribute('aria-selected')).toBe('true')
+    expect(window.location.hash).toBe('')
+    expect(await screen.findByText('Base SQLite')).toBeTruthy()
   })
 })

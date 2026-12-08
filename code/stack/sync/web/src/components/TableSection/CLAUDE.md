@@ -22,3 +22,5 @@ Une table de `events.db`, **repliée par défaut** (la page ne se charge qu'une 
 - Nombre à virgule (hors `cost`, à deux décimales) : arrondi à 3 décimales à l'affichage (`decimalText`), jamais dans la base.
 - Clip ou image : bouton « voir » ; adresse : lien ; étiquette : pastille ; adresse IP : une ligne, jamais coupée.
 - **Colonne calculée** (`DERIVED_COLUMNS`) : `ac_energy.cost_estimated` = `cost` × `AC_LINKY_RATIO` (`lib/energyTree.ts`), ajoutée à droite de la ligne à l’affichage seulement (absente de la base : ni filtre ni tri).
+
+- **Courbe du détail** (`CURVE_COLUMNS`) : `heating_log.watts` (puissances d'une chauffe, une toutes les 10 s, écrites par `sync/src/heatingSamples.ts`) est dessinée sous le détail de la ligne avec sa moyenne, son minimum et son maximum ; les valeurs sous 5 W (descente à zéro) ne sont ni dessinées ni comptées.

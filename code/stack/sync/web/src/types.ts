@@ -107,6 +107,23 @@ export interface TemperaturePoint {
   celsius: number
 }
 
+/** La consommation de la baie réseau (mini PC, switchs et leurs caméras, box, pont Hue), MESURÉE par sa prise Tapo ; elle contient déjà les caméras et le mini PC. */
+export type RackEnergy = MachineEnergy & {
+  /** Ce que le mini PC (processeur) et les caméras ont consommé depuis le début de la mesure de la baie : à retirer de la baie pour avoir « le reste ». */
+  inside?: { kwh: number; cost: number }
+}
+
+/** Une source de l'onglet Consommation. */
+export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack'
+
+/** L'énergie (Wh) et le coût (€) d'une source pendant l'heure qui commence à `at` (secondes depuis 1970). */
+export interface EnergyPoint {
+  source: EnergySource
+  at: number
+  wh: number
+  cost: number
+}
+
 /** La consommation du chauffage depuis le début du journal (estimation : minutes allumées × puissance du radiateur) ; `watts` : 2000 pendant une activation, 0 sinon. */
 export type HeatingEnergy = MachineEnergy
 
@@ -228,4 +245,13 @@ export interface Docker {
   /** Le docker-compose.yml, null s'il ne se lit pas. */
   compose: string | null
   ageSeconds: number
+}
+
+/** Une chauffe du journal : début (secondes), durée programmée (secondes), puissances mesurées toutes les 10 s (vide : pas mesurée). */
+export interface HeatingRun {
+  at: number
+  seconds: number
+  watts: number[]
+  /** La puissance moyenne mesurée pendant la chauffe (W) ; null : pas mesurée. */
+  mean: number | null
 }
