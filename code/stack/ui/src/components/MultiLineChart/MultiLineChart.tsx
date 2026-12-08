@@ -2,6 +2,8 @@ import { useState, type MouseEvent } from 'react'
 import {
   BG_CLASS,
   BODY_CLASS,
+  BORDER_CLASS,
+  DASH_SWATCH_CLASS,
   EMPTY_CLASS,
   GRID,
   GRID_CLASS,
@@ -16,6 +18,10 @@ import {
   PICK_ROW_CLASS,
   PICK_SVG_CLASS,
   PICK_VALUE_CLASS,
+  RIGHT_DASH,
+  RIGHT_PAD_CLASS,
+  RIGHT_SCALE_CLASS,
+  RIGHT_TICK_CLASS,
   SCALE_CLASS,
   STROKE_CLASS,
   SVG_CLASS,
@@ -29,20 +35,30 @@ import {
   ZOOM_HINT,
   ZOOM_RESET_CLASS,
   ZOOM_RESET_LABEL,
+  ZOOM_RIGHT_SCALE_CLASS,
   ZOOM_SCALE_CLASS,
   ZOOM_SVG_CLASS,
 } from './constants'
 import { barsOf, extentOf, formatEdge, formatPicked, formatTick, pathOf, valueAt, zoomedExtent } from './helpers'
 import { useChartZoom } from './useChartZoom'
-import type { MultiLineChartProps } from './types'
+import type { ChartSeries, MultiLineChartProps } from './types'
+
+const swatchOf = (series: ChartSeries): string => (series.axis === 'right' ? `${DASH_SWATCH_CLASS} ${BORDER_CLASS[series.tone]}` : `${SWATCH_CLASS} ${BG_CLASS[series.tone]}`)
 
 /** Plusieurs courbes sur la même échelle, avec leur légende : le plus ancien à gauche, le plus récent à droite. */
-const MultiLineChart = ({ series, unit = '', label, startLabel, endLabel, timeLabels, domain, emptyText, zoomable = false, zoomKey = '', pickable = false }: MultiLineChartProps) => {
+const MultiLineChart = ({ series, unit = '', rightUnit = '', label, startLabel, endLabel, timeLabels, domain, emptyText, zoomable = false, zoomKey = '', pickable = false }: MultiLineChartProps) => {
   // L'instant du trait posé d'un clic (secondes) ; null : aucun.
   const [picked, setPicked] = useState<number | null>(null)
   const zoom = useChartZoom(zoomable, zoomKey)
-  const full = extentOf(series, domain)
-  const extent = full ? zoomedExtent(series, full, zoom.view) : null
+  const leftSeries = series.filter((s) => s.axis !== 'right')
+  const rightSeries = series.filter((s) => s.axis === 'right')
+  const leftFull = extentOf(leftSeries, domain)
+  const rightFull = extentOf(rightSeries, domain)
+  // Sans courbe à gauche, celle de droite donne les bornes du temps.
+  const full = leftFull ?? rightFull
+  const extent = full ? zoomedExtent(leftFull ? leftSeries : rightSeries, full, zoom.view) : null
+  const right = full && rightFull ? zoomedExtent(rightSeries, { ...full, minY: rightFull.minY, maxY: rightFull.maxY }, zoom.view) : null
+  const pad = right ? ` ${RIGHT_PAD_CLASS}` : ''
   if (!extent) {
     return (
       <div className={WRAP_CLASS}>
@@ -61,7 +77,7 @@ const MultiLineChart = ({ series, unit = '', label, startLabel, endLabel, timeLa
     <div className={WRAP_CLASS}>
       <div className={BODY_CLASS}>
         <div className={zoomable ? ZOOM_SCALE_CLASS : SCALE_CLASS} aria-hidden="true">
-          {TICKS.map((fraction) => (
+          {(leftFull ? TICKS : []).map((fraction) => (
             <span key={fraction} className={TICK_CLASS} style={{ top: `${(1 - fraction) * 100}%` }}>
               {formatTick(extent.minY + (extent.maxY - extent.minY) * fraction, unit)}
             </span>
@@ -72,7 +88,9 @@ const MultiLineChart = ({ series, unit = '', label, startLabel, endLabel, timeLa
             <line key={fraction} x1={0} x2={WIDTH} y1={HEIGHT * fraction} y2={HEIGHT * fraction} strokeWidth={1} strokeDasharray="3 4" className={`${GRID_CLASS} [vector-effect:non-scaling-stroke]`} />
           ))}
           {series.map((s) =>
-            s.bars ? (
+            s.axis === 'right' ? (
+              right && s.points.length >= 2 ? <path key={s.id} d={pathOf(s, right)} strokeWidth={1.5} strokeLinejoin="round" strokeDasharray={RIGHT_DASH} className={`${LINE_CLASS} ${STROKE_CLASS[s.tone]}`} /> : null
+            ) : s.bars ? (
               <path key={s.id} d={barsOf(s, extent)} strokeWidth={2} strokeOpacity={0.55} className={`${LINE_CLASS} ${STROKE_CLASS[s.tone]}`} />
             ) : s.points.length >= 2 ? (
               <path key={s.id} d={pathOf(s, extent)} strokeWidth={1.5} strokeLinejoin="round" className={`${LINE_CLASS} ${STROKE_CLASS[s.tone]}`} />
@@ -82,8 +100,17 @@ const MultiLineChart = ({ series, unit = '', label, startLabel, endLabel, timeLa
             <line x1={((shownPick - extent.minX) / (extent.maxX - extent.minX || 1)) * WIDTH} x2={((shownPick - extent.minX) / (extent.maxX - extent.minX || 1)) * WIDTH} y1={0} y2={HEIGHT} strokeWidth={1} className={PICK_LINE_CLASS} />
           ) : null}
         </svg>
+        {right ? (
+          <div className={zoomable ? ZOOM_RIGHT_SCALE_CLASS : RIGHT_SCALE_CLASS} aria-hidden="true">
+            {TICKS.map((fraction) => (
+              <span key={fraction} className={RIGHT_TICK_CLASS} style={{ top: `${(1 - fraction) * 100}%` }}>
+                {formatTick(right.minY + (right.maxY - right.minY) * fraction, rightUnit)}
+              </span>
+            ))}
+          </div>
+        ) : null}
       </div>
-      <div className={TIME_CLASS}>
+      <div className={`${TIME_CLASS}${pad}`}>
         {zoom.zoomed ? (
           <>
             <span>{formatEdge(extent.minX, extent.maxX - extent.minX)}</span>
@@ -105,8 +132,8 @@ const MultiLineChart = ({ series, unit = '', label, startLabel, endLabel, timeLa
             const value = valueAt(s, shownPick)
             return value === null ? null : (
               <span key={s.id} className={PICK_VALUE_CLASS}>
-                <span className={`${SWATCH_CLASS} ${BG_CLASS[s.tone]}`} aria-hidden="true" />
-                {formatTick(value, unit)}
+                <span className={swatchOf(s)} aria-hidden="true" />
+                {formatTick(value, s.axis === 'right' ? rightUnit : unit)}
               </span>
             )
           })}
@@ -127,7 +154,7 @@ const MultiLineChart = ({ series, unit = '', label, startLabel, endLabel, timeLa
       <ul className={LEGEND_CLASS}>
         {series.map((s) => (
           <li key={s.id} className={LEGEND_ITEM_CLASS}>
-            <span className={`${SWATCH_CLASS} ${BG_CLASS[s.tone]}`} aria-hidden="true" />
+            <span className={swatchOf(s)} aria-hidden="true" />
             {s.label}
           </li>
         ))}

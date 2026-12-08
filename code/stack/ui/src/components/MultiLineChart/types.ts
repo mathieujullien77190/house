@@ -15,12 +15,16 @@ export interface ChartSeries {
   points: ChartPoint[]
   /** Des bâtons à la place de la courbe : un trait vertical du bas du graphique jusqu'à la valeur de chaque point. */
   bars?: boolean
+  /** `right` : la série se lit sur la seconde échelle, à droite, et se dessine en pointillés. */
+  axis?: 'right'
 }
 
 export interface MultiLineChartProps {
   series: ChartSeries[]
   /** L'unité des repères de l'échelle verticale (« °C »). */
   unit?: string
+  /** L'unité de l'échelle de droite (les séries `axis: 'right'`). */
+  rightUnit?: string
   /** Un texte pour les lecteurs d'écran. */
   label: string
   /** Les bornes de l'échelle horizontale (secondes) ; par défaut, celles des points. */

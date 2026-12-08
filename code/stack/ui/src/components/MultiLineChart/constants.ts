@@ -23,6 +23,22 @@ export const LEGEND_ITEM_CLASS = 'flex items-center gap-1.5'
 export const SWATCH_CLASS = 'inline-block h-0.5 w-4 rounded'
 export const EMPTY_CLASS = 'm-0 py-6 text-center text-[0.85rem] text-muted'
 
+/** L'échelle de droite : ses repères, la marge qu'elle prend sous le graphique, et le trait en pointillés de ses séries. */
+export const RIGHT_SCALE_CLASS = 'relative h-[7.5rem] w-10 shrink-0 text-[0.7rem] tabular-nums text-muted'
+export const ZOOM_RIGHT_SCALE_CLASS = 'relative h-[13rem] w-10 shrink-0 text-[0.7rem] tabular-nums text-muted'
+export const RIGHT_TICK_CLASS = 'absolute left-0 -translate-y-1/2'
+export const RIGHT_PAD_CLASS = 'pr-[3rem]'
+export const RIGHT_DASH = '5 3'
+export const DASH_SWATCH_CLASS = 'inline-block w-4 border-t-2 border-dashed'
+export const BORDER_CLASS = {
+  accent: 'border-accent',
+  green: 'border-green',
+  orange: 'border-orange',
+  danger: 'border-danger',
+  muted: 'border-muted',
+  line: 'border-line',
+} as const
+
 /** Les classes complètes, pour que Tailwind les trouve. */
 export const STROKE_CLASS = {
   accent: 'stroke-accent',

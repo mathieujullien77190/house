@@ -133,6 +133,34 @@ describe('MultiLineChart pickable', () => {
   })
 })
 
+describe('MultiLineChart, échelle de droite', () => {
+  const degrees: ChartSeries = { id: 't', label: 'Dehors', tone: 'danger', axis: 'right', points: [{ x: 0, y: -2 }, { x: 10, y: 8 }] }
+  const lone: ChartSeries = { id: 'u', label: 'Salon', tone: 'muted', axis: 'right', points: [{ x: 5, y: 3 }] }
+
+  it('une série de droite a son échelle, son unité et ses pointillés, sans changer l’échelle de gauche', () => {
+    const { container } = render(<MultiLineChart series={[series[1], degrees, lone]} unit="W" rightUnit="°C" label="x" emptyText="rien" pickable />)
+    expect(screen.getByText('19 W')).toBeInTheDocument()
+    expect(screen.getByText('-2 °C')).toBeInTheDocument()
+    expect(screen.getByText('8 °C')).toBeInTheDocument()
+    // La série à un seul point n’est pas tracée.
+    expect(container.querySelectorAll('path')).toHaveLength(2)
+    expect(container.querySelectorAll('path')[1].getAttribute('stroke-dasharray')).toBe('5 3')
+    expect(screen.getByText('Dehors').querySelector('span')?.getAttribute('class')).toContain('border-danger')
+    fireEvent.click(chart(), { clientX: 150 })
+    expect(screen.getAllByText('3 °C', { selector: 'span.flex' })).toHaveLength(2)
+    expect(screen.getByText('20 W', { selector: 'span.flex' })).toBeInTheDocument()
+  })
+
+  it('seule, la série de droite donne le temps et l’échelle de gauche reste vide ; zoomable : l’échelle de droite est plus haute', () => {
+    const { container, rerender } = render(<MultiLineChart series={[degrees]} label="x" emptyText="rien" />)
+    expect(screen.getByText('8')).toBeInTheDocument()
+    expect(screen.getAllByText('-2')).toHaveLength(1)
+    expect(container.querySelectorAll('path')).toHaveLength(1)
+    rerender(<MultiLineChart series={[degrees]} label="x" emptyText="rien" zoomable />)
+    expect(screen.getByText('8').parentElement?.getAttribute('class')).toContain('h-[13rem]')
+  })
+})
+
 describe('helpers', () => {
   it('extentOf : bornes arrondies, au moins un degré d’écart, null sans courbe', () => {
     expect(extentOf(series)).toEqual({ minX: 0, maxX: 10, minY: 4, maxY: 20 })
