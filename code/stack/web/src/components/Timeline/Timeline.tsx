@@ -364,12 +364,7 @@ const Timeline = ({
     const fraction = fractionAlong(alongOf(event, vertical), event.currentTarget.getBoundingClientRect(), vertical)
     // Pas d'image dans le futur : le curseur s'arrête à maintenant.
     const at = Math.min(nowSeconds(), Math.round(timeAt(fraction, end, seconds)))
-    // Trop éloignée pour distinguer les images : le clic zoome autour de l'instant cliqué, jusqu'à voir un rectangle par image.
-    if (!framesShown) {
-      place(at + (1 - fraction) * frameWindow, frameWindow)
-      return
-    }
-    // Un clic sur un rectangle : l'image de ce rectangle (son instant exact), qui reste affichée.
+    // L'image de l'instant cliqué (son instant exact), qui reste affichée avec le trait. La fenêtre ne change pas, même trop large pour distinguer les images.
     chooseCursor(frameAt(times, at) ?? at)
   }
 

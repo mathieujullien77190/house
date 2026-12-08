@@ -157,7 +157,7 @@ describe('Timeline : données', () => {
     expect(ui.props.coverage.length).toBe(1)
   })
 
-  it('trop large pour distinguer les images, un clic zoome autour de l’instant cliqué sans choisir d’image', async () => {
+  it('trop large pour distinguer les images, un clic montre quand même l’image et pose le trait, sans zoomer', async () => {
     vi.mocked(api.fetchSnapshotTimes).mockResolvedValue([NOW - 20, NOW - 10])
     const { axis, onCursor } = setup()
     await settle()
@@ -166,10 +166,12 @@ describe('Timeline : données', () => {
     vi.mocked(api.fetchSnapshotTimes).mockClear()
     click(axis, 500)
     await settle(250)
-    expect(onCursor).not.toHaveBeenCalled()
-    const [, , from, to] = vi.mocked(api.fetchSnapshotTimes).mock.calls.at(-1) ?? []
-    expect(Number(to) - Number(from)).toBe(1000)
-    expect(ui.props.frames.length).toBeGreaterThan(0)
+    expect(onCursor).toHaveBeenCalledTimes(1)
+    expect([NOW - 20, NOW - 10]).toContain(onCursor.mock.calls[0][0])
+    expect(ui.props.cursorX).not.toBeNull()
+    // La fenêtre reste large : rien n’est redemandé, toujours la bande et aucun rectangle.
+    expect(api.fetchSnapshotTimes).not.toHaveBeenCalled()
+    expect(ui.props.frames).toEqual([])
   })
 
   it('seuls les clips regardés par Claude (ou qu’il ne regardera pas) sont sur la frise', async () => {

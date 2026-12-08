@@ -7,7 +7,7 @@ Conteneur de `Timeline` de `@house/ui` (option `vertical` : `../../../../ui/src/
 - Le curseur reste sur l'image choisie : `CameraCard` donne `rate={0}` (sinon il avancerait seul et l'image ne changerait qu'à chaque image gardée). `rate` (négatif : recule) et `stepRef` (`stepBy`) restent des props de la frise, sans appelant (`FastScroll` supprimé).
 - `initialCursor` : la frise s'ouvre sur cet instant (image d'une autre caméra).
 - **Un rectangle par image gardée** (`buildFrames`, `frames` de `@house/ui`) seulement quand la fenêtre est assez zoomée (`frameWindowFor`, `frameSecondsOf` : écart médian des images, `DEFAULT_FRAME_SECONDS` sans assez d'images) ; sinon la bande `coverage`. Un trou reste vide.
-- Clic sur l'axe, rectangles visibles : l'image cliquée (`frameAt`, son instant exact), qui reste affichée. Fenêtre trop large : le clic **zoome** autour de l'instant sans choisir d'image.
+- Clic sur l'axe, rectangles visibles : l'image cliquée (`frameAt`, son instant exact), qui reste affichée. Fenêtre trop large : **même chose** (image la plus proche et trait), sans zoom ; la fenêtre ne bouge pas.
 - Clic dans un bloc : le clip repart **toujours du début**, la fenêtre se recadre sur le bloc (`focusOn`), le curseur suit la lecture.
 
 ## Bloc d'un événement
