@@ -21,6 +21,7 @@ import { useMobile } from '@/lib/useMobile'
 import { formatStamp, useClock } from '@/lib/useClock'
 import { usePinchZoom } from '@/lib/usePinchZoom'
 import { useOpticalZoom } from '@/lib/useOpticalZoom'
+import { useSpotlight } from '@/lib/useSpotlight'
 import { useLampControl } from '@/lib/useLamp'
 import { usePlugControl } from '@/lib/usePlug'
 import { useSensors } from '@/lib/useSensors'
@@ -157,12 +158,16 @@ const CameraCard = ({
   const { lamp, toggle: toggleLamp } = useLampControl(apiKey, lampId, lampId !== undefined && isLive)
   // Le carré de la prise connectée, à côté du rond de la lampe (vert allumée, rouge éteinte), en direct aussi.
   const { plug, toggle: togglePlug } = usePlugControl(apiKey, CAMERA_WITH_PLUG.includes(camera.name) && isLive)
+  // Le rond du projecteur (pommier, potager), en direct aussi.
+  const { spotlight, toggle: toggleSpotlight } = useSpotlight(apiKey, camera.name, isLive)
   const indicators =
-    isLive && (temperatures.length > 0 || lamp !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes || camera.motion) ? (
+    isLive && (temperatures.length > 0 || lamp !== null || spotlight !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes || camera.motion) ? (
       <CameraIndicators
         temperatures={temperatures.map((item) => item.value)}
         lamp={lamp}
         plug={plug}
+        spotlight={spotlight}
+        onSpotlight={toggleSpotlight}
         onLamp={toggleLamp}
         onPlug={togglePlug}
         rain={camera.rain}
@@ -535,8 +540,9 @@ const CameraCard = ({
       overlay={
         (shown && !mobile && indicators) || zoomLevel ? (
           <div className="flex flex-col items-start gap-1">
-            {shown && !mobile ? indicators : null}
+            {/* Le niveau de zoom au-dessus : effacé, il garde sa place, qui ne doit pas soulever les repères du bas. */}
             {zoomLevel}
+            {shown && !mobile ? indicators : null}
           </div>
         ) : undefined
       }

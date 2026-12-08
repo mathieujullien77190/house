@@ -1,4 +1,4 @@
-import type { AcSchedule, ClaudeAutomations, EventRow, HeatingStatus, HueAutomation, HueRoom, PlugState, ShutterInfo } from '@/types'
+import type { AcSchedule, ClaudeAutomations, EventRow, HeatingStatus, HueAutomation, HueRoom, PlugState, ShutterInfo, Spotlight } from '@/types'
 import { createDemoFetch } from './demoFetch'
 
 const call = async (demo: typeof fetch, path: string, method = 'GET', body?: unknown): Promise<{ status: number; json: unknown }> => {
@@ -21,6 +21,17 @@ describe('routes : la prise', () => {
     expect((await call(demo, '/plug')).json).toMatchObject({ on: false, onTime: 0, timerSeconds: null })
     expect((await call(demo, '/plug', 'POST', { on: true })).json).toMatchObject({ on: true, onTime: 0 })
     expect((await call(demo, '/plug', 'POST', { on: false, minutes: 5 })).json).toMatchObject({ on: false, onTime: 0, timerSeconds: null })
+  })
+})
+
+describe('routes : les projecteurs des caméras', () => {
+  it('lus, allumés en mémoire ; refusés si mal formés, inconnus pour une autre caméra', async () => {
+    const demo = createDemoFetch()
+    expect((await call(demo, '/spotlights')).json).toEqual([{ camera: 'pommier', on: false }, { camera: 'potager', on: false }])
+    expect((await call(demo, '/spotlights/pommier', 'PUT', { on: true })).json).toEqual({ camera: 'pommier', on: true })
+    expect(((await call(demo, '/spotlights')).json as Spotlight[])[0].on).toBe(true)
+    expect((await call(demo, '/spotlights/potager', 'PUT', { on: 'oui' })).status).toBe(400)
+    expect((await call(demo, '/spotlights/portail', 'PUT', { on: true })).status).toBe(404)
   })
 })
 

@@ -5,6 +5,7 @@ Lampes du pont Hue (`/hue`), rendues par `LightsPanel` de `@house/ui`. Pont et r
 - **Allumer = puissance max** : `{ on: true, bri: 254 }` (`MAX_BRI`) pour une case, une zone, « Tout allumer ». Éteindre : `{ on: false }`. Une lampe qui échoue dans « Tout allumer » ne bloque pas les autres ; « Tout allumer / éteindre » ne touchent pas la volière (`EXCLUDED_FROM_ALL`).
 - **Seule la lampe « Perruche » (`dimmable`) a un curseur de luminosité**, envoyé au relâchement.
 - Rangée par **zone** (`ZONES`, `constants.ts`, par identifiant de lampe). **Une lampe d'aucune zone n'existe pas dans l'application** (ni liste, ni vue 3D, ni consommation de House Sync). Les détecteurs de la cage et de la salle de bain sont rattachés à leur zone (`sensors`).
+- Sous les lampes : les projecteurs des caméras (`../CameraSpotlights`).
 - Les règles du pont sont dans l'onglet Automatisations (`../Automations`).
 
 ## Extinction de la perruche

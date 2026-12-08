@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, HueAutomation, HueRoom, HueSensor, HueState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -200,6 +200,21 @@ export const setShutterAuto = async (key: string, id: string, patch: Partial<Shu
   })
   if (res.status === 401) throw new ApiError(401, 'clé refusée')
   if (!res.ok) throw new ApiError(res.status, `/shutters : HTTP ${res.status}`)
+}
+
+/** Le projecteur des caméras qui en ont un (liste vide sans caméra configurée). */
+export const fetchSpotlights = async (key: string): Promise<Spotlight[]> => (await request(key, '/spotlights')).json()
+
+/** Allume ou éteint le projecteur d'une caméra ; rend son nouvel état. */
+export const setSpotlight = async (key: string, camera: string, on: boolean): Promise<Spotlight> => {
+  const res = await fetch(`/spotlights/${encodeURIComponent(camera)}`, {
+    method: 'PUT',
+    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ on }),
+  })
+  if (res.status === 401) throw new ApiError(401, 'clé refusée')
+  if (!res.ok) throw new ApiError(res.status, `/spotlights : HTTP ${res.status}`)
+  return res.json()
 }
 
 /** Les réglages du chauffage automatique et l'état de la règle (503 sans prise ou sans pont Hue). */

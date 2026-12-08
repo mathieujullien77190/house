@@ -224,6 +224,18 @@ export const ROUTES: Route[] = [
       return reply(power)
     },
   },
+  { method: 'GET', pattern: /^\/spotlights$/, handle: ({ state }) => reply(state.spotlights) },
+  {
+    method: 'PUT',
+    pattern: /^\/spotlights\/([^/]+)$/,
+    handle: (call) => {
+      const spotlight = call.state.spotlights.find((item) => item.camera === group(call))
+      if (!spotlight) return notFound()
+      if (typeof call.body.on !== 'boolean') return refused()
+      spotlight.on = call.body.on
+      return reply(spotlight)
+    },
+  },
   { method: 'GET', pattern: /^\/hue$/, handle: ({ state, now }) => reply(hueRooms(state, now)) },
   { method: 'GET', pattern: /^\/hue\/sensors$/, handle: () => reply(sensors()) },
   { method: 'GET', pattern: /^\/hue\/positions$/, handle: () => reply({}) },

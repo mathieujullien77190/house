@@ -32,6 +32,8 @@ import {
   fetchRecording,
   fetchSavedEvents,
   fetchSensors,
+  fetchSpotlights,
+  setSpotlight,
   fetchClipShapes,
   fetchSnapshot,
   fetchSnapshotTimes,
@@ -91,6 +93,7 @@ describe('lectures (GET)', () => {
     ['fetchMarkers', (k) => fetchMarkers(k), '/markers'],
     ['fetchFade', (k) => fetchFade(k, 'l 1'), '/hue/lights/l%201/fade'],
     ['fetchRecording', (k) => fetchRecording(k, 'c 1'), '/record/c%201'],
+    ['fetchSpotlights', (k) => fetchSpotlights(k), '/spotlights'],
   ]
   it.each(reads)('%s appelle %s avec la clé et rend le JSON', async (name, call, path) => {
     const spy = stubFetch(() => reply([1]))
@@ -171,6 +174,7 @@ describe('écritures', () => {
     ['setHueAutomation', (k) => setHueAutomation(k, 'r 1', false), '/hue/automations/r%201', 'PUT', { enabled: false }],
     ['setAcSchedule', (k) => setAcSchedule(k, true), '/ac/schedule', 'PUT', { enabled: true }],
     ['setClaudeAutomations', (k) => setClaudeAutomations(k, { alerts: false }), '/ai/automations', 'PUT', { alerts: false }],
+    ['setSpotlight', (k) => setSpotlight(k, 'c 1', true), '/spotlights/c%201', 'PUT', { on: true }],
   ]
   it.each(writes)('%s envoie la bonne requête', async (_n, call, path, method, body) => {
     const spy = stubFetch(() => reply({ ok: 1 }))

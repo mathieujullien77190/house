@@ -6,6 +6,7 @@ import { temperatureItems } from '@/components/CameraCard/helpers'
 import { liveSrc } from '@/lib/live'
 import { useMobile } from '@/lib/useMobile'
 import { usePageVisible } from '@/lib/usePageVisible'
+import { useSpotlight } from '@/lib/useSpotlight'
 import { useLampControl } from '@/lib/useLamp'
 import { usePlugControl } from '@/lib/usePlug'
 import { useSensors } from '@/lib/useSensors'
@@ -49,6 +50,8 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
   const clipSeconds = useClipDuration(lastEvent?.id ?? null, lastEvent?.clip_h264 ?? lastEvent?.clip ?? null)
   // Le carré de la prise connectée (vert allumée, rouge éteinte), à côté du rond de la lampe.
   const { plug, toggle: togglePlug } = usePlugControl(apiKey, CAMERA_WITH_PLUG.includes(camera.name))
+  // Le rond du projecteur (pommier, potager).
+  const { spotlight, toggle: toggleSpotlight } = useSpotlight(apiKey, camera.name, true)
   const turned = camera.orientation === 'portrait'
   const straight = camera.orientation === 'upright'
   const off = power !== null && !power.on
@@ -61,8 +64,8 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
       caption={caption}
       dot={<StatusDot state={off ? 'off' : 'on'} label={off ? OFF_TEXT : undefined} />}
       overlay={
-        (temperatures.length > 0 || lamp !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes || camera.motion) && !placeholder ? (
-          <CameraIndicators temperatures={temperatures.map((item) => item.value)} lamp={lamp} plug={plug} onLamp={toggleLamp} onPlug={togglePlug} rain={camera.rain} eyes={camera.eyes} motion={camera.motion} />
+        (temperatures.length > 0 || lamp !== null || spotlight !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes || camera.motion) && !placeholder ? (
+          <CameraIndicators temperatures={temperatures.map((item) => item.value)} lamp={lamp} plug={plug} spotlight={spotlight} onSpotlight={toggleSpotlight} onLamp={toggleLamp} onPlug={togglePlug} rain={camera.rain} eyes={camera.eyes} motion={camera.motion} />
         ) : undefined
       }
       media={

@@ -1,5 +1,5 @@
 // Les ressources de House API lues par plusieurs composants à la fois, une lecture partagée chacune (`lib/sharedPoll.ts`).
-import { fetchAc, fetchBox, fetchEvents, fetchLights, fetchLive, fetchPlug, fetchPower, fetchSensors, fetchShutters } from '@/lib/api'
+import { fetchAc, fetchBox, fetchEvents, fetchLights, fetchLive, fetchPlug, fetchPower, fetchSensors, fetchShutters, fetchSpotlights } from '@/lib/api'
 import { createSharedPoll } from '@/lib/sharedPoll'
 
 /** `/events` : les 200 derniers événements (la page chaque seconde, la vue 3D). */
@@ -10,6 +10,8 @@ export const livePoll = createSharedPoll((apiKey) => fetchLive(apiKey))
 export const powerPoll = createSharedPoll((apiKey) => fetchPower(apiKey))
 /** `/hue` : les pièces et lampes du pont (lampe d'une caméra, vue 3D). */
 export const lightsPoll = createSharedPoll((apiKey) => fetchLights(apiKey))
+/** `/spotlights` : le projecteur des caméras (rond sur leur vidéo). */
+export const spotlightsPoll = createSharedPoll((apiKey) => fetchSpotlights(apiKey))
 /** `/hue/sensors` : les détecteurs (températures). */
 export const sensorsPoll = createSharedPoll((apiKey) => fetchSensors(apiKey))
 /** `/plug` : la prise connectée. */

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { LightsPanel, Notice } from '@house/ui'
 import { CAMERA_LAMP } from '@/components/CameraCard/constants'
+import CameraSpotlights from '@/components/CameraSpotlights'
 import FadeButton from '@/components/FadeButton'
 import { useFade } from '@/lib/useFade'
 import { usePageVisible } from '@/lib/usePageVisible'
@@ -133,6 +134,8 @@ const Lights = ({ apiKey }: LightsProps) => {
         onLight={(id, state) => void changeLight(id, state)}
         onDraft={(key, percent) => setDrafts((current) => ({ ...current, [key]: percent }))}
       />
+      {/* Les projecteurs des caméras qui en ont un : commandés comme une lampe. */}
+      <CameraSpotlights apiKey={apiKey} />
     </>
   )
 }

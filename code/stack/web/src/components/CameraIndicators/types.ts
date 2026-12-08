@@ -1,4 +1,4 @@
-import type { HueLight, PlugState, RainMode } from '@/types'
+import type { HueLight, PlugState, RainMode, Spotlight } from '@/types'
 
 export interface CameraIndicatorsProps {
   /** Les températures déjà mises en forme (« 9,5 °C »), un bloc chacune. */
@@ -9,6 +9,10 @@ export interface CameraIndicatorsProps {
   onLamp?: () => void
   /** Un clic sur le chauffage : l'allume (pendant la durée de l'onglet Volière) ou l'éteint. Sans : le clic ouvre l'infobulle. */
   onPlug?: () => void
+  /** Le projecteur de la caméra, ou null (ou absent) : pas de rond. */
+  spotlight?: Spotlight | null
+  /** Un clic sur le rond du projecteur : l'allume ou l'éteint. */
+  onSpotlight?: () => void
   /** La prise connectée de la caméra, ou null : pas de carré. */
   plug: PlugState | null
   /** Le mode pluie de la caméra : pluie ou pluie forte montre son symbole ; éteint ou absent, rien. */

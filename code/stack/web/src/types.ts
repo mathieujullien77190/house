@@ -222,6 +222,12 @@ export interface PlugState {
   offOnMotion: boolean
 }
 
+/** Le projecteur (lumière blanche) d'une caméra (GET /spotlights) ; `on` null : la caméra ne répond pas. */
+export interface Spotlight {
+  camera: string
+  on: boolean | null
+}
+
 /** Les réglages du chauffage automatique de la prise et l'état de la règle, tels que House API les décrit (GET /plug/heating). */
 export interface HeatingStatus {
   enabled: boolean

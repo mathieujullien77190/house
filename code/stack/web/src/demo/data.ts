@@ -2,7 +2,7 @@ import type { AcUnit, CameraPower, CameraRow, EventRow, HueAutomation, HueLight,
 import type { DemoRoom, DemoState } from './types'
 
 /** Les services de House API : une requête vers l'un d'eux reçoit une réponse de la démo (404 s'il n'est pas simulé), toute autre est refusée sur place. */
-export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/shutters', '/ac', '/ai', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan']
+export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/shutters', '/ac', '/ai', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan', '/spotlights']
 
 /** Les huit caméras de la maison (noms de la scène 3D) : la volière extérieure en portrait, le pommier inversé droit, les autres en paysage. */
 const CAMERAS: CameraRow[] = [
@@ -124,6 +124,10 @@ export const createDemoState = (now = Date.now() / 1000): DemoState => ({
   acUnits: AC_UNITS.map(
     ([id, name, power, roomTemp]): AcUnit => ({ id, name, reachable: true, power, mode: 'heat', targetTemp: 21, roomTemp, fan: 'auto', vane: 'auto', wideVane: 'center' }),
   ),
+  spotlights: [
+    { camera: 'pommier', on: false },
+    { camera: 'potager', on: false },
+  ],
   plug: { ...PLUG },
   plugSince: null,
   plugEnd: null,

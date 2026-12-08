@@ -16,6 +16,8 @@ const h = vi.hoisted(() => {
     lamp: null as any,
     plug: null as any,
     toggleLamp: vi.fn(),
+    spotlight: null as any,
+    toggleSpotlight: vi.fn(),
     togglePlug: vi.fn(),
     recorder: { recording: false, seconds: 0, busy: false, failed: false, stopped: false, toggle: () => undefined } as any,
     zone: { points: [], reduced: false, failed: false, change: () => undefined, commit: () => undefined, reset: () => undefined } as any,
@@ -39,6 +41,7 @@ const h = vi.hoisted(() => {
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.s.mobile }))
 vi.mock('@/lib/usePower', () => ({ usePower: () => ({ power: h.s.power, setPower: h.setPower, failed: h.s.powerFailed }) }))
 vi.mock('@/lib/useSensors', () => ({ useSensors: () => h.s.sensors }))
+vi.mock('@/lib/useSpotlight', () => ({ useSpotlight: () => ({ spotlight: h.s.spotlight, toggle: h.s.toggleSpotlight }) }))
 vi.mock('@/lib/useLamp', () => ({ useLampControl: () => ({ lamp: h.s.lamp, toggle: h.s.toggleLamp }) }))
 vi.mock('@/lib/usePlug', () => ({ usePlugControl: () => ({ plug: h.s.plug, toggle: h.s.togglePlug }) }))
 vi.mock('@/lib/useRecording', () => ({ useRecording: () => h.s.recorder }))
@@ -394,6 +397,12 @@ describe('CameraCard : température, lampe, prise', () => {
     expect(h.s.toggleLamp).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: /^Chauffage/ }))
     expect(h.s.togglePlug).toHaveBeenCalledTimes(1)
+  })
+  it('le projecteur seul suffit à montrer son rond, et un clic le commande', () => {
+    h.s.spotlight = { camera: 'pommier', on: false }
+    mount({ camera: camera({ name: 'pommier' }) })
+    fireEvent.click(screen.getByRole('button', { name: 'Projecteur éteint' }))
+    expect(h.s.toggleSpotlight).toHaveBeenCalledTimes(1)
   })
   it('l’autre caméra a son détecteur', () => {
     h.s.sensors = [{ ...sensor, id: '57' }]

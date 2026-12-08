@@ -1,5 +1,5 @@
 import type { ZonePoint } from '@house/ui'
-import type { AcSchedule, AcUnit, CameraMarker, ClaudeAutomations, CameraPower, CameraRow, EventRow, HueAutomation, HueLight, PlugState, ShutterInfo } from '@/types'
+import type { AcSchedule, AcUnit, CameraMarker, ClaudeAutomations, CameraPower, CameraRow, EventRow, HueAutomation, HueLight, PlugState, ShutterInfo, Spotlight } from '@/types'
 
 /** Une pièce du pont Hue de la démo : son nom et les identifiants de ses lampes. */
 export interface DemoRoom {
@@ -41,6 +41,8 @@ export interface DemoState {
   fades: Record<string, DemoFade>
   shutters: ShutterInfo[]
   acUnits: AcUnit[]
+  /** Le projecteur des caméras qui en ont un. */
+  spotlights: Spotlight[]
   plug: PlugState
   /** Quand la prise s'est allumée et quand son minuteur la coupe (secondes depuis 1970), ou null. */
   plugSince: number | null

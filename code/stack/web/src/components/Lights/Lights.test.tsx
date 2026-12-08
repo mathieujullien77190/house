@@ -21,6 +21,7 @@ vi.mock('@house/ui', async (importOriginal) => ({
   },
 }))
 vi.mock('@/lib/useFade', () => ({ useFade: () => ({ fading: ui.fadeLevel !== null, remaining: null, level: ui.fadeLevel, busy: false, failed: false, toggle: vi.fn() }) }))
+vi.mock('@/components/CameraSpotlights', () => ({ default: () => <i data-testid="spotlights" /> }))
 vi.mock('@/components/FadeButton', () => ({ default: () => <i data-testid="fade" /> }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),

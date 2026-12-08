@@ -4,11 +4,11 @@ import { ValueChips } from '@house/ui'
 import MapIcon from '@/components/MapIcon'
 import IndicatorHint from '@/components/IndicatorHint'
 import { EYES_CHIP, EYES_HINT, MOTION_CHIP, MOTION_HINT, RAIN_CHIP, RAIN_HINT, ROW_CLASS, SYMBOL_CLASS } from './constants'
-import { lampColor, lampHint, lampLabel, plugHint, plugLabel, temperatureHint } from './helpers'
+import { lampColor, lampHint, lampLabel, plugHint, plugLabel, spotlightColor, spotlightHint, temperatureHint } from './helpers'
 import type { CameraIndicatorsProps } from './types'
 
 /** Ce qui se pose sur la vidéo d'une caméra : ses températures, le rond de sa lampe (le même que sur la carte : fond blanc, bordure noire, ampoule orange allumée, grise éteinte, rouge injoignable) et le dessin du mode pluie (🌧️ pluie, ☔ pluie forte, quand la météo le dit et que le mode est allumé dans House Sync) et le rond de son chauffage (le même que sur la carte, avec sa pastille verte allumé, rouge éteint). */
-const CameraIndicators = ({ temperatures, lamp, plug, onLamp, onPlug, rain = 'off', eyes = false, motion = false }: CameraIndicatorsProps) => (
+const CameraIndicators = ({ temperatures, lamp, plug, spotlight = null, onLamp, onPlug, onSpotlight, rain = 'off', eyes = false, motion = false }: CameraIndicatorsProps) => (
   <div className={ROW_CLASS}>
     {rain === 'off' ? null : (
       <IndicatorHint text={RAIN_HINT[rain]}>
@@ -33,6 +33,13 @@ const CameraIndicators = ({ temperatures, lamp, plug, onLamp, onPlug, rain = 'of
     {lamp ? (
       <IndicatorHint text={lampHint(lamp)} onClick={onLamp}>
         <MapIcon label={lampLabel(lamp)} color={lampColor(lamp)}>
+          <RiLightbulbFill aria-hidden="true" />
+        </MapIcon>
+      </IndicatorHint>
+    ) : null}
+    {spotlight ? (
+      <IndicatorHint text={spotlightHint(spotlight)} onClick={onSpotlight}>
+        <MapIcon label={spotlightHint(spotlight)} color={spotlightColor(spotlight)}>
           <RiLightbulbFill aria-hidden="true" />
         </MapIcon>
       </IndicatorHint>

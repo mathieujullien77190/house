@@ -1,5 +1,5 @@
 import type { HueLight, PlugState } from '@/types'
-import { lampHint, lampLabel, plugHint, plugLabel, temperatureHint } from './helpers'
+import { lampHint, lampLabel, plugHint, plugLabel, temperatureHint, spotlightColor } from './helpers'
 
 const lamp = (over: Partial<HueLight> = {}): HueLight => ({ id: '26', name: 'P', on: true, bri: 127, reachable: true, ...over })
 
@@ -25,5 +25,11 @@ describe('plugHint, temperatureHint, plugLabel, lampLabel', () => {
     expect(temperatureHint(['9,5 °C', '12 °C'])).toBe('Température 9,5 °C · 12 °C')
     expect(plugLabel({ on: true } as PlugState)).toBe('Prise : allumée')
     expect(lampLabel(lamp({ on: false }))).toContain('éteinte')
+  })
+})
+
+describe('spotlightColor', () => {
+  it('comme une ampoule : rouge injoignable, grise éteinte, orange allumée', () => {
+    expect([null, false, true].map((on) => spotlightColor({ camera: 'c', on }))).toEqual(['var(--color-danger)', 'var(--color-muted)', 'var(--color-orange)'])
   })
 })

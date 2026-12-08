@@ -36,6 +36,16 @@ describe('CameraIndicators', () => {
     expect(onPlug).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
+  it('le rond du projecteur : allumé, éteint ou injoignable, un clic le commande', () => {
+    const onSpotlight = vi.fn()
+    const view = render(<CameraIndicators temperatures={[]} lamp={null} plug={null} spotlight={{ camera: 'pommier', on: true }} onSpotlight={onSpotlight} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Projecteur allumé' }))
+    expect(onSpotlight).toHaveBeenCalledTimes(1)
+    view.rerender(<CameraIndicators temperatures={[]} lamp={null} plug={null} spotlight={{ camera: 'pommier', on: false }} onSpotlight={onSpotlight} />)
+    expect(screen.getByRole('button', { name: 'Projecteur éteint' })).toBeInTheDocument()
+    view.rerender(<CameraIndicators temperatures={[]} lamp={null} plug={null} spotlight={{ camera: 'pommier', on: null }} onSpotlight={onSpotlight} />)
+    expect(screen.getByRole('button', { name: 'Projecteur injoignable' })).toBeInTheDocument()
+  })
   it('la pluie : 🌧️ pour la pluie, ☔ pour la forte pluie, rien sinon', () => {
     const { rerender } = render(<CameraIndicators temperatures={[]} lamp={null} plug={null} rain="rain" />)
     expect(screen.getByText('🌧️')).toBeInTheDocument()

@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   lamp: null as any,
   plug: null as any,
   toggleLamp: vi.fn(),
+  spotlight: null as any,
+  toggleSpotlight: vi.fn(),
   togglePlug: vi.fn(),
   duration: null as number | null,
   durationArgs: null as unknown[] | null,
@@ -18,6 +20,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.mobile }))
 vi.mock('@/lib/usePower', () => ({ usePower: () => ({ power: h.power }) }))
 vi.mock('@/lib/useSensors', () => ({ useSensors: () => h.sensors }))
+vi.mock('@/lib/useSpotlight', () => ({ useSpotlight: () => ({ spotlight: h.spotlight, toggle: h.toggleSpotlight }) }))
 vi.mock('@/lib/useLamp', () => ({ useLampControl: () => ({ lamp: h.lamp, toggle: h.toggleLamp }) }))
 vi.mock('@/lib/usePlug', () => ({ usePlugControl: () => ({ plug: h.plug, toggle: h.togglePlug }) }))
 vi.mock('@/lib/useClipDuration', () => ({
@@ -34,6 +37,8 @@ beforeEach(() => {
   h.lamp = null
   h.plug = null
   h.toggleLamp = vi.fn()
+  h.spotlight = null
+  h.toggleSpotlight = vi.fn()
   h.togglePlug = vi.fn()
   h.duration = null
   h.durationArgs = null
@@ -150,6 +155,14 @@ describe('LiveTile', () => {
     expect(h.toggleLamp).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: /^Chauffage/ }))
     expect(h.togglePlug).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+  it('le projecteur seul suffit à montrer son rond ; un clic le commande sans ouvrir la caméra', () => {
+    const onOpen = vi.fn()
+    h.spotlight = { camera: 'pommier', on: true }
+    mount({ camera: camera({ name: 'pommier' }), onOpen })
+    fireEvent.click(screen.getByRole('button', { name: 'Projecteur allumé' }))
+    expect(h.toggleSpotlight).toHaveBeenCalledTimes(1)
     expect(onOpen).not.toHaveBeenCalled()
   })
   it('pas d’indicateurs sur une caméra éteinte ni sur une caméra sans détecteur', () => {
