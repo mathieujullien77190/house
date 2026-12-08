@@ -40,7 +40,7 @@ Les caméras n'ont pas d'interrupteur : elles sont alimentées par leur câble r
 
 ## La consommation
 
-House Sync lit la puissance de chaque port (en watts) et l'additionne dans l'onglet [Machine](../../4-applications/house-sync/sync-machine/README.md), branche « Caméras ». Une caméra que House API ne lit pas encore est comptée à la puissance mesurée sur une caméra du même modèle : c'est une **estimation**, pas une mesure.
+House Sync lit la puissance de chaque port (en watts) et l'additionne dans l'onglet [Consommation](../../4-applications/house-sync/sync-consommation/README.md), branche « Caméras ». Une caméra que House API ne lit pas encore est comptée à la puissance mesurée sur une caméra du même modèle : c'est une **estimation**, pas une mesure.
 
 Câblage et brochage : [caméras et PoE](../../5-electronique/elec-poe/README.md).
 

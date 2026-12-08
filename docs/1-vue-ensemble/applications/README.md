@@ -59,7 +59,7 @@ L'application de tous les jours, servie par **House API**. Neuf onglets :
 
 - **Home** : la maison et le jardin en 3D, qui suivent les lampes, volets, clims et l'heure. Voir [Home](../../4-applications/webapp/webapp-home/README.md).
 - **Caméras** : la mosaïque du direct, les clips sauvegardés. Voir [Caméras](../../4-applications/webapp/webapp-cameras/README.md) et [la page d'une caméra](../../4-applications/webapp/webapp-camera/README.md).
-- **Lumière**, **Volet**, **Clim**, **Prise** : commander les lampes Hue, les volets, les climatisations, la prise du chauffage. Voir [Lumière](../../4-applications/webapp/webapp-lumiere/README.md), [Volet](../../4-applications/webapp/webapp-volet/README.md), [Clim](../../4-applications/webapp/webapp-clim/README.md), [Prise](../../4-applications/webapp/webapp-prise/README.md).
+- **Lumière**, **Volet**, **Clim**, **Volière** : commander les lampes Hue, les volets, les climatisations, la prise du chauffage. Voir [Lumière](../../4-applications/webapp/webapp-lumiere/README.md), [Volet](../../4-applications/webapp/webapp-volet/README.md), [Clim](../../4-applications/webapp/webapp-clim/README.md), [Prise](../../4-applications/webapp/webapp-prise/README.md).
 - **Box** : les appareils de la Freebox et le WiFi invité. Voir [Box](../../4-applications/webapp/webapp-box/README.md).
 - **Invité** : le QR code et l'aperçu de la page Chez Matou (titre « Invité du réseau »). Voir [Invité](../../4-applications/webapp/webapp-invite/README.md).
 - **Automatisations** : allumer ou couper chaque automatisation (règles du pont Hue, clims programmées, chauffage, volets, récaps et alertes de Claude). Voir [Automatisations](../../4-applications/webapp/webapp-automatisations/README.md).
@@ -74,7 +74,8 @@ La page de contrôle du programme **House Sync**, celui qui copie les clips et r
 
 - **Base** : chaque table de la base SQLite, page par page. Voir [Base](../../4-applications/house-sync/sync-base/README.md).
 - **Disque** : les clips gardés sur le SSD. Voir [Disque](../../4-applications/house-sync/sync-disque/README.md).
-- **Machine** : processeur, mémoire, disque, réseau, adresses IP, consommation électrique. Voir [Machine](../../4-applications/house-sync/sync-machine/README.md).
+- **Consommation** : la consommation électrique, en graphique et par appareil. Voir [Consommation](../../4-applications/house-sync/sync-consommation/README.md).
+- **Machine** : processeur, mémoire, disque, réseau, adresses IP. Voir [Machine](../../4-applications/house-sync/sync-machine/README.md).
 - **Docker** : l'état de chaque conteneur. Voir [Docker](../../4-applications/house-sync/sync-docker/README.md).
 - **Automatisations** : tout ce qui tourne tout seul dans la maison. Voir [Automatisations](../../4-applications/house-sync/sync-automatisations/README.md).
 - **Réglages** : les réglages de chaque caméra, de la page invité (bloc « Invité »), de l'allumage au coucher du soleil, des volets à servos. Voir [Réglages](../../4-applications/house-sync/sync-reglages/README.md) et [les réglages des caméras](../../2-cameras/cameras-reglages/README.md).

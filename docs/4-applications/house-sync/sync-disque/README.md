@@ -48,4 +48,4 @@ La place prise par les clips, les images et la base se voit dans l'onglet [Machi
 
 ---
 
-Précédente : [Onglet Base](../sync-base/README.md) · Suivante : [Onglet Machine](../sync-machine/README.md)
+Précédente : [Onglet Base](../sync-base/README.md) · Suivante : [Onglet Consommation](../sync-consommation/README.md)

@@ -28,7 +28,9 @@ Toutes les adresses du réseau de la maison, et ce qui est ouvert sur chacune.
 | `192.168.1.81` | Pont Philips Hue | 80, 443 |
 | `192.168.1.144` | ESP32 des volets Somfy (ESPSomfy-RTS), volet cuisine | 80 (page de réglage) |
 | `192.168.1.115` | ESP32 des servos des volets Nice (`servo-page.local`) | 80 (page de réglage) |
-| `192.168.1.200` | Prise TP-Link Kasa HS100 « chauffage » | 9999 |
+| `192.168.1.201` | Prise TP-Link Tapo P110 « chauffage perruche » (chauffage de la volière) | 80 |
+| `192.168.1.114` | Prise TP-Link Tapo P110 de la baie réseau (mesure de la consommation, jamais commandée) | 80 |
+| `192.168.1.101` | Prise TP-Link Tapo P110 libre (ajoutée le 7 décembre 2026, pas encore utilisée par la maison) | 80 |
 | `192.168.1.130` | Clim chambre invité (module MAC-577IF-E) | 80 |
 | `192.168.1.91` | Clim chambre Matou | 80 |
 | `192.168.1.6` | Clim salon | 80 |

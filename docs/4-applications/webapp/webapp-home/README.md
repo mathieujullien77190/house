@@ -72,9 +72,11 @@ Toutes ces sources sont en **blanc plein** : le pont Hue (le petit carré posé 
 | Source | Traits vers | Couleur du trait |
 |---|---|---|
 | Pont Hue | toutes les lampes de la maison | **jaune** lampe allumée, **gris** éteinte, **rouge** injoignable |
-| Box | les trois clims, les deux cartes, le radiateur de la cage, la Google Home, le portable, le téléphone | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
+| Box | les trois clims, le groupe extérieur de la pompe à chaleur, les deux cartes, le radiateur de la cage, la Google Home, le portable, le téléphone | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
 | Carte ESP32 | les volets qu’elle commande (la carte Somfy : cuisine ; la carte des servos : salon, PC et porte) | la **couleur du volet** : violet fermé, bleu ciel ouvert |
 | Box de la télé | la télé | blanc |
+
+Le **groupe extérieur de la pompe à chaleur** (le caisson blanc dehors, contre la maison) n’a pas de WiFi à lui : sa puissance et la température du dehors arrivent à la box par le module WiFi de la clim de la chambre Matou. Son trait a donc la couleur de cette clim. Il est en blanc plein en vue Matrix.
 
 Le Player n’a pas de trait depuis la box : il est branché par câble. Les traits disparaissent en quittant la vue Matrix.
 
@@ -130,7 +132,7 @@ Les objets ne sont plus que leurs arêtes : vertes sur fond noir en thème sombr
 | Volet | **violet** fermé (au moins à moitié), **bleu ciel** ouvert |
 | Clim | trois cercles **verts** en marche, **orange** éteinte, **rouges** injoignable |
 | Radiateur de la cage | cercles **verts** en marche, **rouges** à l'arrêt |
-| Températures | au-dessus de chaque clim et aux détecteurs Hue (salle de bain, cage) : pour une clim, en **vert** si elle tourne, **orange** si elle est éteinte, **rouge** si elle est injoignable ; **orange** aussi pour une simple mesure des détecteurs Hue ; « – » si inconnue |
+| Températures | au-dessus de chaque clim, aux détecteurs Hue (salle de bain, cage) et au-dessus du groupe extérieur de la pompe à chaleur (la température du dehors qu’il mesure, par pas de 0,5 °C) : pour une clim, en **vert** si elle tourne, **orange** si elle est éteinte, **rouge** si elle est injoignable ; **orange** aussi pour une simple mesure des détecteurs Hue ; « – » si inconnue |
 | Signal WiFi | trois barres (pour les clims, **vertes** si elle est allumée, **orange** éteinte, **rouges** injoignable ; pour les autres, la couleur du signal) au-dessus des clims, du radiateur de la cage, de la télé du salon (Freebox Player) et des **deux cartes ESP32 posées sous le bureau, sur la tablette du pied de droite** (celle des volets et celle des servos, en blanc en vue Matrix ; grises si la box les voit sans signal, absentes si elle ne les voit pas) : **3 vertes** bon signal (−60 dBm ou mieux), **2 orange** moyen (jusqu'à −72 dBm), **1 rouge** faible, **grises** inconnu |
 
 Les étiquettes et les barres se voient à travers les murs. Les oiseaux du jardin ne sont pas montrés en vue Matrix.

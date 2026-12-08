@@ -12,7 +12,7 @@ Un écran par page : la WebApp, House Sync et la page Chez Matou.
   - [Onglet Lumière](webapp/webapp-lumiere/README.md) : les lampes par zone et les détecteurs de mouvement.
   - [Onglet Volet](webapp/webapp-volet/README.md) : monter, descendre et arrêter les volets.
   - [Onglet Clim](webapp/webapp-clim/README.md) : régler les climatisations.
-  - [Onglet Prise](webapp/webapp-prise/README.md) : la prise du chauffage et son réglage automatique.
+  - [Onglet Volière](webapp/webapp-prise/README.md) : la prise du chauffage et son réglage automatique.
   - [Onglet Box](webapp/webapp-box/README.md) : la Freebox et ses appareils.
   - [Onglet Invité](webapp/webapp-invite/README.md) : donner la page Chez Matou à quelqu’un qui est à la maison.
   - [Onglet Automatisations](webapp/webapp-automatisations/README.md) : tout ce que la maison fait toute seule, avec un interrupteur par automatisation.
@@ -22,7 +22,8 @@ Un écran par page : la WebApp, House Sync et la page Chez Matou.
   - [House Sync : la page](house-sync/sync/README.md) : ce que fait House Sync et la page qui le montre.
   - [Onglet Base](house-sync/sync-base/README.md) : la base SQLite de la maison, table par table.
   - [Onglet Disque](house-sync/sync-disque/README.md) : les clips copiés sur le disque, à retrouver et à regarder.
-  - [Onglet Machine](house-sync/sync-machine/README.md) : l’état du mini PC : réseau, adresses, courbes et consommation.
+  - [Onglet Consommation](house-sync/sync-consommation/README.md) : la consommation électrique : graphique dans le temps et arbre des appareils.
+  - [Onglet Machine](house-sync/sync-machine/README.md) : l’état du mini PC : réseau, adresses et courbes.
   - [Onglet Docker](house-sync/sync-docker/README.md) : une fiche par conteneur de la maison.
   - [Onglet Automatisations](house-sync/sync-automatisations/README.md) : tout ce qui tourne tout seul, service par service.
   - [Onglet Réglages](house-sync/sync-reglages/README.md) : tous les réglages de House Sync et des caméras.

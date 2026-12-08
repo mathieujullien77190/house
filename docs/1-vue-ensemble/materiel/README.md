@@ -21,7 +21,7 @@ flowchart LR
   subgraph p_home["Maison"]
     b_pc["<b>PC</b><br/>ouvre les applications<br/>WiFi"]
     b_box["<b>Box</b><br/>Freebox · internet<br/>WiFi · DHCP<br/>serveur WireGuard"]
-    b_devices["<b>Appareils</b><br/>pont Hue · clims<br/>ESP32 des volets<br/>prise Kasa<br/>WiFi ou RJ45"]
+    b_devices["<b>Appareils</b><br/>pont Hue · clims<br/>ESP32 des volets<br/>prises Tapo<br/>WiFi ou RJ45"]
   end
   subgraph p_outside["Hors de la maison (4G ou autre WiFi)"]
     b_remote["<b>Téléphone</b><br/>appli WireGuard · 8080 · 8081"]
@@ -91,7 +91,9 @@ Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi 
 | Boîte à servos | 2e ESP32 + carte PCA9685 + 9 servos Miuzei MF90 + bloc 5 V 3 A | Appuie sur les touches des télécommandes Nice des volets salon, PC et porte |
 | Télécommandes Nice | NiceWay WM001G, 433,92 MHz, code tournant | Les télécommandes murales des trois volets Nice (non copiables par radio) |
 | Climatisations | Mitsubishi, module WiFi MAC-577IF-E | Chambre invité, chambre Matou, salon ; commandées en local |
-| Prise connectée | TP-Link Kasa HS100, nommée « chauffage » | Allume le radiateur de la volière (2000 W) avec un minuteur |
+| Prise connectée du chauffage | TP-Link Tapo P110, nommée « chauffage perruche » | Allume le radiateur de la volière avec un minuteur et mesure sa consommation |
+| Prise connectée de la baie | TP-Link Tapo P110 | Mesure la consommation du mini PC, des switchs, de la box et du pont Hue ; jamais commandée |
+| Prise connectée libre | TP-Link Tapo P110 | En réserve : sur le réseau, pas encore utilisée par la maison |
 | Répéteur WiFi | TP-Link RE365 | Porte le WiFi jusqu'à la prise |
 | Mangeoire (projet) | Freenove ESP32-S3 WROOM CAM + 2 servos | Remplir et vider la gamelle des perruches, avec une photo |
 
@@ -105,7 +107,7 @@ Les schémas de câblage sont dans la rubrique électronique : [volets Somfy](..
 
 ## Consommation
 
-House Sync estime la consommation dans l'onglet [Machine](../../4-applications/house-sync/sync-machine/README.md) : caméras (puissance PoE mesurée par le switch), lampes Hue (estimée d'après la luminosité), processeur du mini PC (mesuré, processeur seul), chauffage et pompes à chaleur (puissance annoncée par les unités, le groupe extérieur étant compté sur la ligne de la chambre Matou). Ce sont des **estimations** : la consommation réelle du mini PC (carte mère, SSD, ventilateur) est plus haute.
+House Sync estime la consommation dans l'onglet [Consommation](../../4-applications/house-sync/sync-consommation/README.md) : caméras (puissance PoE mesurée par le switch), lampes Hue (estimée d'après la luminosité), processeur du mini PC (mesuré, processeur seul), chauffage et pompes à chaleur (puissance annoncée par les unités, groupe extérieur compris, sur une seule ligne). La baie réseau (mini PC, switchs, box, pont Hue) est en plus **mesurée** par une prise TP-Link Tapo P110, en lecture seule. Les autres chiffres sont des **estimations** : la consommation réelle du mini PC (carte mère, SSD, ventilateur) est plus haute.
 
 ---
 

@@ -1,8 +1,8 @@
 [← Documentation](../../../README.md) · [↑ Applications](../../README.md)
 
-# Onglet Prise
+# Onglet Volière
 
-L'onglet **Prise** de la WebApp commande la prise connectée TP-Link Kasa HS100 sur laquelle est branché le chauffage de la volière, et règle son chauffage automatique. Le pourquoi et le comment du chauffage : [Chauffage de la volière](../../../3-maison/chauffage/README.md).
+L'onglet **Volière** de la WebApp (appelé « Prise » jusqu'au 8 décembre 2026) commande la prise connectée TP-Link Tapo P110 sur laquelle est branché le chauffage de la volière, et règle son chauffage automatique. Le pourquoi et le comment du chauffage : [Chauffage de la volière](../../../3-maison/chauffage/README.md).
 
 ## Ce que montre l'onglet
 
@@ -19,7 +19,7 @@ Sous le titre **Prise connectée**, un seul bloc, de la même forme qu'une clim.
 
 ### L'en-tête
 
-- **Le nom** de la prise (celui donné dans l'appli Kasa : « chauffage »).
+- **Le nom** de la prise (celui donné dans l'appli Tapo : « chauffage perruche »).
 - **L'interrupteur On / Off** : la case mise en avant est l'état actuel.
   - Cliquer **On** allume la prise **pour la durée du curseur** (plus bas).
   - Cliquer **Off** l'éteint tout de suite et annule le minuteur.
@@ -65,12 +65,13 @@ Les réglages :
 
 | Réglage | Ce qu'il règle | Défaut |
 |---|---|---|
-| **Activer la règle** (Oui / Non) | la règle tourne ou non | Oui |
+| **Mode** : Rien / Règle / Bêta | **Rien** : aucun chauffage automatique. **Règle** : sous la température, chauffe pendant la durée réglée, puis attend le délai. **Bêta** (essai) : garde la température au plus près par des chauffes courtes et rapprochées (1 minute par demi-degré manquant, de 1 à 5 minutes, au plus une toutes les 6 minutes) ; la durée et le délai ne servent pas et leurs champs disparaissent | Règle |
 | **Température (°C)** | le seuil sous lequel on chauffe ; − et + par 0,5 | 3 |
 | **Durée (min)** | combien de temps chaque chauffage dure ; − et + par 1 | 5 |
 | **Délai avant réactivation (min)** | compté depuis le début d'une activation ; au moins égal à la durée | 20 |
 
-- Les changements ne partent qu'au clic sur **Enregistrer**, y compris celui de « Activer la règle ».
+- Les changements ne partent qu'au clic sur **Enregistrer**, y compris le choix du mode.
+- Pourquoi le mode Bêta : la cage perd d'autant plus de chaleur qu'elle est chaude. Tenir juste la température consomme moins que monter bien au-dessus puis laisser redescendre. Le détecteur ne redonne sa température que toutes les quelques minutes : elle oscille encore un peu. Les autres conditions ne changent pas (nuit, protection au mouvement, minuteur de la prise).
 - **Vérifiez les valeurs : des nombres entiers pour les durées, un nombre pour la température.** : un champ n'est pas lisible (la virgule et le point sont acceptés pour la température).
 - Si House API refuse une valeur (hors bornes : seuil de −30 à 30 °C, durée de 1 à 120 min, délai de la durée à 1440 min), son message s'affiche en rouge.
 - Sans pont Hue (pas de température), le bloc du chauffage n'apparaît pas.
@@ -85,7 +86,7 @@ Le prix du kWh, les heures creuses et la puissance du radiateur (2000 W) ne sont
 | Aucune prise configurée : PLUG_HOST est absent du .env du mini PC. | aucune prise n'est déclarée |
 | La prise ne répond pas (éteinte, hors du WiFi ou adresse changée : voir PLUG_HOST dans .env). | la prise est injoignable ; son signal WiFi est faible, et son adresse doit rester réservée sur la box |
 
-Un geste fait directement sur la prise (son bouton, l'appli Kasa) n'est pas noté dans le journal ; l'onglet le voit seulement à la lecture suivante.
+Un geste fait directement sur la prise (son bouton, l'appli Tapo) n'est pas noté dans le journal ; l'onglet le voit seulement à la lecture suivante.
 
 ---
 

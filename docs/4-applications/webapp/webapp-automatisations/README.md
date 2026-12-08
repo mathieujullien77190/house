@@ -13,9 +13,9 @@ Puis un groupe par sorte, dans cet ordre : **Lumières**, **Clim**, **Chauffage*
 - à gauche, **le nom** (texte normal) et, dessous, **ce qu'elle fait** (texte gris) ;
 - à droite, un petit interrupteur **ON / OFF** : la case mise en avant (texte gras, fond plus clair) est l'état actuel.
 
-L'onglet est relu toutes les **30 secondes** (page visible) : un changement fait ailleurs (appli Hue, onglet Volet, onglet Prise) s'y voit.
+L'onglet est relu toutes les **30 secondes** (page visible) : un changement fait ailleurs (appli Hue, onglet Volet, onglet Volière) s'y voit.
 
-> **L'interrupteur n'active ou ne coupe que l'automatisation.** Les heures, seuils et durées ne changent pas ici : ils se règlent là où l'automatisation vit (appli Hue, onglet Prise…), ou restent fixes.
+> **L'interrupteur n'active ou ne coupe que l'automatisation.** Les heures, seuils et durées ne changent pas ici : ils se règlent là où l'automatisation vit (appli Hue, onglet Volière…), ou restent fixes.
 
 ### Les gestes
 
@@ -49,7 +49,7 @@ Commander une clim à la main : [Onglet Clim](../webapp-clim/README.md).
 
 Une ligne : **Chauffage de la volière**, par exemple « La nuit, sous 3 °C : 5 min de chauffage, au plus une fois toutes les 20 min. » (le texte suit les réglages).
 
-ON / OFF est le même réglage que « Activer la règle » de l'onglet Prise, où se règlent le seuil, la durée et le délai : [Onglet Prise](../webapp-prise/README.md). Si la protection au mouvement coupe un chauffage automatique, la règle passe d'elle-même sur OFF. Le fonctionnement : [Chauffage de la volière](../../../3-maison/chauffage/README.md).
+ON / OFF correspond au mode de l'onglet Volière (OFF : « Rien » ; ON : « Règle », ou « Bêta » s'il était choisi), où se règlent le seuil, la durée et le délai : [Onglet Volière](../webapp-prise/README.md). Si la protection au mouvement coupe un chauffage automatique, la règle passe d'elle-même sur OFF. Le fonctionnement : [Chauffage de la volière](../../../3-maison/chauffage/README.md).
 
 ## Volets
 

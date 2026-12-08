@@ -118,7 +118,7 @@ La WebApp s'ouvre toujours sur **Home**. Neuf onglets, dans cet ordre :
 | Lumière | les lampes Hue par zone | [Lumière](../webapp-lumiere/README.md) |
 | Volet | les volets roulants | [Volet](../webapp-volet/README.md) |
 | Clim | les climatisations | [Clim](../webapp-clim/README.md) |
-| Prise | la prise du chauffage de la volière | [Prise](../webapp-prise/README.md) |
+| Volière | la prise du chauffage de la volière | [Volière](../webapp-prise/README.md) |
 | Box | la Freebox, ses appareils, le WiFi | [Box](../webapp-box/README.md) |
 | Invité | le QR code et l'aperçu de la page « Chez Matou » | [Invité](../webapp-invite/README.md) |
 | Automatisations | les règles automatiques, chacune avec son ON / OFF | [Automatisations](../webapp-automatisations/README.md) |
@@ -135,7 +135,7 @@ Quand l'onglet du navigateur passe en arrière-plan ou que le téléphone est ve
 
 La même WebApp peut tourner avec des **données fictives**, choisies au chargement de la page : elle est publiée ainsi sur GitHub Pages, et sur l'écran de la clé un bouton « Voir la démo » la lance chez soi (« Quitter la démo », dans le bandeau, revient à la vraie maison). Elle s'annonce par un bandeau « Démo : données fictives, rien n'est commandé ni envoyé. » et un lien « Le projet sur GitHub ».
 
-- Sept pages y marchent : Home (avec la vue 3D), Caméras, Lumière, Volet, Clim, Prise et [Automatisations](../webapp-automatisations/README.md). Pas la Box, l'onglet Invité ni le chat de Claude.
+- Sept pages y marchent : Home (avec la vue 3D), Caméras, Lumière, Volet, Clim, Volière et [Automatisations](../webapp-automatisations/README.md). Pas la Box, l'onglet Invité ni le chat de Claude.
 - La page d'une caméra s'ouvre. Chaque caméra montre une **photo fixe** (jardin ou volière, prise un jour), toujours la même : dans le direct, la mosaïque, la page de la caméra et sa frise, quel que soit l'instant choisi. Il n'y a pas de clip, et le zoom optique est absent.
 - La démo est en thème sombre par défaut. Ce qu'on y change (une lampe, un volet) reste changé jusqu'au rechargement, sans rien envoyer à la maison.
 

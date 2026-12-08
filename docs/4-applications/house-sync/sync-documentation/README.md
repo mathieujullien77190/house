@@ -43,7 +43,7 @@ Le sommaire ne tient pas à côté de la page : il se replie derrière le bouton
 - Un lien vers une autre page de la documentation (souligné en pointillés) l'ouvre dans ce même onglet, au bon intertitre si le lien en vise un.
 - Un lien vers un site extérieur s'ouvre dans un nouvel onglet du navigateur.
 - Un lien qui mène ailleurs que dans la documentation (le dépôt GitHub, par exemple) n'est pas cliquable dans l'onglet : son texte reste, sans lien.
-- L'adresse de la page se termine par `#doc/<page>` : on peut la garder en favori ou l'envoyer ; en l'ouvrant, House Sync va directement sur l'onglet Documentation, à cette page (après la clé si la session a expiré).
+- L'adresse de la page se termine par `#doc/<page>` : on peut la garder en favori ou l'envoyer ; en l'ouvrant, House Sync va directement sur l'onglet Documentation, à cette page (après la clé si la session a expiré). **Recharger la page** (F5) ramène en revanche toujours à l'onglet Base.
 - Les **schémas** sont dessinés à l'ouverture de la page et suivent le thème clair ou sombre de House Sync. Le premier schéma met un instant à apparaître (« Schéma en cours de dessin… »). Si un schéma ne peut pas être dessiné, son code s'affiche à la place.
 
 ---

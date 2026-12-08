@@ -66,4 +66,4 @@ La page des invités « Chez Matou » reprend le même bloc, sans les ailettes e
 
 ---
 
-Précédente : [Onglet Volet](../webapp-volet/README.md) · Suivante : [Onglet Prise](../webapp-prise/README.md)
+Précédente : [Onglet Volet](../webapp-volet/README.md) · Suivante : [Onglet Volière](../webapp-prise/README.md)

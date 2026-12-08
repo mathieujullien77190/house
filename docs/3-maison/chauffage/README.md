@@ -6,7 +6,8 @@ Un radiateur branché sur une prise connectée chauffe la volière des perruches
 
 ## Le matériel
 
-- Une prise **TP-Link Kasa HS100**, nommée « chauffage » dans l'appli Kasa, sur le Wi-Fi de la maison (192.168.1.200 au 5 novembre 2026 ; `PLUG_HOST` dans le `.env` du mini PC, adresse à réserver dans la Freebox).
+- Une prise **TP-Link Tapo P110**, nommée « chauffage perruche » dans l'appli Tapo, sur le Wi-Fi de la maison (192.168.1.201 depuis le 7 décembre 2026 ; `PLUG_HOST` et `PLUG_TYPE=tapo` dans le `.env` du mini PC, adresse à réserver dans la Freebox). Elle remplace l'ancienne Kasa HS100. Elle **mesure** la consommation du radiateur (environ 1 750 W en chauffe). Dans l'appli Tapo, le réglage « Compatibilité tierce » (Moi → Tapo Lab) doit rester activé, sinon la maison ne peut plus la lire ni la commander.
+- Le minuteur est l'**extinction automatique de la prise elle-même** (en minutes entières) : elle s'éteint seule même si le mini PC tombe. Ce réglage reste en place : allumée à la main (son bouton, l'appli Tapo), la prise s'éteint aussi au bout de la dernière durée choisie.
 - House API la pilote **en local**, sans cloud.
 - La prise ne mesure rien : House compte un radiateur de **2000 W**.
 - Le signal Wi-Fi de la prise est faible (environ −75 dBm, derrière un répéteur) : s'il décroche, la prise est « muette » dans la WebApp.
@@ -16,7 +17,7 @@ Un radiateur branché sur une prise connectée chauffe la volière des perruches
 
 La prise n'est **jamais allumée sans durée**. Chaque allumage pose un **compte à rebours dans la prise elle-même** : elle s'éteint seule à la fin, même si le mini PC ou l'API tombent. Si le compte à rebours ne se programme pas, la prise est rééteinte aussitôt.
 
-Les boutons (interrupteur, curseur de 1 à 30 min, « Allumer pendant N min ») sont décrits dans [l'onglet Prise](../../4-applications/webapp/webapp-prise/README.md). Le radiateur se clique aussi dans la vue 3D de la Home.
+Les boutons (interrupteur, curseur de 1 à 30 min, « Allumer pendant N min ») sont décrits dans [l'onglet Volière](../../4-applications/webapp/webapp-prise/README.md). Le radiateur se clique aussi dans la vue 3D de la Home.
 
 ## Le chauffage automatique
 
@@ -37,12 +38,16 @@ Toutes les minutes, House API allume la prise pour une durée fixe quand **tout*
 | Protection au mouvement | coupée |
 
 - Température inconnue ou pont Hue injoignable : pas de chauffage.
-- Un geste direct sur la prise (son bouton, l'appli Kasa) n'est ni vu ni noté.
+- Un geste direct sur la prise (son bouton, l'appli Tapo) n'est ni vu ni noté.
 - La règle s'active ou se coupe aussi dans [l'onglet Automatisations](../../4-applications/webapp/webapp-automatisations/README.md).
+
+## Le mode bêta : garder la température
+
+Le mode « Bêta » du chauffage automatique (onglet Volière : Rien / Règle / Bêta) remplace la durée et le délai réglés par des chauffes courtes et rapprochées (1 à 5 minutes selon l'écart au seuil, au plus une toutes les 6 minutes), pour tenir la température au plus près du seuil et consommer moins. Détail : [l'onglet Volière](../../4-applications/webapp/webapp-prise/README.md).
 
 ## La protection : éteindre au mouvement
 
-Un interrupteur de l'onglet Prise, « Protection : éteindre le chauffage si le détecteur intérieur voit un mouvement » (coupé par défaut) :
+Un interrupteur de l'onglet Volière, « Protection : éteindre le chauffage si le détecteur intérieur voit un mouvement » (coupé par défaut) :
 
 - active, tout allumage (manuel ou automatique) est **armé** : au premier mouvement vu par motion interieur, la prise s'éteint (un mouvement déjà en cours au moment de l'allumage ne compte pas) ;
 - si c'est un allumage de la règle automatique qui est coupé ainsi, **la règle se désactive** : il faut la réactiver à la main ;

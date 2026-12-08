@@ -51,14 +51,14 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 | `merges` | les clips **absorbés** par une fusion (clips qui se chevauchent, réunis 30 minutes après) : l'identifiant du clip absorbé et celui du clip qui reste, la caméra, le début et la fin de l'absorbé, l'heure de la fusion. Le clip absorbé n'est plus dans `events` ni dans la WebApp ; l'API s'en sert pour la catégorie du clip fusionné |
 | `claude_scans` | le journal des analyses de Claude : une ligne par clip regardé, avec l'heure où il l'a regardé (`scanned_at`), la caméra, le début du clip (`clip_started_at`) et le résultat : `positive` (il a vu quelque chose, `kind` dit quoi : `person`, `bird`, `cat`, `animal`, `other`), `negative` (rien) ou `doubt` (doute) ; `note` et `model` en complément. Les plus récentes d'abord, jamais effacée par le ménage |
 | `settings` | les réglages de chaque caméra (ceux de l'onglet [Réglages](../sync-reglages/README.md)) |
-| `heating_log` | chaque activation du chauffage de la volière : début, origine, minutes, température, coût |
+| `heating_log` | chaque activation du chauffage de la volière : début, origine, minutes, température, coût, et `watts` : la puissance mesurée par la prise toutes les 10 secondes pendant la chauffe. Un clic sur la ligne dessine la courbe de cette chauffe, avec sa moyenne, son minimum et son maximum ; cette courbe se zoome au doigt comme le graphique de l'onglet Consommation |
 | `shutter_log` | chaque ordre de volet : heure, volet, ordre, réussi ou non (`ok` à 0 : l'ESP32 ne répondait pas) |
 | `box_connections` | chaque connexion et déconnexion d'un appareil sur la Freebox |
 | `camera_energy` | énergie des caméras, une ligne par caméra et par heure (heures creuses, pleines, coût) |
 | `lamp_energy` | la même chose pour chaque lampe Hue |
-| `machine_energy` | la même chose pour le processeur du mini PC |
+| `machine_energy` | la même chose pour le processeur du mini PC (appareil `mini-pc`) et pour les deux prises qui mesurent : la baie réseau (appareil `baie`) et le chauffage de la volière (appareil `chauffage`) |
 | `ac_energy` | la même chose pour chaque pompe à chaleur (la ligne `chambre-matou` porte le groupe extérieur entier) ; `cost` est le coût brut, `cost_estimated` le coût estimé (le brut ramené à ce que voit le compteur Linky, calculé à l'affichage) |
-| `temperature_log` | une ligne par heure : météo, chaque clim, chaque détecteur Hue |
+| `temperature_log` | une ligne par heure : météo, chaque clim, le dehors mesuré par le groupe extérieur de la pompe à chaleur (`clim_exterieur`), chaque détecteur Hue |
 
 ### Le journal des analyses de Claude
 

@@ -34,7 +34,7 @@ Toujours visible, de gauche à droite :
 
 - le titre **House Sync** ;
 - les **onglets** (sur PC) ;
-- l'**état** : « Entrez votre clé. » avant la connexion, « Vérification… » pendant, puis « mis à jour 14:32:05 » (heure du dernier chargement). Un message d'erreur s'affiche à la même place, en rouge ;
+- l'**état** : « Entrez votre clé. » avant la connexion, « Vérification… » pendant, puis plus rien une fois connecté. Un message d'erreur s'affiche à la même place, en rouge ;
 - le bouton du **thème** : 🌙 en thème clair (passe en sombre), ☀️ en thème sombre (passe en clair) ;
 - **Quitter** : ferme la session et revient au formulaire de la clé.
 
@@ -50,7 +50,8 @@ Sous 1024 px de large, la barre se resserre : le titre, l'état, le bouton du th
 |---|---|
 | Base | les tables de la base SQLite, une par une : [Base](../sync-base/README.md) |
 | Disque | les clips copiés, en deux versions : [Disque](../sync-disque/README.md) |
-| Machine | le mini PC : matériel, réseau, courbes, consommation : [Machine](../sync-machine/README.md) |
+| Consommation | la consommation électrique : graphique dans le temps, arbre des appareils : [Consommation](../sync-consommation/README.md) |
+| Machine | le mini PC : matériel, réseau, courbes : [Machine](../sync-machine/README.md) |
 | Docker | les conteneurs et le moteur Docker : [Docker](../sync-docker/README.md) |
 | Automatisations | tout ce qui tourne tout seul dans la maison : [Automatisations](../sync-automatisations/README.md) |
 | Réglages | les réglages de chaque caméra et de la maison : [Réglages](../sync-reglages/README.md) |
