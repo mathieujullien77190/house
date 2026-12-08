@@ -69,6 +69,8 @@ export interface Services {
   hue: HueService | null
   /** Null quand aucune prise connectée n'est configurée. */
   plug: PlugService | null
+  /** L'adresse de la prise connectée, pour la montrer parmi les appareils du réseau ; absente sans PLUG_HOST. */
+  plugHost?: string
   /** La prise Tapo de la baie réseau (mesure seule) ; null ou absente sans TAPO_*. */
   rack?: TapoClient | null
   /** La prise Tapo du frigo (mesure seule) ; null ou absente sans FRIDGE_HOST. */
@@ -193,7 +195,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))
-  router.use(boxRouter(services.box, services.boxRepository))
+  router.use(boxRouter(services.box, services.boxRepository, services.plug && services.plugHost ? { host: services.plugHost, get: services.plug.get } : null))
   router.use(hueRouter(services.hue))
   router.use(zonesRouter(services.zones))
   router.use(markersRouter(services.markers))

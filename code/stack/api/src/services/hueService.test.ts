@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { HueClient, HueGroup, HueLight, HueSchedule, HueSensor } from '../lib/hueClient.ts'
 import type { PositionsStore } from '../lib/positionsStore.ts'
+import { createPausedRulesStore } from '../lib/pausedRulesStore.ts'
 import { createHueService, FadeImpossible, parseState, toSensors, UnknownHueId } from './hueService.ts'
 
 test('un état valable : on et/ou bri entre 1 et 254', () => {
@@ -142,6 +143,11 @@ const fakeHue = (): Fake => {
   return fake
 }
 
+const fakePaused = () => {
+  let text = '{}'
+  return createPausedRulesStore({ read: () => text, write: (next) => void (text = next) })
+}
+
 const fakePositions = (): PositionsStore => {
   let positions = {}
   return {
@@ -152,7 +158,7 @@ const fakePositions = (): PositionsStore => {
 
 test('les pièces et les lampes isolées', async () => {
   const fake = fakeHue()
-  const service = createHueService(fake.hue, fakePositions())
+  const service = createHueService(fake.hue, fakePositions(), fakePaused())
   assert.deepEqual(await service.list(), [
     {
       id: '10',
@@ -201,7 +207,7 @@ test('règles, détecteurs et positions', async () => {
     },
   ]
   fake.sensors = { '1': sensor('ZLLPresence', undefined, { presence: false }) }
-  const service = createHueService(fake.hue, fakePositions())
+  const service = createHueService(fake.hue, fakePositions(), fakePaused())
   assert.equal((await service.automations())[0].lines[0], 'Pièces : Cuisine')
   await service.setAutomation('b', false)
   assert.deepEqual(fake.calls, ['v2 behavior_instance/b {"enabled":false}'])
@@ -213,7 +219,7 @@ test('règles, détecteurs et positions', async () => {
 
 test('allumer une pièce ou une lampe, avec un identifiant numérique seulement', async () => {
   const fake = fakeHue()
-  const service = createHueService(fake.hue, fakePositions())
+  const service = createHueService(fake.hue, fakePositions(), fakePaused())
   assert.equal((await service.setRoom('10', { on: false })).length, 3)
   assert.equal((await service.setLight('1', { bri: 5 })).length, 3)
   assert.deepEqual(fake.calls, ['group 10 {"on":false}', 'light 1 {"bri":5}'])
@@ -223,7 +229,7 @@ test('allumer une pièce ou une lampe, avec un identifiant numérique seulement'
 
 test('l’état de l’extinction en douceur et sa fin', async () => {
   const fake = fakeHue()
-  const service = createHueService(fake.hue, fakePositions())
+  const service = createHueService(fake.hue, fakePositions(), fakePaused())
   await assert.rejects(() => service.fade.status('x'), UnknownHueId)
   assert.deepEqual(await service.fade.status('1'), { fading: false, ends_at: null, started_at: null, duration_seconds: null, from_bri: null })
   fake.schedules = {
@@ -254,7 +260,7 @@ test('l’état de l’extinction en douceur et sa fin', async () => {
 test('démarrer l’extinction : transition du pont puis minuteur qui rend la luminosité', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 5_000_000 })
   const fake = fakeHue()
-  const service = createHueService(fake.hue, fakePositions())
+  const service = createHueService(fake.hue, fakePositions(), fakePaused())
   await assert.rejects(() => service.fade.start('x', 5), UnknownHueId)
   await assert.rejects(() => service.fade.start('99', 5), UnknownHueId)
   await assert.rejects(() => service.fade.start('2', 5), FadeImpossible)
@@ -290,7 +296,7 @@ test('démarrer l’extinction : transition du pont puis minuteur qui rend la lu
 
 test('annuler l’extinction rend la luminosité d’avant', async () => {
   const fake = fakeHue()
-  const service = createHueService(fake.hue, fakePositions())
+  const service = createHueService(fake.hue, fakePositions(), fakePaused())
   await assert.rejects(() => service.fade.cancel('x'), UnknownHueId)
   fake.schedules = {
     a: { name: 'house-fade-1', description: 'bri=100' },
@@ -300,4 +306,50 @@ test('annuler l’extinction rend la luminosité d’avant', async () => {
   }
   assert.deepEqual(await service.fade.cancel('1'), { fading: false, ends_at: null, started_at: null, duration_seconds: null, from_bri: null })
   assert.deepEqual(fake.calls, ['delete a', 'light 1 {"bri":100,"transition":20}', 'delete b', 'delete c'])
+})
+
+test('couper une règle de détecteur : tranches neutres, les vraies gardées puis remises', async () => {
+  const fake = fakeHue()
+  const real = [
+    { start_time: { time: { hour: 18, minute: 0 } }, on_motion: { recall_single: [{ action: { recall: { rid: 's' } } }] }, on_no_motion: { after: { minutes: 20 }, recall_single: [{ action: 'all_off' }] } },
+    { start_time: { time: { hour: 8, minute: 0 } }, on_motion: { recall_single: [{ action: 'do_nothing' }] } },
+  ]
+  const nothing = [{ action: 'do_nothing' }]
+  const neutral = [
+    { ...real[0], on_motion: { recall_single: nothing }, on_no_motion: { after: { minutes: 20 }, recall_single: nothing } },
+    { ...real[1], on_motion: { recall_single: nothing } },
+  ]
+  const rule = (timeslots: object[]) => ({ id: 'm', enabled: true, status: 's', script_id: 'x', metadata: { name: 'Capteur' }, configuration: { motion: { when: { timeslots } } } })
+  const put = (body: object) => `v2 behavior_instance/m ${JSON.stringify(body)}`
+  const config = (timeslots: object[]) => ({ configuration: { motion: { when: { timeslots } } } })
+  const paused = fakePaused()
+  const service = createHueService(fake.hue, fakePositions(), paused)
+
+  // allumer une règle jamais coupée : l'ordre ordinaire
+  fake.v2.behavior_instance = [rule(real)]
+  await service.setAutomation('m', true)
+  assert.deepEqual(fake.calls.splice(0), [put({ enabled: true })])
+  const shown = await service.automations()
+
+  await service.setAutomation('m', false)
+  assert.deepEqual(fake.calls.splice(0), [put(config(neutral))])
+  assert.deepEqual(paused.all(), { m: real })
+
+  // coupée : montrée coupée avec ses vraies tranches, et la recouper ne fait rien
+  fake.v2.behavior_instance = [rule(neutral)]
+  assert.deepEqual(await service.automations(), [{ ...shown[0], enabled: false }])
+  await service.setAutomation('m', false)
+  assert.deepEqual(fake.calls.splice(0), [])
+
+  await service.setAutomation('m', true)
+  assert.deepEqual(fake.calls.splice(0), [put(config(real))])
+  assert.deepEqual(paused.all(), {})
+
+  // une action remise dans l'appli Hue : la règle est de nouveau active, ses tranches ne sont pas écrasées
+  paused.save('m', real)
+  fake.v2.behavior_instance = [rule(real)]
+  assert.equal((await service.automations())[0].enabled, true)
+  await service.setAutomation('m', true)
+  assert.deepEqual(fake.calls.splice(0), [put({ enabled: true })])
+  assert.deepEqual(paused.all(), {})
 })

@@ -8,18 +8,34 @@ import express, { Router } from 'express'
 import { normalizeMac, type BoxRepository } from '../repositories/boxRepository.ts'
 import { FreeboxError } from '../lib/freebox.ts'
 import { NOT_CONFIGURED, WhitelistMode, type BoxService } from '../services/boxService.ts'
+import type { PlugState } from '../services/plugService.ts'
 
 const DEFAULT_LIMIT = 100
 const MAX_LIMIT = 500
+const PLUG_NAME = 'chauffage perruche'
 
-export const boxRouter = (box: BoxService | null, repo: BoxRepository | null = null): Router => {
+/** La prise du chauffage, derrière le répéteur WiFi : il la présente à la box avec sa propre MAC, la box ne la liste donc jamais. */
+export interface HiddenPlug {
+  host: string
+  get: () => Promise<PlugState>
+}
+
+const plugDevice = async (plug: HiddenPlug) => {
+  const info = await plug.get().catch(() => null)
+  return { name: info?.alias || PLUG_NAME, ip: plug.host, mac: '', active: info !== null, staticLease: null, home: true, type: 'outlet', vendor: 'TP-Link', signal: info?.rssi ?? null, band: null }
+}
+
+export const boxRouter = (box: BoxService | null, repo: BoxRepository | null = null, plug: HiddenPlug | null = null): Router => {
   const router = Router()
   router.get('/box', async (_req, res) => {
     if (!box) return void res.json(NOT_CONFIGURED)
     const state = await box.state()
     // `home` : l'appareil fait partie de la maison (la liste de départ et ceux qu'on y a ajoutés) ; faux : c'est un invité. Absent tant que la liste n'est pas prise.
     const home = repo && repo.homeList().length > 0 ? new Set(repo.homeList().map((device) => device.mac)) : null
-    res.json(home ? { ...state, devices: state.devices.map((device) => ({ ...device, home: home.has(device.mac.toUpperCase()) })) } : state)
+    const devices = home ? state.devices.map((device) => ({ ...device, home: home.has(device.mac.toUpperCase()) })) : state.devices
+    // La prise est ajoutée à la liste, allumée ou non, sauf si la box la donne elle-même (branchée sur son WiFi, sans le répéteur).
+    const hidden = plug && !state.devices.some((device) => device.ip === plug.host && device.type === 'outlet') ? [await plugDevice(plug)] : []
+    res.json({ ...state, devices: [...devices, ...hidden] })
   })
   // Le mot de passe du WiFi invité : à part de GET /box (relu toutes les 12 s), lu seulement quand l'utilisateur le demande.
   router.get('/box/guest-wifi', async (_req, res) => {

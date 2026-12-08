@@ -20,7 +20,7 @@ test('allumée : la puissance maximale à pleine luminosité, luminosité absent
   assert.equal(estimateWatts('LTW010', true, null, true), 9)
   assert.equal(estimateWatts('LST002', true, 254, true), 20)
   assert.equal(estimateWatts('LCT015', true, 254, true), 9)
-  assert.equal(estimateWatts('LTW012', true, 254, true), 4)
+  assert.equal(estimateWatts('LTW012', true, 254, true), 6)
 })
 
 test('allumée à mi-luminosité : courbe au carré, arrondie au dixième', () => {

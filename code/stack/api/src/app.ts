@@ -14,6 +14,7 @@ import { createCamerasService } from './services/camerasService.ts'
 import { createEventsService } from './services/eventsService.ts'
 import { createHueClient, type HueClient } from './lib/hueClient.ts'
 import { createPositionsStore } from './lib/positionsStore.ts'
+import { createPausedRulesStore } from './lib/pausedRulesStore.ts'
 import { createCablesStore } from './lib/cablesStore.ts'
 import { createMarkersStore } from './lib/markersStore.ts'
 import { createZonesStore } from './lib/zonesStore.ts'
@@ -156,8 +157,9 @@ export const createApp = (config: Config): Express => {
     recaps: createRecapStore(createDocStore(db, 'ai-recaps')),
     acSchedule,
     claudeAutomations: createClaudeAutomations(createDocStore(db, 'claude-automations')),
-    hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions'))) : null,
+    hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions')), createPausedRulesStore(createDocStore(db, 'hue-paused-rules'))) : null,
     plug,
+    plugHost: config.plug?.host,
     // La prise Tapo de la baie réseau : mesure seule ; sans TAPO_*, /rack répond 503.
     rack: config.rackPlug ? createTapoClient(config.rackPlug) : null,
     // La prise Tapo du frigo : mesure seule ; sans FRIDGE_HOST, /fridge répond 503.

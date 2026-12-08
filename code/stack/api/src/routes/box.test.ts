@@ -4,7 +4,7 @@ import { FreeboxError } from '../lib/freebox.ts'
 import { WhitelistMode, type BoxService } from '../services/boxService.ts'
 import type { BoxRepository } from '../repositories/boxRepository.ts'
 import { call, routerApp, withServer } from '../testing/helpers.ts'
-import { boxRouter } from './box.ts'
+import { boxRouter, type HiddenPlug } from './box.ts'
 
 const GUEST = 'AA:BB:CC:DD:EE:01'
 const HOME = 'AA:BB:CC:DD:EE:02'
@@ -199,4 +199,31 @@ test('PUT /box/known : le nom et l’adresse vivants de la box sont transmis, si
     await call(`${url}/box/known`, 'PUT', { mac: GUEST })
   })
   assert.deepEqual(seen, [{ name: 'Tel', ip: '192.168.1.30' }, { name: 'TV', ip: null }, null, null])
+})
+
+test('GET /box : la prise du chauffage, que la box ne voit pas, est ajoutée aux appareils', async () => {
+  const tv = { mac: HOME, name: 'TV', ip: '192.168.1.2', type: 'television' }
+  let devices: object[] = [tv]
+  const box = { state: async () => ({ configured: true, devices }) } as unknown as BoxService
+  let info: () => Promise<unknown> = async () => ({ alias: 'Chauffage', rssi: -60 })
+  const plug = { host: '192.168.1.201', get: () => info() } as unknown as HiddenPlug
+  const added = { name: 'Chauffage', ip: '192.168.1.201', mac: '', active: true, staticLease: null, home: true, type: 'outlet', vendor: 'TP-Link', signal: -60, band: null }
+  await withServer(routerApp(boxRouter(box, repo, plug)), async (url) => {
+    const listed = async () => ((await call(`${url}/box`)).body as { devices: object[] }).devices
+    assert.deepEqual(await listed(), [{ ...tv, home: true }, added])
+    // sans nom ni signal : le nom de la maison
+    info = async () => ({ alias: '', rssi: null })
+    assert.deepEqual((await listed())[1], { ...added, name: 'chauffage perruche', signal: null })
+    // la prise ne répond pas : toujours listée, inactive
+    info = async () => {
+      throw new Error('muette')
+    }
+    assert.deepEqual((await listed())[1], { ...added, name: 'chauffage perruche', active: false, signal: null })
+    // un autre appareil à son adresse (le répéteur) ne la cache pas
+    devices = [{ ...tv, ip: plug.host }]
+    assert.equal((await listed()).length, 2)
+    // la box la donne elle-même : pas de doublon
+    devices = [{ ...tv, ip: plug.host, type: 'outlet' }]
+    assert.equal((await listed()).length, 1)
+  })
 })

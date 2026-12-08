@@ -1,9 +1,10 @@
 // Les lumières : les pièces du pont Hue et leurs lampes, et leur allumage (une pièce entière ou une lampe).
 import { hueColor } from '../lib/hueColor.ts'
 import { estimateWatts } from '../lib/hueWatts.ts'
-import { describeAutomations, type AutomationDto, type BehaviorInstance, type Named } from '../lib/automations.ts'
+import { describeAutomations, type AutomationDto, type BehaviorInstance, type MotionSlot, type Named } from '../lib/automations.ts'
 import type { HueClient, HueSensor, HueState } from '../lib/hueClient.ts'
 import type { LampPositions, PositionsStore } from '../lib/positionsStore.ts'
+import { isNeutral, neutralSlots, type PausedRulesStore } from '../lib/pausedRulesStore.ts'
 
 export interface LightDto {
   id: string
@@ -131,7 +132,10 @@ export const toSensors = (raw: Record<string, HueSensor>): SensorDto[] => {
     })
 }
 
-export const createHueService = (hue: HueClient, positions: PositionsStore) => {
+/** La règle avec d'autres tranches horaires. */
+const withSlots = (config: BehaviorInstance['configuration'], timeslots: MotionSlot[]) => ({ ...config, motion: { ...config.motion, when: { ...config.motion?.when, timeslots } } })
+
+export const createHueService = (hue: HueClient, positions: PositionsStore, paused: PausedRulesStore) => {
   /** Retire le minuteur d'extinction d'une lampe ; avec `restore`, la lampe retrouve la luminosité qu'elle avait (écrite dans la description du minuteur). */
   const cancelFade = async (id: string, restore = false): Promise<void> => {
     const schedules = await hue.schedules()
@@ -180,10 +184,33 @@ export const createHueService = (hue: HueClient, positions: PositionsStore) => {
         hue.v2<Named>('light'),
         hue.v2<Named>('scene'),
       ])
-      return describeAutomations(instances, rooms, lights, scenes)
+      const kept = paused.all()
+      // Une règle coupée par House : montrée coupée, avec ce qu'elle ferait si on la rallumait.
+      const shown = instances.map((instance) => {
+        const slots = instance.configuration.motion?.when?.timeslots
+        const real = kept[instance.id]
+        return slots && real && isNeutral(slots) ? { ...instance, enabled: false, configuration: withSlots(instance.configuration, real) } : instance
+      })
+      return describeAutomations(shown, rooms, lights, scenes)
     },
-    /** Active ou coupe une règle du pont (onglet Automatisations). */
-    setAutomation: async (id: string, enabled: boolean): Promise<void> => hue.v2Put(`behavior_instance/${id}`, { enabled }),
+    /** Active ou coupe une règle du pont (onglet Automatisations). Une règle de détecteur ne se désactive pas : ses tranches passent à « ne rien faire » (`lib/pausedRulesStore.ts`). */
+    setAutomation: async (id: string, enabled: boolean): Promise<void> => {
+      const path = `behavior_instance/${id}`
+      const instance = (await hue.v2<BehaviorInstance>('behavior_instance')).find((found) => found.id === id)
+      const slots = instance?.configuration.motion?.when?.timeslots
+      if (!instance || !slots) return hue.v2Put(path, { enabled })
+      const real = paused.all()[id]
+      const off = real !== undefined && isNeutral(slots)
+      if (!enabled) {
+        if (off) return
+        // Gardées avant l'envoi : les vraies tranches ne sont jamais perdues.
+        paused.save(id, slots)
+        return hue.v2Put(path, { configuration: withSlots(instance.configuration, neutralSlots(slots)) })
+      }
+      if (off) await hue.v2Put(path, { configuration: withSlots(instance.configuration, real) })
+      else await hue.v2Put(path, { enabled })
+      if (real) paused.remove(id)
+    },
     /** Les détecteurs de mouvement, avec leur température et leur luminosité. */
     sensors: async (): Promise<SensorDto[]> => toSensors(await hue.sensors()),
     /** Les positions des ampoules sur le plan que l'utilisateur a posées. */

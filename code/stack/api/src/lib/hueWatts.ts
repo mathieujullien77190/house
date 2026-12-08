@@ -11,8 +11,8 @@ const MODEL_WATTS: Record<string, number> = {
   LTW010: 9,
   /** Ampoule A60 E27 couleur. */
   LCT015: 9,
-  /** Bougie E14 blanc ambiance. */
-  LTW012: 4,
+  /** Les deux lampes du bureau (Ordi 1 et 2) : 6 W d’après le marquage de l’ampoule. */
+  LTW012: 6,
   /** Ruban Lightstrip Plus. */
   LST002: 20,
 }

@@ -11,7 +11,7 @@ interface Clock {
   minute: number
 }
 
-interface MotionSlot {
+export interface MotionSlot {
   start_time?: { time?: Clock }
   on_motion?: { recall_single?: { action?: unknown }[] }
   on_no_motion?: { after?: { minutes?: number }; recall_single?: { action?: unknown }[] }

@@ -59,6 +59,7 @@ Fichiers : `lib/reolinkClient.ts`, `services/zoomService.ts`, `zoomPauseService.
 
 Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par House Sync).
 
+- **Couper une règle de détecteur** (`PUT /hue/automations/<id>`) : le pont refuse `enabled: false` (« The instance doesn't support triggers. »). L'API met toutes ses tranches sur « ne rien faire » et garde les vraies dans le document `hue-paused-rules` (`lib/pausedRulesStore.ts`), remises au rallumage. `GET /hue/automations` la montre coupée avec ses vraies tranches ; une action remise dans l'appli Hue la rend de nouveau active.
 - `watts` est **estimé** (`lib/hueWatts.ts`). `/hue/automations` : API v2, certificat non vérifié (équipement du réseau). 503 sans `HUE_BRIDGE_IP` et `HUE_APP_KEY`.
 - **Extinction en douceur** (`/hue/lights/<id>/fade`) : transition du pont plus **minuteur du pont** (`house-fade-<id>`) qui éteint puis rend la luminosité d'avant (gardée dans sa description, `bri=<n>`) ; l'API peut s'arrêter.
 
@@ -139,6 +140,7 @@ Fichiers : `services/acService.ts`, `lib/mitsubishiClient.ts`.
 Fichiers : `lib/freebox.ts`, `services/boxService.ts`, `routes/box.ts`. API locale v16 (HTTP).
 
 - `FREEBOX_APP_TOKEN` : **secret**, jamais dans une réponse ni un log ; absent : 200 avec `configured: false`.
+- **Prise du chauffage** (`PLUG_HOST`) : derrière le répéteur WiFi, qui la présente avec sa propre MAC, elle n'est pas un appareil pour la box. `GET /box` l'ajoute à `devices` (`mac` vide, `home` vrai, signal = son `rssi` ; `active` faux si elle ne répond pas), sauf si la box liste elle-même une prise à cette adresse. Ni `/box/known` ni House Sync ne la voient.
 - Une lecture de signal WiFi ratée ne fait jamais tomber `GET /box`. `PUT /box/wifi` demande le droit `settings` de l'application.
 
 ## Invités de la box (`/box/guests`, `/box/known`)
