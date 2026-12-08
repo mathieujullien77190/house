@@ -26,6 +26,10 @@ export const recorder = (start: Site) => {
       note('turn', heading)
       where = { at: where.at, heading }
     },
+    about: () => {
+      note('about')
+      where = { at: where.at, heading: where.heading + Math.PI }
+    },
     hop: (at, high, face) => {
       note('hop', at, high)
       to(at, face)
@@ -43,8 +47,8 @@ export const recorder = (start: Site) => {
       note('pivot', heading)
       where = { at: where.at, heading }
     },
-    fly: (site) => {
-      note('fly', site)
+    fly: (site, stages) => {
+      note('fly', site, stages)
       where = site
     },
     where: () => where,

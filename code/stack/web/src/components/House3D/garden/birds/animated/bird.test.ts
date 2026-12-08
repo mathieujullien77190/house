@@ -72,6 +72,33 @@ describe('buildAnimated', () => {
     expect(boneOf(model, 'head_joint').quaternion.angleTo(head)).toBeCloseTo(0.28, 2)
   })
 
+  it('penché, de côté et selon la pente : le dos et la tête tournent, en plus de l’animation', () => {
+    const model = buildAnimated('sparrow')
+    const turned = (pose: Partial<AnimatedPose>) => {
+      model.apply(idle)
+      const before = [boneOf(model, 'spine_joint').quaternion.clone(), boneOf(model, 'head_joint').quaternion.clone()]
+      model.apply({ ...idle, ...pose })
+      return [boneOf(model, 'spine_joint').quaternion.angleTo(before[0]), boneOf(model, 'head_joint').quaternion.angleTo(before[1])]
+    }
+    const [bent, nod] = turned({ stoop: 1 })
+    expect(bent).toBeCloseTo(0.6, 2)
+    expect(nod).toBeCloseTo(0.3, 2)
+    const [back, neck] = turned({ aside: -1 })
+    expect(back).toBeCloseTo(0.3, 2)
+    expect(neck).toBeCloseTo(0.35, 2)
+    const [tilt, still] = turned({ pitch: 0.5 })
+    expect(tilt).toBeCloseTo(0.5, 2)
+    expect(still).toBeCloseTo(0)
+  })
+
+  it('le renard, sans ce dos-là, ne tourne que la tête', () => {
+    const model = buildAnimated('fox')
+    model.apply(idle)
+    const head = boneOf(model, 'head_joint').quaternion.clone()
+    model.apply({ ...idle, stoop: 1, aside: 1, pitch: 0.5 })
+    expect(boneOf(model, 'head_joint').quaternion.angleTo(head)).toBeGreaterThan(0.1)
+  })
+
   it('le renard s’assied et se couche : le bassin descend et les os basculent, à la part voulue', () => {
     const model = buildAnimated('fox')
     const pelvis = () => boneOf(model, 'pelvis_joint')

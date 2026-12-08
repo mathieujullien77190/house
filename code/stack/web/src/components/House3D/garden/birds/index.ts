@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { createAnimated } from './animated/bird'
+import type { Held } from './animated/spots'
 import { FLOCK, SEED_STEP } from './constants'
 import { placesOf } from './places'
 import type { Flock, LiveBird } from './types'
@@ -17,8 +18,10 @@ export const createFlock = (root: THREE.Object3D, seed = Math.floor(Math.random(
   group.name = 'garden'
   group.userData.birds = true
   const birds: LiveBird[] = []
+  // Les places du fil prises, partagées : les oiseaux s'y tiennent à distance.
+  const held: Held = []
   FLOCK.forEach((kind, index) => {
-    const bird = createAnimated(kind, places, seed + index * SEED_STEP)
+    const bird = createAnimated(kind, places, seed + index * SEED_STEP, held)
     if (!bird) return
     birds.push(bird)
     group.add(bird.group)

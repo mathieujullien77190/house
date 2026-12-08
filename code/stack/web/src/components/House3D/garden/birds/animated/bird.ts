@@ -8,7 +8,7 @@ import { buildAnimated } from './model'
 import { pigeonPlan } from './pigeon'
 import type { AnimatedPlan } from './script'
 import { sparrowPlan } from './sparrow'
-import { spotsOf } from './spots'
+import { spotsOf, type Held } from './spots'
 import type { AnimatedKind, Planner } from './types'
 import { visitorPlan } from './visitor'
 
@@ -48,9 +48,9 @@ const follow = (kind: AnimatedKind, plan: AnimatedPlan): LiveBird => {
 }
 
 /** Un oiseau animé dans ce jardin, sa vie tirée de `seed` ; null si le jardin n'a pas ce qu'il lui faut. */
-export const createAnimated = (kind: AnimatedKind, places: Places, seed: number): LiveBird | null => {
+export const createAnimated = (kind: AnimatedKind, places: Places, seed: number, held?: Held): LiveBird | null => {
   const draw = seeded(seed)
-  const spots = spotsOf(places, draw)
+  const spots = spotsOf(places, draw, held)
   const plan = spots && PLANS[kind](spots, draw)
   return plan && follow(kind, plan)
 }

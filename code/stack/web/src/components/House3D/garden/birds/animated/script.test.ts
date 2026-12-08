@@ -1,9 +1,14 @@
 import * as THREE from 'three'
-import { headingTo } from '@/components/House3D/garden/birds/flight'
+import { arcOf, headingTo, sweepOf, swoopOf } from '@/components/House3D/garden/birds/flight'
 import { seeded } from '@/components/House3D/primitives'
 import { clipLength } from './model'
 import { createScript, type AnimatedPlan, type Manner, type Script } from './script'
 import type { AnimatedKind } from './types'
+
+vi.mock('@/components/House3D/garden/birds/flight', async (original) => {
+  const real = await original<typeof import('@/components/House3D/garden/birds/flight')>()
+  return { ...real, arcOf: vi.fn(real.arcOf), swoopOf: vi.fn(real.swoopOf), sweepOf: vi.fn(real.sweepOf) }
+})
 
 const MANNER: Manner = { slow: 1, takeoff: 0, land: 0.4, walk: 0.5 }
 
@@ -93,7 +98,7 @@ describe('createScript : se déplacer', () => {
   })
 
   it('un vol : il bat des ailes, plane au milieu, atterrit', () => {
-    const site = { at: new THREE.Vector3(5, 2, 0), heading: 1 }
+    const site = { at: new THREE.Vector3(5, 0, 0), heading: 1 }
     const { plan, script } = only((s) => s.fly(site))
     expect(plan.at(0.05).pose).toMatchObject({ from: { clip: 'idle' }, to: { clip: 'fly' } })
     expect(script.where()).toBe(site)
@@ -110,5 +115,99 @@ describe('createScript : se déplacer', () => {
     expect(plan.at(0.3).pose.to.clip).toBe('takeoff')
     expect(plan.at(0.65).pose).toMatchObject({ from: { clip: 'takeoff', t: clipLength('pigeon', 'takeoff') }, to: { clip: 'fly' } })
     expect(plan.at(1).pose.from.clip).toBe('fly')
+  })
+})
+
+describe('createScript : picorer, se retourner sur le fil', () => {
+  const PECKER: Manner = { ...MANNER, swoop: true, stoop: true }
+  /** Les images d'une suite de coups de bec d'une seconde chacun. */
+  const pecks = (manner: Manner, times = 30) => {
+    const { plan } = only((s) => s.repeat('peck', [3, 4], times), 'sparrow', manner)
+    return Array.from({ length: times }, (_, index) => plan.at(index + 0.5).pose)
+  }
+
+  it('un petit oiseau plonge à chaque coup, devant, à droite ou à gauche', () => {
+    const poses = pecks(PECKER)
+    expect(poses.every((pose) => pose.stoop === 1)).toBe(true)
+    expect(new Set(poses.map((pose) => Math.round(pose.aside!) || 0))).toEqual(new Set([-1, 0, 1]))
+    // Entre deux coups, il est relevé.
+    const { plan } = only((s) => s.repeat('peck', [3, 4], 2), 'sparrow', PECKER)
+    expect(plan.at(0).pose.stoop).toBe(0)
+    expect(plan.at(0.99).pose.stoop).toBe(0)
+  })
+
+  it('sans `stoop`, il ne se penche pas en plus ; un gros oiseau ne change rien', () => {
+    const tit = pecks({ ...MANNER, swoop: true })
+    expect(tit.every((pose) => pose.stoop === undefined)).toBe(true)
+    expect(tit.some((pose) => pose.aside !== 0)).toBe(true)
+    expect(pecks(MANNER).every((pose) => pose.aside === undefined && pose.stoop === undefined)).toBe(true)
+  })
+
+  it('un demi-tour sur place, sans saut', () => {
+    const { plan, script } = only((s) => s.about())
+    expect(plan.at(0.225).at.y).toBe(0)
+    expect(script.where().heading).toBeCloseTo(Math.PI)
+  })
+})
+
+describe('createScript : les vols', () => {
+  // Loin de la maison : à travers elle, le vol par paliers laisse la place au vol ordinaire.
+  const high = { at: new THREE.Vector3(105, 3, 100), heading: 0 }
+  const ground = { at: new THREE.Vector3(100, 0, 100), heading: 0 }
+  const small: Manner = { ...MANNER, swoop: true }
+  const big: Manner = { ...MANNER, sweep: true }
+  beforeEach(() => {
+    vi.mocked(arcOf).mockClear()
+    vi.mocked(swoopOf).mockClear()
+    vi.mocked(sweepOf).mockClear()
+  })
+  /** Toutes les images d'un vol jusqu'à `to`, tous les 20 ms. */
+  const flown = (manner: Manner, from: typeof high, to: typeof high, stages?: number) => {
+    const script = createScript('sparrow', manner, from, seeded(1))
+    let done = false
+    const plan = script.plan(() => {
+      if (done) script.stay('idle', 100)
+      else script.fly(to, stages)
+      done = true
+    })
+    const poses = []
+    for (let t = 0; plan.at(t).pose.to.clip !== 'idle' || t < 0.1; t += 0.02) poses.push(plan.at(t).pose)
+    return poses
+  }
+
+  it('un petit oiseau vole par paliers dès 60 cm de dénivelé, au nombre voulu ; 0 : aucun', () => {
+    flown(small, ground, high)
+    flown(small, high, ground, 1)
+    expect(vi.mocked(swoopOf).mock.calls.map((call) => call[3])).toEqual([undefined, 1])
+    flown(small, high, ground, 0)
+    flown(small, ground, { at: new THREE.Vector3(103, 0.5, 100), heading: 0 })
+    expect(swoopOf).toHaveBeenCalledTimes(2)
+    expect(arcOf).toHaveBeenCalledTimes(2)
+  })
+
+  it('un gros oiseau descend en grand arc, mais monte comme les autres', () => {
+    flown(big, high, ground)
+    expect(sweepOf).toHaveBeenCalledTimes(1)
+    flown(big, ground, high)
+    flown(big, high, ground, 0)
+    expect(sweepOf).toHaveBeenCalledTimes(1)
+  })
+
+  it('le corps suit la pente : le nez en haut en montant, en bas en descendant, droit au départ et à l’arrivée', () => {
+    const up = flown(MANNER, ground, high).map((pose) => pose.pitch ?? 0)
+    const down = flown(MANNER, high, ground).map((pose) => pose.pitch ?? 0)
+    expect(Math.min(...up)).toBeLessThan(-0.2)
+    expect(Math.max(...down)).toBeGreaterThan(0.2)
+    for (const pitch of [...up, ...down]) expect(Math.abs(pitch)).toBeLessThanOrEqual(0.7)
+    expect(Math.abs(down.at(-1)!)).toBeCloseTo(0)
+  })
+
+  it('en montant il bat des ailes tout du long ; en descendant par paliers il plane entre deux', () => {
+    const glides = (poses: ReturnType<typeof flown>) => poses.filter((pose) => pose.to.clip === 'glide').map((pose) => pose.mix)
+    expect(Math.max(...glides(flown(MANNER, ground, high)))).toBe(0)
+    const stepped = glides(flown(small, high, ground, 2))
+    // Trois glissades séparées par des coups d'aile.
+    const starts = stepped.filter((mix, index) => mix > 0.5 && (index === 0 || stepped[index - 1] <= 0.5))
+    expect(starts).toHaveLength(3)
   })
 })

@@ -3,7 +3,7 @@ import { createScript, type Span } from './script'
 import type { Planner } from './types'
 
 /** La marche : 0,8 s par cycle de l'animation (m/s). */
-const MANNER = { slow: 1.35, takeoff: 0.6, land: 1, walk: 0.28 }
+const MANNER = { slow: 1.35, takeoff: 0.6, land: 1, walk: 0.28, sweep: true }
 /** Sur le fil : de 2 à 3 moments ; au sol : de 3 à 4 groupes, chacun de 3 à 4 fois « marcher (de `short` à `long` m) puis picorer », suivis d'autre chose. */
 const WIRE = [2, 2]
 const GROUND = { groups: 3, moreGroups: 2, steps: 3, moreSteps: 2, short: 0.15, long: 0.45 }
@@ -18,9 +18,12 @@ export const pigeonPlan: Planner = (spots, draw) => {
   if (!wire) return null
   const script = createScript('pigeon', MANNER, wire(), draw)
   const perch = (): void => {
-    for (let count = WIRE[0] + Math.floor(draw() * WIRE[1]); count > 0; count -= 1) {
+    const moments = WIRE[0] + Math.floor(draw() * WIRE[1])
+    for (let count = moments; count > 0; count -= 1) {
       if (draw() < 0.4) script.stay('idle', 10 + draw() * 12, 0.45, true)
       else script.stay('idle', 4 + draw() * 6)
+      // Après le premier moment, il se retourne vers le jardin.
+      if (count === moments) script.about()
     }
   }
   // La tête en bas pour plusieurs séries de coups de bec, puis relevée.

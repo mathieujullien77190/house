@@ -1,7 +1,8 @@
 import * as THREE from 'three'
+import { headingTo } from '@/components/House3D/garden/birds/flight'
 import { seeded } from '@/components/House3D/primitives'
 import { garden } from '@/test/birds'
-import { spotsOf } from './spots'
+import { spotsOf, type Held } from './spots'
 
 const spots = (seed = 2) => spotsOf(garden(), seeded(seed))!
 
@@ -35,17 +36,38 @@ describe('spotsOf', () => {
     expect(step(new THREE.Vector3(50, 0, 50), 0, 0.2)).toBeNull()
   })
 
-  it('le fil, la table, un arbre proche et assez haut ; rien quand il n’y en a pas', () => {
-    const { wire, table, tree } = spots()
+  it('le fil ; rien quand il n’y en a pas', () => {
+    const { wire } = spots()
     for (let index = 0; index < 30; index += 1) {
       // En travers du fil, d'un côté ou de l'autre.
       expect(Math.abs(Math.cos(wire!().heading))).toBeCloseTo(0)
       expect(wire!().at.z).toBeCloseTo(-3)
-      expect(table!().at.y).toBeCloseTo(0.76)
-      expect(tree!().at.y).toBeCloseTo(1.52)
     }
     const bare = spotsOf({ ...garden(), perches: [] }, seeded(1))!
-    expect([bare.wire, bare.table, bare.tree]).toEqual([null, null, null])
+    expect(bare.wire).toBeNull()
+  })
+
+  it('sur le fil, il se pose le dos au jardin', () => {
+    const { wire } = spots()
+    for (let index = 0; index < 30; index += 1) {
+      const { at, heading } = wire!()
+      // Le fil est à z = −3, la mangeoire à l'origine : il regarde à l'opposé d'elle.
+      expect(Math.cos(heading - headingTo(at.x, at.z))).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('les oiseaux se tiennent à 50 cm au moins ; chacun tient ses deux dernières places', () => {
+    const held: Held = []
+    const places = [1, 2, 3].map((seed) => spotsOf(garden(), seeded(seed), held)!.wire!)
+    const taken = [places[0]().at, places[1]().at, places[2]().at]
+    for (const [index, at] of taken.entries()) for (const other of taken.slice(index + 1)) expect(at.distanceTo(other)).toBeGreaterThanOrEqual(0.5)
+    for (let index = 0; index < 5; index += 1) places[0]()
+    expect(held.map((mine) => mine.length)).toEqual([2, 1, 1])
+  })
+
+  it('sans place libre, il se pose quand même', () => {
+    const held: Held = [Array.from({ length: 41 }, (_, index) => new THREE.Vector3(-1 + index * 0.05, 3.02, -3))]
+    expect(spotsOf(garden(), seeded(1), held)!.wire!().at.z).toBeCloseTo(-3)
   })
 
   it('le plateau de la mangeoire, traversé au cap voulu : deux places de part et d’autre de son milieu', () => {

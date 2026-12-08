@@ -104,6 +104,11 @@ const feetOf = (geometry: THREE.BufferGeometry): number => {
   return (feet.min.z + feet.max.z) / 2
 }
 
+/** Penché à fond pour picorer : la bascule (rad) du dos et de la tête, en plus de l'animation. */
+const STOOP = { spine: 0.6, head: 0.3 }
+/** Le coup de bec de côté à fond : la rotation (rad) du dos et de la tête autour de la verticale. */
+const ASIDE = { spine: 0.3, head: 0.35 }
+
 /** Un oiseau et ses articulations : son groupe (unités du modèle, il regarde vers +z, les pieds à y = 0), la longueur de son corps au repos (bec à queue, unités du modèle) et `apply` qui le met dans une pose. */
 export interface AnimatedModel {
   bird: THREE.Group
@@ -153,6 +158,7 @@ export const buildAnimated = (kind: AnimatedKind): AnimatedModel => {
   const second = new Float32Array(rest.length)
   const turn = new THREE.Quaternion()
   const side = new THREE.Vector3(1, 0, 0)
+  const upright = new THREE.Vector3(0, 1, 0)
   const head = joint('head_joint')!
   // (Le renard n'a pas ce dos-là : son repos est dans ses animations.)
   const spine = joint('spine_joint')
@@ -178,12 +184,17 @@ export const buildAnimated = (kind: AnimatedKind): AnimatedModel => {
   }
 
   const above = new THREE.Quaternion()
-  // Bascule un os autour de l'axe gauche-droite de l'animal, quel que soit le repère de son parent.
-  const tip = (bone: THREE.Object3D, angle: number): void => {
+  // Bascule un os autour d'un axe de l'animal (gauche-droite ; `upright` : la verticale), quel que soit le repère de son parent.
+  const tip = (bone: THREE.Object3D, angle: number, axis = side): void => {
     above.identity()
     for (let parent = bone.parent; parent && parent !== inner; parent = parent.parent) above.premultiply(parent.quaternion)
-    turn.setFromAxisAngle(side, angle)
+    turn.setFromAxisAngle(axis, angle)
     bone.quaternion.premultiply(above).premultiply(turn).premultiply(above.invert())
+  }
+  // Penché pour picorer : le dos et la tête basculent en avant, les pattes restent.
+  const bend = (share: number): void => {
+    if (spine) tip(spine, STOOP.spine * share)
+    tip(head, STOOP.head * share)
   }
   const settle = ({ kind: posture, share }: NonNullable<AnimatedPose['posture']>): void => {
     const { drop, bones: turns } = POSTURES[posture]
@@ -193,7 +204,7 @@ export const buildAnimated = (kind: AnimatedKind): AnimatedModel => {
     pelvis.position.y -= drop * length * share
   }
 
-  const apply = ({ from, to, mix, rest: settled, posture }: AnimatedPose): void => {
+  const apply = ({ from, to, mix, rest: settled, posture, stoop = 0, aside = 0, pitch = 0 }: AnimatedPose): void => {
     sample(to, second)
     if (mix < 1) {
       sample(from, first)
@@ -207,6 +218,13 @@ export const buildAnimated = (kind: AnimatedKind): AnimatedModel => {
     // (Le dos, la tête, les ailes et la queue descendent ; le bassin et les pattes restent : les pieds ne quittent pas le perchoir.)
     if (spine) spine.position.y -= REST.sink * length * settled
     if (posture) settle(posture)
+    if (stoop > 0) bend(stoop)
+    // En vol, le dos (et avec lui la tête, les ailes et la queue) suit la pente.
+    if (pitch !== 0 && spine) tip(spine, pitch)
+    if (aside !== 0) {
+      if (spine) tip(spine, ASIDE.spine * aside, upright)
+      tip(head, ASIDE.head * aside, upright)
+    }
     // Les ailes ouvertes ou fermées : celles de l'animation qui domine ; sans courbe (le renard), seul le corps se voit.
     const shown = mix < 0.5 ? from : to
     const { visible } = clipOf(nameOf(kind, shown.clip))

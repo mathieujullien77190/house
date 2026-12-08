@@ -39,6 +39,12 @@ export interface AnimatedPose {
   to: Frame
   mix: number
   rest: number
+  /** Penché en avant en plus de l'animation (0 à 1) : un petit oiseau qui picore. */
+  stoop?: number
+  /** Le coup de bec : devant à droite (−1), droit devant (0) ou devant à gauche (1). */
+  aside?: number
+  /** En vol : le corps incliné selon la trajectoire (rad, positif : le nez vers le bas). */
+  pitch?: number
   /** Une posture ajoutée à l'animation (le renard : assis, couché), et sa part (0 à 1). */
   posture?: { kind: Posture; share: number }
 }

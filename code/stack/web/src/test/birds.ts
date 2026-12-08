@@ -11,19 +11,17 @@ export const alongPerch = (over: Partial<Perch> = {}): Perch => ({
   rb: 0.02,
   heading: Math.PI / 2,
   slope: 1,
-  marked: false,
   wire: false,
-  tag: null,
   ...over,
 })
 
 const between = (a: [number, number, number], b: [number, number, number], over: Partial<Perch> = {}): Perch => alongPerch({ a: new THREE.Vector3(...a), b: new THREE.Vector3(...b), ...over })
 
-/** Une mangeoire à 1,30 m au-dessus de l'origine, un fil, une table, une branche d'arbre proche et le toit d'une cage. */
+/** Une mangeoire à 1,30 m au-dessus de l'origine, un fil, des perchoirs qui n'en sont pas et le toit d'une cage. */
 export const garden = (): Places => ({
   perches: [
-    between([-1, 3, -3], [1, 3, -3], { marked: true, wire: true }),
-    between([2, 0.74, 0], [3, 0.74, 0], { marked: true, tag: 'table' }),
+    between([-1, 3, -3], [1, 3, -3], { wire: true }),
+    between([2, 0.74, 0], [3, 0.74, 0]),
     between([-3, 1.5, 0], [-2, 1.5, 0]),
     // Trop loin de la mangeoire, puis trop bas.
     between([30, 1.5, 0], [31, 1.5, 0]),

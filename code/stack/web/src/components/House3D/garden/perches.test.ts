@@ -3,13 +3,13 @@ import { markPerch, markRoof } from './perches'
 import type { RoofMark } from './perches'
 
 describe('markPerch', () => {
-  it('un repère vide : les deux bouts, le rayon serré, le fil et l’étiquette ; une surface plate par défaut', () => {
+  it('un repère vide : les deux bouts, le rayon serré et le fil ; une surface plate par défaut', () => {
     const group = new THREE.Group()
     markPerch(group, new THREE.Vector3(1, 2, 3), new THREE.Vector3(4, 5, 6))
-    markPerch(group, new THREE.Vector3(), new THREE.Vector3(1, 0, 0), 0.01, true, 'table')
+    markPerch(group, new THREE.Vector3(), new THREE.Vector3(1, 0, 0), 0.01, true)
     expect(group.children.map((child) => child.userData.birdPerch)).toEqual([
-      { from: [1, 2, 3], to: [4, 5, 6], radius: 0, wire: false, tag: null },
-      { from: [0, 0, 0], to: [1, 0, 0], radius: 0.01, wire: true, tag: 'table' },
+      { from: [1, 2, 3], to: [4, 5, 6], radius: 0, wire: false },
+      { from: [0, 0, 0], to: [1, 0, 0], radius: 0.01, wire: true },
     ])
     expect(group.children.every((child) => !(child as THREE.Mesh).isMesh)).toBe(true)
   })

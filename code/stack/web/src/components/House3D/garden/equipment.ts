@@ -65,8 +65,6 @@ export const gardenTable = (group: THREE.Group, toward: THREE.Vector3): void => 
   top.scale.z = 1.5
   set.add(top)
   // Les oiseaux se posent sur le plateau (dans sa longueur, et en travers).
-  markPerch(set, new THREE.Vector3(0, 0.74, -0.65), new THREE.Vector3(0, 0.74, 0.65), 0, false, 'table')
-  markPerch(set, new THREE.Vector3(-0.42, 0.74, 0.25), new THREE.Vector3(0.42, 0.74, 0.25), 0, false, 'table')
   for (const [dx, dz] of [
     [-0.3, -0.5],
     [0.3, -0.5],

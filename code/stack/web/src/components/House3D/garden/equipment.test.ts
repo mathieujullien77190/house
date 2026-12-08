@@ -62,8 +62,8 @@ describe('gardenTable', () => {
     expect(group.children).toHaveLength(1)
     const [set] = group.children
     expect(set.type).toBe('Group')
-    // Les oiseaux se posent sur le plateau, en long et en travers.
-    expect(marksOf(set).map((mark) => mark.tag)).toEqual(['table', 'table'])
+    // Les oiseaux ne s'y posent pas : aucun repère.
+    expect(marksOf(set)).toEqual([])
     const meshes = set.children.filter((child) => child.userData.birdPerch === undefined)
     expect(meshes).toHaveLength(9)
     const [top, ...rest] = meshes as THREE.Mesh[]

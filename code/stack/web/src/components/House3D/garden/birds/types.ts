@@ -1,6 +1,6 @@
 import type * as THREE from 'three'
 
-import type { PerchTag, RoofMark } from '@/components/House3D/garden/perches'
+import type { RoofMark } from '@/components/House3D/garden/perches'
 import type { AnimatedKind } from './animated/types'
 
 /** Les espèces du jardin : les oiseaux animés (`animated/`) et le renard. */
@@ -12,11 +12,13 @@ export interface Arc {
   dur: number
   glide: boolean
   dir: number
+  /** La descente par paliers : à cette part du chemin, 1 s'il plane, 0 pendant un coup d'aile. */
+  gliding?: (s: number) => number
 }
 
 /**
  * Un perchoir : un tronçon presque à plat (repère de la scène, en mètres), ses rayons, le cap d'un oiseau posé en travers, sa pente (longueur / longueur à plat).
- * `marked` : un endroit marqué du jardin (câble, pergola, table, poubelle, jardinière), pas une branche ; `wire` : le fil électrique ; `tag` : la pergola ou la table.
+ * `wire` : le fil électrique (le seul perchoir où vont les oiseaux).
  */
 export interface Perch {
   a: THREE.Vector3
@@ -25,9 +27,7 @@ export interface Perch {
   rb: number
   heading: number
   slope: number
-  marked: boolean
   wire: boolean
-  tag: PerchTag | null
 }
 
 /** La mangeoire : la matrice de son plateau (centre du fond) dans le repère de la scène, son côté, sa hauteur au-dessus du sol, la hauteur de son rebord au-dessus du fond et son épaisseur. */

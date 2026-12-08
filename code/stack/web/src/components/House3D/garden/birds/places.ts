@@ -32,7 +32,7 @@ const treeLimbs = (root: THREE.Object3D, toRoot: THREE.Matrix4): { from: THREE.V
 /**
  * Les lieux où vivent les oiseaux dans `root`, dans son repère :
  * - les perchoirs : les branches presque à plat des arbres, et les endroits marqués (`userData.birdPerch` : le fil électrique, la pergola,
- *   la table blanche, les poubelles, les jardinières), pris tels quels ;
+ *   les poubelles, les jardinières), pris tels quels ;
  * - la mangeoire (l'objet marqué `userData.feederTray`), null sans mangeoire.
  */
 export const placesOf = (root: THREE.Object3D): Places => {
@@ -41,7 +41,7 @@ export const placesOf = (root: THREE.Object3D): Places => {
   const perches: Perch[] = []
   let feeder: Feeder | null = null
   let roof: RoofMark | null = null
-  const perch = (a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, extra: Pick<Perch, 'marked' | 'wire' | 'tag'>): void => {
+  const perch = (a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, extra: Pick<Perch, 'wire'>): void => {
     const flat = Math.hypot(b.x - a.x, b.z - a.z)
     perches.push({ a, b, ra, rb, heading: Math.atan2(b.x - a.x, b.z - a.z), slope: a.distanceTo(b) / flat, ...extra })
   }
@@ -50,9 +50,7 @@ export const placesOf = (root: THREE.Object3D): Places => {
     const mark = object.userData.birdPerch as PerchMark | undefined
     if (mark)
       perch(new THREE.Vector3(...mark.from).applyMatrix4(matrix), new THREE.Vector3(...mark.to).applyMatrix4(matrix), mark.radius, mark.radius, {
-        marked: true,
         wire: mark.wire,
-        tag: mark.tag,
       })
     const top = object.userData.foxRoof as RoofMark | undefined
     if (top) {
@@ -69,7 +67,7 @@ export const placesOf = (root: THREE.Object3D): Places => {
     const long = from.distanceTo(to)
     const flat = Math.hypot(to.x - from.x, to.z - from.z)
     const radius = (thick + thin) / 2
-    if (flat >= PERCH.flat && long / flat <= PERCH.slope && radius >= PERCH.thin) perch(from, to, thick, thin, { marked: false, wire: false, tag: null })
+    if (flat >= PERCH.flat && long / flat <= PERCH.slope && radius >= PERCH.thin) perch(from, to, thick, thin, { wire: false })
   }
   return { perches, roof, feeder }
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { headingTo } from '@/components/House3D/garden/birds/flight'
 import { perchAt } from '@/components/House3D/garden/birds/places'
 import type { Feeder, Perch, Places } from '@/components/House3D/garden/birds/types'
 
@@ -12,14 +13,17 @@ export interface Site {
 const GROUND = { near: 0.3, far: 2.4, x: 2.2, z: 2.1 }
 /** Sur le toit de la cage, le renard reste à cette distance des bords (m). */
 const EDGE = 0.32
-/** Le fil : les tronçons les plus proches ; les arbres proches : leurs branches à moins de `tree` m de la mangeoire, à plus de `high` m du sol. */
-const NEAR = { wires: 4, tree: 5, high: 0.8 }
+/** Le fil : les tronçons les plus proches de la mangeoire ; `gap` : l'écart (m) entre deux oiseaux ; `tries` : les essais pour trouver une place libre. */
+const NEAR = { wires: 10, gap: 0.5, tries: 60 }
+
+/** Les places du fil que chaque oiseau tient (une liste par oiseau, partagée entre eux) : la dernière où il est allé et la précédente, qu'il peut occuper encore. */
+export type Held = THREE.Vector3[][]
 
 /**
- * Les endroits du jardin où vont les oiseaux, tirés avec `draw` : le sol, le fil, la table, un arbre proche (null s'il n'y en a pas),
+ * Les endroits du jardin où vont les oiseaux, tirés avec `draw` : le sol, le fil (null s'il n'y en a pas),
  * le plateau de la mangeoire. Null sans mangeoire (son pied repère le sol).
  */
-export const spotsOf = ({ perches, feeder, roof }: Places, draw: () => number) => {
+export const spotsOf = ({ perches, feeder, roof }: Places, draw: () => number, held: Held = []) => {
   if (!feeder) return null
   const { matrix, side, wall, above } = feeder as Feeder
   const foot = new THREE.Vector3(0, -above, 0).applyMatrix4(matrix)
@@ -75,15 +79,32 @@ export const spotsOf = ({ perches, feeder, roof }: Places, draw: () => number) =
     const [west, east, near, far] = [x[0] + EDGE, x[1] - EDGE, z[0] + EDGE, z[2] - EDGE]
     return [[west, near], [east, near], [east, far], [west, far]].map(([px, pz]) => new THREE.Vector3(px, roofAt(pz), pz))
   }
+  // Sur le fil : à `gap` m au moins des places tenues par les autres oiseaux.
+  const mine: THREE.Vector3[] = []
+  held.push(mine)
+  const free = (at: THREE.Vector3): boolean => held.every((other) => other === mine || other.every((taken) => taken.distanceTo(at) >= NEAR.gap))
+  const anywhere = on(nearest(perches.filter((perch) => perch.wire), NEAR.wires))
+  // Il s'y pose le dos au jardin (face au voisin) : le sens où il arrive. Il se retourne plus tard, avant de redescendre.
+  const outward = (site: Site): Site => {
+    const way = headingTo(site.at.x - foot.x, site.at.z - foot.z)
+    return { at: site.at, heading: Math.cos(site.heading - way) >= 0 ? site.heading : site.heading + Math.PI }
+  }
+  const wire = anywhere
+    ? (): Site => {
+        let site = anywhere()
+        for (let tries = 1; tries < NEAR.tries && !free(site.at); tries += 1) site = anywhere()
+        mine.push(site.at)
+        if (mine.length > 2) mine.shift()
+        return outward(site)
+      }
+    : null
   return {
     roof: roof ? ring : null,
     roofAt,
     grass,
     step,
     tray,
-    wire: on(nearest(perches.filter((perch) => perch.wire), NEAR.wires)),
-    table: on(perches.filter((perch) => perch.tag === 'table')),
-    tree: on(perches.filter((perch) => !perch.marked && away(perch) < NEAR.tree && Math.min(perch.a.y, perch.b.y) - foot.y > NEAR.high)),
+    wire,
   }
 }
 export type Spots = NonNullable<ReturnType<typeof spotsOf>>

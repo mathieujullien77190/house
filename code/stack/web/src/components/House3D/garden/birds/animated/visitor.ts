@@ -2,7 +2,7 @@ import { headingTo } from '@/components/House3D/garden/birds/flight'
 import { createScript, type Span } from './script'
 import type { AnimatedKind, Planner } from './types'
 
-const MANNER = { slow: 1.2, takeoff: 0, land: 0.42, walk: 0.1 }
+const MANNER = { slow: 1.2, takeoff: 0, land: 0.42, walk: 0.1, swoop: true }
 /** Dans l'animation pour picorer, le moment du coup de bec (s) : répété, la mésange mange sans attendre. */
 const PECK: Span = [2.15, 2.75]
 /** À la mangeoire, entre ses deux repas : le saut pour avancer (m). */
@@ -14,23 +14,25 @@ const AWAY = { moments: 4, more: 3 }
 
 /**
  * La vie d'une mésange : elle se pose dans le plateau de la mangeoire, donne un à trois coups de bec aussitôt, avance, fait demi-tour ou les deux (sans sauter
- * de côté), de nouveau un à trois coups de bec, puis s'en va sur le fil, la table ou un arbre proche, y attend longtemps (regarde, se penche, se
+ * de côté), de nouveau un à trois coups de bec, puis s'en va sur le fil électrique, y attend longtemps (regarde, se penche, se
  * repose) et revient.
  */
 export const visitorPlan =
   (kind: AnimatedKind): Planner =>
   (spots, draw) => {
-    const away = [spots.wire, spots.table, spots.tree].filter((spot) => spot !== null)
-    if (away.length === 0) return null
-    const perch = () => away[Math.floor(draw() * away.length)]()
+    const perch = spots.wire
+    if (!perch) return null
     const script = createScript(kind, MANNER, perch(), draw)
     const wait = (): void => {
       script.stay('idle', 4 + draw() * 5)
-      for (let count = AWAY.moments + Math.floor(draw() * AWAY.more); count > 0; count -= 1) {
+      const moments = AWAY.moments + Math.floor(draw() * AWAY.more)
+      for (let count = moments; count > 0; count -= 1) {
         const k = draw()
         if (k < 0.5) script.play('lean', 2)
         else if (k < 0.75) script.stay('idle', 7 + draw() * 8, 0.45, true)
         else script.stay('idle', 2 + draw() * 5)
+        // Après le premier moment, il se retourne sur place vers le jardin, d'où il redescendra.
+        if (count === moments) script.about()
       }
     }
     const feed = (): void => {

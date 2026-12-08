@@ -2,44 +2,47 @@ import { bout } from './ground'
 import { createScript, type Span } from './script'
 import type { Planner } from './types'
 
-const MANNER = { slow: 1.25, takeoff: 0, land: 0.42, walk: 0.1 }
-/** Dans l'animation pour picorer, le moment du coup de bec (s) : un ou deux après chaque saut. */
-const PECK: Span = [2.15, 2.75]
-const PECKS = 2
-/** Avant de partir plus loin ou sur le fil : de 10 à 18 séries au sol. */
-const BOUTS = [10, 9]
+const MANNER = { slow: 1.25, takeoff: 0, land: 0.42, walk: 0.1, swoop: true, stoop: true }
+/** Dans l'animation pour picorer, le moment où la tête plonge (s), pour un coup de bec franc : de un à trois à la suite. */
+const PECK: Span = [3, 3.9]
+const PECK_SPEED = 1.1
+const PECKS = 3
+/** Avant de partir plus loin ou sur le fil : de 4 à 7 séries au sol. */
+const BOUTS = [4, 4]
 
 /**
- * La vie d'un moineau : par terre, il bouge souvent : au plus trois sauts de suite, un ou deux coups de bec après chacun ; de temps en temps il se penche,
- * regarde ou se repose ; après une dizaine de séries ou plus, il vole
- * (ailes battantes, vol plané, atterrissage) plus loin dans l'herbe ou sur le fil électrique, s'y met au repos, puis redescend ou repart.
+ * La vie d'un moineau : par terre, il ne fait que sautiller (trois à dix sauts de suite) et picorer (un à trois coups de bec) ; après
+ * quelques séries, il vole (ailes battantes, vol plané, atterrissage) plus loin dans l'herbe ou sur le fil électrique. Sur le fil seulement, il se
+ * repose, se penche, se retourne, puis redescend.
  */
+// (Ses vols n'ont pas de paliers : `fly(…, 0)`.)
 export const sparrowPlan: Planner = (spots, draw) => {
-  // Son perchoir : le fil électrique, sinon un arbre proche (la pergola, un projet qu'on peut cacher, n'en est pas un).
-  const { grass } = spots
-  const perch = spots.wire ?? spots.tree
+  // Son seul perchoir : le fil électrique.
+  const { grass, wire: perch } = spots
   if (!perch) return null
   const script = createScript('sparrow', MANNER, grass(), draw)
+  // Sur le fil : il se repose face au voisin, puis se retourne sur place vers le jardin, d'où il redescendra.
   const rest = (): void => {
-    script.stay('idle', 1 + draw() * 2)
+    script.stay('idle', 4 + draw() * 4)
     script.stay('idle', 12 + draw() * 18, 0.45, true)
+    script.about()
     if (draw() < 0.5) {
       script.play('lean')
       script.stay('idle', 6 + draw() * 10, 0.45, true)
     }
-    script.stay('idle', 1.5)
+    script.stay('idle', 2 + draw() * 3)
   }
-  const peck = (): void => script.repeat('peck', PECK, 1 + Math.floor(draw() * PECKS))
+  const peck = (): void => script.repeat('peck', PECK, 1 + Math.floor(draw() * PECKS), PECK_SPEED)
   let up = false
   return script.plan(() => {
     if (up) {
-      script.fly(grass())
+      script.fly(grass(), 0)
       up = false
       return
     }
-    for (let count = BOUTS[0] + Math.floor(draw() * BOUTS[1]); count > 0; count -= 1) bout(script, spots, draw, peck, true)
+    for (let count = BOUTS[0] + Math.floor(draw() * BOUTS[1]); count > 0; count -= 1) bout(script, spots, draw, peck, false)
     up = draw() < 0.55
-    script.fly(up ? perch() : grass())
-    rest()
+    script.fly(up ? perch() : grass(), 0)
+    if (up) rest()
   })
 }
