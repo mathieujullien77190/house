@@ -48,16 +48,16 @@ Deux sortes : les **règles du pont** (réglées dans l'appli Hue, House les lit
 
 | Règle | Ce qu'elle fait |
 |---|---|
-| « Eteind tout » | tous les jours à 10:00, éteint toutes les pièces, cage comprise |
+| « Eteind tout » | tous les jours à 10:00, éteint toutes les pièces sauf la volière |
 | « Allume perruche 8h » | tous les jours à 08:00, allume la scène « Lumineux » de la Volière |
 | « Eteind perruche 18h » | tous les jours à 18:00, éteint la lampe de la cage d'un coup, sans transition |
-| « Capteur perruche milieu » (motion interieur) | la nuit, un mouvement allume la scène « Lumineux » de la Volière ; sans mouvement, tout s'éteint après 20 min la nuit, 40 min le jour |
+| « Capteur perruche milieu » (motion interieur) | de 18:00 à 08:00 seulement : un mouvement allume la scène « Lumineux » de la Volière, 20 min sans mouvement l'éteignent ; de 08:00 à 18:00 il ne fait rien |
 | « Capteur sdb et wc » (motion sdb) | à toute heure, un mouvement allume « Lumineux » dans la salle de bain et le WC ; sans mouvement pendant 10 min, tout s'éteint |
 
 - « Eteind tout » ne vise que des pièces du pont : une lampe qui n'est dans aucune pièce du pont n'est pas éteinte par elle.
 - Le pont n'accepte **qu'une règle par détecteur**, et une scène ne couvre qu'une pièce ou une zone : c'est pourquoi la salle de bain et le WC forment une zone « SdB et WC » dans le pont.
 
-> **Jour et nuit à heures fixes.** Le pont n'a pas de localisation : il ne sait pas calculer le soleil. Le jour du détecteur de la cage commence à **07:39** et la nuit à **17:27** (heures du 3 novembre 2026). Elles ne suivent pas les saisons (mi-décembre, le soleil se lève vers 08:40 et se couche vers 16:55). Pour les rendre automatiques : renseigner la localisation du pont dans l'appli Hue, puis remplacer les heures par « lever » et « coucher du soleil ».
+> **Heures fixes.** Le détecteur de la cage ne prend la main qu'après l'extinction du soir (**18:00**) et jusqu'à l'allumage du matin (**08:00**). En journée la lampe reste allumée, avec ou sans mouvement. Ces heures sont à changer en même temps que celles des règles d'allumage et d'extinction.
 
 ### L'allumage au coucher du soleil (House Sync)
 
@@ -97,7 +97,6 @@ House estime la puissance de chaque lampe d'après son modèle et sa luminosité
 ## En place et en projet
 
 - **En place** : le pont et ses 20 lampes dans House, les trois détecteurs, les cinq règles du pont, l'allumage au coucher du soleil, l'extinction en douceur, le journal.
-- **En projet** : lever et coucher du soleil automatiques dans le pont (localisation à renseigner, voir plus haut).
 
 ---
 

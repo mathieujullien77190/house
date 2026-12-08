@@ -53,6 +53,8 @@ Tous les boutons posés sur la vidéo sont de petits carrés de même taille. La
 
 Les **indicateurs** de la caméra, comme sur la mosaïque : température, 🌧️ ☔ 🌫️ 💨, 🏃, 👁️, rond de la lampe « Perruche », rond du chauffage. Un toucher ouvre l'infobulle ; la lampe et le chauffage se commandent d'un clic (le chauffage propose 5, 15 ou 30 min). Le détail : [Onglet Caméras](../webapp-cameras/README.md). La température ne s'affiche qu'en direct.
 
+Sur **ordinateur**, un **curseur d'intensité** suit le rond de la lampe « Perruche » (caméra voliere-interieur, en direct), avec le pourcentage. La lampe change quand on relâche ; éteinte, elle s'allume à cette intensité. Le même curseur est sur sa vignette de la mosaïque.
+
 Pendant un geste de zoom optique, le niveau « Zoom ×3,2 » s'y affiche puis s'efface en 1,5 s.
 
 ### En bas à droite
@@ -63,7 +65,7 @@ Pendant un geste de zoom optique, le niveau « Zoom ×3,2 » s'y affiche puis s'
 ## Sous la vidéo
 
 - **« Non sauvegardé / Sauvegardé »** (« Sauvegarder le clip (jamais effacé) », grand écran, pendant un clip) : un clip sauvegardé n'est **jamais effacé** et apparaît dans les clips sauvegardés de l'onglet Caméras ; les autres sont effacés après la durée de garde de House Sync (15 jours par défaut, voir [Clips, garde et ménage](../../../2-cameras/cameras-clips/README.md)). Le choix s'affiche tout de suite et revient en arrière si l'API refuse.
-- **« Zone de surveillance »** (grand écran, direct ; une icône de cadre en bas à droite de la vidéo, à côté de la goutte « Couleurs » ; « Toute l’image » apparaît en haut à gauche pendant le dessin) : montre le polygone de la zone où l'on cherche le mouvement (par défaut toute l'image) ; bleu tant qu'on le modifie. L'extérieur de la zone est assombri. Glisser un coin le déplace ; le rond au milieu d'un côté ajoute un sommet ; double clic ou clic droit sur un sommet le retire. **« Toute l'image »** remet la zone entière. La zone est enregistrée au relâchement et appliquée par l'enregistreur dans la minute ; échec : « Zone non enregistrée ».
+- **« Zone de surveillance »** (grand écran, direct ; une icône de cadre en bas à droite de la vidéo ; « Toute l’image » apparaît en haut à gauche pendant le dessin) : montre le polygone de la zone où l'on cherche le mouvement (par défaut toute l'image) ; bleu tant qu'on le modifie. L'extérieur de la zone est assombri. Glisser un coin le déplace ; le rond au milieu d'un côté ajoute un sommet ; double clic ou clic droit sur un sommet le retire. **« Toute l'image »** remet la zone entière. La zone est enregistrée au relâchement et appliquée par l'enregistreur dans la minute ; échec : « Zone non enregistrée ».
 - Pour le clip de `voliere-interieur` (la seule caméra qui a un son enregistré), un bouton **« Activer le son »** si le navigateur a refusé de lancer le son tout seul.
 
 ## La vue en grand
@@ -130,7 +132,7 @@ Un clip n'apparaît sur la frise qu'une fois **regardé par Claude**, 1 à 3 min
 - **Glisser** : déplacer la fenêtre dans le temps (de haut en bas sur téléphone). Près du bord « maintenant », la fenêtre s'y accroche et suit l'heure.
 - **Clic dans un bloc** : lance le clip **depuis le début** ; la frise se recadre pour que le clip occupe 90 % de la largeur ; le clip devient « Lu ✓ » sur tous les appareils.
 - **Clic sur l'axe, frise assez zoomée** : affiche l'image du rectangle cliqué, qui **reste affichée** (le temps ne défile pas tout seul).
-- **Clic sur l'axe, frise trop large** : zoome autour de l'instant cliqué jusqu'à voir un rectangle par image, sans changer l'image.
+- **Clic sur l'axe, frise trop large** : affiche aussi l'image la plus proche de l'instant cliqué, avec le trait, **sans zoomer**. À cette échelle on vise à peu près : pour choisir une image précise, zoomer d'abord.
 
 ## Caméra posée de côté
 

@@ -50,7 +50,7 @@ En bas du bloc WiFi, sous un trait, **WiFi invité** : « Le réseau pour les in
 
 ## Appareils du réseau
 
-Titre **Appareils du réseau (12 / 15)** : connectés sur total. La liste contient les appareils **de la maison** et ceux qui ont une **adresse réservée** (bail statique), connectés ou non : le Freebox Player, souvent éteint, y reste. Un invité n'y est pas.
+Titre **Appareils du réseau (12 / 15)** : connectés sur total. La liste contient les appareils **de la maison** et ceux qui ont une **adresse réservée** (bail statique), connectés ou non : le Freebox Player, souvent éteint, y reste. Un invité n'y est pas. La **prise « chauffage perruche »** y figure toujours, chauffage allumé ou éteint : elle passe par le répéteur WiFi, la box ne la voit pas, le système l'ajoute lui-même (grise si elle ne répond plus).
 
 Le matériel est **rangé par type** : une liste par famille, avec son titre et son nombre, dans cet ordre : **Réseau**, **Caméras**, **Lumières**, **Clims**, **Prises** (les prises connectées, icône de prise murale : le type « Prise » choisi pour l’appareil dans la box), **Modules ESP32**, **Domotique**, **Ordinateurs**, **Téléphones et tablettes**, **TV et multimédia**, **Autres**. La famille est reconnue au nom ou au fabricant de l'appareil (pont Hue, ESP32, mini PC, clim, Player), sinon au type donné par la box. Dans une famille, les adresses réservées viennent en premier, puis l'ordre alphabétique. (Dans l'aperçu de la box de la vue 3D, une seule liste, faute de place.)
 

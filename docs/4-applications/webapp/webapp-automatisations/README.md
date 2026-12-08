@@ -31,9 +31,11 @@ Chaque groupe est lu à part. Une source qui ne répond pas (pont Hue injoignabl
 Une ligne par **règle du pont Hue** (celles qu'on crée dans l'appli Hue), les actives d'abord, puis par nom. Le texte gris décrit la règle en une ligne, morceaux séparés par « · » :
 
 - **une règle à heure fixe** : par exemple « Tous les jours à 10:00 · Pièces : Salon, Cuisine… · Action : éteindre » ; « (en 15 min) » quand l'action est progressive ; « Une fois » pour une règle sans jour ;
-- **une règle de détecteur** : une tranche horaire par morceau, par exemple « À partir de 17:27 : mouvement → scène « Lumineux » ; sans mouvement pendant 20 min → tout éteindre ».
+- **une règle de détecteur** : une tranche horaire par morceau, par exemple « À partir de 18:00 : mouvement → scène « Lumineux » ; sans mouvement pendant 20 min → tout éteindre ».
 
-ON / OFF active ou désactive **la règle dans le pont** lui-même : le changement se voit aussi dans l'appli Hue. Les règles en place et leur histoire : [Lumières](../../../3-maison/lumieres/README.md).
+Couper une règle de détecteur la met au repos : elle ne fait plus rien, et retrouve ses réglages quand on la rallume. Le détecteur continue de mesurer. Dans l'appli Hue, la règle reste affichée active.
+
+Pour une règle à heure fixe, ON / OFF active ou désactive **la règle dans le pont** lui-même : le changement se voit aussi dans l'appli Hue. Les règles en place et leur histoire : [Lumières](../../../3-maison/lumieres/README.md).
 
 ## Clim
 
