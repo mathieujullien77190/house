@@ -21,6 +21,7 @@ import {
   TOGGLE_CLASS,
   TOTAL_HEADER,
   WATTS_HEADER,
+  YEAR_HEADER,
 } from "./constants";
 import type { EnergyTableUIProps } from "./types";
 
@@ -47,6 +48,9 @@ const EnergyTableUI = ({
             </th>
             <th scope="col" className={HEAD_NUMBER_CLASS}>
               {TOTAL_HEADER}
+            </th>
+            <th scope="col" className={HEAD_NUMBER_CLASS}>
+              {YEAR_HEADER}
             </th>
             <th scope="col" className={HEAD_NUMBER_CLASS}>
               {ON_HEADER}
@@ -88,6 +92,7 @@ const EnergyTableUI = ({
               <td className={NUMBER_CLASS}>{row.watts}</td>
               <td className={NUMBER_CLASS}>{row.period}</td>
               <td className={NUMBER_CLASS}>{row.total}</td>
+              <td className={NUMBER_CLASS}>{row.year}</td>
               <td className={NUMBER_CLASS} title={row.onTitle}>
                 {row.on}
               </td>
@@ -100,6 +105,7 @@ const EnergyTableUI = ({
             <td className={NUMBER_CLASS}>{sum.watts}</td>
             <td className={NUMBER_CLASS}>{sum.period}</td>
             <td className={NUMBER_CLASS}>{sum.total}</td>
+            <td className={NUMBER_CLASS}>{sum.year}</td>
             <td className={NUMBER_CLASS}>{sum.on}</td>
           </tr>
         </tfoot>

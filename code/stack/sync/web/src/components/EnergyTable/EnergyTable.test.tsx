@@ -4,7 +4,7 @@ import { buildEnergyTree } from '@/lib/energyTree'
 import type { AcEnergy, CameraEnergy, EnergyNode, LampEnergy, MachineEnergy, RackEnergy } from '@/types'
 import EnergyTable from '@/components/EnergyTable'
 import { MISSING_TEXT } from './constants'
-import { periodOf, rowOf, visibleRows } from './helpers'
+import { periodOf, rowOf, visibleRows, yearText } from './helpers'
 
 const cameras: CameraEnergy = {
   since: '2026-11-08T12:00:00.000Z',
@@ -52,6 +52,7 @@ describe('rowOf et visibleRows', () => {
       watts: '10,0 W',
       period: '0,30 kWh · 0,06 €',
       total: '1,00 kWh · 0,15 €',
+      year: '—',
       on: '45 s',
       onTitle: undefined,
     })
@@ -64,6 +65,15 @@ describe('rowOf et visibleRows', () => {
   it('un groupe : « n / m » allumés ; les pompes à chaleur : le coût estimé en plus', () => {
     expect(rowOf(node('cameras'), 1, true, period)).toMatchObject({ expandable: true, open: true, on: '1 / 1', watts: '5,0 W' })
     expect(rowOf(node('ac'), 0, false, period).total).toBe('2,00 kWh · 0,40 € (0,31 € estimé)')
+  })
+
+  it('par an : la baie et les caméras seulement, à la puissance du moment et au prix moyen d’une journée', () => {
+    // 60 W toute l'année : 525,6 kWh à 0,1958 € en moyenne.
+    expect(rowOf(node('rack'), 0, false, period).year).toBe('≈ 103 €')
+    expect(yearText(node('cameras'))).toBe('≈ 9 €')
+    expect(yearText(node('ac'))).toBe('—')
+    expect(yearText(node('camera:a'))).toBe('—')
+    expect(yearText({ ...node('rack'), watts: null })).toBe('—')
   })
 
   it('les lignes visibles : les catégories, et sous chaque ligne dépliée ses sous-lignes', () => {
@@ -91,7 +101,8 @@ describe('EnergyTable', () => {
   it('une ligne par catégorie et le total ; un clic sur une catégorie montre ses sous-lignes, un second les cache', () => {
     render(<EnergyTable tree={tree} period={period} periodLabel="Sur 7 jours" />)
     expect(screen.getByText('Consommation par appareil')).toBeTruthy()
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Appareil', 'En ce moment', 'Sur 7 jours', 'Depuis le début', 'Allumé'])
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Appareil', 'En ce moment', 'Sur 7 jours', 'Depuis le début', 'Par an (estimé)', 'Allumé'])
+    expect(screen.getByText('≈ 103 €').closest('tr')?.textContent).toContain('Baie réseau')
     expect(screen.getByText('Total').closest('tr')?.textContent).toContain('11,20 kWh · 2,24 €')
     expect(screen.queryByText('Caméras')).toBeNull()
     const toggle = screen.getByRole('button', { name: /Baie réseau \(mesurée\)/ })

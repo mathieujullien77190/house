@@ -4,6 +4,15 @@ export const NAME_HEADER = "Appareil";
 export const WATTS_HEADER = "En ce moment";
 export const TOTAL_HEADER = "Depuis le début";
 export const ON_HEADER = "Allumé";
+export const YEAR_HEADER = "Par an (estimé)";
+/** Les lignes qui ont une estimation par an : la baie réseau et les caméras (branchées en permanence, puissance stable). */
+export const YEAR_IDS = ["rack", "cameras"];
+/**
+ * Le prix moyen du kWh sur une journée entière (€) : 8 h creuses à 0,1589 et 16 h pleines à 0,2142 (les tarifs de House Sync, `sync/src/cameraEnergy.ts` :
+ * à tenir d'accord).
+ */
+export const YEAR_PRICE = (8 * 0.1589 + 16 * 0.2142) / 24;
+export const YEAR_HOURS = 365 * 24;
 export const SUM_LABEL = "Total";
 export const NO_VALUE = "—";
 /** Les lignes dont la consommation sur la période est déduite : la baie moins ce qu'elle contient. */

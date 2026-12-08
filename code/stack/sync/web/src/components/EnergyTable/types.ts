@@ -27,6 +27,8 @@ export interface EnergyRow {
   watts: string;
   period: string;
   total: string;
+  /** Le coût estimé d'une année à la puissance du moment (baie réseau et caméras seulement ; « — » ailleurs). */
+  year: string;
   on: string;
   /** L'infobulle du temps allumé (depuis quand la ligne est suivie). */
   onTitle?: string;
