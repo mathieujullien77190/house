@@ -1,6 +1,6 @@
 import type { ChartSeries } from '@house/ui'
-import type { EnergyPoint, EnergySource, HeatingRun, LivePoint } from '@/types'
-import { DAY_SECONDS, HEATER_WATTS, HOUR_SECONDS, RANGE_DAYS, RUN_STEP_SECONDS, RUNS_MAX_DAYS, RUNS_NOTE, SOURCES, STEPS, TIME_MARKS } from './constants'
+import type { EnergyPoint, EnergySource, HeatingRun, LivePoint, TemperaturePoint } from '@/types'
+import { DAY_SECONDS, HEATER_WATTS, HOUR_SECONDS, RANGE_DAYS, RUN_STEP_SECONDS, RUNS_MAX_DAYS, RUNS_NOTE, SOURCES, STEPS, TEMPERATURE_MAX_DAYS, TEMPERATURES, TIME_MARKS } from './constants'
 import type { RangeId } from './constants'
 import type { SourceTotal } from './types'
 
@@ -90,6 +90,28 @@ export const buildLiveSeries = (points: LivePoint[], shown: EnergySource[], wind
     const mine = points.filter((point) => point.source === source.id && point.at >= window.from && point.at <= window.to).map((point) => ({ x: point.at, y: point.watts }))
     return mine.length > 0 ? [{ id: source.id, label: source.label, tone: source.tone, points: mine }] : []
   })
+
+/** Le nombre de jours de températures à demander pour couvrir la fenêtre. */
+export const temperatureDays = (from: number, now: number): number => Math.min(TEMPERATURE_MAX_DAYS, Math.max(1, Math.ceil((now - from) / DAY_SECONDS) + 1))
+
+/**
+ * Les courbes de températures des sources affichées. Un relevé par heure : on garde les deux heures d'avant la fenêtre (le trait part du bord gauche)
+ * et un dernier relevé récent est prolongé jusqu'au bord droit.
+ */
+export const buildTemperatureSeries = (points: TemperaturePoint[], shown: EnergySource[], window: { from: number; to: number }): ChartSeries[] => {
+  const margin = 2 * HOUR_SECONDS
+  const of = (column: string) => points.filter((point) => point.name === column && point.at >= window.from - margin && point.at <= window.to)
+  return TEMPERATURES.filter((temperature) => shown.includes(temperature.source)).flatMap((temperature) => {
+    const first = of(temperature.column)
+    const covers = first.length > 0 && first[0].at <= window.from + margin
+    const chosen = covers || !temperature.fallback || of(temperature.fallback.column).length === 0 ? temperature : temperature.fallback
+    const drawn = of(chosen.column).map((point) => ({ x: point.at, y: point.celsius }))
+    if (drawn.length === 0) return []
+    const last = drawn[drawn.length - 1]
+    if (last.x < window.to && last.x >= window.to - margin) drawn.push({ x: window.to, y: last.y })
+    return [{ id: `temperature-${temperature.column}`, label: chosen.label, tone: temperature.tone, points: drawn, axis: 'right' as const }]
+  })
+}
 
 /** Le total de chaque source affichée sur la fenêtre. */
 export const buildTotals = (points: EnergyPoint[], shown: EnergySource[], window: { from: number; to: number }): SourceTotal[] =>

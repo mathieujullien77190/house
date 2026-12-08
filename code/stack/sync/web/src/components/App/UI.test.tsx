@@ -1,8 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { overview } from '@/lib/fixtures'
 import { EMPTY_HISTORY } from '@/lib/live'
-import { EMPTY_TEXT } from '@/components/TemperatureChart/constants'
 import { INTRO_TEXT as AUTOMATIONS_INTRO } from '@/components/Automations/constants'
 import { fetchEnergySeries, fetchSettings, fetchSunsetLights } from '@/lib/api'
 import AppUI from './UI'
@@ -69,12 +67,6 @@ describe('AppUI', () => {
   it('en vérification : le texte d’attente', () => {
     render(<AppUI {...props({ status: 'checking' })} />)
     expect(screen.getByText('Vérification…')).toBeTruthy()
-  })
-  it('onglet base : le graphique des températures suit la table temperature_log', async () => {
-    const base = overview()
-    const withLog = { ...base, database: { ...base.database, tables: [{ name: 'temperature_log', columns: ['date', 'meteo'], count: 0, filters: { match: null, date: true } }] } }
-    render(<AppUI {...props({ tab: 'db', overview: withLog })} />)
-    expect(await screen.findByText(EMPTY_TEXT)).toBeTruthy()
   })
   it('onglet Consommation sans rien de lu : des tirets en direct, le graphique, et le tableau dit indisponible', async () => {
     render(<AppUI {...props({ tab: 'energy' })} />)

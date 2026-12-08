@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { EnergyPoint, HeatingRun } from '@/types'
-import { DAY_SECONDS, HEATER_WATTS, HOUR_SECONDS, RUNS_NOTE, STEPS } from './constants'
-import { buildSeries, buildTotals, dayStart, dayText, euroText, kwhText, noteOf, runPoints, showsRuns, stepOf, sumTotals, timeLabels, windowOf } from './helpers'
+import type { EnergyPoint, HeatingRun, TemperaturePoint } from '@/types'
+import { DAY_SECONDS, HEATER_WATTS, HOUR_SECONDS, RUNS_NOTE, STEPS, TEMPERATURE_MAX_DAYS } from './constants'
+import { buildSeries, buildTemperatureSeries, buildTotals, dayStart, dayText, euroText, kwhText, noteOf, runPoints, showsRuns, stepOf, sumTotals, temperatureDays, timeLabels, windowOf } from './helpers'
 
 /** Minuit du 8 décembre 2026, heure du navigateur (les essais ne dépendent pas du fuseau). */
 const DAY = Math.floor(new Date(2026, 11, 8).getTime() / 1000)
@@ -170,5 +170,42 @@ describe('totaux', () => {
   it('kwhText et euroText : deux décimales, à la française', () => {
     expect(kwhText(1.5)).toBe('1,50 kWh')
     expect(euroText(0.306)).toBe('0,31 €')
+  })
+})
+
+describe('températures', () => {
+  const window = { from: DAY, to: NOON }
+  const reading = (name: string, at: number, celsius = 10): TemperaturePoint => ({ name, at, celsius })
+
+  it('temperatureDays : de quoi couvrir la fenêtre, au moins un jour, jamais plus que le serveur', () => {
+    expect(temperatureDays(NOON - DAY_SECONDS, NOON)).toBe(2)
+    expect(temperatureDays(NOON + 2 * DAY_SECONDS, NOON)).toBe(1)
+    expect(temperatureDays(0, NOON)).toBe(TEMPERATURE_MAX_DAYS)
+  })
+
+  it('les courbes suivent les sources affichées, sur l’échelle de droite ; un relevé récent va jusqu’au bord', () => {
+    const points = [
+      reading('clim_exterieur', DAY, 4),
+      reading('clim_exterieur', NOON - HOUR_SECONDS, 6),
+      reading('clim_salon', NOON, 20),
+      reading('hue_motion_exterieur', DAY + HOUR_SECONDS, 5),
+    ]
+    const series = buildTemperatureSeries(points, ['ac'], window)
+    expect(series.map((s) => s.label)).toEqual(['Dehors (sonde)', 'Salon'])
+    expect(series.every((s) => s.axis === 'right')).toBe(true)
+    expect(series[0].points).toEqual([{ x: DAY, y: 4 }, { x: NOON - HOUR_SECONDS, y: 6 }, { x: NOON, y: 6 }])
+    // Un relevé déjà au bord n’est pas doublé.
+    expect(series[1].points).toEqual([{ x: NOON, y: 20 }])
+    // Un relevé trop ancien n’est pas prolongé.
+    expect(buildTemperatureSeries(points, ['heating'], window)[0].points).toEqual([{ x: DAY + HOUR_SECONDS, y: 5 }])
+    expect(buildTemperatureSeries(points, ['rack'], window)).toEqual([])
+  })
+
+  it('dehors : la météo quand la sonde ne remonte pas au début de la période, la sonde s’il n’y a pas de météo', () => {
+    const late = reading('clim_exterieur', NOON - HOUR_SECONDS)
+    expect(buildTemperatureSeries([late, reading('meteo', DAY)], ['ac'], window).map((s) => s.label)).toEqual(['Dehors (météo)'])
+    expect(buildTemperatureSeries([reading('meteo', DAY)], ['ac'], window).map((s) => s.label)).toEqual(['Dehors (météo)'])
+    expect(buildTemperatureSeries([late], ['ac'], window).map((s) => s.label)).toEqual(['Dehors (sonde)'])
+    expect(buildTemperatureSeries([], ['ac', 'heating'], window)).toEqual([])
   })
 })

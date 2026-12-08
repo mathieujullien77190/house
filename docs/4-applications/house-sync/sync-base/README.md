@@ -68,12 +68,7 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 
 L'en-tête de `heating_log` ajoute le total : « · activé 2 h 05 · 0,53 € ». Table repliée : le total de toute la table ; dépliée : celui du filtre choisi.
 
-### Le graphique des températures
-
-Juste sous `temperature_log`, un graphique trace une courbe par source : la météo, chaque pompe à chaleur (clim) et chaque détecteur Hue, dans les couleurs bleu, orange, vert, rouge puis gris.
-
-- Boutons de période : « 24 h », « Semaine » (au départ), « Mois », « Année ».
-- Tant qu'il y a trop peu de mesures : « Pas encore assez de relevés (un par heure). »
+Les températures se lisent en courbes sur le [graphique de consommation](../sync-consommation/README.md).
 
 ## À savoir
 

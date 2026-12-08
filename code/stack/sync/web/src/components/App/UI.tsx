@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy } from 'react'
+import { Suspense, lazy } from 'react'
 import { Button, CodeBlock, Collapsible, Notice, Page, LineChart, PieChart, SimpleTable, SpecList, TopBar, Totals } from '@house/ui'
 import Automations from '@/components/Automations'
 import ClipsSection from '@/components/ClipsSection'
@@ -7,7 +7,6 @@ import KeyForm from '@/components/KeyForm'
 import EnergyChart from '@/components/EnergyChart'
 import MediaPanel from '@/components/MediaPanel'
 import TableSection from '@/components/TableSection'
-import TemperatureChart from '@/components/TemperatureChart'
 import { buildDiskChart } from '@/lib/disk'
 import {
   buildContainerItems,
@@ -116,10 +115,7 @@ const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEne
             overview ? (
               <Collapsible title={DATABASE_TITLE} detail={overview.database.path}>
                 {overview.database.tables.map((table) => (
-                  <Fragment key={table.name}>
-                    <TableSection table={table} refreshTick={refreshTick} onOpen={onOpen} />
-                    {table.name === 'temperature_log' ? <TemperatureChart refreshTick={refreshTick} /> : null}
-                  </Fragment>
+                  <TableSection key={table.name} table={table} refreshTick={refreshTick} onOpen={onOpen} />
                 ))}
               </Collapsible>
             ) : (

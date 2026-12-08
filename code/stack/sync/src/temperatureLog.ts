@@ -1,4 +1,4 @@
-// Le journal des températures : chaque heure, House Sync range une ligne (une colonne par source) dans la table `temperature_log` (onglet Base) et la page en tire un graphique.
+// Le journal des températures : chaque heure, House Sync range une ligne (une colonne par source) dans la table `temperature_log` (onglet Base) et la page les trace sur le graphique de consommation.
 // Sources : la météo chez soi (Open-Meteo, `temperature_2m`), la température de la pièce que mesure chaque pompe à chaleur (`roomTemp` de `GET /ac` chez House API)
 // et la température de chaque détecteur Hue (`GET /hue/sensors`). Une source qui ne répond pas est sautée ; la valeur d'une heure et d'une source n'est écrite qu'une fois.
 // Le relevé se tente chaque minute tant que l'heure en cours n'a aucune ligne (l'API peut être en train de démarrer).

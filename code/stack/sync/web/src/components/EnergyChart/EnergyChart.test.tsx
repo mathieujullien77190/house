@@ -4,10 +4,11 @@ import * as api from '@/lib/api'
 import { buildEnergyTree } from '@/lib/energyTree'
 import type { EnergyPoint, HeatingRun } from '@/types'
 import EnergyChart from '@/components/EnergyChart'
-import { DAY_SECONDS, EMPTY_TEXT, HOUR_SECONDS, INSTANT_NOTE, NONE_TEXT, RUNS_NOTE } from './constants'
+import { DAY_SECONDS, EMPTY_TEXT, HOUR_SECONDS, INSTANT_NOTE, NONE_TEXT, RUNS_NOTE, TEMPERATURE_NOTE } from './constants'
 
-vi.mock('@/lib/api', () => ({ fetchEnergySeries: vi.fn(), fetchEnergyLive: vi.fn() }))
+vi.mock('@/lib/api', () => ({ fetchEnergySeries: vi.fn(), fetchEnergyLive: vi.fn(), fetchTemperatures: vi.fn(() => Promise.resolve([])) }))
 const fetchEnergyLive = vi.mocked(api.fetchEnergyLive)
+const fetchTemperatures = vi.mocked(api.fetchTemperatures)
 const fetchEnergySeries = vi.mocked(api.fetchEnergySeries)
 
 const lastWindow = () => {
@@ -123,6 +124,26 @@ describe('EnergyChart', () => {
     rerender(<EnergyChart refreshTick={1} tree={null} />)
     await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(2))
     expect(screen.getByText('Consommation dans le temps')).toBeTruthy()
+  })
+
+  it('les températures des sources affichées s’ajoutent au graphique, avec leur note', async () => {
+    const at = Math.floor(Date.now() / 1000)
+    fetchTemperatures.mockResolvedValueOnce([
+      { name: 'clim_salon', at: at - HOUR_SECONDS, celsius: 19 },
+      { name: 'clim_salon', at: at - 60, celsius: 21 },
+    ])
+    render(<EnergyChart refreshTick={0} tree={null} />)
+    expect(await screen.findByText('Salon')).toBeTruthy()
+    expect(screen.getByText('21 °C')).toBeTruthy()
+    expect(screen.getByText(`Moyenne par tranche de 3 heures. ${TEMPERATURE_NOTE}`)).toBeTruthy()
+    expect(fetchTemperatures).toHaveBeenLastCalledWith(8)
+  })
+
+  it('des températures illisibles ne privent pas de la consommation', async () => {
+    fetchTemperatures.mockRejectedValueOnce(new Error('coupure'))
+    fetchEnergySeries.mockResolvedValue({ points: [{ source: 'ac', at: Math.floor(Date.now() / 1000) - HOUR_SECONDS, wh: 1500, cost: 0.3 }], runs: [] })
+    render(<EnergyChart refreshTick={0} tree={null} />)
+    expect(await screen.findByText('1,50 kWh · 0,30 €')).toBeTruthy()
   })
 
   it('une réponse arrivée après le démontage est ignorée', async () => {

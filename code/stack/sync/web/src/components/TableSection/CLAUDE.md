@@ -8,7 +8,7 @@ Une table de `events.db`, **repliée par défaut** (la page ne se charge qu'une 
 
 - `events`, `snapshots`, `merges` : caméra et date.
 - `hue_events` : nom du matériel et date.
-- `temperature_log` : date seule (une ligne par heure, une colonne par source). Le graphique `TemperatureChart` (7 jours, une courbe par source) est dessiné par la page juste sous la table.
+- `temperature_log` : date seule (une ligne par heure, une colonne par source). Pas de graphique ici : les températures se lisent sur le graphique de consommation (`EnergyChart`, échelle de droite).
 - `heating_log` : pas de filtre (date seule).
 
 ## Cas particuliers

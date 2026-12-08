@@ -4,6 +4,7 @@ import {
   BAR_CLASS,
   CHART_LABEL,
   DATES_CLASS,
+  DEGREES_SUFFIX,
   EMPTY_TEXT,
   FROM_LABEL,
   INPUT_CLASS,
@@ -94,6 +95,7 @@ const EnergyChartUI = ({
           <MultiLineChart
             series={series}
             unit={WATTS_SUFFIX}
+            rightUnit={DEGREES_SUFFIX}
             label={CHART_LABEL}
             domain={domain}
             timeLabels={timeLabels}

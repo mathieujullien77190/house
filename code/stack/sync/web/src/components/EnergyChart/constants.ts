@@ -32,6 +32,21 @@ export const INSTANT_NOTE = 'Dernière heure : une mesure par minute.'
 
 /** Le graphique ne montre que la puissance. */
 export const WATTS_SUFFIX = 'W'
+export const DEGREES_SUFFIX = '°C'
+
+/**
+ * Les températures montrées avec une source (échelle de droite) : la colonne de `temperature_log`, son nom, sa couleur.
+ * `fallback` : la colonne à prendre quand la première ne remonte pas au début de la période (la sonde du groupe extérieur est relevée depuis peu).
+ */
+export const TEMPERATURES: { source: EnergySource; column: string; label: string; tone: SliceTone; fallback?: { column: string; label: string } }[] = [
+  { source: 'ac', column: 'clim_exterieur', label: 'Dehors (sonde)', tone: 'accent', fallback: { column: 'meteo', label: 'Dehors (météo)' } },
+  { source: 'ac', column: 'clim_salon', label: 'Salon', tone: 'danger' },
+  { source: 'heating', column: 'hue_motion_exterieur', label: 'Volière extérieur', tone: 'muted' },
+  { source: 'heating', column: 'hue_motion_interieur', label: 'Volière intérieur', tone: 'orange' },
+]
+export const TEMPERATURE_NOTE = 'Pointillés : températures (un relevé par heure).'
+/** Le serveur ne rend pas plus de jours de températures. */
+export const TEMPERATURE_MAX_DAYS = 366
 
 export const DAY_SECONDS = 86_400
 export const HOUR_SECONDS = 3_600
