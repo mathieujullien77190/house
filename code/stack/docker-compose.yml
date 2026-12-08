@@ -236,6 +236,13 @@ services:
       # La prise connectée TP-Link Kasa (HS100) : son adresse sur le réseau de la maison, fixe (réservée sur la box).
       # Sans adresse, le service plug répond 503.
       PLUG_HOST: ${PLUG_HOST:-}
+      # Son modèle : « tapo » pour une Tapo P110 (commandée et mesurée, avec le compte TAPO_* ci-dessous) ; sinon une Kasa HS100.
+      PLUG_TYPE: ${PLUG_TYPE:-}
+      # La prise TP-Link Tapo P110 de la baie réseau (mini PC, switchs, box, pont Hue) : MESURE SEULE, jamais commandée. Adresse fixe et compte Tapo
+      # (secrets, dans .env) ; dans l'appli Tapo, « compatibilité tierce » activée. S'il en manque un, GET /rack répond 503.
+      TAPO_HOST: ${TAPO_HOST:-}
+      TAPO_EMAIL: ${TAPO_EMAIL:-}
+      TAPO_PASSWORD: ${TAPO_PASSWORD:-}
       # La Freebox (onglet Box) : API locale de la box, application autorisée et son jeton (secret, dans .env). Sans jeton, GET /box répond « non configurée ».
       FREEBOX_URL: ${FREEBOX_URL:-http://mafreebox.freebox.fr}
       FREEBOX_APP_ID: ${FREEBOX_APP_ID:-fr.house.home}
