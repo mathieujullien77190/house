@@ -20,6 +20,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchAcEnergy: vi.fn(),
   fetchHeatingEnergy: vi.fn(),
   fetchRackEnergy: vi.fn(),
+  fetchFridgeEnergy: vi.fn(),
   fetchEnergySeries: vi.fn(),
   fetchSpecs: vi.fn(),
   fetchSystem: vi.fn(),
@@ -66,6 +67,7 @@ beforeEach(() => {
   m.fetchMachineEnergy.mockResolvedValue({ since: '2026-11-08T12:00:00.000Z', kwh: 0.75, cost: 0.12, watts: 12.5, on: true, onSeconds: 90, onSince: '2026-11-30T12:00:00.000Z' })
   m.fetchHeatingEnergy.mockResolvedValue({ since: '2026-11-20T12:00:00.000Z', kwh: 4, cost: 0.7, watts: 1800, on: true, onSeconds: 7200, onSince: '2026-11-20T12:00:00.000Z' })
   m.fetchRackEnergy.mockResolvedValue({ since: '2026-12-07T12:00:00.000Z', kwh: 1.5, cost: 0.3, watts: 60, on: true, onSeconds: 900, onSince: '2026-12-07T12:00:00.000Z', inside: { kwh: 0.5, cost: 0.1 } })
+  m.fetchFridgeEnergy.mockResolvedValue({ since: null, kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null })
   m.fetchEnergySeries.mockResolvedValue({ points: [], runs: [] })
   m.fetchSpecs.mockResolvedValue(specs())
   m.fetchSystem.mockResolvedValue(system())
@@ -367,10 +369,18 @@ describe('onglet Consommation', () => {
     m.fetchHeatingEnergy.mockRejectedValue(new Error('x'))
     m.fetchAcEnergy.mockRejectedValue(new Error('x'))
     m.fetchRackEnergy.mockRejectedValue(new Error('x'))
+    m.fetchFridgeEnergy.mockRejectedValue(new Error('x'))
     await ready()
     await goTo('Consommation')
     expect(await screen.findByText('Consommation électrique indisponible.')).toBeTruthy()
     expect(live()).toEqual(['— W', '— W', '— W', '— W'])
+  })
+
+  it('le frigo mesuré a son chiffre en direct', async () => {
+    m.fetchFridgeEnergy.mockResolvedValue({ since: '2026-12-08T10:00:00.000Z', kwh: 0.5, cost: 0.1, watts: 62, on: true, onSeconds: 900, onSince: '2026-12-08T10:00:00.000Z' })
+    await ready()
+    await goTo('Consommation')
+    expect(await screen.findByText('Frigo (prise)')).toBeTruthy()
   })
 
   it('une session expirée pendant le chargement ramène au formulaire', async () => {

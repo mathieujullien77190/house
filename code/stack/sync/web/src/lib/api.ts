@@ -89,6 +89,9 @@ export const fetchEnergySeries = async (from: number, to: number): Promise<{ poi
 }
 export const fetchRackEnergy = async (): Promise<RackEnergy> => (await request('/api/rack-energy')).json()
 
+/** La consommation mesurée du frigo. */
+export const fetchFridgeEnergy = async (): Promise<MachineEnergy> => (await request('/api/fridge-energy')).json()
+
 export const fetchTable = async (name: string, page: number, size: number, filter: Filter = NO_FILTER): Promise<FilteredPage<Row>> =>
   (await request(`/api/table?name=${encodeURIComponent(name)}&page=${page}&size=${size}${filterQuery(filter)}`)).json()
 

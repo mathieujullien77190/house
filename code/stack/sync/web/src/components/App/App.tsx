@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '@/lib/useTheme'
 import { EMPTY_HISTORY, addSystemSample, type LiveHistory } from '@/lib/live'
-import { fetchAcEnergy, fetchRackEnergy, fetchCameraEnergy, fetchHeatingEnergy, fetchLampEnergy, fetchMachineEnergy, fetchOverview, fetchDocker, fetchHue, fetchNetwork, fetchSpecs, fetchSystem, isLoginRequired, login, logout } from '@/lib/api'
+import { fetchAcEnergy, fetchRackEnergy, fetchFridgeEnergy, fetchCameraEnergy, fetchHeatingEnergy, fetchLampEnergy, fetchMachineEnergy, fetchOverview, fetchDocker, fetchHue, fetchNetwork, fetchSpecs, fetchSystem, isLoginRequired, login, logout } from '@/lib/api'
 import type { AcEnergy, RackEnergy, CameraEnergy, Media, Docker, HeatingEnergy, HueBridge, LampEnergy, MachineEnergy, NetworkInterface, Overview, Specs, System } from '@/types'
 import AppUI from './UI'
 import { DEFAULT_TAB, DESKTOP_QUERY, DOCS_HASH, LIVE_CAPACITY, LIVE_MS, REFRESH_MS } from './constants'
@@ -40,6 +40,7 @@ const App = () => {
   const [heatingEnergy, setHeatingEnergy] = useState<HeatingEnergy | null>(null)
   const [acEnergy, setAcEnergy] = useState<AcEnergy | null>(null)
   const [rackEnergy, setRackEnergy] = useState<RackEnergy | null>(null)
+  const [fridgeEnergy, setFridgeEnergy] = useState<MachineEnergy | null>(null)
   const [system, setSystem] = useState<System | null>(null)
   const [specs, setSpecs] = useState<Specs | null>(null)
   const [docker, setDocker] = useState<Docker | null>(null)
@@ -76,7 +77,7 @@ const App = () => {
       setBridge(nextBridge)
     } else if (target === 'energy') {
       // La consommation : chaque source est secondaire (une mesure qui ne se lit pas n'a pas de ligne) ; le graphique se lit lui-même.
-      const [nextEnergy, nextLampEnergy, nextMachineEnergy, nextHeatingEnergy, nextAcEnergy, nextRackEnergy] = await Promise.all([soft(fetchCameraEnergy()), soft(fetchLampEnergy()), soft(fetchMachineEnergy()), soft(fetchHeatingEnergy()), soft(fetchAcEnergy()), soft(fetchRackEnergy())])
+      const [nextEnergy, nextLampEnergy, nextMachineEnergy, nextHeatingEnergy, nextAcEnergy, nextRackEnergy, nextFridgeEnergy] = await Promise.all([soft(fetchCameraEnergy()), soft(fetchLampEnergy()), soft(fetchMachineEnergy()), soft(fetchHeatingEnergy()), soft(fetchAcEnergy()), soft(fetchRackEnergy()), soft(fetchFridgeEnergy())])
       if (generation.current !== started) return
       setCameraEnergy(nextEnergy)
       setLampEnergy(nextLampEnergy)
@@ -84,6 +85,7 @@ const App = () => {
       setHeatingEnergy(nextHeatingEnergy)
       setAcEnergy(nextAcEnergy)
       setRackEnergy(nextRackEnergy)
+      setFridgeEnergy(nextFridgeEnergy)
     } else if (target === 'docker') {
       const next = await soft(fetchDocker())
       if (generation.current === started) setDocker(next)
@@ -187,6 +189,7 @@ const App = () => {
       heatingEnergy={heatingEnergy}
       acEnergy={acEnergy}
       rackEnergy={rackEnergy}
+      fridgeEnergy={fridgeEnergy}
       system={system}
       specs={specs}
       history={history}

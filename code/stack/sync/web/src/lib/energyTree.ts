@@ -4,6 +4,7 @@ const ENERGY_ROOT_LABEL = 'Consommation électrique (estimation)'
 const CAMERAS_LABEL = 'Caméras'
 const LAMPS_LABEL = 'Lampes Hue'
 const HEATING_LABEL = 'Chauffage (prise volière)'
+const FRIDGE_LABEL = 'Frigo (mesuré)'
 const MACHINE_LABEL = 'Mini PC (processeur seul)'
 const AC_LABEL = 'Pompes à chaleur'
 /** La baie réseau, mesurée par sa prise : elle contient le mini PC, les caméras (PoE des switchs) et le reste (switchs, box, pont Hue, reste du mini PC). */
@@ -36,7 +37,7 @@ export const sumNode = (id: string, label: string, children: EnergyNode[]): Ener
 })
 
 /** L’arbre de la consommation : racine (tout), puis caméras, lampes Hue, mini PC, chauffage et pompes à chaleur, puis chaque appareil ; null si aucune source ne répond. Une source absente n’a pas de branche. */
-export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy | null, machine: MachineEnergy | null, heating: HeatingEnergy | null = null, ac: AcEnergy | null = null, rack: RackEnergy | null = null): EnergyNode | null => {
+export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy | null, machine: MachineEnergy | null, heating: HeatingEnergy | null = null, ac: AcEnergy | null = null, rack: RackEnergy | null = null, fridge: MachineEnergy | null = null): EnergyNode | null => {
   const groups: EnergyNode[] = []
   const machineNode = machine ? leafNode('machine', MACHINE_LABEL, machine) : null
   const camerasNode = cameras ? sumNode('cameras', CAMERAS_LABEL, cameras.cameras.map((c) => leafNode(`camera:${c.camera}`, c.camera, c))) : null
@@ -60,6 +61,7 @@ export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy 
     const leaves = lamps.lamps.map((l) => leafNode(`lamp:${l.lamp}`, l.lamp, l))
     groups.push(sumNode('lamps', LAMPS_LABEL, leaves))
   }
+  if (fridge && fridge.since !== null) groups.push(leafNode('fridge', FRIDGE_LABEL, fridge))
   if (heating) groups.push(leafNode('heating', HEATING_LABEL, heating))
   if (ac) {
     // Une seule ligne : les unités partagent un groupe extérieur, leur détail (une unité porte tout le groupe, les autres leur ventilateur) n'a pas de sens par pièce.

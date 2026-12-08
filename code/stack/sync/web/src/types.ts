@@ -114,7 +114,7 @@ export type RackEnergy = MachineEnergy & {
 }
 
 /** Une source de l'onglet Consommation. */
-export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack'
+export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge'
 
 /** L'énergie (Wh) et le coût (€) d'une source pendant l'heure qui commence à `at` (secondes depuis 1970). */
 export interface EnergyPoint {

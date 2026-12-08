@@ -89,7 +89,7 @@ describe('EnergyChart', () => {
     await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalledTimes(1))
     fireEvent.click(screen.getByRole('button', { name: 'Caméras' }))
     expect(pressed('Caméras')).toBe('true')
-    for (const name of ['Pompes à chaleur', 'Chauffage volière', 'Baie réseau (mesurée)', 'Caméras', 'Lampes Hue']) fireEvent.click(screen.getByRole('button', { name }))
+    for (const name of ['Pompes à chaleur', 'Chauffage volière', 'Baie réseau (mesurée)', 'Frigo', 'Caméras', 'Lampes Hue']) fireEvent.click(screen.getByRole('button', { name }))
     expect(screen.getByText(NONE_TEXT)).toBeTruthy()
     expect(screen.queryByText(EMPTY_TEXT)).toBeNull()
   })

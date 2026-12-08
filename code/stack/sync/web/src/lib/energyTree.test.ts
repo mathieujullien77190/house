@@ -110,6 +110,15 @@ describe('energyTree', () => {
     expect(blind.children[0].children[2].watts).toBeCloseTo(60 - 5)
   })
 
+  it('le frigo mesuré est une feuille hors de la baie ; jamais mesuré, pas de ligne', () => {
+    const fridge: MachineEnergy = { ...machine, since: '2026-12-08T10:00:00.000Z' }
+    const root = buildEnergyTree(null, null, null, null, null, rack, fridge)!
+    expect(root.children.map((c) => c.id)).toEqual(['rack', 'fridge'])
+    expect(root.children[1].label).toBe('Frigo (mesuré)')
+    expect(root.watts).toBeCloseTo(rack.watts! + fridge.watts!)
+    expect(buildEnergyTree(null, null, machine, null, null, null, { ...fridge, since: null })!.children.map((c) => c.id)).toEqual(['machine'])
+  })
+
   it('le chauffage est une feuille de plus, dans le total', () => {
     const root = buildEnergyTree(null, null, machine, heating)!
     expect(root.children.map((c) => [c.id, c.label])).toEqual([

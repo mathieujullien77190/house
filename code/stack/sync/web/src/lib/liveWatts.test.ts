@@ -18,6 +18,17 @@ describe('liveTotals', () => {
     expect(totals.map((total) => total.value)).toEqual(['61 W', `${(1813).toLocaleString('fr-FR')} W`, '800 W', `${(2674).toLocaleString('fr-FR')} W`])
   })
 
+  it('le frigo, dès qu’il est mesuré, après la baie et dans la somme', () => {
+    const fridge = (watts: number | null): MachineEnergy => ({ ...measure(watts), since: '2026-12-08T10:00:00.000Z' })
+    const totals = liveTotals(measure(60), measure(0), null, fridge(62.4))
+    expect(totals.map((total) => total.id)).toEqual(['rack', 'fridge', 'heating', 'ac', 'sum'])
+    expect(totals[1]).toEqual({ id: 'fridge', value: '62 W', label: 'Frigo (prise)' })
+    expect(totals.at(-1)!.value).toBe('122 W')
+    expect(liveTotals(null, null, null, fridge(null))[1].value).toBe('— W')
+    // Jamais mesuré : pas de chiffre.
+    expect(liveTotals(null, null, null, measure(null)).map((total) => total.id)).toEqual(['rack', 'heating', 'ac', 'sum'])
+  })
+
   it('une puissance inconnue s’écrit « — W » et compte pour 0', () => {
     expect(liveTotals(null, measure(null), ac([unit('salon', 20)])).map((total) => total.value)).toEqual(['— W', '— W', '— W', '— W'])
     expect(liveTotals(measure(60), null, null).map((total) => total.value)).toEqual(['60 W', '— W', '— W', '60 W'])
