@@ -126,6 +126,15 @@ describe('LiveTile', () => {
     mount({ lastEvent: event() })
     expect(screen.getAllByText(/1 s$/)).toHaveLength(1)
   })
+  it.each([
+    ['un mouvement', {}, 'bg-[#ff9a1f]'],
+    ['des yeux', { label: 'eyes' }, 'bg-[#a855f7]'],
+    ['une personne vue par Claude', { claude: { kind: 'person' } }, 'bg-[#ef4444]'],
+    ['un oiseau vu par Claude', { label: 'eyes', claude: { kind: 'bird' } }, 'bg-[#22d3ee]'],
+  ])('le tag Non lu prend la couleur du mouvement : %s', (_name, over, tone) => {
+    mount({ lastEvent: event(over as Partial<EventRow>) })
+    expect(screen.getByText('Non lu')).toHaveClass(tone)
+  })
   it('événement sans clip : pas de repère de lecture ; sans libellé : pas de trou', () => {
     mount({ lastEvent: event({ clip: null, clip_h264: null, label: '' }) })
     expect(screen.queryByText('Non lu')).toBeNull()

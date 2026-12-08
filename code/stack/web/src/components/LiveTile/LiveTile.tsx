@@ -1,3 +1,4 @@
+import { claudeKindOf } from '@/lib/claudeFlag'
 import { CameraTile, StatusDot, SnapshotImage as ImageBox } from '@house/ui'
 import RotatedMedia from '@/components/RotatedMedia'
 import { CAMERA_LAMP, CAMERA_SENSOR, CAMERA_WITH_PLUG } from '@/components/CameraCard/constants'
@@ -24,6 +25,7 @@ import {
   READ_TEXT,
   UNREAD_CLASS,
   UNREAD_TEXT,
+  UNREAD_TONES,
   NO_IMAGE_TEXT,
   OFF_TEXT,
   STARTING_TEXT,
@@ -90,7 +92,7 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
                 .filter(Boolean)
                 .join(' · ')}
             </span>
-            {lastEvent.clip ? <span className={read ? READ_CLASS : UNREAD_CLASS}>{read ? READ_TEXT : UNREAD_TEXT}</span> : null}
+            {lastEvent.clip ? <span className={read ? READ_CLASS : `${UNREAD_CLASS} ${UNREAD_TONES[claudeKindOf(lastEvent) ?? (lastEvent.label === 'eyes' ? 'eyes' : 'motion')]}`}>{read ? READ_TEXT : UNREAD_TEXT}</span> : null}
           </>
         ) : (
           NO_EVENT_TEXT
