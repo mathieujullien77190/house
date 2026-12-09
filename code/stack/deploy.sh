@@ -24,22 +24,23 @@ for arg in "$@"; do
     --skip-checks) SKIP=1 ;;
     --compose) COMPOSE=1 ;;
     -h | --help) sed -n '2,10p' "$0"; exit 0 ;;
-    api | web | sync | motion | go2rtc | ui) REQUESTED+=("$arg") ;;
+    api | web | sync | motion | go2rtc | ui | objects) REQUESTED+=("$arg") ;;
     *) echo "argument inconnu : $arg" >&2; exit 2 ;;
   esac
 done
 
 # Ordre de déploiement : sync avant api (l'API interroge des colonnes de la base que sync migre).
-ORDER=(sync motion go2rtc api)
+ORDER=(sync motion go2rtc api objects)
 
-# Quel dossier fait changer quel service : `web` et `ui` sont compilés dans les images api (et sync pour ui).
+# Quel dossier fait changer quel service : `web`, `ui` et `objects` sont compilés dans l'image api (`ui` aussi dans sync et objects).
 services_for_path() {
   case "$1" in
     stack/sync/* | sync/*) echo sync ;;
     stack/motion/* | motion/*) echo motion ;;
     stack/go2rtc/* | go2rtc/*) echo go2rtc ;;
     stack/api/* | api/* | stack/web/* | web/*) echo api ;;
-    stack/ui/* | ui/*) echo "api sync" ;;
+    stack/ui/* | ui/*) echo "api sync objects" ;;
+    stack/objects/* | objects/*) echo "api objects" ;;
     docs/* | ../../docs/*) echo sync ;; # la documentation (README de docs/) est compilée dans la page de House Sync
   esac
 }
@@ -54,7 +55,8 @@ elif [ "${#REQUESTED[@]}" -gt 0 ]; then
   for s in "${REQUESTED[@]}"; do
     case "$s" in
       web) WANT[api]=1 ;;
-      ui) WANT[api]=1; WANT[sync]=1 ;;
+      ui) WANT[api]=1; WANT[sync]=1; WANT[objects]=1 ;;
+      objects) WANT[api]=1; WANT[objects]=1 ;;
       *) WANT[$s]=1 ;;
     esac
   done
@@ -93,7 +95,8 @@ check() { # check <dossier> <script>...  ("test" devient "test:coverage" quand i
 if [ "$SKIP" = 0 ]; then
   for s in "${TODO[@]}"; do
     case "$s" in
-      api) check api typecheck lint test; check web typecheck lint test build; check ui typecheck lint test ;;
+      api) check api typecheck lint test; check web typecheck lint test build; check ui typecheck lint test; check objects typecheck lint test ;;
+      objects) check objects typecheck lint test build ;;
       sync) check sync typecheck lint test; check sync/web typecheck lint test build; check ui typecheck lint test ;;
       motion) check motion typecheck lint test ;;
     esac
@@ -106,7 +109,8 @@ if [ "$DRY" = 1 ]; then echo "--dry-run : rien envoyé."; exit 0; fi
 DIRS=()
 for s in "${TODO[@]}"; do
   case "$s" in
-    api) DIRS+=(api web ui) ;;
+    api) DIRS+=(api web ui objects) ;;
+    objects) DIRS+=(objects ui) ;;
     sync) DIRS+=(sync ui) ;;
     *) DIRS+=("$s") ;;
   esac

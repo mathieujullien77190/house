@@ -1,4 +1,4 @@
-# La pile du mini PC : go2rtc (les flux des caméras), motion (l'enregistreur), House Sync, House API + WebApp, et un
+# La pile du mini PC : go2rtc (les flux des caméras), motion (l'enregistreur), House Sync, House API + WebApp, la galerie des objets 3D, et un
 # conteneur éphémère pour les certificats. Démarrage : voir README.md.
 
 # Les journaux Docker de chaque conteneur, limités (ils n'avaient pas de limite et grossissaient sans fin) : 3 fichiers de 20 Mo au plus par conteneur.
@@ -312,6 +312,30 @@ services:
       # Pour joindre go2rtc (go2rtc:1984), qui n'est jamais publié.
       - sync_net
 
+  # La galerie des objets 3D (voir objects/CLAUDE.md) : des pages statiques en HTTPS, sans clé, sans donnée ni secret de la maison.
+  objects:
+    build:
+      context: .
+      dockerfile: objects/Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+    ports:
+      - "8082:8082"
+    volumes:
+      - ./data/certs:/certs:ro
+    healthcheck:
+      test: ["CMD", "curl", "-ksf", "-o", "/dev/null", "https://127.0.0.1:8082/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - objects_net
+
 networks:
   sync_net:
   web_net:
+  objects_net:
