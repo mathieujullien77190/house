@@ -164,7 +164,7 @@ if [ "$FAIL" = 1 ]; then echo "ÉCHEC : voir 'docker compose logs <service>' sur
 
 # 6. Ménage après un déploiement réussi : les images remplacées (sans nom) et le cache de construction de plus de 24 h (celui du jour reste, les
 # déploiements suivants gardent leur vitesse). Sans ce ménage, le cache grossit à chaque déploiement (84 Go le 30 nov 2026). Un échec du ménage ne fait pas échouer le déploiement.
-ssh_run "docker image prune -f >/dev/null && docker builder prune -f --filter until=24h | tail -1" || true
+ssh_run "docker image prune -f >/dev/null && docker builder prune -af --filter until=24h | tail -1" || true
 
 # 7. Mémoriser le commit déployé (le prochain « auto » ne compare que depuis là).
 ssh_run "echo $(git rev-parse HEAD) > ~/$REMOTE_DIR/.deployed-commit"
