@@ -20,6 +20,9 @@ Les objets qui tiennent seuls de la scène 3D, en fonctions three.js, **seule so
 ## Galerie
 
 - Une fiche de plus : dans `catalog/` ; le test du catalogue construit chaque fiche avec chaque réglage.
+- L'ordre de `catalog/catalog.ts` est celui de la liste : le premier objet (les animaux) est montré à l'ouverture, et seul son rayon est déplié.
+- Les photos des tableaux sont celles de la WebApp (`../web/public/house3d/`, `catalog/pictures.ts`) : le `Dockerfile` les copie, `deploy.sh` redéploie la galerie quand elles changent.
+- Vue : clic gauche et clic molette tournent, molette approche, clic droit déplace.
 - Les affichages (`scene/displayMode.ts`) posent d'autres matières, sans jamais modifier celles d'origine.
 - Export (`scene/exportGlb.ts`) : un exemplaire neuf ; les `InstancedMesh` sont fondus ; en fil de fer, des segments ; les noms et `userData` restent. Animaux : une animation par rôle ; les ailes ouvertes ou fermées (visibilité, impossible en glTF) passent par une copie du squelette dont l'échelle s'anime (`scene/birdClips.ts`).
 - Servie sur le mini PC en HTTPS au port **8082** (`Dockerfile`, `nginx.conf`, service `objects` du compose ; `../docs/securite.md`) et publiée sous `/house/objets/` (`../../../.github/workflows/pages.yml`, `VITE_BASE`). Page d'utilisateur : `docs/4-applications/objets/galerie/`.
