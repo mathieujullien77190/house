@@ -6,6 +6,13 @@ const MJPEG_SUFFIX = '_mjpeg'
 const MOBILE_SUFFIX = '_m'
 const GUEST_INFIX = '_guest_'
 
+/** Un morceau d'une liste HLS de go2rtc : la liste des segments, l'en-tête MP4 ou un segment (`n`). */
+export interface HlsPart {
+  file: 'playlist.m3u8' | 'init.mp4' | 'segment.m4s'
+  id: string
+  n?: string
+}
+
 export interface Upstream {
   status: number
   contentType: string
@@ -61,10 +68,12 @@ export const createLiveService = (go2rtcUrls: string[], cameras: CamerasReposito
     },
     /** La caméra a-t-elle un flux connu ? */
     hasStream: (camera: string): boolean => streamOf(camera) !== null,
-    /** Le flux léger (H.264) en MP4 fragmenté, continu, pour la télé : `video=h264` ne demande que l'image, la piste audio n'est jamais envoyée. */
-    video: (camera: string, signal: AbortSignal): Promise<Upstream | null> => {
+    /** Le flux léger (H.264) en HLS, pour la télé : sans `part`, la liste maîtresse (`video=h264` ne demande que l'image, la piste audio n'est jamais envoyée) ; avec, un de ses morceaux. */
+    hls: (camera: string, signal: AbortSignal, part?: HlsPart): Promise<Upstream | null> => {
       const src = streamOf(camera)
-      return src ? open(camera, `/api/stream.mp4?src=${encodeURIComponent(src)}&video=h264`, signal) : Promise.resolve(null)
+      if (!src) return Promise.resolve(null)
+      if (!part) return open(camera, `/api/stream.m3u8?src=${encodeURIComponent(src)}&video=h264`, signal)
+      return open(camera, `/api/hls/${part.file}?${new URLSearchParams({ id: part.id, ...(part.n === undefined ? {} : { n: part.n }) })}`, signal)
     },
     /** Le son d'une caméra (AAC en flux continu, audio/aac) : la piste audio de son flux léger, tant que le client reste connecté. Rien n'est ouvert tant qu'on ne le demande pas. */
     audio: (camera: string, signal: AbortSignal): Promise<Upstream | null> => {

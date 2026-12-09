@@ -61,10 +61,11 @@ Fichiers : `routes/cast.ts`, `services/castService.ts`, `lib/castClient.ts`, `li
 
 - **Config** : `CAST_HOST` (la télé) et `CAST_MEDIA_HOST` (le mini PC vu d'elle), deux adresses IPv4 ; `CAST_PORT` (8083, à changer aussi dans le compose). Absent : 503.
 - **Une seule diffusion**, au plus 1 h ; un nouveau `POST` remplace. Les ordres passent un par un. **Ni pause ni volume** (demande de l'utilisateur).
-- **Sans le son** : go2rtc est appelé avec `video=h264` (`/api/stream.mp4?src=<caméra>_sub&video=h264`) : aucune piste audio dans le fichier. Ne pas ajouter `audio=` ni `mp4`.
+- **Sans le son** : go2rtc est appelé avec `video=h264` (`/api/stream.m3u8?src=<caméra>_sub&video=h264`) : aucune piste audio dans les segments. Ne pas ajouter `audio=` ni `mp4`.
+- **HLS, pas MP4 continu** : sur `/api/stream.mp4`, le lecteur de la télé reste en mémoire tampon sans jamais lire. Le `LOAD` annonce `application/x-mpegURL` avec des segments `fmp4`.
 - **Flux léger seulement** : le principal des caméras est en H.265, que ce Chromecast ne lit pas. L'image n'est pas tournée pour une caméra « portrait ».
 - **Client Cast écrit à la main** (`castv2` n'est plus entretenu, n'est pas typé et amène une vieille version de protobufjs). La connexion reste ouverte pendant la diffusion (battement) : télé reprise par une autre application ou muette = jeton révoqué.
-- La télé compte comme spectateur (`liveViewersService`) : le zoom optique ne revient pas à ×1 pendant la diffusion.
+- La télé compte comme spectateur (`liveViewersService`) du lancement à la révocation du jeton : le zoom optique ne revient pas à ×1 pendant la diffusion.
 - Port 8083 et jeton : `../../../docs/securite.md`. Rien n'est journalisé (jeton dans l'adresse), les erreurs portent des textes fixes.
 
 ## Pont Hue

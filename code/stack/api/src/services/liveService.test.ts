@@ -121,7 +121,7 @@ test('le direct de la page invité : flux _guest_sub_mjpeg, ou _main_mjpeg en 4K
   )
 })
 
-test('la vidéo de la télé : le flux léger en MP4, image seule (aucune piste audio demandée) ; sans flux, null', async () => {
+test('la vidéo de la télé : le flux léger en HLS, image seule (aucune piste audio demandée), puis ses morceaux ; sans flux, null', async () => {
   const seen: string[] = []
   await withServer(
     (req: IncomingMessage, res) => {
@@ -132,11 +132,13 @@ test('la vidéo de la télé : le flux léger en MP4, image seule (aucune piste 
     async (url) => {
       const live = createLiveService([url], repository([{ camera: 'a', url: `${url}/stream.html?src=cam_sub` }]))
       const abort = new AbortController()
-      await (await live.video('a', abort.signal))?.body?.cancel()
-      assert.equal(await live.video('absente', abort.signal), null)
+      await (await live.hls('a', abort.signal))?.body?.cancel()
+      await (await live.hls('a', abort.signal, { file: 'init.mp4', id: 'x1' }))?.body?.cancel()
+      await (await live.hls('a', abort.signal, { file: 'segment.m4s', id: 'x1', n: '3' }))?.body?.cancel()
+      assert.equal(await live.hls('absente', abort.signal), null)
       assert.equal(live.hasStream('a'), true)
       assert.equal(live.hasStream('absente'), false)
-      assert.deepEqual(seen, ['/api/stream.mp4?src=cam_sub&video=h264'])
+      assert.deepEqual(seen, ['/api/stream.m3u8?src=cam_sub&video=h264', '/api/hls/init.mp4?id=x1', '/api/hls/segment.m4s?id=x1&n=3'])
     },
   )
 })

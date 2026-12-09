@@ -21,7 +21,7 @@ const fakeClient = () => {
 const service = (client: CastClient, maxMs?: number) =>
   createCastService({ client, hasCamera: (camera) => camera !== 'absente', mediaUrl: 'http://10.0.0.2:8083', maxMs })
 
-const tokenOf = (url: string): string => /^http:\/\/10\.0\.0\.2:8083\/cast\/([\w-]{32})\.mp4$/.exec(url)?.[1] ?? assert.fail(url)
+const tokenOf = (url: string): string => /^http:\/\/10\.0\.0\.2:8083\/cast\/([\w-]{32})\/stream\.m3u8$/.exec(url)?.[1] ?? assert.fail(url)
 
 test('diffuser, remplacer, arrêter : le jeton vaut pour sa caméra et meurt avec elle', async () => {
   const { client, calls } = fakeClient()
@@ -77,4 +77,28 @@ test('la durée maximale arrête la diffusion, même pendant le lancement', asyn
   state.delay = 30
   assert.deepEqual(await cast.start('a'), { camera: null })
   assert.equal(calls[1].stopped, 1)
+})
+
+test('la télé compte comme spectateur du lancement à la révocation ; les listes HLS sont propres à une diffusion', async () => {
+  const { client, calls } = fakeClient()
+  const seen: string[] = []
+  const cast = createCastService({
+    client,
+    hasCamera: () => true,
+    mediaUrl: 'http://10.0.0.2:8083',
+    viewers: {
+      open: (camera) => {
+        seen.push(`ouvert ${camera}`)
+        return () => void seen.push(`fermé ${camera}`)
+      },
+    },
+  })
+  await cast.start('a')
+  cast.open(tokenOf(calls[0].url))?.sessions.add('x')
+  assert.equal(cast.open(tokenOf(calls[0].url))?.sessions.has('x'), true)
+  assert.deepEqual(seen, ['ouvert a'])
+  await cast.start('b')
+  assert.equal(cast.open(tokenOf(calls[1].url))?.sessions.size, 0)
+  await cast.stop()
+  assert.deepEqual(seen, ['ouvert a', 'fermé a', 'ouvert b', 'fermé b'])
 })

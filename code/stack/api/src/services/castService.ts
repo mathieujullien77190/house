@@ -3,6 +3,7 @@
 // Ni le jeton ni l'adresse de la vidéo ne sont journalisés ni rendus par l'API.
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import type { CastClient, CastSession } from '../lib/castClient.ts'
+import type { LiveViewers } from './liveViewersService.ts'
 
 /** La durée la plus longue d'une diffusion : ensuite elle s'arrête seule. */
 export const MAX_CAST_MS = 60 * 60 * 1000
@@ -15,6 +16,8 @@ export interface CastGrant {
   camera: string
   /** Abandonné quand le jeton est révoqué : la vidéo en cours doit être coupée. */
   signal: AbortSignal
+  /** Les identifiants des listes HLS de go2rtc ouvertes par cette diffusion : les seuls que le serveur de la vidéo relaie. */
+  sessions: Set<string>
 }
 
 export interface CastService {
@@ -31,6 +34,8 @@ export interface CastServiceOptions {
   /** Le début de l'adresse de la vidéo, vu de la télé : `http://192.168.1.139:8083`. */
   mediaUrl: string
   maxMs?: number
+  /** La télé compte comme un spectateur tant que la diffusion dure (le zoom optique ne revient pas à ×1). */
+  viewers?: Pick<LiveViewers, 'open'>
 }
 
 interface Cast {
@@ -38,10 +43,13 @@ interface Cast {
   token: Buffer
   revoked: AbortController
   session: CastSession | null
+  sessions: Set<string>
+  /** Retire la télé des spectateurs. */
+  left: (() => void) | undefined
   timer: ReturnType<typeof setTimeout>
 }
 
-export const createCastService = ({ client, hasCamera, mediaUrl, maxMs = MAX_CAST_MS }: CastServiceOptions): CastService => {
+export const createCastService = ({ client, hasCamera, mediaUrl, maxMs = MAX_CAST_MS, viewers }: CastServiceOptions): CastService => {
   let current: Cast | null = null
   // Un ordre à la fois : un arrêt demandé pendant un lancement attend sa fin.
   let queue: Promise<unknown> = Promise.resolve()
@@ -54,6 +62,7 @@ export const createCastService = ({ client, hasCamera, mediaUrl, maxMs = MAX_CAS
   const revoke = (cast: Cast) => {
     clearTimeout(cast.timer)
     cast.revoked.abort()
+    cast.left?.()
     if (current === cast) current = null
   }
   const end = (cast: Cast) => {
@@ -69,11 +78,11 @@ export const createCastService = ({ client, hasCamera, mediaUrl, maxMs = MAX_CAS
         if (!hasCamera(camera)) throw new UnknownCastCamera(camera)
         if (current) end(current)
         const token = randomBytes(TOKEN_BYTES).toString('base64url')
-        const cast: Cast = { camera, token: Buffer.from(token), revoked: new AbortController(), session: null, timer: setTimeout(() => end(cast), maxMs) }
+        const cast: Cast = { camera, token: Buffer.from(token), revoked: new AbortController(), session: null, sessions: new Set(), left: viewers?.open(camera), timer: setTimeout(() => end(cast), maxMs) }
         cast.timer.unref()
         current = cast
         try {
-          cast.session = await client.play(`${mediaUrl}/cast/${token}.mp4`, camera, () => revoke(cast))
+          cast.session = await client.play(`${mediaUrl}/cast/${token}/stream.m3u8`, camera, () => revoke(cast))
         } catch (error) {
           revoke(cast)
           throw error
@@ -90,7 +99,7 @@ export const createCastService = ({ client, hasCamera, mediaUrl, maxMs = MAX_CAS
     open: (token) => {
       const given = Buffer.from(token)
       if (!current || given.length !== current.token.length || !timingSafeEqual(given, current.token)) return null
-      return { camera: current.camera, signal: current.revoked.signal }
+      return { camera: current.camera, signal: current.revoked.signal, sessions: current.sessions }
     },
   }
 }

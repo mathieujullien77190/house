@@ -189,7 +189,8 @@ export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_M
           type: 'LOAD',
           requestId: ++requestId,
           autoplay: true,
-          media: { contentId: url, contentType: 'video/mp4', streamType: 'LIVE', metadata: { metadataType: 0, title } },
+          // En HLS (segments MP4) : le lecteur reste en mémoire tampon sans fin sur un MP4 fragmenté continu.
+          media: { contentId: url, contentType: 'application/x-mpegURL', streamType: 'LIVE', hlsSegmentFormat: 'fmp4', hlsVideoSegmentFormat: 'fmp4', metadata: { metadataType: 0, title } },
         })
       }
 

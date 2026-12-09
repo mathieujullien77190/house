@@ -6,7 +6,7 @@ import { createServer } from 'node:tls'
 import { selfSignedIdentity } from '../testing/certificate.ts'
 import { createCastClient, decodeMessage, encodeMessage, NS_CONNECTION, NS_HEARTBEAT, NS_MEDIA, NS_RECEIVER, type CastClientOptions, type CastMessage } from './castClient.ts'
 
-const URL_ = 'http://192.168.1.139:8083/cast/jeton-secret.mp4'
+const URL_ = 'http://192.168.1.139:8083/cast/jeton-secret/stream.m3u8'
 
 type Sent = Record<string, unknown> & { type: string }
 
@@ -91,7 +91,7 @@ test('lancement : connexion, lecteur standard, vidéo en direct ; puis arrêt', 
   tv.status([tv.launched])
   const load = await tv.next('LOAD')
   assert.equal(load.destination, 't1')
-  assert.deepEqual(load.body.media, { contentId: URL_, contentType: 'video/mp4', streamType: 'LIVE', metadata: { metadataType: 0, title: 'voliere' } })
+  assert.deepEqual(load.body.media, { contentId: URL_, contentType: 'application/x-mpegURL', streamType: 'LIVE', hlsSegmentFormat: 'fmp4', hlsVideoSegmentFormat: 'fmp4', metadata: { metadataType: 0, title: 'voliere' } })
   tv.reply(NS_MEDIA, { type: 'AUTRE' })
   tv.reply(NS_MEDIA, { type: 'MEDIA_STATUS' })
   tv.reply(NS_MEDIA, { type: 'MEDIA_STATUS', status: [] })

@@ -16,7 +16,7 @@ Image `alexxit/go2rtc`, config `go2rtc.yaml`. **Une seule connexion RTSP** par c
 
 - **Cadence du direct** : la section `ffmpeg` déclare des modèles `mjpeg1` à `mjpeg24`. House Sync change à chaud la source d'un flux `…_mjpeg` par `PATCH /api/streams` (en mémoire : le fichier est monté en lecture seule). Après un redémarrage, les flux reviennent aux valeurs du fichier jusqu'à ce que House Sync les remette (moins d'une minute).
 - **Secrets** : le mot de passe vient de `REOLINK_PASSWORD` (`.env`), jamais du fichier. Adresse et compte : `CAMERA2_*` à `CAMERA8_*` (`.env`, adresse vide par défaut pour les caméras pas encore branchées ; go2rtc ne se connecte qu'à la demande, une caméra absente ne coûte rien). IP fixée par bail DHCP statique sur la box.
-- **Télé** : House API lit `/api/stream.mp4?src=<nom>_sub&video=h264` (H.264, image seule) ; rien à déclarer.
+- **Télé** : House API lit `/api/stream.m3u8?src=<nom>_sub&video=h264` puis `/api/hls/…` (HLS, H.264, image seule) ; rien à déclarer.
 - **Son du direct** : House API lit `/api/stream.aac?src=<nom>_sub` ; rien à déclarer.
 - **Ajouter une caméra** : huit lignes dans `streams` (les `_m` sont indispensables au téléphone, les `guest` à la page « Chez Matou »), puis son nom dans `CAMERAS` (enregistreur) et son port dans `SWITCH_PORTS` ou `SWITCH2_PORTS` (API).
 
