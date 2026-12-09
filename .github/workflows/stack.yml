@@ -29,12 +29,13 @@ jobs:
           - { dir: code/stack/web, scripts: 'typecheck lint test:coverage build', ui: true }
           - { dir: code/stack/sync/web, scripts: 'typecheck lint test:coverage build', ui: true }
           - { dir: code/stack/ui, scripts: 'typecheck lint test:coverage build-storybook' }
+          - { dir: code/stack/objects, scripts: 'typecheck lint test:coverage build' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # Les apps consomment @house/ui en source (file:../ui) : ses dépendances d'abord.
+      # Les apps consomment @house/ui en source (file:../ui) : ses dépendances d'abord. (@house/objects, lu en source par web, n'a besoin de rien de plus.)
       - if: ${{ matrix.ui }}
         run: npm --prefix code/stack/ui ci
       - run: npm ci

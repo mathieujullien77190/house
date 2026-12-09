@@ -2,11 +2,12 @@ name: Pages
 
 # Publie la démo de la WebApp (la vue 3D de la maison, données fictives) sur GitHub Pages : https://mathieujullien77190.github.io/house/
 # La démo est la même WebApp que la vraie : sur l'hôte github.io elle choisit, à l'exécution, un `fetch` local qui répond à sa place, rien n'est envoyé à House API (voir code/stack/web/CLAUDE.md, « Démo »).
+# La galerie des objets 3D (code/stack/objects) est publiée à côté, sous https://mathieujullien77190.github.io/house/objets/
 # Réglage à faire une fois dans GitHub : Settings > Pages > Source : « GitHub Actions ».
 on:
   push:
     branches: [main]
-    paths: ['code/stack/web/**', 'code/stack/ui/**', '.github/workflows/pages.yml']
+    paths: ['code/stack/web/**', 'code/stack/ui/**', 'code/stack/objects/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,6 +35,14 @@ jobs:
         working-directory: code/stack/web
         env:
           VITE_BASE: /house/
+      # La galerie, après la démo (comme dans l'image de l'API, la démo se construit sans ses dépendances), puis rangée dans son dossier `objets/`.
+      - run: npm ci
+        working-directory: code/stack/objects
+      - run: npm run build
+        working-directory: code/stack/objects
+        env:
+          VITE_BASE: /house/objets/
+      - run: cp -r code/stack/objects/dist code/stack/web/dist/objets
       - uses: actions/upload-pages-artifact@v3
         with:
           path: code/stack/web/dist
