@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -220,6 +220,22 @@ export const setSpotlight = async (key: string, camera: string, on: boolean): Pr
   return res.json()
 }
 
+/** La télé : ce qui y est diffusé (503 si elle n'est pas configurée). */
+export const fetchCast = async (key: string): Promise<CastState> => (await request(key, '/cast')).json()
+
+const orderCast = async (key: string, path: string, method: string): Promise<CastState> => {
+  const res = await fetch(path, { method, headers: { [KEY_HEADER]: key } })
+  if (res.status === 401) throw new ApiError(401, 'clé refusée')
+  if (!res.ok) throw new ApiError(res.status, `/cast : HTTP ${res.status}`)
+  return res.json()
+}
+
+/** Met le direct d'une caméra sur la télé. */
+export const startCast = (key: string, camera: string): Promise<CastState> => orderCast(key, `/cast/${encodeURIComponent(camera)}`, 'POST')
+
+/** Arrête la diffusion sur la télé. */
+export const stopCast = (key: string): Promise<CastState> => orderCast(key, '/cast', 'DELETE')
+
 /** Les réglages du chauffage automatique et l'état de la règle (503 sans prise ou sans pont Hue). */
 export const fetchHeating = async (key: string): Promise<HeatingStatus> => (await request(key, '/plug/heating')).json()
 
@@ -415,7 +431,3 @@ export interface Cable {
 }
 /** Les câbles de la vue 3D. */
 export const fetchCables = async (key: string): Promise<Cable[]> => ((await (await request(key, '/cables')).json()) as { cables: Cable[] }).cables
-/** Remplace tous les câbles de la vue 3D. */
-export const putCables = async (key: string, cables: Cable[]): Promise<void> => {
-  await putJson(key, '/cables', { cables })
-}

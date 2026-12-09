@@ -73,6 +73,7 @@ export const ZOOM_LEVEL_HIDDEN_CLASS = 'pointer-events-none opacity-0 transition
 export const MEDIA_HOST_CLASS = 'relative overflow-hidden rounded-md'
 
 /** L'enregistrement d'un clip à la main (`components/RecordButton`, un rond en haut à gauche de la vidéo) : le clip est sauvegardé d'office. */
+export const CAST_FAILED_TEXT = 'Télé injoignable'
 export const RECORD_FAILED_TEXT = 'Enregistrement impossible'
 export const RECORD_STOPPED_TEXT = 'Clip en cours de copie par House Sync…'
 export const RECORD_STOPPED_DETAIL = 'Il apparaîtra dès qu’il est prêt.'

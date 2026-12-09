@@ -17,6 +17,7 @@ const h = vi.hoisted(() => {
     toggleLamp: vi.fn(),
     spotlight: null as any,
     toggleSpotlight: vi.fn(),
+    cast: { available: false, casting: false, busy: false, failed: false, toggle: vi.fn() } as any,
     togglePlug: vi.fn(),
     recorder: { recording: false, seconds: 0, busy: false, failed: false, stopped: false, toggle: () => undefined } as any,
     zone: { points: [], reduced: false, failed: false, change: () => undefined, commit: () => undefined, reset: () => undefined } as any,
@@ -43,6 +44,7 @@ vi.mock('@/lib/useSensors', () => ({ useSensors: () => h.s.sensors }))
 vi.mock('@/lib/useSpotlight', () => ({ useSpotlight: () => ({ spotlight: h.s.spotlight, toggle: h.s.toggleSpotlight }) }))
 vi.mock('@/lib/useLamp', () => ({ useLampControl: () => ({ lamp: h.s.lamp, toggle: h.s.toggleLamp }) }))
 vi.mock('@/lib/usePlug', () => ({ usePlugControl: () => ({ plug: h.s.plug, toggle: h.s.togglePlug }) }))
+vi.mock('@/lib/useCast', () => ({ useCast: () => h.s.cast }))
 vi.mock('@/lib/useRecording', () => ({ useRecording: () => h.s.recorder }))
 vi.mock('@/lib/useZone', () => ({ useZone: () => h.s.zone }))
 vi.mock('@/lib/useOpticalZoom', () => ({
@@ -322,6 +324,36 @@ describe('CameraCard : page cachée', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'L' }))
     hide(true)
     expect(streams()).toEqual([])
+  })
+})
+
+describe('CameraCard : la télé', () => {
+  const START = { name: 'Voir sur la télé' }
+  const STOP = { name: 'Arrêter sur la télé' }
+
+  it('télé non configurée : pas de bouton', () => {
+    mount()
+    expect(screen.queryByRole('button', START)).toBeNull()
+  })
+
+  it('en direct : un clic lance ; l’échec est dit', () => {
+    h.s.cast = { ...h.s.cast, available: true, failed: true }
+    mount()
+    fireEvent.click(screen.getByRole('button', START))
+    expect(h.s.cast.toggle).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Télé injoignable')).toBeInTheDocument()
+  })
+
+  it('caméra éteinte : rien à lancer, mais on peut arrêter une diffusion en cours', () => {
+    h.s.power = { camera: 'x', on: false, streaming: false }
+    h.s.cast = { ...h.s.cast, available: true }
+    const view = mount()
+    expect(screen.queryByRole('button', START)).toBeNull()
+    view.unmount()
+    expect(screen.queryByRole('button', START)).toBeNull()
+    h.s.cast = { ...h.s.cast, casting: true }
+    mount()
+    expect(screen.getByRole('button', STOP)).toBeInTheDocument()
   })
 })
 

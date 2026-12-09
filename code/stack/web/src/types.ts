@@ -389,6 +389,11 @@ export interface AiState {
   progress: { id: string; startedAt: number | null; steps: string[] } | null
 }
 
+/** La télé (`/cast`) : la caméra dont le direct y est diffusé, ou null. */
+export interface CastState {
+  camera: string | null
+}
+
 /** Les clims programmées (onglet Automatisations) : heures « HH:MM », heure de Paris. */
 export interface AcSchedule {
   enabled: boolean

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button, CameraCard as CameraCardUI, SnapshotImage as ImageBox, Tabs, ValueChips, ZoneEditor } from '@house/ui'
 import ClipPlayer from '@/components/ClipPlayer'
 import CameraIndicators from '@/components/CameraIndicators'
+import CastButton from '@/components/CastButton'
 import RecordButton from '@/components/RecordButton'
 import RotatedMedia from '@/components/RotatedMedia'
 import { setCameraPower, setClipSaved } from '@/lib/api'
@@ -13,6 +14,7 @@ import { SiClaude } from 'react-icons/si'
 import { CLAUDE_ICON_CLASS } from '@/components/App/constants'
 import { usePageVisible } from '@/lib/usePageVisible'
 import { useBigView } from '@/lib/useBigView'
+import { useCast } from '@/lib/useCast'
 import LiveAudio from '@/components/LiveAudio'
 import CleanToggle from '@/components/CleanToggle'
 import { useMobile } from '@/lib/useMobile'
@@ -34,6 +36,7 @@ import {
   CAMERA_OFF_TEXT,
   CAMERA_STARTING_TEXT,
   CAMERA_TITLE_PREFIX,
+  CAST_FAILED_TEXT,
   HD_PRELOAD_CLASS,
   HIDDEN_PLAYER_CLASS,
   LIVE_OFF_OPTION,
@@ -190,6 +193,8 @@ const CameraCard = ({
   const [soundOn, setSoundOn] = useState(initialSound ?? false)
   // Le clip enregistré à la main : le bouton « Enregistrer un clip » (en direct, caméra allumée, pas sur téléphone : ni lui ni la zone de surveillance n'y sont proposés).
   const recorder = useRecording(apiKey, camera.name, isLive && !placeholder)
+  // La télé (Chromecast) : le bouton n'existe que si elle est configurée (jamais dans la démo) ; il reste pendant un clip si cette caméra y est, pour l'arrêter.
+  const cast = useCast(apiKey, camera.name)
   // Caméra tournée : les commandes natives de la vidéo tourneraient avec elle ; le lecteur les pose ici, sous la vidéo, droites (hors vue en grand, où il n'y a pas de place).
   const [controlsHost, setControlsHost] = useState<HTMLDivElement | null>(null)
   const uprightControls = turned
@@ -472,6 +477,9 @@ const CameraCard = ({
           {shown && isLive && !placeholder ? (
             <RecordButton recording={recorder.recording} busy={recorder.busy} seconds={recorder.seconds} onToggle={() => void recorder.toggle()} />
           ) : null}
+          {shown && cast.available && (cast.casting || (isLive && !placeholder)) ? (
+            <CastButton casting={cast.casting} busy={cast.busy} onToggle={cast.toggle} />
+          ) : null}
           {shown && zoneEditing && zone.reduced ? <Button onClick={zone.reset}>{ZONE_RESET_LABEL}</Button> : null}
           {shown && zoneEditing && zone.failed ? <span className={ZONE_FAILED_CLASS}>{ZONE_FAILED_TEXT}</span> : null}
         </div>
@@ -485,6 +493,7 @@ const CameraCard = ({
               <ShareButton compact key={selected.id} path={clipPath} name={selected.id} title={describeEvent(selected)} />
             ) : null}
             {mobile ? qualityRow : null}
+            {cast.failed ? <span className={ZONE_FAILED_CLASS}>{CAST_FAILED_TEXT}</span> : null}
             {recorder.failed ? <span className={ZONE_FAILED_CLASS}>{RECORD_FAILED_TEXT}</span> : null}
             {recorder.stopped && !recorder.recording ? (
               <span className={RECORD_NOTE_CLASS}>

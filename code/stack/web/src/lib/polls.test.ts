@@ -1,9 +1,10 @@
 import { flush } from '@/test/fetch'
 import * as api from './api'
-import { acPoll, eventsPoll, fridgePoll, lightsPoll, livePoll, plugPoll, powerPoll, sensorsPoll, shuttersPoll } from './polls'
+import { acPoll, castPoll, eventsPoll, fridgePoll, lightsPoll, livePoll, plugPoll, powerPoll, sensorsPoll, shuttersPoll } from './polls'
 
 vi.mock('./api', () => ({
   fetchAc: vi.fn(() => Promise.resolve('ac')),
+  fetchCast: vi.fn(() => Promise.resolve('cast')),
   fetchEvents: vi.fn(() => Promise.resolve('events')),
   fetchFridge: vi.fn(() => Promise.resolve('fridge')),
   fetchLights: vi.fn(() => Promise.resolve('lights')),
@@ -16,6 +17,7 @@ vi.mock('./api', () => ({
 
 describe('polls', () => {
   it.each([
+    ['cast', castPoll, api.fetchCast],
     ['events', eventsPoll, api.fetchEvents],
     ['live', livePoll, api.fetchLive],
     ['power', powerPoll, api.fetchPower],

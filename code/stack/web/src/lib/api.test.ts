@@ -35,6 +35,9 @@ import {
   fetchSensors,
   fetchSpotlights,
   setSpotlight,
+  fetchCast,
+  startCast,
+  stopCast,
   fetchClipShapes,
   fetchSnapshot,
   fetchSnapshotTimes,
@@ -43,7 +46,6 @@ import {
   fetchZones,
   isKeyRefused,
   KEY_STORAGE,
-  putCables,
   putMarkers,
   putZone,
   setCameraPower,
@@ -96,6 +98,7 @@ describe('lectures (GET)', () => {
     ['fetchFade', (k) => fetchFade(k, 'l 1'), '/hue/lights/l%201/fade'],
     ['fetchRecording', (k) => fetchRecording(k, 'c 1'), '/record/c%201'],
     ['fetchSpotlights', (k) => fetchSpotlights(k), '/spotlights'],
+    ['fetchCast', (k) => fetchCast(k), '/cast'],
   ]
   it.each(reads)('%s appelle %s avec la clé et rend le JSON', async (name, call, path) => {
     const spy = stubFetch(() => reply([1]))
@@ -171,13 +174,26 @@ describe('écritures', () => {
     ['putZone null', (k) => putZone(k, 'c', null), '/zones/c', 'PUT', { points: null }],
     ['putMarkers', (k) => putMarkers(k, 'c 1', [{ target: 'd', x: 0.2, y: 0.3 }]), '/markers/c%201', 'PUT', { markers: [{ target: 'd', x: 0.2, y: 0.3 }] }],
     ['putMarkers null', (k) => putMarkers(k, 'c', null), '/markers/c', 'PUT', { markers: null }],
-    ['putCables', (k) => putCables(k, [{ id: 'c1', points: [[0, 0, 0], [0, 1, 0]] }]), '/cables', 'PUT', { cables: [{ id: 'c1', points: [[0, 0, 0], [0, 1, 0]] }] }],
     ['startFade', (k) => startFade(k, 'l 1'), '/hue/lights/l%201/fade', 'POST', { minutes: 15 }],
     ['setHueAutomation', (k) => setHueAutomation(k, 'r 1', false), '/hue/automations/r%201', 'PUT', { enabled: false }],
     ['setAcSchedule', (k) => setAcSchedule(k, true), '/ac/schedule', 'PUT', { enabled: true }],
     ['setClaudeAutomations', (k) => setClaudeAutomations(k, { alerts: false }), '/ai/automations', 'PUT', { alerts: false }],
     ['setSpotlight', (k) => setSpotlight(k, 'c 1', true), '/spotlights/c%201', 'PUT', { on: true }],
   ]
+  it.each([
+    ['startCast', () => startCast('k', 'c 1'), '/cast/c%201', 'POST'],
+    ['stopCast', () => stopCast('k'), '/cast', 'DELETE'],
+  ])('%s : la requête, sa réponse, 401 et erreurs HTTP', async (_n, call, path, method) => {
+    const spy = stubFetch(() => reply({ camera: 'c' }))
+    await expect(call()).resolves.toEqual({ camera: 'c' })
+    expect(spy.mock.calls[0][0]).toBe(path)
+    expect(spy.mock.calls[0][1]?.method).toBe(method)
+    expect((spy.mock.calls[0][1]?.headers as Record<string, string>)['X-House-Key']).toBe('k')
+    stubFetch(() => reply({}, 401))
+    await expect(call()).rejects.toMatchObject({ status: 401 })
+    stubFetch(() => reply({}, 502))
+    await expect(call()).rejects.toMatchObject({ status: 502 })
+  })
   it.each(writes)('%s envoie la bonne requête', async (_n, call, path, method, body) => {
     const spy = stubFetch(() => reply({ ok: 1 }))
     await call('k')

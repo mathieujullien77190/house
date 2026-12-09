@@ -36,6 +36,10 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 - Champs de `GET /direct` : `rain`, `motion` (`settings.motion_now` de House Sync, et le zoom optique ne la met pas en pause), `eyes`.
 - Chaque indicateur est cliquable (`components/IndicatorHint`) sans ouvrir la caméra, **sauf la lampe et le chauffage** : un clic allume / éteint la lampe (`useLampControl`) ou la prise (`usePlugControl` : éteinte, le clic propose `PLUG_MINUTES`, **l'API ne l'allume jamais sans durée**) ; l'état rendu par l'API s'affiche tout de suite.
 
+## Télé
+
+`components/CastButton`, `lib/useCast.ts` (`/cast`, `castPoll`) : « Voir sur la télé » / « Arrêter sur la télé », à côté du rond d'enregistrement. Absent si `/cast` répond 503 et dans la démo (aucune lecture) ; la page « Chez Matou » n'utilise pas ce conteneur. Montré en direct caméra allumée, et partout tant que cette caméra est sur la télé. Échec : « Télé injoignable ». Ni pause ni volume.
+
 ## Alimentation
 
 **« Off » coupe le PoE du port du switch** (`/poe`, `lib/usePower.ts`) ; « L » ou « 4K » le rend. « Off » n'existe que si le switch est configuré ; un ordre en route ignore les autres clics.
