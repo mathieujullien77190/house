@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { framedPicture } from '@house/objects/decor'
+import { hung } from '@/components/House3D/place'
 import { BATH_WINDOW, REST, ROOM, WC_ALCOVE } from '@/components/House3D/constants'
 import { mirrorGlass } from '@/components/House3D/materials'
 import type { RoomMaterials } from '@/components/House3D/materials'
@@ -117,10 +119,9 @@ const toilet = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Materia
   // Chaque cadre : une baguette d'acacia, un fond blanc et sa gravure (une photo du vrai cadre). `facing` : +1 s'il regarde vers le nord.
   const framed = (name: string, x: number, facing: 1 | -1, z: number, y: number, wide: number, tall: number) => {
     const map = photoTexture(`${name}.jpg`)
-    const image = new THREE.Mesh(new THREE.PlaneGeometry(wide - 0.06, tall - 0.06), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }))
-    image.rotation.y = (Math.PI / 2) * facing
-    image.position.set(x + facing * 0.024, y, z)
-    group.add(box(0.02, tall, wide, m.acacia, x + facing * 0.01, y, z), box(0.004, tall - 0.06, wide - 0.06, m.white, x + facing * 0.021, y, z), image)
+    const face = new THREE.MeshStandardMaterial({ map, roughness: 0.7 })
+    const picture = framedPicture(face, { wide, tall, frame: m.acacia, mat: m.white, imageAt: 0.024, image: [wide - 0.06, tall - 0.06] })
+    hung(group, picture, x, y, z, (Math.PI / 2) * facing)
   }
   // Sur la cloison (à gauche pour qui regarde la cuvette) : les flamants au trait, les jaseurs dans leur grand cadre, le petit oiseau à l'encre.
   framed('wc-flamingo', wcNorth - 0.035, -1, east - 0.55, 1.95, 0.3, 0.2)

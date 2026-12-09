@@ -1,4 +1,7 @@
 import * as THREE from 'three'
+import { framedPicture } from '@house/objects/decor'
+import { sideboard as sideboardUnit } from '@house/objects/living'
+import { spread } from '@/components/House3D/place'
 import { LAYOUT, ROOM, SCREEN_OFF } from '@/components/House3D/constants'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
 import { box, cylinder, fused, standard } from '@/components/House3D/primitives'
@@ -103,12 +106,10 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
   const picture = new THREE.Group()
   picture.position.set(leftX, 0.795, wall + 0.15)
   picture.rotation.x = -0.35
-  picture.add(box(0.58, 0.82, 0.02, m.black, 0, 0, 0))
   // Sa photo (`public/house3d/fuji.jpg`).
   const fuji = photoTexture('fuji.jpg')
-  const fujiImage = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.79), new THREE.MeshStandardMaterial({ map: fuji, roughness: 0.75 }))
-  fujiImage.position.set(0, 0, 0.012)
-  picture.add(fujiImage)
+  const fujiFace = new THREE.MeshStandardMaterial({ map: fuji, roughness: 0.75 })
+  picture.add(...framedPicture(fujiFace, { wide: 0.58, tall: 0.82, frame: m.black, at: 0, imageAt: 0.012, image: [0.55, 0.79] }).children)
   group.add(picture)
   group.add(cylinder(0.2, 0.22, 0.34, m.wickerDark, leftX, 0.17, wall + 0.32), cylinder(0.2, 0.2, 0.07, standard(0xe6d8bd, 0.95), leftX, 0.375, wall + 0.32))
   return group
@@ -121,19 +122,6 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
 export const sideboard = (m: FurnitureMaterials): THREE.Group => {
   const group = new THREE.Group()
   const { z, width, depth, height } = LAYOUT.sideboard
-  const x = ROOM.xMin + depth / 2 + 0.02
-  group.add(box(depth, height - 0.1, width, m.metal, x, 0.08 + (height - 0.1) / 2, z))
-  // Le plateau est fait en travers puis tourné d'un quart de tour : les veines du vieux bois suivent sa longueur (le long du mur).
-  const top = box(width + 0.02, 0.03, depth + 0.02, m.woodOld, x, height, z)
-  top.rotation.y = Math.PI / 2
-  group.add(top)
-  for (const side of [-1, 1]) for (const back of [-1, 1]) group.add(box(0.04, 0.08, 0.04, m.metal, x + (depth / 2 - 0.04) * back, 0.04, z + (width / 2 - 0.04) * side))
-  const front = x + depth / 2
-  const door = width / 3
-  for (const index of [-1, 0, 1]) {
-    const doorZ = z + index * door
-    group.add(box(0.01, 0.42, door - 0.1, m.woodDark, front + 0.005, 0.36, doorZ))
-    for (const pane of [-1, 1]) group.add(box(0.01, 0.2, (door - 0.12) / 2, m.glass, front + 0.005, 0.73, doorZ + ((door - 0.1) / 4) * pane))
-  }
+  spread(group, sideboardUnit(m, { width, depth, height }), ROOM.xMin + depth / 2 + 0.02, 0, z)
   return group
 }

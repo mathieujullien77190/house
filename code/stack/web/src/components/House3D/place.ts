@@ -8,6 +8,20 @@ export const shifted = <T extends THREE.Object3D>(object: T, x: number, y: numbe
   return object
 }
 
+/**
+ * Accroche un objet tourné vers +z : ses morceaux, tournés de `turn` autour de la verticale puis posés en (x, y, z), vont dans `parent`.
+ * (Calcul direct, sans quaternion : un quart de tour reste exact.)
+ */
+export const hung = (parent: THREE.Object3D, object: THREE.Object3D, x: number, y: number, z: number, turn: number): void => {
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  for (const child of object.children) {
+    const { x: across, y: up, z: out } = child.position
+    child.position.set(x + across * cos + out * sin, y + up, z + out * cos - across * sin)
+    child.rotation.y += turn
+  }
+  parent.add(...object.children)
+}
+
 /** Verse les morceaux d'un objet directement dans `parent`, déplacés de (x, y, z) : pour un objet dont le groupe ne porte rien. */
 export const spread = (parent: THREE.Object3D, object: THREE.Object3D, x: number, y: number, z: number): void => {
   parent.add(...shifted(object, x, y, z).children)

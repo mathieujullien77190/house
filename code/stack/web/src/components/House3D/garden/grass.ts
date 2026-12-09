@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { daisies, grassMaterial, grassTint, tuftGeometry, tuftsAround, wildBlooms } from '@house/objects/grass'
 import { PLAN_GARAGE_CORNERS } from '@/components/Lights/constants'
 import { ROOM } from '@/components/House3D/constants'
 import { noShadow, seeded } from '@/components/House3D/primitives'
@@ -9,35 +10,10 @@ import { PERGOLA_FRONT } from '@house/objects/pergola'
 import { walkOutline } from './ground'
 import { gardenX, gardenZ } from './plan'
 
-/** Les bouquets d'herbe : combien on en tire au hasard sur le terrain (ceux qui tombent hors de l'herbe sont écartés), et leur taille (m). */
-const TUFTS = { tries: 2600, tall: 0.2, blades: 11, wide: 0.012 }
+/** Les bouquets d'herbe : combien on en tire au hasard sur le terrain (ceux qui tombent hors de l'herbe sont écartés). */
+const TUFTS = { tries: 2600 }
 
-/**
- * Un bouquet d'herbe : une dizaine de brins fins qui partent du même pied en gerbe. Chaque brin est un ruban étroit en trois tronçons,
- * qui monte, se courbe vers le dehors et s'effile jusqu'à sa pointe ; leurs hauteurs et leurs courbures diffèrent.
- */
-const tuftGeometry = (): THREE.BufferGeometry => {
-  const rand = seeded(89)
-  const points: number[] = []
-  for (let blade = 0; blade < TUFTS.blades; blade += 1) {
-    const turn = (blade / TUFTS.blades) * Math.PI * 2 + rand() * 0.6
-    const tall = TUFTS.tall * (0.55 + rand() * 0.6)
-    const bend = 0.03 + rand() * 0.09
-    const out = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn))
-    const side = new THREE.Vector3(-out.z, 0, out.x)
-    // Le brin à cette part de sa longueur : son axe (il s'écarte de plus en plus) et sa demi-largeur (elle fond).
-    const edge = (share: number, sign: number): THREE.Vector3 => out.clone().multiplyScalar(0.01 + bend * share * share).setY(tall * share).addScaledVector(side, sign * TUFTS.wide * (1 - share) * 0.5)
-    for (let step = 0; step < 3; step += 1) {
-      const [low, high] = [step / 3, (step + 1) / 3]
-      const quad = [edge(low, -1), edge(low, 1), edge(high, 1), edge(low, -1), edge(high, 1), edge(high, -1)]
-      for (const corner of quad) points.push(corner.x, corner.y, corner.z)
-    }
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
-  geometry.computeVertexNormals()
-  return geometry
-}
+export { tuftsAround }
 
 /** Vrai si le point, ou un point à 25 cm de lui (dans les quatre sens), est dans le polygone : les brins d'herbe ne penchent pas par-dessus un creux (allée du garage, chemin en contrebas). */
 const nearInside = (x: number, y: number, corners: [number, number][]): boolean => {
@@ -113,33 +89,13 @@ export const grassTufts = (group: THREE.Group, share = 1): void => {
     dummy.updateMatrix()
     places.push(dummy.matrix.clone())
   }
-  const tufts = new THREE.InstancedMesh(tuftGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide }), places.length)
+  const tufts = new THREE.InstancedMesh(tuftGeometry(), grassMaterial(), places.length)
   const tint = new THREE.Color()
   places.forEach((matrix, index) => {
     tufts.setMatrixAt(index, matrix)
-    tufts.setColorAt(index, tint.setHSL(0.25 + rand() * 0.06, 0.4 + rand() * 0.2, 0.3 + rand() * 0.14))
+    tufts.setColorAt(index, grassTint(tint, rand))
   })
   group.add(noShadow(tufts))
-}
-
-/**
- * Des bouquets d'herbe en anneau autour d'un point (au pied de la souche) : `count` bouquets, de `from` à `to` m du point, `size` fois la taille d'un bouquet de la pelouse.
- */
-export const tuftsAround = (center: THREE.Vector3, count: number, from: number, to: number, size: number, seed: number): THREE.InstancedMesh => {
-  const rand = seeded(seed)
-  const tufts = new THREE.InstancedMesh(tuftGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide }), count)
-  const [dummy, tint] = [new THREE.Object3D(), new THREE.Color()]
-  for (let index = 0; index < count; index += 1) {
-    const [turn, far] = [rand() * Math.PI * 2, from + rand() * (to - from)]
-    const grow = size * (0.7 + rand() * 0.6)
-    dummy.position.set(center.x + Math.cos(turn) * far, center.y, center.z + Math.sin(turn) * far)
-    dummy.rotation.set(0, rand() * Math.PI * 2, 0)
-    dummy.scale.set(grow, grow * (0.8 + rand() * 0.6), grow)
-    dummy.updateMatrix()
-    tufts.setMatrixAt(index, dummy.matrix)
-    tufts.setColorAt(index, tint.setHSL(0.25 + rand() * 0.06, 0.4 + rand() * 0.2, 0.3 + rand() * 0.14))
-  }
-  return noShadow(tufts)
 }
 
 /** Des places tirées au hasard sur l'herbe (celles qui tombent ailleurs sont écartées) : leurs coordonnées dans la scène. */
@@ -160,33 +116,7 @@ const onGrass = (tries: number, rand: () => number): THREE.Vector3[] => {
  */
 export const lawnFlowers = (group: THREE.Group): void => {
   const rand = seeded(103)
-  const dummy = new THREE.Object3D()
-  const daisies = onGrass(1100, rand)
-  const petals = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.004, 8), new THREE.MeshStandardMaterial({ color: 0xfbfbf6, roughness: 0.8 }), daisies.length)
-  const hearts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.008, 6, 4), new THREE.MeshStandardMaterial({ color: 0xf2c531, roughness: 0.7 }), daisies.length)
-  daisies.forEach((at, index) => {
-    const size = 0.8 + rand() * 0.6
-    dummy.position.set(at.x, at.y + 0.035 + rand() * 0.02, at.z)
-    dummy.rotation.set((rand() - 0.5) * 0.5, 0, (rand() - 0.5) * 0.5)
-    dummy.scale.set(size, 1, size)
-    dummy.updateMatrix()
-    petals.setMatrixAt(index, dummy.matrix)
-    dummy.position.y += 0.004
-    dummy.updateMatrix()
-    hearts.setMatrixAt(index, dummy.matrix)
-  })
-  const wild = onGrass(500, rand)
-  const blooms = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.017, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true }), wild.length)
-  const tints = [0xf0cf3a, 0x8f6fd6, 0xe58fb4, 0x6f9be0, 0xf0cf3a]
-  const tint = new THREE.Color()
-  wild.forEach((at, index) => {
-    const size = 0.8 + rand() * 0.7
-    dummy.position.set(at.x, at.y + 0.06 + rand() * 0.05, at.z)
-    dummy.rotation.set(rand() * 3, rand() * 3, rand() * 3)
-    dummy.scale.set(size, size, size)
-    dummy.updateMatrix()
-    blooms.setMatrixAt(index, dummy.matrix)
-    blooms.setColorAt(index, tint.setHex(tints[Math.floor(rand() * tints.length)]))
-  })
-  group.add(noShadow(petals), noShadow(hearts), noShadow(blooms))
+  // (L'ordre des tirages : les places des pâquerettes, les pâquerettes, puis les places des autres fleurs.)
+  const white = daisies(onGrass(1100, rand), rand)
+  group.add(...white, wildBlooms(onGrass(500, rand), rand))
 }

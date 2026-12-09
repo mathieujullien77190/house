@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { darkSteel, livingMaterials, nightCurtain, whitePaint } from '@house/objects/materials'
+import { bedroomMaterials, decorMaterials, nightCurtain } from '@house/objects/materials'
 import { COLORS } from './constants'
 import { standard, woodTexture } from './primitives'
 import { butcherTexture, lambrisTexture, terracottaTexture, tileTexture } from './textures'
@@ -47,48 +47,26 @@ export type KitchenMaterials = ReturnType<typeof kitchenMaterials>
 
 /** Les matériaux des meubles et du décor (hors cuisine), créés une fois par scène. */
 export const furnitureMaterials = () => ({
-  // Ceux des meubles qui sont aussi des objets à part (canapé, fauteuil, tables, chaises, frigo).
-  ...livingMaterials(),
-  // Le bois de la table de la salle à manger, plus clair : son plateau et ses poutres.
-  tableTop: standard(woodTexture(0xb08458, 29), 0.6),
-  tableBeam: standard(woodTexture(0x9c6c42, 31), 0.6),
-  woodLight: standard(woodTexture(0xc08a4a, 37), 0.6),
+  // Ceux des meubles et du décor qui sont aussi des objets à part.
+  ...decorMaterials(),
   // Les lames et la tablette du claustra de l'entrée : au ton du plan de travail de la cuisine (`COLORS.worktop`).
   claustra: standard(woodTexture(COLORS.worktop, 37), 0.6),
-  wicker: standard(0xcaa46a, 0.9, 0, THREE.DoubleSide),
-  wickerDark: standard(0x2a2118, 0.9),
-  chairBlue: standard(0x24385c, 0.85),
-  curtain: nightCurtain(),
-  white: whitePaint(),
-  glass: new THREE.MeshStandardMaterial({ color: 0xd4e4f2, roughness: 0.05, transparent: true, opacity: 0.14 }),
-  shutter: standard(0xdfe3e6, 0.6),
   // Les lames des volets : blanc cassé, un peu lumineuses d'elles-mêmes pour ne pas virer au noir quand il fait sombre dehors.
   slat: new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.7, emissive: 0xe6e8ea, emissiveIntensity: 0.25 }),
-  bulb: new THREE.MeshBasicMaterial({ color: 0xffe2b0 }),
-  rug: standard(0xd6d6d2, 1),
-  clock: standard(0xf2ede0, 0.6),
-  frame: standard(0x8d8794, 0.7),
-  plant: standard(0x3d6b3a, 0.8),
 })
 
 export type FurnitureMaterials = ReturnType<typeof furnitureMaterials>
 
 /** Les matériaux de la chambre d'invité, de la salle de bain et du sas, créés une fois par scène. */
 export const roomMaterials = () => ({
-  white: whitePaint(),
-  black: standard(0x15171a, 0.5, 0.3),
-  acacia: standard(woodTexture(0xa0622f, 101), 0.55),
+  // Ceux des meubles des chambres, qui sont aussi des objets à part.
+  ...bedroomMaterials(),
   oak: standard(woodTexture(0xc08a4a, 103), 0.6),
   // L'étagère de la salle de bain : l'ancien ton du plan de travail (0xdba84a à l'écran ; voir `COLORS.worktop` pour la couleur donnée à `woodTexture`).
   pine: standard(woodTexture(0xeed493, 107), 0.6),
-  navy: standard(0x232a52, 0.9),
-  burgundy: standard(0x6b2434, 0.95),
   blueWall: standard(0x1f4a6e, 0.85),
   groove: standard(0x173a57, 0.9),
   curtain: nightCurtain(),
-  metal: darkSteel(),
-  wicker: standard(0xd9b676, 0.9, 0, THREE.DoubleSide),
-  bulb: new THREE.MeshBasicMaterial({ color: 0xfff1cf }),
   chrome: standard(0xc9ccd0, 0.2, 0.9),
   green: standard(0xa3b79c, 0.85),
   line: standard(0xdfe3e6, 0.6),
