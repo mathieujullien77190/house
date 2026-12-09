@@ -336,12 +336,12 @@ describe('CameraCard : la télé', () => {
     expect(screen.queryByRole('button', START)).toBeNull()
   })
 
-  it('en direct : un clic lance ; l’échec est dit', () => {
+  it('en direct : un clic lance ; un échec n’affiche aucun texte', () => {
     h.s.cast = { ...h.s.cast, available: true, failed: true }
     mount()
     fireEvent.click(screen.getByRole('button', START))
     expect(h.s.cast.toggle).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('Télé injoignable')).toBeInTheDocument()
+    expect(screen.queryByText('Télé injoignable')).toBeNull()
   })
 
   it('caméra éteinte : rien à lancer, mais on peut arrêter une diffusion en cours', () => {

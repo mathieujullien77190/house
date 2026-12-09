@@ -13,6 +13,8 @@ RUN npm run build
 
 FROM node:24-alpine
 WORKDIR /app
+# ffmpeg fabrique la vidéo de la télé (HLS).
+RUN apk add --no-cache ffmpeg
 COPY api/package.json api/package-lock.json ./
 RUN npm ci --omit=dev && rm -f node_modules/swagger-ui-dist/*.map node_modules/swagger-ui-dist/swagger-ui-es-bundle* node_modules/swagger-ui-dist/swagger-ui.js node_modules/swagger-ui-dist/swagger-ui-standalone-preset.js node_modules/swagger-ui-dist/log.*
 COPY api/src ./src

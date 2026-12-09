@@ -91,7 +91,7 @@ test('lancement : connexion, lecteur standard, vidéo en direct ; puis arrêt', 
   tv.status([tv.launched])
   const load = await tv.next('LOAD')
   assert.equal(load.destination, 't1')
-  assert.deepEqual(load.body.media, { contentId: URL_, contentType: 'application/x-mpegURL', streamType: 'LIVE', hlsSegmentFormat: 'fmp4', hlsVideoSegmentFormat: 'fmp4', metadata: { metadataType: 0, title: 'voliere' } })
+  assert.deepEqual(load.body.media, { contentId: URL_, contentType: 'application/x-mpegURL', streamType: 'LIVE', metadata: { metadataType: 0, title: 'voliere' } })
   tv.reply(NS_MEDIA, { type: 'AUTRE' })
   tv.reply(NS_MEDIA, { type: 'MEDIA_STATUS' })
   tv.reply(NS_MEDIA, { type: 'MEDIA_STATUS', status: [] })

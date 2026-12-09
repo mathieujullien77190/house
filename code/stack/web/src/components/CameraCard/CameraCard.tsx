@@ -36,7 +36,6 @@ import {
   CAMERA_OFF_TEXT,
   CAMERA_STARTING_TEXT,
   CAMERA_TITLE_PREFIX,
-  CAST_FAILED_TEXT,
   HD_PRELOAD_CLASS,
   HIDDEN_PLAYER_CLASS,
   LIVE_OFF_OPTION,
@@ -493,7 +492,6 @@ const CameraCard = ({
               <ShareButton compact key={selected.id} path={clipPath} name={selected.id} title={describeEvent(selected)} />
             ) : null}
             {mobile ? qualityRow : null}
-            {cast.failed ? <span className={ZONE_FAILED_CLASS}>{CAST_FAILED_TEXT}</span> : null}
             {recorder.failed ? <span className={ZONE_FAILED_CLASS}>{RECORD_FAILED_TEXT}</span> : null}
             {recorder.stopped && !recorder.recording ? (
               <span className={RECORD_NOTE_CLASS}>

@@ -57,12 +57,12 @@ Fichiers : `lib/reolinkClient.ts`, `services/zoomService.ts`, `zoomPauseService.
 
 ## Direct sur la télé (`/cast`)
 
-Fichiers : `routes/cast.ts`, `services/castService.ts`, `lib/castClient.ts`, `lib/castMedia.ts`. Chromecast (Google Cast), lecteur standard (Default Media Receiver).
+Fichiers : `routes/cast.ts`, `services/castService.ts`, `lib/castClient.ts`, `lib/castHls.ts`, `lib/castMedia.ts`. Chromecast (Google Cast), lecteur standard (Default Media Receiver).
 
 - **Config** : `CAST_HOST` (la télé) et `CAST_MEDIA_HOST` (le mini PC vu d'elle), deux adresses IPv4 ; `CAST_PORT` (8083, à changer aussi dans le compose). Absent : 503.
 - **Une seule diffusion**, au plus 1 h ; un nouveau `POST` remplace. Les ordres passent un par un. **Ni pause ni volume** (demande de l'utilisateur).
-- **Sans le son** : go2rtc est appelé avec `video=h264` (`/api/stream.m3u8?src=<caméra>_sub&video=h264`) : aucune piste audio dans les segments. Ne pas ajouter `audio=` ni `mp4`.
-- **HLS, pas MP4 continu** : sur `/api/stream.mp4`, le lecteur de la télé reste en mémoire tampon sans jamais lire. Le `LOAD` annonce `application/x-mpegURL` avec des segments `fmp4`.
+- **Sans le son de la caméra** : go2rtc est appelé avec `video=h264` et ffmpeg ne prend que l'image (`-map 0:v`). La piste AAC des segments est **muette** : le lecteur de la télé refuse une vidéo sans piste son.
+- **HLS fait par ffmpeg** (dans l'image de l'API) : `/api/stream.mp4` de go2rtc réencodé en H.264 Main 3.1, segments MPEG-TS de 2 s (6 gardés) dans un dossier temporaire supprimé à l'arrêt. La liste n'est servie qu'à 3 segments : démarrage de quelques secondes (la télé a 45 s pour répondre). Ni le MP4 continu ni le HLS de go2rtc (une seconde d'avance) : la télé reste en chargement.
 - **Flux léger seulement** : le principal des caméras est en H.265, que ce Chromecast ne lit pas. L'image n'est pas tournée pour une caméra « portrait ».
 - **Client Cast écrit à la main** (`castv2` n'est plus entretenu, n'est pas typé et amène une vieille version de protobufjs). La connexion reste ouverte pendant la diffusion (battement) : télé reprise par une autre application ou muette = jeton révoqué.
 - La télé compte comme spectateur (`liveViewersService`) du lancement à la révocation du jeton : le zoom optique ne revient pas à ×1 pendant la diffusion.

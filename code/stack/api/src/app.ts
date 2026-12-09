@@ -11,6 +11,7 @@ import { createEventsRepository } from './repositories/eventsRepository.ts'
 import { createSnapshotsRepository } from './repositories/snapshotsRepository.ts'
 import { createRoutes } from './routes/index.ts'
 import { createCastClient } from './lib/castClient.ts'
+import { createCastRecorder } from './lib/castHls.ts'
 import { createCastMedia } from './lib/castMedia.ts'
 import { createCastService } from './services/castService.ts'
 import { createCamerasService } from './services/camerasService.ts'
@@ -150,7 +151,7 @@ export const createApp = (config: Config): Express => {
   acOutdoor?.start()
   // La télé (Chromecast) : sans CAST_HOST et CAST_MEDIA_HOST, /cast répond 503 et aucun serveur de vidéo n'est ouvert.
   const cast = config.cast
-    ? createCastService({ client: createCastClient({ host: config.cast.host }), hasCamera: live.hasStream, mediaUrl: `http://${config.cast.mediaHost}:${config.cast.mediaPort}`, viewers })
+    ? createCastService({ client: createCastClient({ host: config.cast.host }), record: createCastRecorder({ sourceOf: live.videoUrl }), hasCamera: live.hasStream, mediaUrl: `http://${config.cast.mediaHost}:${config.cast.mediaPort}`, viewers })
     : null
   const services = {
     cast,
@@ -213,7 +214,7 @@ export const createApp = (config: Config): Express => {
   // La base reste accessible à qui assemble l'application (les tests la ferment pour supprimer leurs dossiers temporaires).
   app.locals.database = db
   // Le gestionnaire du serveur HTTP à part de la vidéo pour la télé (ouvert par index.ts), absent sans télé.
-  if (config.cast && cast) app.locals.castMedia = createCastMedia({ allowedHost: config.cast.host, cast, hls: live.hls })
+  if (config.cast && cast) app.locals.castMedia = createCastMedia({ allowedHost: config.cast.host, cast })
   app.use(createRoutes(config.apiKey, services, config.caCert, { key: config.lanKey, prefixes: config.lanIpv6Prefixes, host: config.lanHost, port: config.port, doc: createDocStore(db, 'lan-access') }, config.claudeKey ?? ''))
   // La page invité du réseau (« Chez Matou ») est la WebApp elle-même (`/chezmatou`, sans clé de la WebApp) : même fichier, pas de cache (l'adresse porte la clé de la page), jamais envoyée en référent.
   // Aucun en-tête n'interdit le cadre : l'onglet « Page invité » l'aperçoit dans un iframe de même origine.

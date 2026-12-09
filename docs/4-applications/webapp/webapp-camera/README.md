@@ -34,7 +34,7 @@ Tous les boutons posés sur la vidéo sont de petits carrés de même taille. La
 
 - **L'œil** (« Cacher les composants sur la vidéo » / « Afficher les composants sur la vidéo ») : cache **d'un coup** tout ce qui est posé sur la vidéo (indicateurs, heure, boutons, barre de lecture, contours rouges), pour voir l'image seule. Cadre bleu quand tout est montré. Un clic sur la vidéo lance ou arrête toujours le clip.
 - **Le rond d'enregistrement** (direct seulement, « Enregistrer un clip » / « Arrêter l'enregistrement ») : rond gris au repos, **rouge plein qui pulse** pendant l'enregistrement. Un clic commence, un second termine ; arrêt seul au bout de **3 min**. Le clip est **sauvegardé d'office**, copié par House Sync quel que soit le réglage des clips de la caméra, et visible sur la frise en une minute environ (« Clip en cours de copie par House Sync… Il apparaîtra dès qu'il est prêt. »). Échec : « Enregistrement impossible ». Une page rouverte retrouve un enregistrement en cours.
-- **La télé** (« Voir sur la télé » / « Arrêter sur la télé ») : met le **direct** de cette caméra sur la télé (Chromecast). Icône grise au repos, **en couleur** tant que cette caméra est sur la télé. Détail plus bas, « Sur la télé ». Échec : « Télé injoignable ».
+- **La télé** (« Voir sur la télé » / « Arrêter sur la télé ») : met le **direct** de cette caméra sur la télé (Chromecast). Icône grise au repos, **en couleur** tant que cette caméra est sur la télé. Détail plus bas, « Sur la télé ». Si la télé ne répond pas, rien ne s'affiche : l'icône reste grise (voir le [dépannage](../../../6-exploitation/depannage/README.md)).
 
 ### En haut à droite (sur téléphone : dans la rangée de boutons)
 
@@ -74,7 +74,7 @@ Pendant un geste de zoom optique, le niveau « Zoom ×3,2 » s'y affiche puis s'
 Le bouton de la télé n'apparaît que si la maison a un Chromecast configuré ; il n'existe ni dans la démo ni sur la page Chez Matou. Il se montre en direct, caméra allumée ; tant que la caméra est sur la télé, il reste là (même pendant un clip) pour l'arrêter.
 
 - La télé montre le direct **en qualité légère** et **sans le son**. Il n'y a ni pause ni réglage du volume : seulement lancer et arrêter.
-- Le démarrage prend quelques secondes, et l'image a quelques secondes de retard.
+- Le démarrage prend plusieurs secondes (le mini PC prépare la vidéo), et l'image a quelques secondes de retard.
 - **Une seule caméra à la fois** : en lancer une autre la remplace.
 - La diffusion **s'arrête seule au bout d'une heure**, ou si la télé passe à autre chose.
 - Une caméra posée de côté apparaît couchée sur la télé.

@@ -121,24 +121,10 @@ test('le direct de la page invité : flux _guest_sub_mjpeg, ou _main_mjpeg en 4K
   )
 })
 
-test('la vidéo de la télé : le flux léger en HLS, image seule (aucune piste audio demandée), puis ses morceaux ; sans flux, null', async () => {
-  const seen: string[] = []
-  await withServer(
-    (req: IncomingMessage, res) => {
-      seen.push(decodeURIComponent(req.url ?? ''))
-      res.writeHead(200)
-      res.end('data')
-    },
-    async (url) => {
-      const live = createLiveService([url], repository([{ camera: 'a', url: `${url}/stream.html?src=cam_sub` }]))
-      const abort = new AbortController()
-      await (await live.hls('a', abort.signal))?.body?.cancel()
-      await (await live.hls('a', abort.signal, { file: 'init.mp4', id: 'x1' }))?.body?.cancel()
-      await (await live.hls('a', abort.signal, { file: 'segment.m4s', id: 'x1', n: '3' }))?.body?.cancel()
-      assert.equal(await live.hls('absente', abort.signal), null)
-      assert.equal(live.hasStream('a'), true)
-      assert.equal(live.hasStream('absente'), false)
-      assert.deepEqual(seen, ['/api/stream.m3u8?src=cam_sub&video=h264', '/api/hls/init.mp4?id=x1', '/api/hls/segment.m4s?id=x1&n=3'])
-    },
-  )
+test('la vidéo de la télé : l’adresse go2rtc du flux léger, image seule (aucune piste audio demandée) ; sans flux, null', () => {
+  const live = createLiveService(['http://go2rtc:1984'], repository([{ camera: 'a', url: 'http://go2rtc:1984/stream.html?src=cam_sub' }]))
+  assert.equal(live.videoUrl('a'), 'http://go2rtc:1984/api/stream.mp4?src=cam_sub&video=h264')
+  assert.equal(live.videoUrl('absente'), null)
+  assert.equal(live.hasStream('a'), true)
+  assert.equal(live.hasStream('absente'), false)
 })

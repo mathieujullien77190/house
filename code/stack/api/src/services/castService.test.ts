@@ -18,10 +18,20 @@ const fakeClient = () => {
   return { client, calls, state }
 }
 
-const service = (client: CastClient, maxMs?: number) =>
-  createCastService({ client, hasCamera: (camera) => camera !== 'absente', mediaUrl: 'http://10.0.0.2:8083', maxMs })
+const fakeRecorder = () => {
+  const recordings: { camera: string; stopped: number }[] = []
+  const record = (camera: string) => {
+    const recording = { camera, stopped: 0 }
+    recordings.push(recording)
+    return { read: async (file: string) => Buffer.from(`${camera} ${file}`), stop: () => void (recording.stopped += 1) }
+  }
+  return { record, recordings }
+}
 
-const tokenOf = (url: string): string => /^http:\/\/10\.0\.0\.2:8083\/cast\/([\w-]{32})\/stream\.m3u8$/.exec(url)?.[1] ?? assert.fail(url)
+const service = (client: CastClient, maxMs?: number) =>
+  createCastService({ client, record: fakeRecorder().record, hasCamera: (camera) => camera !== 'absente', mediaUrl: 'http://10.0.0.2:8083', maxMs })
+
+const tokenOf = (url: string): string => /^http:\/\/10\.0\.0\.2:8083\/cast\/([\w-]{32})\/index\.m3u8$/.exec(url)?.[1] ?? assert.fail(url)
 
 test('diffuser, remplacer, arrêter : le jeton vaut pour sa caméra et meurt avec elle', async () => {
   const { client, calls } = fakeClient()
@@ -79,11 +89,13 @@ test('la durée maximale arrête la diffusion, même pendant le lancement', asyn
   assert.equal(calls[1].stopped, 1)
 })
 
-test('la télé compte comme spectateur du lancement à la révocation ; les listes HLS sont propres à une diffusion', async () => {
+test('la télé compte comme spectateur et la vidéo est fabriquée du lancement à la révocation', async () => {
   const { client, calls } = fakeClient()
+  const { record, recordings } = fakeRecorder()
   const seen: string[] = []
   const cast = createCastService({
     client,
+    record,
     hasCamera: () => true,
     mediaUrl: 'http://10.0.0.2:8083',
     viewers: {
@@ -94,11 +106,13 @@ test('la télé compte comme spectateur du lancement à la révocation ; les lis
     },
   })
   await cast.start('a')
-  cast.open(tokenOf(calls[0].url))?.sessions.add('x')
-  assert.equal(cast.open(tokenOf(calls[0].url))?.sessions.has('x'), true)
+  assert.equal((await cast.open(tokenOf(calls[0].url))?.read('index.m3u8'))?.toString(), 'a index.m3u8')
   assert.deepEqual(seen, ['ouvert a'])
   await cast.start('b')
-  assert.equal(cast.open(tokenOf(calls[1].url))?.sessions.size, 0)
   await cast.stop()
   assert.deepEqual(seen, ['ouvert a', 'fermé a', 'ouvert b', 'fermé b'])
+  assert.deepEqual(recordings, [
+    { camera: 'a', stopped: 1 },
+    { camera: 'b', stopped: 1 },
+  ])
 })

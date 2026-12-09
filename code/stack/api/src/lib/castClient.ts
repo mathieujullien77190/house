@@ -18,7 +18,7 @@ export const NS_MEDIA = 'urn:x-cast:com.google.cast.media'
 const SENDER = 'sender-0'
 const PLATFORM = 'receiver-0'
 const MAX_FRAME = 64 * 1024
-const TIMEOUT_MS = 15_000
+const TIMEOUT_MS = 45_000
 const HEARTBEAT_MS = 5000
 /** Sans rien recevoir pendant ce nombre de battements, la connexion est tenue pour perdue. */
 const SILENT_BEATS = 4
@@ -190,7 +190,7 @@ export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_M
           requestId: ++requestId,
           autoplay: true,
           // En HLS (segments MP4) : le lecteur reste en mémoire tampon sans fin sur un MP4 fragmenté continu.
-          media: { contentId: url, contentType: 'application/x-mpegURL', streamType: 'LIVE', hlsSegmentFormat: 'fmp4', hlsVideoSegmentFormat: 'fmp4', metadata: { metadataType: 0, title } },
+          media: { contentId: url, contentType: 'application/x-mpegURL', streamType: 'LIVE', metadata: { metadataType: 0, title } },
         })
       }
 

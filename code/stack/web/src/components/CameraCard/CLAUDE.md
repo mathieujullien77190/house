@@ -38,7 +38,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 ## Télé
 
-`components/CastButton`, `lib/useCast.ts` (`/cast`, `castPoll`) : « Voir sur la télé » / « Arrêter sur la télé », à côté du rond d'enregistrement. Absent si `/cast` répond 503 et dans la démo (aucune lecture) ; la page « Chez Matou » n'utilise pas ce conteneur. Montré en direct caméra allumée, et partout tant que cette caméra est sur la télé. Échec : « Télé injoignable ». Ni pause ni volume.
+`components/CastButton`, `lib/useCast.ts` (`/cast`, `castPoll`) : « Voir sur la télé » / « Arrêter sur la télé », à côté du rond d'enregistrement. Absent si `/cast` répond 503 et dans la démo (aucune lecture) ; la page « Chez Matou » n'utilise pas ce conteneur. Montré en direct caméra allumée, et partout tant que cette caméra est sur la télé. Un échec n’affiche aucun texte. Ni pause ni volume.
 
 ## Alimentation
 
