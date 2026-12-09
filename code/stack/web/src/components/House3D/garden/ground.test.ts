@@ -8,7 +8,7 @@ import type { PlanPoint } from './constants'
 import { groundTerrace, lawns, paving, raisedTerrace, retainingWalls, walkOutline } from './ground'
 import { SITE } from './layout'
 import { LIGHT_WELL } from './lightWellPlace'
-import { PERGOLA_FRONT } from './pergola'
+import { PERGOLA_FRONT } from '@house/objects/pergola'
 import { gardenX, gardenZ, planOf } from './plan'
 
 const built = (build: (group: THREE.Group, m: ReturnType<typeof gardenMaterials>) => void) => {

@@ -1,8 +1,13 @@
 import { named } from '@/components/House3D/legend'
 import * as THREE from 'three'
+import { forkFeeder, stump as woodStump } from '@house/objects/garden'
+import { laurelBush, roundLaurel } from '@house/objects/laurel'
+import { PERGOLA, PERGOLA_FRONT, pergolaWithWisteria } from '@house/objects/pergola'
+import { boxwood, bush, choisya, flowerPatch, paleTree, rosemary, wildConifer } from '@house/objects/shrubs'
+import { cherryTree, cherryTrunk, clippedTree, medlarTree, prunusTree } from '@house/objects/trees'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
 import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, BATH_WINDOW, GATE_CAMERA, PATIO_DOOR, REST } from '@/components/House3D/constants'
-import { box, cylinder, fused, seeded, standard } from '@/components/House3D/primitives'
+import { box } from '@/components/House3D/primitives'
 import { reolink } from '@/components/House3D/reolink'
 import { gardenMaterials } from '@/components/House3D/materials'
 import { cageComfort, cageFrame, cagePanels, cageRoof, cageSensors, cageTools, cageWire, planters } from './aviary'
@@ -11,14 +16,11 @@ import { CAGE_HEIGHT, GRASS, HEDGE, LOT, PATCH_BUSH, PATH_STRIP, PAVING, TERRACE
 import { bins, deck, gardenCamera, gardenTable, heatPump, powerLine, upturnedBin } from './equipment'
 import { grassTufts, lawnFlowers, tuftsAround } from './grass'
 import { groundTerrace, lawns, paving, raisedTerrace, retainingWalls } from './ground'
-import { laurelBush, roundLaurel } from './laurel'
 import { SITE } from './layout'
 import { lounge } from './lounge'
-import { buildPergola, PERGOLA, PERGOLA_FRONT } from './pergola'
 import { gardenX, gardenZ } from './plan'
 import { lightWell, potager, potagerCameraPlace } from './potager'
-import { boxwood, bush, choisya, flowerPatch, paleTree, passionflower, rosemary, vineArch, wildConifer, wisteria } from './plants'
-import { cherryTree, cherryTrunk, clippedTree, medlarTree, prunusTree } from './trees'
+import { passionflower, vineArch } from './plants'
 
 /** Autour de l'objectif de la caméra du potager, le cerisier du fond est taillé (m). */
 const CAMERA_CLEARANCE = 0.9
@@ -57,19 +59,10 @@ const backCherry = (group: THREE.Group): void => {
  * La souche, sur la pelouse entre la rangée d'arbustes (le long du muret de la bande de béton) et la haie du nord, 50 cm plus près de la maison que leur milieu, 1,50 m avant l'arche de vigne (vers le potager) :
  * un tronc coupé de 20 cm de diamètre, à 10 cm du sol, qui penche de 20° vers la cage à perruches ; son écorce et le bois clair du dessus, avec deux cernes. Autour, de l'herbe plus haute et plus serrée que sur la pelouse.
  */
-const stump = (group: THREE.Group): void => {
+const stumpOnLawn = (group: THREE.Group): void => {
   const x = (SITE.house[1] + TERRACE + 0.45 + 0.8 + gardenX(HEDGE.north) - HEDGE.thickness / 2 - 0.3) / 2 - 0.5
   const z = BATH_WINDOW.z - 2.3
-  const souche = new THREE.Group()
-  const [bark, wood] = [standard(0x5b4632, 0.95), standard(0xc9a77a, 0.85)]
-  const ring = bark
-  // (Le tronc descend 5 cm sous le terrain : penché, son pied ne se décolle pas.)
-  // Chaque cerne : un disque sombre, puis un disque clair un peu plus petit juste au-dessus (l'écorce et le bois clair sont chacun fondus en un objet).
-  const disc = (radius: number, at: number, material: THREE.Material): THREE.Mesh => cylinder(radius, radius, 0.001, material, 0, 0.1 + at, 0, 14)
-  souche.add(
-    fused([cylinder(0.1, 0.11, 0.15, bark, 0, 0.025, 0, 14), disc(0.07, 0.0045, ring), disc(0.038, 0.0055, ring)], bark),
-    fused([cylinder(0.094, 0.094, 0.004, wood, 0, 0.102, 0, 14), disc(0.062, 0.005, wood), disc(0.031, 0.006, wood)], wood),
-  )
+  const souche = woodStump()
   // Penchée vers le milieu de la cage : on la tourne autour de l'axe couché, perpendiculaire à cette direction.
   const toward = new THREE.Vector3((SITE.cageX1 + SITE.cageX2) / 2 - x, 0, (SITE.cageZ1 + SITE.cageZ2) / 2 - z).normalize()
   souche.quaternion.setFromAxisAngle(new THREE.Vector3(toward.z, 0, -toward.x), THREE.MathUtils.degToRad(20))
@@ -77,45 +70,11 @@ const stump = (group: THREE.Group): void => {
   group.add(named(souche, 'Souche'), tuftsAround(new THREE.Vector3(x, GRASS, z), 26, 0.12, 0.32, 1.8, 241))
 }
 
-/** La mangeoire des pinsons (projet CNC « mangeoire-pinson ») : un plateau carré de 28 cm à rebord de 3 cm, sa boîte de 5,6 cm dessous (le manche y entre) et son cadre de 9,6 cm. */
-const FEEDER = { side: 0.28, rim: 0.03, wall: 0.006, box: 0.056, boxTall: 0.063, frame: 0.096 }
-
 /**
- * Une bêche-fourche plantée dans la pelouse, la mangeoire des pinsons posée sur son manche : quatre dents et une douille noires, un manche en bois (le haut à 1,30 m).
- * `at` : son pied ; `facing` : la direction (horizontale) vers laquelle les dents s'alignent de face.
+ * La bêche-fourche et sa mangeoire des pinsons (`forkFeeder`). `at` : son pied ; `facing` : la direction (horizontale) vers laquelle les dents s'alignent de face.
  */
-const forkFeeder = (at: THREE.Vector3, facing: THREE.Vector3): THREE.Group => {
-  const fork = new THREE.Group()
-  const [metal, wood, feeder] = [standard(0x2a2c2f, 0.5, 0.5), standard(0xc9a77a, 0.85), standard(0xf2f2ee, 0.5)]
-  // Les dents s'enfoncent à moitié dans le terrain, sous la traverse.
-  const tines = [-0.075, -0.025, 0.025, 0.075].map((x) => cylinder(0.005, 0.004, 0.14, metal, x, -0.01, 0, 8))
-  fork.add(fused([...tines, box(0.17, 0.02, 0.015, metal, 0, 0.07, 0), cylinder(0.012, 0.016, 0.18, metal, 0, 0.17, 0, 10)], metal), cylinder(0.016, 0.016, 1.04, wood, 0, 0.78, 0, 12))
-  const top = 1.3
-  const { side, rim, wall, box: inner, boxTall, frame } = FEEDER
-  const pieces = [box(inner, boxTall, inner, feeder, 0, top - boxTall / 2, 0), box(frame, wall, frame, feeder, 0, top - wall / 2, 0), box(side, wall, side, feeder, 0, top + wall / 2, 0)]
-  for (const sign of [1, -1]) {
-    pieces.push(box(side, rim, wall, feeder, 0, top + rim / 2 - wall, (sign * (side - wall)) / 2), box(wall, rim, side - 2 * wall, feeder, (sign * (side - wall)) / 2, top + rim / 2 - wall, 0))
-  }
-  fork.add(fused(pieces, feeder))
-  // Dans le plateau : des graines éparses sur tout le fond, blondes (millet) et noires (tournesol), couchées à plat, chacune tournée au hasard.
-  const [blond, dark] = [wood, standard(0x5b4632, 0.95)]
-  const scatter = seeded(311)
-  const spread = side - 2 * wall - 0.02
-  const grains = (count: number, material: THREE.Material, size: [number, number]): THREE.Mesh =>
-    fused(
-      Array.from({ length: count }, () => {
-        const grain = box(size[0], 0.003, size[1], material, (scatter() - 0.5) * spread, top + wall + 0.0015, (scatter() - 0.5) * spread)
-        grain.rotation.y = scatter() * Math.PI
-        return grain
-      }),
-      material,
-    )
-  fork.add(grains(40, blond, [0.006, 0.004]), grains(22, dark, [0.012, 0.006]))
-  // Le fond du plateau, marqué pour les oiseaux (`userData.feederTray` : le côté du plateau, la hauteur et l'épaisseur de son rebord, sa hauteur au-dessus du sol) : son pied repère aussi le sol où picorent les moineaux.
-  const tray = new THREE.Object3D()
-  tray.position.set(0, top + wall, 0)
-  tray.userData.feederTray = { side, rim: rim - 2 * wall, wall, above: top + wall }
-  fork.add(tray)
+const feederOnLawn = (at: THREE.Vector3, facing: THREE.Vector3): THREE.Group => {
+  const fork = forkFeeder()
   fork.position.copy(at)
   fork.rotation.y = Math.atan2(facing.x, facing.z)
   return named(fork, 'Mangeoire')
@@ -201,7 +160,7 @@ const frontTrees = (group: THREE.Group): THREE.Vector3 => {
   const view = aim.clone().sub(appleCamera).setY(0).normalize()
   const forkAt = appleCamera.clone().addScaledVector(view, 3.5).setY(0)
   forkAt.x -= 1.5
-  group.add(forkFeeder(forkAt, forkAt.clone().sub(appleCamera).setY(0).normalize()))
+  group.add(feederOnLawn(forkAt, forkAt.clone().sub(appleCamera).setY(0).normalize()))
   // De l'autre côté du tronc, une seconde caméra regarde à l'opposé.
   group.add(reolink(trunk.clone().addScaledVector(toPrunus, -0.15), trunk.clone().addScaledVector(toPrunus, -6).setY(1), APPLE_BACK_CAMERA))
   // À côté du prunus, dans l'angle que font le muret des poubelles et celui du chemin : un arbre haut et touffu qui a pris la forme
@@ -237,16 +196,13 @@ const hideFromGateCamera = (group: THREE.Group): void => {
  */
 const pergolaOnTerrace = (group: THREE.Group): void => {
   const { house, raised, terraceEnd, terraceWest } = SITE
-  const pergola = buildPergola()
+  // Une glycine y monte par un seul pied et en couvre la moitié.
+  const pergola = pergolaWithWisteria({ dress: (vine) => Object.assign(named(vine, 'Glycine'), { name: 'tree' }) })
   // Dans son repère, la profondeur croît vers la maison : le bout des traverses côté `deep` touche le mur.
   pergola.rotation.y = Math.PI / 2
   const pergolaFront = house[0] - PERGOLA.deep
   const pergolaZ = terraceEnd - PERGOLA.rafters.long / 2
   pergola.position.set(pergolaFront, raised, pergolaZ)
-  // Une glycine y monte par un seul pied et en couvre la moitié.
-  const vine = named(wisteria(83), 'Glycine')
-  vine.name = 'tree'
-  pergola.add(vine)
   // Un projet (bouton « Projets ») : cachée avec sa glycine.
   pergola.userData.project = true
   group.add(pergola)
@@ -337,7 +293,7 @@ export const buildGarden = (grass = 1, leafyHedges = true): THREE.Group => {
   powerLine(group)
   gardenCamera(group)
   backCherry(group)
-  stump(group)
+  stumpOnLawn(group)
   northFence(group)
   potager(group)
   lightWell(group)

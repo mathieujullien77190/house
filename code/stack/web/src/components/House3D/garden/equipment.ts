@@ -1,4 +1,7 @@
 import * as THREE from 'three'
+import { gardenTableSet, wheelieBin } from '@house/objects/garden'
+import { heatPumpUnit } from '@house/objects/house'
+import { spread } from '@/components/House3D/place'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
 import { BASE, CAGE_CAMERA, GARDEN_CAMERA, INNER_CAGE_CAMERA, MAST, OUTER_WALL, REST, ROOM, SAS } from '@/components/House3D/constants'
 import type { GardenMaterials } from '@/components/House3D/materials'
@@ -9,7 +12,7 @@ import { SITE } from './layout'
 import { markPerch } from './perches'
 import { gardenX, gardenZ, planOf } from './plan'
 
-/** Les quatre poubelles à roulettes, sur le pavage : une grise à couvercle marron, deux grises à couvercle jaune, une vert sombre. */
+/** Les quatre poubelles à roulettes (`wheelieBin`), sur le pavage : une grise à couvercle marron, deux grises à couvercle jaune, une vert sombre. */
 export const bins = (group: THREE.Group, m: GardenMaterials): void => {
   const { iron } = m
   const { binX, binEnd } = SITE
@@ -21,26 +24,19 @@ export const bins = (group: THREE.Group, m: GardenMaterials): void => {
     [0x2c3a33, 0x2c3a33],
   ]
   // En rang d'ouest en est, le dos au bord sud du pavage, poussées contre la haie de l'est.
-  colors.forEach(([body, lid], index) => {
+  colors.forEach(([color, lidColor], index) => {
     const z = binEnd - index * 0.62
     // La jaune voisine de la verte est 20 cm plus basse que les autres.
     const tall = index === 2 ? 0.7 : 0.9
-    group.add(box(0.56, tall, 0.5, body === 0x7f8388 ? grey : standard(body, 0.7), binX, 0.1 + tall / 2, z), box(0.62, 0.06, 0.54, standard(lid, 0.6), binX + 0.02, 0.13 + tall, z))
+    spread(group, wheelieBin({ tall, color, lidColor, body: color === 0x7f8388 ? grey : undefined, wheel: iron }), binX, 0, z)
     // Les oiseaux se posent sur le couvercle.
     markPerch(group, new THREE.Vector3(binX + 0.02, 0.16 + tall, z - 0.2), new THREE.Vector3(binX + 0.02, 0.16 + tall, z + 0.2))
-    for (const side of [-1, 1]) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 14), iron)
-      wheel.rotation.x = Math.PI / 2
-      wheel.position.set(binX - 0.22, 0.09, z + side * 0.23)
-      group.add(wheel)
-    }
   })
 }
 
-/** Sur la pelouse, la table de jardin blanche et ses quatre chaises. */
+/** Sur la pelouse, la table de jardin blanche et ses quatre chaises (`gardenTableSet`). */
 export const gardenTable = (group: THREE.Group, toward: THREE.Vector3): void => {
   const { house } = SITE
-  const plastic = standard(0xf2f2ee, 0.6)
   // Décalée d'1,50 m vers le prunus (vers l'est, un rien vers la maison).
   // Puis d'un mètre vers le cerisier (vers le nord et l'ouest : 65 cm et 76 cm).
   const baseX = house[0] - TERRACE - 4 + 0.35 + 0.65
@@ -58,38 +54,9 @@ export const gardenTable = (group: THREE.Group, toward: THREE.Vector3): void => 
   // Alignée sur la haie : son grand axe suit la haie (la perpendiculaire du rayon du terrain), ce qui la tourne d'environ 45°.
   const radialX = -(basePlanY - LOT.centerY) / UNITS_PER_METER
   const radialZ = (basePlanX - LOT.centerX) / UNITS_PER_METER
-  const set = new THREE.Group()
+  const set = gardenTableSet()
   set.position.set(tableX, 0, tableZ)
   set.rotation.y = Math.atan2(-radialZ, radialX)
-  const top = cylinder(0.55, 0.55, 0.04, plastic, 0, 0.72, 0, 28)
-  top.scale.z = 1.5
-  set.add(top)
-  // Les oiseaux se posent sur le plateau (dans sa longueur, et en travers).
-  for (const [dx, dz] of [
-    [-0.3, -0.5],
-    [0.3, -0.5],
-    [-0.3, 0.5],
-    [0.3, 0.5],
-  ])
-    set.add(box(0.04, 0.7, 0.04, plastic, dx, 0.35, dz))
-  for (const [dx, dz, turn] of [
-    [0, -1.2, 0],
-    [0, 1.2, Math.PI],
-    [-0.9, 0, Math.PI / 2],
-    [0.9, 0, -Math.PI / 2],
-  ]) {
-    const chair = new THREE.Group()
-    chair.position.set(dx, 0, dz)
-    chair.rotation.y = turn
-    chair.add(box(0.48, 0.04, 0.46, plastic, 0, 0.42, 0), box(0.48, 0.5, 0.04, plastic, 0, 0.68, -0.23))
-    for (const side of [-1, 1])
-      chair.add(
-        box(0.04, 0.42, 0.04, plastic, side * 0.21, 0.21, 0.2),
-        box(0.04, 0.42, 0.04, plastic, side * 0.21, 0.21, -0.2),
-        box(0.04, 0.03, 0.44, plastic, side * 0.24, 0.6, 0),
-      )
-    set.add(chair)
-  }
   group.add(set)
 }
 
@@ -109,18 +76,10 @@ export const heatPump = (group: THREE.Group, m: GardenMaterials): void => {
   const slabWest = house[3] - BASE.setback - 0.03
   const slabEast = SAS.east + OUTER_WALL - BASE.setback
   group.add(box(slabNorth - slabFrom, 0.14, slabEast - slabWest, concrete, (slabNorth + slabFrom) / 2, 0.05, (slabEast + slabWest) / 2))
-  // Le caisson, ses plots et sa grille : un appareil de la maison. `userData.solid` : blanc plein en vue Matrix ; `userData.heatPump` : la box y tire un trait
-  // (il n'a pas de WiFi à lui : sa puissance et sa température du dehors arrivent par le module WiFi d'une clim) ; `userData.temperatureId` : l'étiquette du dehors.
-  const unit = new THREE.Group()
+  // Le caisson, ses plots et sa grille (`heatPumpUnit`) : un appareil de la maison (il n'a pas de WiFi à lui : sa puissance et sa température du dehors arrivent
+  // par le module WiFi d'une clim).
+  const unit = heatPumpUnit({ iron })
   unit.position.set(pumpX, 0.5, pumpZ)
-  unit.userData.solid = true
-  unit.userData.heatPump = true
-  unit.userData.temperatureId = 'outside'
-  unit.add(box(0.85, 0.6, 0.33, standard(0xf2f2ee, 0.5), 0, 0, 0))
-  for (const side of [-1, 1]) unit.add(box(0.1, 0.08, 0.4, iron, side * 0.28, -0.34, 0))
-  const grille = cylinder(0.24, 0.24, 0.012, standard(0x9da1a6, 0.5, 0.4), -0.1, 0, 0.17, 28)
-  grille.rotation.x = Math.PI / 2
-  unit.add(grille)
   group.add(unit)
 }
 
@@ -312,19 +271,11 @@ export const gardenCamera = (group: THREE.Group): void => {
 }
 
 /**
- * Une poubelle grise renversée dans le petit coin de terre derrière la cage, au fond : la même que les poubelles à roulettes, sans son
+ * Une poubelle grise renversée dans le petit coin de terre derrière la cage, au fond : la même que les poubelles à roulettes (`wheelieBin`), sans son
  * couvercle et un cinquième plus grosse, retournée (son ouverture contre la terre, ses deux roulettes en l'air).
  */
 export const upturnedBin = (group: THREE.Group, m: GardenMaterials, at: THREE.Vector3): void => {
-  const bin = new THREE.Group()
-  const [wide, tall, deep] = [0.68, 1.08, 0.6]
-  bin.add(box(wide, tall, deep, standard(0x7f8388, 0.7), 0, tall / 2, 0))
-  for (const side of [-1, 1]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.045, 14), m.iron)
-    wheel.rotation.x = Math.PI / 2
-    wheel.position.set(wide / 2 - 0.05, tall - 0.1, side * (deep / 2 - 0.05))
-    bin.add(wheel)
-  }
+  const bin = wheelieBin({ wide: 0.68, tall: 1.08, deep: 0.6, upturned: true, wheel: m.iron })
   bin.position.copy(at)
   group.add(bin)
 }

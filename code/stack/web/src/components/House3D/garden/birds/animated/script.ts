@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { arcOf, flightShare, flyAt, headingTo, sweepOf, swoopOf, turnTo } from '@/components/House3D/garden/birds/flight'
 import { createSchedule } from '@/components/House3D/garden/birds/steps'
 import type { Arc } from '@/components/House3D/garden/birds/types'
-import { clipLength } from './model'
+import { clipLength } from '@house/objects/birds/model'
 import type { Site } from './spots'
 import type { AnimatedKind, AnimatedPose, ClipName, Frame, Posture } from './types'
 

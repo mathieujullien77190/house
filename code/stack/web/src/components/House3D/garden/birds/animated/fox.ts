@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { headingTo } from '@/components/House3D/garden/birds/flight'
-import { clipLength } from './model'
+import { clipLength } from '@house/objects/birds/model'
 import { createScript, type Span } from './script'
 import type { Planner } from './types'
 

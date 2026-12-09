@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { woodOf } from '@/components/House3D/garden/branches'
+import { woodOf } from '@house/objects/branches'
 import { markPerch, markRoof } from '@/components/House3D/garden/perches'
 import { alongPerch } from '@/test/birds'
 import { girth, perchAt, placesOf } from './places'

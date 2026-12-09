@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { arcOf, headingTo, sweepOf, swoopOf } from '@/components/House3D/garden/birds/flight'
 import { seeded } from '@/components/House3D/primitives'
-import { clipLength } from './model'
+import { clipLength } from '@house/objects/birds/model'
 import { createScript, type AnimatedPlan, type Manner, type Script } from './script'
 import type { AnimatedKind } from './types'
 

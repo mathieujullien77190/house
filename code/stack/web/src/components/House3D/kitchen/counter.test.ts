@@ -30,7 +30,8 @@ describe('counterObjects', () => {
     const bounds = new THREE.Box3().setFromObject(group)
     // Seul le bloc à couteaux, penché, mord d'un cheveu sous le dessus du plan.
     expect(bounds.min.y).toBeGreaterThan(COUNTER_TOP - 0.01)
-    expect(bounds.max.y).toBeLessThan(COUNTER_TOP + 0.45)
+    // Le plus haut : les antennes du répéteur WiFi, posé sur le micro-ondes.
+    expect(bounds.max.y).toBeLessThan(COUNTER_TOP + 0.5)
     expect(bounds.min.x).toBeGreaterThan(KITCHEN.xMin)
     expect(bounds.max.x).toBeLessThan(ROOM.xMax)
     expect(bounds.min.z).toBeGreaterThanOrEqual(KITCHEN.zMin - 0.01)
@@ -44,6 +45,22 @@ describe('counterObjects', () => {
     expect(body.position.x).toBeCloseTo(ROOM.xMax - 0.22)
     expect(body.position.y - 0.14).toBeCloseTo(COUNTER_TOP + 0.01)
     expect(glass.position.x).toBeLessThan(body.position.x - 0.18)
+  })
+
+  it('le répéteur WiFi posé sur le micro-ondes : boîtier et antennes blancs en un seul maillage, un voyant vert, plein en vue Matrix', () => {
+    const group = built()
+    const extender = group.children.find((child) => child.userData.wifiExtender === true) as THREE.Group
+    expect(extender.userData.solid).toBe(true)
+    const [body, led] = extender.children as THREE.Mesh[]
+    expect(extender.children).toHaveLength(2)
+    expect(colorOf(body)).toBe(0xf6f6f3)
+    expect(colorOf(led)).toBe(0x35d06a)
+    const microwave = group.children[0] as THREE.Mesh
+    expect([body.position.x, body.position.z]).toEqual([microwave.position.x, microwave.position.z])
+    // Le boîtier repose sur le dessus du micro-ondes, les antennes le dépassent.
+    const bounds = new THREE.Box3().setFromObject(body)
+    expect(bounds.min.y).toBeCloseTo(COUNTER_TOP + 0.29)
+    expect(bounds.max.y).toBeCloseTo(COUNTER_TOP + 0.495)
   })
 
   it('le grille-pain et la bouilloire rouge à sa gauche : le chrome et le noir sont partagés d’un objet à l’autre', () => {
@@ -86,7 +103,7 @@ describe('counterObjects', () => {
 
   it('le plateau du coin : la lavande (neuf brins, toujours les mêmes) dans son pot gris, et le panier aux deux bananes', () => {
     const group = built()
-    const sprigs = group.children.filter((child) => child.type === 'Group')
+    const sprigs = group.children.filter((child) => child.type === 'Group' && child.userData.wifiExtender === undefined)
     expect(sprigs).toHaveLength(9)
     const pot = ofColor(group, 0x6f747b)[0]
     for (const sprig of sprigs) {
@@ -97,7 +114,7 @@ describe('counterObjects', () => {
     }
     expect(ofColor(group, 0x8a6fc9)).toHaveLength(9)
     // Le tirage est répétable : les brins penchent de la même façon à chaque ouverture, chacun à sa manière.
-    const leans = (root: THREE.Group) => root.children.filter((child) => child.type === 'Group').map((child) => child.rotation.x)
+    const leans = (root: THREE.Group) => root.children.filter((child) => child.type === 'Group' && child.userData.wifiExtender === undefined).map((child) => child.rotation.x)
     expect(leans(built())).toEqual(leans(group))
     expect(new Set(leans(group)).size).toBe(9)
     const bananas = ofColor(group, 0xe8c63a)

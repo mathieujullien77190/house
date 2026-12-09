@@ -5,7 +5,7 @@ import { noShadow, seeded } from '@/components/House3D/primitives'
 import { DECK, GRASS, HEDGE, LOT, PATH_STRIP, PAVING, TERRACE } from './constants'
 import { potagerZone } from './potager'
 import { SITE } from './layout'
-import { PERGOLA_FRONT } from './pergola'
+import { PERGOLA_FRONT } from '@house/objects/pergola'
 import { walkOutline } from './ground'
 import { gardenX, gardenZ } from './plan'
 

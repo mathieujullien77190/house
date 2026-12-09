@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { limbsOf } from '@/components/House3D/garden/branches'
+import { limbsOf } from '@house/objects/branches'
 import type { PerchMark, RoofMark } from '@/components/House3D/garden/perches'
 import { kindOf } from '@/components/House3D/merge'
 import { PERCH } from './constants'

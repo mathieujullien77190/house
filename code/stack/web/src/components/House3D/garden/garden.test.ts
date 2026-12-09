@@ -5,11 +5,11 @@ import { APPLE_BACK_CAMERA, APPLE_CAMERA, BASE, CAGE_CAMERA, GARDEN_CAMERA, GATE
 import { cameraMeshes } from '@/components/House3D/live'
 import { GRASS, HEDGE, LOT, PAVING, TERRACE } from './constants'
 import { buildGarden } from './garden'
-import { laurelBush, roundLaurel } from './laurel'
+import { laurelBush, roundLaurel } from '@house/objects/laurel'
 import { SITE } from './layout'
 import { gardenX, gardenZ, planOf } from './plan'
-import { PERGOLA } from './pergola'
-import { cherryTree, clippedTree, medlarTree, prunusTree } from './trees'
+import { PERGOLA } from '@house/objects/pergola'
+import { cherryTree, clippedTree, medlarTree, prunusTree } from '@house/objects/trees'
 
 /** Les maillages d'une plante, par leur forme et leur couleur (une plante tient en quelques maillages : son bois, ses touffes par teinte, ses fleurs, ses fruits) ; sans le repère de sa légende. */
 const partsOf = (plant: THREE.Object3D): string =>

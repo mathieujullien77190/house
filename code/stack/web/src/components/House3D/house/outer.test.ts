@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import { BASE, ENTRY, MAST, MAST_CAMERA, NOOK_WINDOW, OUTER_WALL, REST, ROOM, SAS } from '@/components/House3D/constants'
+import { BASE, ENTRY, MAST, MAST_CAMERA, NOOK_WINDOW, OUTER_WALL, REST, ROOM, SAS, WINDOWS } from '@/components/House3D/constants'
 import { LOW } from '@/components/House3D/garden/constants'
 import { kitchenMaps, kitchenMaterials } from '@/components/House3D/materials'
 import { kindOf } from '@/components/House3D/merge'
@@ -116,6 +116,29 @@ describe('outerWalls', () => {
     expect(mesh.position.z).toBeGreaterThan(ROOM.zMax + OUTER_WALL - BASE.setback)
     const tube = outside.find((part) => part.geometry.type === 'CylinderGeometry' && colorOf(part) === 0xf2f2ee) as THREE.Mesh
     expect(tube.position.x).toBeCloseTo(frame.position.x - 0.27)
+  })
+
+  it('deux descentes d’eau, chacune coiffée d’un bout de chéneau ; celle de la cuisine, entre les deux fenêtres, finit dans un carré d’évacuation', () => {
+    const outside = (outsideOf(built()).children as THREE.Mesh[]).filter((mesh) => mesh.geometry !== undefined)
+    const pipes = outside.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && colorOf(mesh) === 0xd8c8a6 && (mesh.geometry as THREE.CylinderGeometry).parameters.height > 1)
+    expect(pipes).toHaveLength(2)
+    const [kitchen, sas] = pipes
+    expect(kitchen.position.x).toBeCloseTo(ROOM.xMax + OUTER_WALL + 0.045)
+    expect(kitchen.position.z).toBeCloseTo((WINDOWS.z[0] + WINDOWS.z[1]) / 2)
+    expect(sas.position.x).toBeCloseTo(SAS.north + OUTER_WALL + 0.047)
+    expect(sas.position.z).toBeCloseTo(ROOM.zMax + OUTER_WALL + 0.2)
+    // Le chéneau : un fond, deux flancs et deux bouts, au-dessus de chaque descente.
+    for (const pipe of pipes) {
+      const channel = outside.filter((mesh) => mesh.geometry.type === 'BoxGeometry' && colorOf(mesh) === 0xd8c8a6 && Math.abs(mesh.position.z - pipe.position.z) < 0.3 && Math.abs(mesh.position.x - pipe.position.x) < 0.1)
+      expect(channel).toHaveLength(5)
+      for (const part of channel) expect(part.position.y).toBeGreaterThanOrEqual(ROOM.height - 0.05 - 1e-9)
+    }
+    const drain = outside.filter((mesh) => mesh.geometry.type === 'BoxGeometry' && [0.32, 0.26].includes(boxOf(mesh).width) && boxOf(mesh).width === boxOf(mesh).depth)
+    expect(drain.map(colorOf)).toEqual([0x1f1a16, 0xa9a69e])
+    for (const part of drain) {
+      expect(part.position.z).toBeCloseTo(kitchen.position.z)
+      expect(part.position.y).toBeCloseTo(-BASE.rise - LOW, 2)
+    }
   })
 
   it('le robinet du jardin : à 1 m de la descente d’eau, sur le soubassement du mur nord, un col de laiton et une poignée rouge', () => {

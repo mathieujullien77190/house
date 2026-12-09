@@ -1,10 +1,10 @@
 import * as THREE from 'three'
+import { fridge, strawChair } from '@house/objects/furniture'
 import { KITCHEN, LAYOUT, NICHES, NOOK_WINDOW, RECESS, ROOM } from '@/components/House3D/constants'
 import { oldBrass } from '@/components/House3D/materials'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
 import { box, cylinder, facing, seeded, standard } from '@/components/House3D/primitives'
 import { clockDialTexture } from '@/components/House3D/textures'
-import { strawChair } from './dining'
 import { windowOnWall } from './windows'
 
 /** Une niche du mur de l'escalier. */
@@ -141,22 +141,11 @@ const glassNiche = (group: THREE.Group, m: FurnitureMaterials, niche: Niche): vo
   }
 }
 
-/** Le frigo noir, posé devant le mur et calé contre le retour de mur : sa façade (vers la cuisine) couverte d’aimants colorés. */
-const fridge = (group: THREE.Group, m: FurnitureMaterials): void => {
-  const wallZ = KITCHEN.zMax
-  const body = new THREE.Group()
-  body.position.set(LAYOUT.fridge.x, 0, wallZ + 0.25)
+/** Le frigo noir (`fridge`), posé devant le mur et calé contre le retour de mur, sa façade vers la cuisine. */
+const fridgeByWall = (group: THREE.Group, m: FurnitureMaterials): void => {
+  const body = fridge(m)
+  body.position.set(LAYOUT.fridge.x, 0, KITCHEN.zMax + 0.25)
   body.rotation.y = -Math.PI / 2
-  // Le frigo est sur une prise connectée : marqué (blanc en vue Matrix, trait WiFi de la box).
-  body.userData.fridge = true
-  body.userData.solid = true
-  body.add(box(0.6, 1.85, 0.65, m.black, 0, 0.925, 0))
-  body.add(box(0.6, 0.015, 0.64, m.metal, 0, 0.62, 0))
-  const magnets = seeded(44)
-  for (let index = 0; index < 18; index += 1) {
-    const color = [0xe0a23c, 0xc23b2f, 0x2f7ac2, 0xf2ede0][Math.floor(magnets() * 4)]
-    body.add(box(0.005, 0.06 + magnets() * 0.04, 0.06 + magnets() * 0.04, standard(color, 0.7), -0.303, 0.8 + magnets() * 0.95, -0.24 + magnets() * 0.48))
-  }
   group.add(body)
 }
 
@@ -196,7 +185,7 @@ export const nook = (m: FurnitureMaterials): THREE.Group => {
     if (niche.id === 'cellar') cellar(group, m, niche)
     else glassNiche(group, m, niche)
   }
-  fridge(group, m)
+  fridgeByWall(group, m)
   clock(group, m)
   group.add(windowOnWall(m, ROOM.xMax, -1, NOOK_WINDOW.z, NOOK_WINDOW.width, NOOK_WINDOW.height, NOOK_WINDOW.bottom, 2, 'cuisine'))
   return group

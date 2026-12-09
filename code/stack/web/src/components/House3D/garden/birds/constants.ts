@@ -1,14 +1,7 @@
 import type { BirdKind } from './types'
 
-/** Chaque espèce : son nom et sa longueur réelle (m), bec à queue ; l'échelle de l'oiseau est son rapport à la longueur de son modèle. */
-export const SPECIES: Record<BirdKind, { name: string; length: number }> = {
-  sparrow: { name: 'Moineau', length: 0.15 },
-  greatTit: { name: 'Mésange charbonnière', length: 0.14 },
-  crestedTit: { name: 'Mésange huppée', length: 0.12 },
-  goldfinch: { name: 'Chardonneret', length: 0.13 },
-  pigeon: { name: 'Pigeon ramier', length: 0.4 },
-  fox: { name: 'Renard', length: 0.85 },
-}
+// Les espèces (nom et longueur réelle) sont dans le paquet `@house/objects`.
+export { SPECIES } from '@house/objects/birds/species'
 
 /** Les oiseaux du jardin, dans l'ordre : deux moineaux, deux mésanges (charbonnière, huppée), un chardonneret, un pigeon ramier, et le renard. */
 export const FLOCK: BirdKind[] = ['sparrow', 'sparrow', 'greatTit', 'crestedTit', 'goldfinch', 'pigeon', 'fox']

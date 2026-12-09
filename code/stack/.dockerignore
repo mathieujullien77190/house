@@ -1,5 +1,7 @@
 ui/node_modules
 ui/storybook-static
+objects/node_modules
+objects/dist
 web/node_modules
 web/dist
 sync/web/node_modules

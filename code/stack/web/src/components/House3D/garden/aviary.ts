@@ -6,7 +6,7 @@ import { wireTexture } from '@/components/House3D/textures'
 import { CAGE_HEIGHT, CAGE_LOW, GRASS, LOW, PANEL } from './constants'
 import { SITE } from './layout'
 import { markPerch, markRoof } from './perches'
-import { fern, hydrangea } from './plants'
+import { fern, hydrangea } from '@house/objects/shrubs'
 
 /** La cage à perruches : des poteaux et une ceinture en haut. */
 export const cageFrame = (group: THREE.Group, m: GardenMaterials): void => {

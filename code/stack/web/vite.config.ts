@@ -15,11 +15,11 @@ export default defineConfig({
   plugins: [react(), ...(process.env.VITEST ? [] : [babel({ presets: [reactCompilerPreset()] })]), tailwindcss()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-    // @house/ui est un lien vers ../ui, consommé en source : React doit venir d'ici, une seule fois.
+    // @house/ui et @house/objects sont des liens vers ../ui et ../objects, consommés en source : React et three.js doivent venir d'ici, une seule fois.
     preserveSymlinks: true,
-    dedupe: ['react', 'react-dom'],
+    dedupe: ['react', 'react-dom', 'three'],
   },
-  optimizeDeps: { exclude: ['@house/ui'] },
+  optimizeDeps: { exclude: ['@house/ui', '@house/objects'] },
   server: {
     port: 5180,
     proxy: Object.fromEntries(API_PATHS.map((path) => [path, { target: API_URL, secure: false }])),

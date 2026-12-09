@@ -9,11 +9,11 @@ import { box, seeded, standard, woodTexture } from '@/components/House3D/primiti
 import { reolink } from '@/components/House3D/reolink'
 import { CAGE_NORTH, CAGE_WEST, GARAGE_DEPTH, GATE_DROP, GRASS, HEDGE, LOT, LOW, PATH_STEPS, PAVING, PLAN, TERRACE } from './constants'
 import type { PlanPoint } from './constants'
-import { tuftsOf } from './branches'
-import { roundLaurel } from './laurel'
+import { tuftsOf } from '@house/objects/branches'
+import { roundLaurel } from '@house/objects/laurel'
 import { SITE } from './layout'
 import { LIGHT_WELL } from './lightWellPlace'
-import { PERGOLA_FRONT } from './pergola'
+import { PERGOLA_FRONT } from '@house/objects/pergola'
 import { arc, flat, gardenX, gardenZ, quad, tiledOn } from './plan'
 
 /**

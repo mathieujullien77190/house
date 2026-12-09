@@ -12,7 +12,7 @@ import { mergeVertices } from '../web/node_modules/three/examples/jsm/utils/Buff
 const here = dirname(fileURLToPath(import.meta.url))
 const source = process.argv[2]
 if (!source) throw new Error('usage: node build-birds.mjs <viewer folder>')
-const out = join(here, '../web/src/components/House3D/garden/birds/animated/data.ts')
+const out = join(here, '../objects/src/builders/birds/data.ts')
 const FPS = 24
 
 // Clips of each bird, under the names the app uses. The goldfinch has no pecking nor leaning clip: the sparrow's (same skeleton) are used.

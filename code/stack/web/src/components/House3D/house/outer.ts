@@ -1,8 +1,10 @@
 import * as THREE from 'three'
-import { BASE, BATH_WINDOW, ENTRY, GUEST_WINDOW, KITCHEN_BAYS, MAST, MAST_CAMERA, MATOU_WINDOW, NOOK_WINDOW, OUTER_WALL, PASSAGE, REST, ROOM, SALON_BAYS, SAS } from '@/components/House3D/constants'
+import { downpipe, entryLantern } from '@house/objects/house'
+import { spread } from '@/components/House3D/place'
+import { BASE, BATH_WINDOW, ENTRY, GUEST_WINDOW, KITCHEN_BAYS, MAST, MAST_CAMERA, MATOU_WINDOW, NOOK_WINDOW, OUTER_WALL, PASSAGE, REST, ROOM, SALON_BAYS, SAS, WINDOWS } from '@/components/House3D/constants'
 import { LOW } from '@/components/House3D/garden/constants'
 import { SITE } from '@/components/House3D/garden/layout'
-import { box, bulbBall, cylinder, facing, fixtureBulb, standard } from '@/components/House3D/primitives'
+import { box, cylinder, facing, standard } from '@/components/House3D/primitives'
 import { reolink } from '@/components/House3D/reolink'
 import { stoneWallTexture, terracottaTexture } from '@/components/House3D/textures'
 import type { Area, Bay, Gap, Shell } from './walls'
@@ -101,26 +103,10 @@ const sasShell = (shell: Shell, outer: OuterWall, outerMaterial: THREE.Material)
   group.add(box(skin, SAS.nookTop, nookWide, outerMaterial, SAS.north + 0.002 + OUTER_WALL - skin / 2, SAS.nookTop / 2, nookMiddle))
 }
 
-/**
- * La lanterne de l'entrée, sur le mur du sas à droite de sa porte, vers 1,95 m : une platine blanche en cartouche, un bras courbe, et la lanterne
- * à quatre pans (verre dépoli éclairé, armature sombre, toit en pyramide et pointe). Son ampoule est un luminaire de la scène (`fixtureBulb`).
- */
-const entryLantern = (group: THREE.Group): void => {
-  const lantern = new THREE.Group()
-  const dark = standard(0x26282a, 0.5, 0.3)
-  const white = standard(0xf1efe8, 0.6)
-  lantern.add(box(0.2, 0.15, 0.025, white, 0, 0, 0.0125), box(0.04, 0.04, 0.09, dark, 0, 0.0, 0.07))
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.26, 4, 1, true), standard(0xe9eee8, 0.4))
-  body.rotation.y = Math.PI / 4
-  body.position.set(0, 0.2, 0.16)
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.09, 4), dark)
-  roof.rotation.y = Math.PI / 4
-  roof.position.set(0, 0.375, 0.16)
-  lantern.add(body, roof, box(0.014, 0.05, 0.014, dark, 0, 0.44, 0.16), box(0.14, 0.02, 0.14, dark, 0, 0.06, 0.16))
-  for (const corner of [0, 1, 2, 3]) lantern.add(box(0.012, 0.26, 0.012, dark, Math.cos(corner * (Math.PI / 2)) * 0.063, 0.2, 0.16 + Math.sin(corner * (Math.PI / 2)) * 0.063))
-  lantern.add(fixtureBulb(bulbBall(0.05, 0, 0.2, 0.16)))
-  const z = (SAS.door[1] + SAS.east) / 2
-  lantern.position.set(SAS.south - OUTER_WALL - 0.002, 1.8, z)
+/** La lanterne de l'entrée (`entryLantern`), sur le mur du sas à droite de sa porte, vers 1,80 m, tournée vers le dehors. */
+const lanternByDoor = (group: THREE.Group): void => {
+  const lantern = entryLantern()
+  lantern.position.set(SAS.south - OUTER_WALL - 0.002, 1.8, (SAS.door[1] + SAS.east) / 2)
   group.add(facing(lantern, -1, 0))
 }
 
@@ -153,27 +139,22 @@ const entrySteps = (group: THREE.Group): void => {
   )
 }
 
+/** Une descente d'eau (`downpipe`) en (x, z), contre son mur : du haut du mur jusque dans le sol. */
+const pipeAt = (group: THREE.Group, x: number, z: number): void => spread(group, downpipe({ top: ROOM.height - 0.1, bottom: -BASE.rise - 0.1 }), x, 0, z)
+
 /**
- * La descente d'eau du mur nord (d'après la photo) : un tuyau beige qui tombe du haut du mur entre les deux fenêtres de la cuisine, tenu par des colliers, avec un coude au pied.
+ * Les descentes d'eau : celle du mur nord (d'après la photo), entre les deux fenêtres de la cuisine, avec le robinet du jardin ; et la même sur
+ * le côté nord du sas d'entrée (face à la pompe à chaleur), à 20 cm de l'angle côté pompe à chaleur.
  */
 const gutter = (group: THREE.Group): void => {
   const wall = ROOM.xMax + OUTER_WALL
-  const beige = standard(0xd8c8a6, 0.55)
-  const collar = standard(0xc4b38f, 0.6)
-  // La descente : du haut du mur (un coude) droite jusqu'au pied, entre les deux fenêtres de la cuisine.
-  const z = -0.2
-  const x = wall + 0.045
-  const top = ROOM.height - 0.1
-  const bottom = -BASE.rise - 0.1
-  group.add(cylinder(0.045, 0.045, top - bottom, beige, x, (top + bottom) / 2, z, 14))
-  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), beige)
-  elbow.position.set(x, top, z)
-  group.add(elbow)
-  for (const y of [top - 0.4, 1.4, 0.35]) group.add(cylinder(0.052, 0.052, 0.035, collar, x, y, z, 14))
-  // Le pied : un coude qui rentre dans le sol.
-  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), beige)
-  foot.position.set(x, bottom, z)
-  group.add(foot, cylinder(0.045, 0.045, 0.14, beige, x, bottom - 0.07, z, 14))
+  // Pile entre les deux petites fenêtres de la cuisine.
+  const z = (WINDOWS.z[0] + WINDOWS.z[1]) / 2
+  pipeAt(group, wall + 0.045, z)
+  // Son pied part dans l'évacuation : un carré de béton posé dans un trou (le liseré sombre), au ras de la bande de béton du nord.
+  const ground = -BASE.rise - LOW
+  group.add(box(0.32, 0.006, 0.32, standard(0x1f1a16, 0.9), wall + 0.07, ground + 0.001, z), box(0.26, 0.012, 0.26, standard(0xa9a69e, 0.95), wall + 0.07, ground + 0.003, z))
+  pipeAt(group, SAS.north + OUTER_WALL + 0.047, ROOM.zMax + OUTER_WALL + 0.2)
   // À 1 m de la descente, du côté du soupirail, sur le soubassement : le robinet du jardin (un col de cygne en laiton et sa poignée rouge).
   const face = wall - BASE.setback
   const brass = standard(0xb08d3a, 0.4, 0.7)
@@ -208,7 +189,7 @@ export const outerWalls = (shell: Shell): void => {
   outside.name = 'garden'
   shell.group.add(outside)
   entrySteps(outside)
-  entryLantern(outside)
+  lanternByDoor(outside)
   gutter(outside)
   outer('x', SAS.north + 0.01, xMax, zMax, 1)
 }

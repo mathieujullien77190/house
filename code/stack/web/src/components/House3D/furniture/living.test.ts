@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
 import { LAYOUT, ROOM, SCREEN_OFF } from '@/components/House3D/constants'
 import { furnitureMaterials } from '@/components/House3D/materials'
-import { armchair, coffeeTable, sideboard, sofa, tvCorner } from './living'
+import { sideboard, tvCorner } from './living'
 
 const meshesOf = (root: THREE.Object3D): THREE.Mesh[] => {
   const meshes: THREE.Mesh[] = []
@@ -17,62 +17,6 @@ const sizeOf = (mesh: THREE.Mesh) => (mesh.geometry as THREE.BoxGeometry).parame
 describe('le séjour', () => {
   beforeEach(() => {
     stubCanvasContext(null)
-  })
-
-  it('le canapé d’angle : un corps de 2,20 m, une méridienne devant, deux coussins orange et un rouge', () => {
-    const m = furnitureMaterials()
-    const group = sofa(m)
-    const meshes = meshesOf(group)
-    expect(sizeOf(meshes[0]).width).toBe(2.2)
-    const pillows = meshes.filter((mesh) => mesh.material !== m.sofa)
-    expect(pillows.map((pillow) => pillow.material)).toEqual([m.orange, m.orange, m.red])
-    for (const pillow of pillows) expect(pillow.parent?.position.y).toBe(0.74)
-    // La méridienne dépasse de 90 cm devant l'assise, du côté +x ; son coussin déborde encore de quelques centimètres.
-    const box = new THREE.Box3().setFromObject(group)
-    expect(box.max.z).toBeGreaterThanOrEqual(0.44 + 0.9)
-    expect(box.max.z).toBeLessThan(0.44 + 0.9 + 0.1)
-    expect(box.min.x).toBeCloseTo(-1.1)
-    expect(box.max.x).toBeCloseTo(1.1)
-    const chaise = meshes.find((mesh) => sizeOf(mesh).depth === 0.9) as THREE.Mesh
-    expect(chaise.position.x).toBeCloseTo(1.1 - 0.375)
-  })
-
-  it('la table basse : un plateau de vieux bois à 42 cm, une étagère, quatre pieds d’acier, et un portable ouvert dessus (quatre pièces de plus)', () => {
-    const m = furnitureMaterials()
-    const table = coffeeTable(m)
-    const meshes = meshesOf(table)
-    expect(meshes).toHaveLength(12)
-    // Le portable : marqué pour la vue Matrix (blanc plein) et pour son trait WiFi, posé sur le plateau (dessus à 44,5 cm), l'écran incliné vers l'arrière.
-    const laptop = table.children.find((child) => child.userData.laptop === true) as THREE.Group
-    expect(laptop.userData.solid).toBe(true)
-    expect(laptop.position.y).toBeCloseTo(0.445)
-    expect(laptop.children[laptop.children.length - 1].rotation.x).toBeLessThan(0)
-    expect(meshes[0].material).toBe(m.woodOld)
-    expect(meshes[0].position.y).toBe(0.42)
-    const legs = meshes.filter((mesh) => sizeOf(mesh).height === 0.4)
-    expect(legs.map((leg) => [leg.position.x, leg.position.z])).toEqual([
-      [-0.6, -0.26],
-      [-0.6, 0.26],
-      [0.6, -0.26],
-      [0.6, 0.26],
-    ])
-    for (const leg of legs) expect(leg.material).toBe(m.metal)
-  })
-
-  it('le fauteuil colonial : cuir sur bois sombre, dossier incliné, deux accoudoirs en boucle symétriques', () => {
-    const m = furnitureMaterials()
-    const group = armchair(m)
-    const meshes = meshesOf(group)
-    expect(meshes.filter((mesh) => mesh.material === m.leather)).toHaveLength(2)
-    expect(meshes.filter((mesh) => mesh.material !== m.leather && mesh.material !== m.woodDark)).toHaveLength(0)
-    const loops = meshes.filter((mesh) => mesh.geometry.type === 'TorusGeometry')
-    expect(loops.map((loop) => loop.position.toArray())).toEqual([
-      [-0.33, 0.33, 0.17],
-      [0.33, 0.33, 0.17],
-    ])
-    const back = group.children.find((child) => child.type === 'Group') as THREE.Group
-    expect(back.rotation.x).toBe(-0.28)
-    expect(back.children).toHaveLength(3)
   })
 
   it('le coin télé : la dalle éteinte au mur ouest, le meuble dessous, le pouf, et la photo du cadre posé au sol', () => {

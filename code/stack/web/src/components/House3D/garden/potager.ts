@@ -1,5 +1,11 @@
 import { named, plantAt } from '@/components/House3D/legend'
 import * as THREE from 'three'
+import { raisedBed, rebarTunnel, TRELLIS_BED, trellisBed, wirePanel } from '@house/objects/beds'
+import { tuftsOf, woodOf } from '@house/objects/branches'
+import { pallet, waterTank } from '@house/objects/garden'
+import { roundLaurel } from '@house/objects/laurel'
+import { peachTree } from '@house/objects/trees'
+import { spread } from '@/components/House3D/place'
 import { PLAN_GARAGE_CORNERS } from '@/components/Lights/constants'
 import { BASE, POTAGER_CAMERA } from '@/components/House3D/constants'
 import { faceted } from '@/components/House3D/materials'
@@ -9,11 +15,8 @@ import { GRASS, HEDGE, LOT, LOW, POTAGER_SHIFT, TERRACE } from './constants'
 import { SITE } from './layout'
 import { LIGHT_WELL } from './lightWellPlace'
 import { gardenX, gardenZ, planOf } from './plan'
-import { peachTree } from './trees'
-import { roundLaurel } from './laurel'
-import { tuftsOf, woodOf } from './branches'
 
-/** Un bac du potager : son milieu (m, comptés depuis le coin nord-ouest de la maison : `north` vers le nord, `west` vers l'ouest), ses côtés, sa hauteur, et la couleur de sa bâche. */
+/** La place d'un bac du potager : son milieu (m, comptés depuis le coin nord-ouest de la maison : `north` vers le nord, `west` vers l'ouest), ses côtés, sa hauteur, et la couleur de sa bâche. */
 interface Bed {
   north: number
   west: number
@@ -21,7 +24,7 @@ interface Bed {
   alongZ: number
   tall: number
   dark?: boolean
-  /** Un des deux grands bacs contre la haie : planches croisées aux angles, bâche jusqu'à la terre, restée basse. */
+  /** Un des deux grands bacs à treille contre la haie (`trellisBed`). */
   big?: boolean
 }
 
@@ -43,87 +46,15 @@ const BEDS: Bed[] = [
   { north: ROW - 0.1, west: 7.1, alongX: 1.8, alongZ: 1, tall: 0.45 },
   // Le bac carré : dans le rang du bac du treillis (mêmes bords nord et sud), et son bord ouest au droit de celui du grand bac de gauche.
   { north: AGAINST_HEDGE - 0.45 - 0.4 - 0.5, west: 7.1, alongX: 1, alongZ: 1, tall: 0.45 },
-  { north: AGAINST_HEDGE, west: 6.6, alongX: 0.9, alongZ: 2, tall: 0.85, dark: true, big: true },
-  { north: AGAINST_HEDGE, west: 4.4, alongX: 0.9, alongZ: 2, tall: 0.85, dark: true, big: true },
+  { north: AGAINST_HEDGE, west: 6.6, ...TRELLIS_BED, big: true },
+  { north: AGAINST_HEDGE, west: 4.4, ...TRELLIS_BED, big: true },
 ]
-/** L'épaisseur des planches d'un bac, leur hauteur, et la largeur du plat qui le coiffe (m). */
-const BOARD = { thick: 0.045, tall: 0.095, cap: 0.14 }
-
-/**
- * Un bac : des planches empilées sur ses quatre côtés, un large plat de bois grisé par le temps qui le coiffe (il déborde un peu), une bâche (grise ou blanche) qui dépasse en haut, et la terre dedans.
- * Un grand bac (`big`, d'après photos) : ses planches se croisent aux angles (un rang sur deux s'arrête avant l'angle et laisse voir le montant sombre), deux teintes de bois alternent, son plat est du même
- * bois que lui, et sa bâche grise descend le long des parois jusqu'à la terre, 12 cm sous le bord.
- */
-const bed = (group: THREE.Group, { north, west, alongX, alongZ, tall, dark, big }: Bed, wood: THREE.Material, top_: THREE.Material, soil: THREE.Material, floor: number): void => {
-  const [x, z] = [SITE.house[1] + north, SITE.house[2] - west + POTAGER_SHIFT]
-  const { thick, cap } = BOARD
-  const rows = Math.round(tall / BOARD.tall)
-  const row = tall / rows
-  const other = big ? standard(woodTexture(0xb98c58, 213), 0.85) : wood
-  for (let index = 0; index < rows; index += 1) {
-    const y = floor + row * (index + 0.5)
-    const short = big && index % 2 === 1 ? thick * 2 : 0
-    const plank = index % 3 === 1 ? other : wood
-    for (const side of [-1, 1]) {
-      group.add(box(thick, row - 0.004, alongZ - short, plank, x + side * (alongX / 2 - thick / 2), y, z), box(alongX - thick * 2, row - 0.004, thick, plank, x, y, z + side * (alongZ / 2 - thick / 2)))
-    }
-  }
-  const top = floor + tall
-  const liner = standard(dark ? 0x3a3d42 : 0xe6e2d8, 0.9)
-  if (big) {
-    const post = standard(0x2b2019, 0.95)
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) group.add(box(thick - 0.006, tall - 0.01, thick - 0.006, post, x + sx * (alongX / 2 - thick / 2), floor + tall / 2, z + sz * (alongZ / 2 - thick / 2)))
-  }
-  // Où la bâche tombe (au nu du plat pour un grand bac, sinon contre les planches), de combien, et la terre.
-  const inset = big ? cap - 0.025 + 0.003 : thick + 0.002
-  const sunk = big ? 0.12 : 0.08
-  const [linerTall, linerMid] = big ? [sunk + 0.036, top + 0.036 - (sunk + 0.036) / 2] : [0.09, top - 0.04]
-  for (const side of [-1, 1]) {
-    group.add(box(cap, 0.03, alongZ + 0.05, top_, x + side * (alongX / 2 + 0.025 - cap / 2), top + 0.015, z), box(alongX + 0.05 - cap * 2, 0.03, cap, top_, x, top + 0.015, z + side * (alongZ / 2 + 0.025 - cap / 2)))
-    group.add(box(0.004, linerTall, alongZ - inset * 2, liner, x + side * (alongX / 2 - inset), linerMid, z), box(alongX - inset * 2, linerTall, 0.004, liner, x, linerMid, z + side * (alongZ / 2 - inset)))
-  }
-  group.add(box(alongX - inset * 2 - 0.006, 0.02, alongZ - inset * 2 - 0.006, soil, x, top - sunk, z))
-}
-
-/** Un panneau de grillage : des fils en long et en travers, debout dans le plan y-z, son bas à l'origine du groupe rendu (on le penche ensuite). */
-const wirePanel = (long: number, tall: number, pitchLong: number, pitchTall: number, thick: number, material: THREE.Material): THREE.Group => {
-  const panel = new THREE.Group()
-  for (let y = 0; y <= tall + 0.001; y += pitchTall) panel.add(box(thick, thick, long, material, 0, y, 0))
-  for (let z = -long / 2; z <= long / 2 + 0.001; z += pitchLong) panel.add(box(thick, tall, thick, material, 0, tall / 2, z))
-  return panel
-}
-
 /** Un claustra : deux poteaux et des lattes horizontales ajourées, d'un point à l'autre (le long de x ou de z), haut de 1,80 m (ou de `tall`). */
 const screen = (group: THREE.Group, from: [number, number], to: [number, number], wood: THREE.Material, floor: number = GRASS, tall = 1.8): void => {
   const [long, alongX] = [Math.hypot(to[0] - from[0], to[1] - from[1]), from[1] === to[1]]
   const [x, z] = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]
   for (const [postX, postZ] of [from, to]) group.add(box(0.07, tall, 0.07, wood, postX, floor + tall / 2, postZ))
   for (let y = 0.06; y < tall; y += 0.065) group.add(alongX ? box(long, 0.045, 0.02, wood, x, floor + y, z + 0.045) : box(0.02, 0.045, long, wood, x + 0.045, floor + y, z))
-}
-
-/** Une palette de bois, longue d'un mètre le long de z et large de `wide` le long de x (1 m par défaut), haute de `tall` : trois semelles en bas, trois rangs de dés, et un plancher de cinq planches ajourées. */
-const pallet = (group: THREE.Group, x: number, z: number, floor: number, tall: number, wide = 1): void => {
-  const wood = standard(woodTexture(0xc2a070, 227), 0.9)
-  for (const row of [-1, 0, 1]) {
-    group.add(box(wide, 0.02, 0.1, wood, x, floor + 0.01, z + row * 0.45))
-    for (const block of [-1, 0, 1]) group.add(box(0.12, tall - 0.04, 0.1, wood, x + block * (wide / 2 - 0.06), floor + tall / 2, z + row * 0.45))
-  }
-  for (let plank = 0; plank < 5; plank += 1) group.add(box(0.14, 0.02, 1, wood, x - wide / 2 + 0.07 + plank * ((wide - 0.14) / 4), floor + tall - 0.01, z))
-}
-
-/** Une cuve à eau cubique de 1 m (un cubitainer) : une palette de bois qui la tient 14 cm au-dessus de l'herbe, une cuve de plastique blanc laiteux dans une cage de tubes d'acier, un bouchon noir au milieu du dessus (pas d'ouverture en bas). */
-const waterTank = (group: THREE.Group, x: number, z: number, floor: number): void => {
-  const plastic = standard(0xe8edf0, 0.35)
-  const steel = standard(0x8d9298, 0.5, 0.6)
-  const black = standard(0x17181a, 0.6)
-  pallet(group, x, z, floor, 0.14)
-  group.add(box(0.94, 0.84, 0.94, plastic, x, floor + 0.56, z))
-  // La cage : quatre montants aux coins, et des tubes qui ceinturent la cuve à quatre hauteurs.
-  for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) group.add(box(0.02, 0.86, 0.02, steel, x + sx * 0.49, floor + 0.57, z + sz * 0.49))
-  for (const height of [0.26, 0.5, 0.74, 0.99]) {
-    for (const side of [-1, 1]) group.add(box(0.98, 0.014, 0.014, steel, x, floor + height, z + side * 0.49), box(0.014, 0.014, 0.98, steel, x + side * 0.49, floor + height, z))
-  }
-  group.add(cylinder(0.08, 0.08, 0.05, black, x, floor + 1.025, z, 16))
 }
 
 /** L'emprise du potager, sans touffes d'herbe (m, axes de la scène) : le local des cuves au sud, les bacs et le paillis, jusqu'à 20 cm du cerisier à l'est. */
@@ -159,33 +90,23 @@ export const potager = (group: THREE.Group): void => {
   group.add(box(mulch.x1 - mulch.x0, 0.02, mulch.z1 - mulch.z0, standard(0x4a3324, 1), (mulch.x0 + mulch.x1) / 2, floor + 0.004, (mulch.z0 + mulch.z1) / 2))
   const log = standard(woodTexture(0x9c7a52, 233), 0.9)
   for (let at = mulch.x0 + 0.03; at < mulch.x1 - 0.3; at += 0.055) group.add(cylinder(0.026, 0.026, 0.16, log, at, floor + 0.05, mulch.z0 - 0.026, 6))
-  for (const item of BEDS) bed(group, item, wood, item.big ? wood : weathered, soil, floor)
-  // Les deux grands bacs contre la haie (d'après photos) : dans chacun, deux poteaux plantés aux coins du côté de la haie ; chaque poteau porte deux bras (une paire de lames qui le prend en sandwich)
-  // qui avancent vers le sud au-dessus du bac, chacun soutenu par une jambe de force ; des fers à béton gris vont d'un bras à l'autre du même bac (pas d'un bac à l'autre). Des concombres y grimpent.
+  // Les bacs : deux modèles de `@house/objects`, le bac ordinaire et le grand bac à treille ; les matériaux sont partagés d'un bac à l'autre.
   const frame = standard(woodTexture(0xa9773f, 251), 0.8)
   const rebar = standard(0x8d9298, 0.5, 0.6)
+  for (const { north, west, big, ...size } of BEDS) spread(group, big ? trellisBed({ wood, soil, frame, rebar }) : raisedBed({ ...size, wood, top: weathered, soil }), house[1] + north, floor, zOf(west))
+  // Les deux grands bacs contre la haie (d'après photos) : dans chacun, deux poteaux plantés aux coins du côté de la haie ; chaque poteau porte deux bras (une paire de lames qui le prend en sandwich)
+  // qui avancent vers le sud au-dessus du bac, chacun soutenu par une jambe de force ; des fers à béton gris vont d'un bras à l'autre du même bac (pas d'un bac à l'autre). Des concombres y grimpent.
   const cucumberStems = woodOf(faceted(0x5d8f3c, 0.9))
   const cucumberLeaves = tuftsOf([0x3d7a34, 0x4a8a3c, 0x33692d].map((color) => faceted(color, 0.9)))
   const cucumberFlowers = tuftsOf([faceted(0xf2c42e, 0.6)], 1)
   const cucumbers = tuftsOf([0x2f5e2a, 0x3c7333].map((color) => faceted(color, 0.6)), 1)
   const cucumberRand = seeded(283)
-  const postInset = BOARD.cap - 0.025 + 0.055
+  const { postInset, outs } = TRELLIS_BED
   const postX = house[1] + AGAINST_HEDGE + 0.45 - postInset
-  const levels = [floor + 1.4, floor + 1.93]
-  const outs = [0.3, 0.62]
+  const levels = TRELLIS_BED.levels.map((level) => floor + level)
   for (const { west, alongZ, tall } of BEDS.filter((item) => item.big)) {
     const soilTop = floor + tall - 0.12
     const [zA, zB] = [zOf(west) - (alongZ / 2 - postInset), zOf(west) + (alongZ / 2 - postInset)]
-    for (const z of [zA, zB]) {
-      group.add(box(0.09, floor + 2.04 - soilTop, 0.09, frame, postX, (floor + 2.04 + soilTop) / 2, z))
-      for (const y of levels) {
-        for (const lame of [-1, 1]) group.add(box(0.72, 0.07, 0.025, frame, postX - 0.3, y, z + lame * 0.058))
-        const brace = box(0.54, 0.07, 0.045, frame, postX - 0.045 - 0.1775, y - 0.035 - 0.2025, z)
-        brace.rotation.z = Math.atan2(0.405, -0.355)
-        group.add(brace)
-      }
-    }
-    for (const y of levels) for (const out of outs) group.add(noShadow(box(0.012, 0.012, zB - zA + 0.1, rebar, postX - out, y + 0.011, (zA + zB) / 2)))
     // Les concombres : des pieds plantés dans la terre du bac, dont la tige monte jusqu'au fer du bas, le suit un peu puis gagne celui du haut ; de grandes feuilles tout du long, des fleurs jaunes, des concombres qui pendent.
     for (let plant = 0; plant < 4; plant += 1) {
       const out = outs[plant % 2]
@@ -221,13 +142,7 @@ export const potager = (group: THREE.Group): void => {
   group.add(box(mulch.x0 - 0.12 - SITE.stepLine - 0.005, crossTall, 0.12, standard(0xcbc7bd, 0.95), (mulch.x0 - 0.12 + SITE.stepLine + 0.005) / 2, -LOW + crossTall / 2, mulch.z0 - 0.026))
   // Le treillis : deux panneaux de fers rouillés penchés l'un vers l'autre, au-dessus du long bac.
   const trellis = BEDS[1]
-  const rust = standard(0x7a4a32, 0.8, 0.3)
-  for (const side of [-1, 1]) {
-    const panel = wirePanel(2.4, 1.3, 0.15, 0.15, 0.007, rust)
-    panel.position.set(house[1] + trellis.north + side * 0.45, floor + trellis.tall, house[2] - trellis.west + POTAGER_SHIFT)
-    panel.rotation.z = side * 0.35
-    group.add(panel)
-  }
+  spread(group, rebarTunnel(), house[1] + trellis.north, floor + trellis.tall, zOf(trellis.west))
   // Des haricots grimpants sur ce treillis : sur chaque panneau, des tiges qui montent de la terre en serpentant, des feuilles tout du long, et des gousses qui pendent.
   const beanRand = seeded(271)
   const [trellisX, trellisBase, trellisZ] = [house[1] + trellis.north, floor + trellis.tall, zOf(trellis.west)]
@@ -494,6 +409,7 @@ export const potager = (group: THREE.Group): void => {
   // (À 75 cm de la face de la haie de l'arc, là où elle est le plus près de lui.)
   const meshX = house[1] + 3.3
   const mesh = { long: 3, tall: 1.8, x: meshX, z: hedgeAt(meshX - 1.5) + HEDGE.thickness / 2 + 0.75 }
+  const rust = standard(0x7a4a32, 0.8, 0.3)
   const meshPanel = wirePanel(mesh.long, mesh.tall, 0.15, 0.15, 0.007, rust)
   meshPanel.position.set(mesh.x, floor, mesh.z)
   meshPanel.rotation.y = Math.PI / 2
@@ -618,8 +534,8 @@ export const potager = (group: THREE.Group): void => {
   const [stackFrom, stackTo] = [SITE.stepLine + 0.015, cornerX - 0.05]
   for (const side of [0, 1]) {
     const tankZ = cornerZ - 0.6 - side * 1.05
-    for (let level = 0; level < 3; level += 1) pallet(group, (stackFrom + stackTo) / 2, tankZ, -LOW + step * level, step, stackTo - stackFrom)
-    waterTank(group, cornerX - 0.55, tankZ, high + 0.002)
+    for (let level = 0; level < 3; level += 1) spread(group, pallet({ tall: step, wide: stackTo - stackFrom }), (stackFrom + stackTo) / 2, -LOW + step * level, tankZ)
+    spread(group, waterTank(), cornerX - 0.55, high + 0.002, tankZ)
   }
 }
 
