@@ -183,7 +183,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   const legend = createLegend(host, parts.root, camera)
   const warnings = createMotionWarnings(parts.root)
   // Les câbles dessinés (rose-rouge) : montrés en mode édition, ou avec les traits de la box quand on la clique.
-  const cableMode = { editing: false, box: false }
+  const cableMode = { box: false }
   // Un clic sur un oiseau : la vue le suit (voir `createBirdFollow`).
   const picking = createPicking({ host, canvas, camera, controls, root: parts.root, lighting, tv, warnings: warnings.sprites, actions: hooks.actions, invalidate, bird: follow, onBox: (on) => {
     cableMode.box = on
@@ -197,14 +197,6 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     invalidate()
   }
   lookFrom(START, START_TARGET)
-  // Le zoom sur un point (le bout d'un câble) : la vue le prend pour cible et s'en approche à 1,2 m, sans changer de direction.
-  const focusOn = (point: [number, number, number]) => {
-    const back = camera.position.clone().sub(controls.target).setLength(1.2)
-    controls.target.set(point[0], point[1], point[2])
-    camera.position.copy(controls.target).add(back)
-    controls.update()
-    invalidate()
-  }
 
   const resize = () => {
     const width = host.clientWidth
@@ -238,10 +230,10 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   ])
   // Et les barres de signal WiFi des appareils (clims, prise du radiateur, Player), au-dessus des étiquettes.
   const signals = createSignalLabels(parts.root)
-  // Les câbles du mode édition, dessinés par-dessus la scène construite (la vue Matrix les laisse tels quels).
+  // Les câbles de la maison, dessinés par-dessus la scène construite (la vue Matrix les laisse tels quels).
   const cables = createCables(parts.root)
   const refreshCables = (): void => {
-    cables.show(cableMode.editing || cableMode.box)
+    cables.show(cableMode.box)
     invalidate()
   }
   let matrixShown = false
@@ -299,10 +291,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
     daylightNow = daylight
     lightSun()
-  }, controls, lighting, spill: createSpill(parts.root), labels, signals, cables, cableEdit: (on) => {
-      cableMode.editing = on
-      refreshCables()
-    }, ports, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), focus: focusOn, reach: picking.setReach, topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, links: picking.showLinks, spotlights: (states) => {
+  }, controls, lighting, spill: createSpill(parts.root), labels, signals, cables, ports, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), reach: picking.setReach, topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, links: picking.showLinks, spotlights: (states) => {
       showSpotlights(states)
       invalidate()
     }, fields: (on) => {

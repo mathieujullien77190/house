@@ -86,8 +86,6 @@ export interface SceneHandle {
   signals: SignalLabels
   /** Les câbles dessinés en mode édition (les deux vues). */
   cables: CableLayer
-  /** Le mode édition des câbles est allumé : les câbles dessinés sont montrés (sinon, seulement quand on clique sur la box). */
-  cableEdit: (on: boolean) => void
   /** Les voyants de port des deux switchs PoE (les deux vues). */
   ports: PortLights
   /** Les warnings de mouvement au-dessus des caméras (les deux vues). */
@@ -97,8 +95,6 @@ export interface SceneHandle {
   resetView: () => void
   /** Ce que la box relie et qui répond (`reachOf`) : la couleur de ses traits en vue Matrix, verte joignable, rouge sinon. */
   reach: (reach: Record<string, Reach>) => void
-  /** Le zoom sur un point de la scène (le bout du câble qu'on dessine). */
-  focus: (point: [number, number, number]) => void
   topView: () => void
   /** La vue « Matrix » : seulement les arêtes de la scène, en vert sur fond noir, et les caméras telles quelles. */
   matrix: (on: boolean) => void

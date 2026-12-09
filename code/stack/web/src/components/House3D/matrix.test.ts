@@ -567,6 +567,18 @@ describe('createSignalLabels', () => {
     }
   })
 
+  it('le répéteur WiFi : ses barres partent de son boîtier, pas du groupe resté à l’origine', () => {
+    stubCanvasContext(null)
+    const root = new THREE.Group()
+    const extender = new THREE.Group()
+    extender.userData.wifiExtender = true
+    boxAt('extender-body', extender).position.set(2, 1, 3)
+    root.add(extender)
+    createSignalLabels(root)
+    const sprite = root.children.find((child) => (child as THREE.Sprite).isSprite) as THREE.Sprite
+    expect(sprite.position.toArray()).toEqual([2, expect.closeTo(1.35), 3])
+  })
+
   it('les barres allumées à la couleur du niveau, les autres grises et pâles ; un niveau inchangé n’est pas redessiné', () => {
     const context = fakeContext2d()
     const fills: [string, number][] = []

@@ -314,6 +314,9 @@ const wiredStage = (bare = false) => {
     at(70, { googleHome: true })
     at(80, { laptop: true })
     at(90, { phone: true })
+    // Le répéteur WiFi (deux morceaux marqués : un seul trait).
+    at(92, { wifiExtender: true })
+    at(93, { wifiExtender: true })
     at(100, { tv: true })
   }
   // Les quatre volets : fermé (cuisine) ou ouvert (les autres).
@@ -384,13 +387,13 @@ describe('createPicking : les traits de la vue Matrix', () => {
   it('la box : un trait WiFi par appareil, vert s’il répond, orange pour une clim éteinte, rouge sinon ; la couleur suit `setReach`', () => {
     const { picking, colors, onBox, links } = wiredStage()
     picking.setMatrix(true)
-    // Sans état connu : tout est rouge (neuf appareils : une clim, deux cartes, le radiateur, le groupe extérieur de la pompe à chaleur, le frigo, la Google Home, le portable, le téléphone).
+    // Sans état connu : tout est rouge (dix appareils : une clim, deux cartes, le radiateur, le groupe extérieur de la pompe à chaleur, le frigo, la Google Home, le portable, le téléphone, le répéteur WiFi).
     picking.showLinks('freebox')
-    expect(colors()).toEqual(Array.from({ length: 9 }, () => REACH_COLORS.down))
+    expect(colors()).toEqual(Array.from({ length: 10 }, () => REACH_COLORS.down))
     expect(onBox).toHaveBeenLastCalledWith(true)
     // Le trait du groupe extérieur suit la clim qui le relaie (`HEAT_PUMP_UNIT`), ici éteinte.
-    picking.setReach({ 'ac:salon': 'on', [`ac:${HEAT_PUMP_UNIT}`]: 'off', 'esp-shutters': 'off', plug: 'on', fridge: 'on', 'google-home': 'on', laptop: 'down', phone: 'on' })
-    expect(colors()).toEqual([REACH_COLORS.on, REACH_COLORS.off, REACH_COLORS.down, REACH_COLORS.on, REACH_COLORS.off, REACH_COLORS.on, REACH_COLORS.on, REACH_COLORS.down, REACH_COLORS.on])
+    picking.setReach({ 'ac:salon': 'on', [`ac:${HEAT_PUMP_UNIT}`]: 'off', 'esp-shutters': 'off', plug: 'on', fridge: 'on', 'google-home': 'on', laptop: 'down', phone: 'on', extender: 'on' })
+    expect(colors()).toEqual([REACH_COLORS.on, REACH_COLORS.off, REACH_COLORS.down, REACH_COLORS.on, REACH_COLORS.off, REACH_COLORS.on, REACH_COLORS.on, REACH_COLORS.down, REACH_COLORS.on, REACH_COLORS.on])
     picking.showLinks('none')
     expect(onBox).toHaveBeenLastCalledWith(false)
     expect(links.children).toHaveLength(0)

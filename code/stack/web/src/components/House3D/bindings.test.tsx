@@ -198,7 +198,6 @@ const fakeScene = () => {
     ports: { apply: vi.fn() },
     cables: { apply: vi.fn() },
     reach: vi.fn(),
-    cableEdit: vi.fn(),
     setSun: vi.fn(),
     warnings: { apply: vi.fn(), sprites: [] },
     invalidate: vi.fn(),
@@ -238,7 +237,6 @@ describe('useSceneBindings', () => {
     expect(handle.reach).toHaveBeenCalledWith({})
     expect(handle.ports.apply).toHaveBeenCalledWith({})
     expect(handle.cables.apply).toHaveBeenCalledWith([])
-    expect(handle.cableEdit).toHaveBeenCalledWith(false)
     expect(handle.tintCameras).toHaveBeenCalledWith({ a: 'on' })
     expect(handle.matrixTheme).toHaveBeenCalledWith(false)
     expect(handle.tintDevices).toHaveBeenCalledWith({ salon: true, plug: true })
@@ -262,14 +260,13 @@ describe('useSceneBindings', () => {
     // Le soleil à sa vraie place (sunAt absent : l'instant 0).
     expect(handle.setSun).toHaveBeenLastCalledWith(expect.anything())
   })
-  it('les traits de la box, les voyants de port, les câbles et le mode édition suivent leur état', () => {
+  it('les traits de la box, les voyants de port et les câbles suivent leur état', () => {
     const { handle, ref } = fakeScene()
-    const state = { ...base(), reachKey: '{"salon":"on"}', portsKey: '{"1:3":true}', cablesKey: '[{"id":"c1","points":[]}]', cablesEditing: true }
+    const state = { ...base(), reachKey: '{"salon":"on"}', portsKey: '{"1:3":true}', cablesKey: '[{"id":"c1","points":[]}]' }
     renderHook(() => useSceneBindings(ref, state, '{}', 'light'))
     expect(handle.reach).toHaveBeenCalledWith({ salon: 'on' })
     expect(handle.ports.apply).toHaveBeenCalledWith({ '1:3': true })
     expect(handle.cables.apply).toHaveBeenCalledWith([{ id: 'c1', points: [] }])
-    expect(handle.cableEdit).toHaveBeenCalledWith(true)
   })
   it('le voyant du radiateur : gris éteint ou inconnu, en vue Matrix vert allumé et rouge éteint', () => {
     const { plugLed, ref } = fakeScene()

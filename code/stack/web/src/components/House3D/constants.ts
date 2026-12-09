@@ -393,36 +393,9 @@ export const ESP_CONTROLS: Record<string, string[]> = { shutters: ['cuisine'], s
 /** La couleur du trait de la carte vers ce qu'elle commande. */
 export const ESP_LINK_COLOR = 0xffffff
 
-/**
- * Les câbles dessinés en mode édition : tous partent du coin intérieur droit de la maison quand on regarde le bureau (la façade sud aux baies, `ROOM.xMin`, et le mur est du bureau, `ROOM.zMax`), à terre,
- * et avancent par pas de 5 cm. Les directions sont celles de qui regarde le bureau (vers +z) : droite = −x, gauche = +x, avant = +z (vers le mur), arrière = −z.
- */
-export const CABLE_START: [number, number, number] = [ROOM.xMin + 0.05, 0.03, ROOM.zMax - 0.05]
-export const CABLE_STEP = 0.05
-export const CABLE_DIRECTIONS = { up: [0, 1, 0], down: [0, -1, 0], left: [1, 0, 0], right: [-1, 0, 0], forward: [0, 0, 1], backward: [0, 0, -1] } as const
-export type CableDirection = keyof typeof CABLE_DIRECTIONS
 /** Le rayon d'un câble (6 mm) et sa couleur : un rose tirant sur le rouge (le réseau câblé, RJ45). */
 export const CABLE_RADIUS = 0.006
 export const CABLE_COLOR = 0xff3d81
-
-/** Le mode édition des câbles : le bouton, les six flèches (dans l'ordre où elles s'affichent) et les textes. */
-export const CABLES_LABEL = 'Câbles'
-export const CABLE_ADD_LABEL = 'Ajouter un câble'
-export const CABLE_DONE_LABEL = 'Fini'
-export const CABLE_UNDO_LABEL = 'Annuler'
-export const CABLE_DELETE_LABEL = 'Supprimer'
-export const CABLE_EDIT_LABEL = (rank: number): string => `Câble ${rank}`
-export const CABLE_FOCUS_LABEL = 'Zoom sur le bout'
-export const CABLE_MOVES: { id: CableDirection; label: string }[] = [
-  { id: 'up', label: '↑ Monter' },
-  { id: 'down', label: '↓ Descendre' },
-  { id: 'left', label: '← Gauche' },
-  { id: 'right', label: '→ Droite' },
-  { id: 'forward', label: '↗ Avant' },
-  { id: 'backward', label: '↙ Arrière' },
-]
-export const CABLES_COUNT_TEXT = (count: number): string => (count === 0 ? 'Aucun câble' : count === 1 ? '1 câble' : `${count} câbles`)
-export const CABLES_HINT = 'Chaque câble part du coin à droite quand on regarde le bureau, à terre. Chaque flèche l’allonge de 5 cm ; droite, gauche, avant et arrière sont ceux de qui regarde le bureau.'
 
 /** Le jaune du pont Hue en vue Matrix, et celui de ses traits vers les lampes. */
 const HUE_COLOR = 0xffd400

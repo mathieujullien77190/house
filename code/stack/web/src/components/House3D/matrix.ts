@@ -343,7 +343,7 @@ export interface SignalLabels {
 }
 
 /** Au-dessus de l'étiquette de température d'une clim (posée à 0,3 m de l'unité), au-dessus des cercles du radiateur, au-dessus de la télé du salon. */
-const SIGNAL_RISE = { ac: 0.6, plug: 0.75, player: 0.55, esp: 0.3, espServos: 0.6 }
+const SIGNAL_RISE = { ac: 0.6, plug: 0.75, player: 0.55, esp: 0.3, espServos: 0.6, extender: 0.35 }
 
 /**
  * Au-dessus de chaque appareil WiFi de la scène, trois petites barres de hauteur croissante comme sur un téléphone : 3 vertes (bon), 2 orange (moyen), 1 rouge (faible), grises inconnu
@@ -372,6 +372,8 @@ export const createSignalLabels = (root: THREE.Object3D): SignalLabels => {
     const ac = object.userData.acUnit as string | undefined
     if (ac) at(ac, object, SIGNAL_RISE.ac)
     else if (object.userData.plug === true) at('plug', object, SIGNAL_RISE.plug)
+    // Le groupe du répéteur est à l'origine : ses barres partent de son boîtier.
+    else if (object.userData.wifiExtender === true) at('extender', object.children[0], SIGNAL_RISE.extender)
     else if (object.userData.tv === true && object.userData.tvFacing === undefined) at('player', object, SIGNAL_RISE.player)
     else if (typeof object.userData.espBoard === 'string') at(`esp-${object.userData.espBoard}`, object, object.userData.espBoard === 'servos' ? SIGNAL_RISE.espServos : SIGNAL_RISE.esp)
   })

@@ -22,18 +22,6 @@ const props = (over: Partial<House3DUIProps> = {}): House3DUIProps => ({
   onReset: vi.fn(),
   lit: 2,
   lamps: 5,
-  canEdit: true,
-  editing: false,
-  drawing: false,
-  cableIds: [],
-  onEditCable: vi.fn(),
-  onEdit: vi.fn(),
-  onAddCable: vi.fn(),
-  onMoveCable: vi.fn(),
-  onUndoCable: vi.fn(),
-  onDeleteCable: vi.fn(),
-  onFocusCable: vi.fn(),
-  onFinishCable: vi.fn(),
   hostRef: createRef<HTMLDivElement>(),
   ...over,
 })
@@ -78,7 +66,7 @@ describe('House3DUI', () => {
     expect(p.onLight).toHaveBeenCalledWith('now')
   })
   it('en vue Matrix (l’ouverture d’un téléphone) : le bouton de la vue normale reste là, la légende non, ni onglets d’images', () => {
-    render(<House3DUI {...props({ matrixOn: true, canEdit: false })} />)
+    render(<House3DUI {...props({ matrixOn: true })} />)
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue normale', 'Projets', 'Champ des caméras'])
     expect(screen.queryByRole('button', { name: 'Légende' })).toBeNull()
     expect(screen.queryByRole('tab', { name: /^Vue \d$/ })).toBeNull()
@@ -111,37 +99,8 @@ describe('House3DUI', () => {
     expect(screen.queryByRole('button', { name: 'Champ des caméras' })).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Box' })).toBeNull()
   })
-  it('le mode édition des câbles : le bouton Câbles, un bouton par câble gardé, ajouter', () => {
-    const p = props({ editing: true, cableIds: ['a', 'b'] })
-    render(<House3DUI {...p} />)
-    expect(screen.getByRole('button', { name: 'Câbles' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Câbles' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un câble' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Câble 2' }))
-    expect(p.onEdit).toHaveBeenCalledTimes(1)
-    expect(p.onAddCable).toHaveBeenCalledTimes(1)
-    expect(p.onEditCable).toHaveBeenCalledWith('b')
-    expect(document.body.textContent).toContain('2 câbles')
-  })
-  it('un câble en cours : six flèches, annuler, zoom, supprimer, fini', () => {
-    const p = props({ editing: true, drawing: true })
-    render(<House3DUI {...p} />)
-    fireEvent.click(screen.getByRole('button', { name: '↑ Monter' }))
-    expect(p.onMoveCable).toHaveBeenCalledWith('up')
-    expect(screen.getAllByRole('button', { name: /^[↑↓←→↗↙]/ })).toHaveLength(6)
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Zoom sur le bout' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Fini' }))
-    expect(p.onUndoCable).toHaveBeenCalledTimes(1)
-    expect(p.onFocusCable).toHaveBeenCalledTimes(1)
-    expect(p.onDeleteCable).toHaveBeenCalledTimes(1)
-    expect(p.onFinishCable).toHaveBeenCalledTimes(1)
-    expect(screen.queryByRole('button', { name: 'Ajouter un câble' })).toBeNull()
-  })
-  it('sans le droit d’éditer (téléphone) : pas de bouton Câbles, même si le mode était allumé', () => {
-    render(<House3DUI {...props({ canEdit: false, editing: true })} />)
+  it('aucun bouton d’édition des câbles', () => {
+    render(<House3DUI {...props()} />)
     expect(screen.queryByRole('button', { name: 'Câbles' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Ajouter un câble' })).toBeNull()
   })
 })

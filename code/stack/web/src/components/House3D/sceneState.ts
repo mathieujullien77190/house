@@ -68,7 +68,10 @@ export const signalsOf = (units: AcUnit[] | null, plug: PlugState | null, box: B
   const shutters = esp.find((device) => device.name.toLowerCase().includes('volet'))
   const servos = esp.find((device) => device !== shutters)
   const dbmOf = (device: { signal?: number | null }): number | null => (typeof device.signal === 'number' ? device.signal : null)
+  // Le répéteur WiFi (appareil de la box nommé `wifi-extender`).
+  const extender = box?.devices.find((device) => device.name.toLowerCase() === 'wifi-extender')
   return {
+    ...(extender ? { extender: dbmOf(extender) } : {}),
     ...Object.fromEntries((units ?? []).map((unit) => [unit.id, unit.reachable ? (unit.rssi ?? null) : null])),
     plug: plug && plug.rssi < 0 ? plug.rssi : null,
     ...(typeof player === 'number' ? { player } : {}),
@@ -97,6 +100,8 @@ export const reachOf = (units: AcUnit[] | null, plug: PlugState | null, box: Box
     phone: (box?.devices ?? []).some((device) => device.name.toLowerCase().includes('core-m6') && device.active) ? 'on' : 'down',
     // L'enceinte Google Home (appareil de la box nommé `google-home`), sur le WiFi.
     'google-home': (box?.devices ?? []).some((device) => device.name.toLowerCase().includes('google') && device.active) ? 'on' : 'down',
+    // Le répéteur WiFi (appareil de la box nommé `wifi-extender`).
+    extender: (box?.devices ?? []).some((device) => device.name.toLowerCase() === 'wifi-extender' && device.active) ? 'on' : 'down',
     'esp-shutters': shutters?.active === true ? 'on' : 'down',
     'esp-servos': servos?.active === true ? 'on' : 'down',
   }

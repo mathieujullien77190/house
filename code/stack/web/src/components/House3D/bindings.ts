@@ -40,8 +40,6 @@ export interface SceneState {
   reachKey?: string
   /** Les câbles dessinés (`Cable[]`, le brouillon compris), en texte JSON. */
   cablesKey?: string
-  /** Le mode édition des câbles est allumé. */
-  cablesEditing?: boolean
   /** L'instant (millisecondes) d'où vient la place du soleil en « Heure actuelle » : pris à l'ouverture de la vue, jamais rafraîchi (recharger la page). */
   sunAt?: number
   /** L'état des ports des deux switchs PoE (`usePortStates`), en texte JSON. */
@@ -109,7 +107,7 @@ export const usePageTheme = (): string => {
  * (et un peu de leur lumière sort par les fenêtres aux volets ouverts), les volets et le ciel dosent le jour, les voyants et les cercles de la vue Matrix suivent la clim, la prise et les caméras.
  */
 export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: SceneState, cameraStates: string, pageTheme: string, motionKinds = '{}'): void => {
-  const { lampsKey, closedKey, acKey, acTempsKey, signalsKey = '{}', reachKey = '{}', cablesKey = '[]', cablesEditing = false, sunAt = 0, portsKey = '{}', plugOn, matrixOn, light, sky, animateUntil, supported } = state
+  const { lampsKey, closedKey, acKey, acTempsKey, signalsKey = '{}', reachKey = '{}', cablesKey = '[]', sunAt = 0, portsKey = '{}', plugOn, matrixOn, light, sky, animateUntil, supported } = state
 
   // Les lampes du pont éclairent la scène : à chaque changement d'état (allumée, intensité, couleur) ou de place.
   useEffect(() => {
@@ -171,10 +169,6 @@ export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: Sc
     current.invalidate()
   }, [scene, portsKey, supported])
 
-  // Le mode édition montre les câbles (sinon ils n'apparaissent qu'avec les traits de la box).
-  useEffect(() => {
-    scene.current?.cableEdit(cablesEditing)
-  }, [scene, cablesEditing, supported])
 
   // Les câbles dessinés (et celui qu'on est en train de dessiner) suivent le mode édition.
   useEffect(() => {

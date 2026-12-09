@@ -146,13 +146,25 @@ describe('signalsOf', () => {
   })
 })
 
+describe('signalsOf et reachOf : le répéteur WiFi', () => {
+  const box = (devices: Partial<BoxDevice>[]): BoxState => ({ devices }) as unknown as BoxState
+  it('l’appareil de la box nommé `wifi-extender` : son signal (null sans mesure) et joignable quand il est actif', () => {
+    const seen = box([{ name: 'WiFi-Extender', signal: -52, active: true }])
+    expect(signalsOf([], null, seen)).toEqual({ plug: null, extender: -52 })
+    expect(reachOf(null, null, seen).extender).toBe('on')
+    const idle = box([{ name: 'wifi-extender', active: false }])
+    expect(signalsOf([], null, idle)).toEqual({ plug: null, extender: null })
+    expect(reachOf(null, null, idle).extender).toBe('down')
+  })
+})
+
 describe('reachOf', () => {
   const plug: PlugState = { alias: 'chauffage', model: 'HS100', on: true, rssi: -60, onTime: 0, timerSeconds: null, offOnMotion: false }
   const box = (devices: Partial<BoxDevice>[]): BoxState => ({ devices }) as unknown as BoxState
   it('une clim répond en marche (on), à l’arrêt (off) ou pas du tout (down) ; la prise : répond ou non', () => {
     const reach = reachOf([unit({}), unit({ id: 'a', power: false }), unit({ id: 'b', reachable: false })], plug, undefined)
     expect(reach).toMatchObject({ 'ac:salon': 'on', 'ac:a': 'off', 'ac:b': 'down', plug: 'on' })
-    expect(reachOf(null, null, undefined)).toEqual({ plug: 'down', fridge: 'down', laptop: 'down', phone: 'down', 'google-home': 'down', 'esp-shutters': 'down', 'esp-servos': 'down' })
+    expect(reachOf(null, null, undefined)).toEqual({ plug: 'down', fridge: 'down', laptop: 'down', phone: 'down', 'google-home': 'down', extender: 'down', 'esp-shutters': 'down', 'esp-servos': 'down' })
   })
   it('le frigo : joignable quand sa prise a répondu', () => {
     expect(reachOf(null, null, undefined, { watts: 62, on: true, rssi: -55 }).fridge).toBe('on')

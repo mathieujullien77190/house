@@ -8,7 +8,6 @@ import House3DUI from './UI'
 import type { Actions } from './engine'
 import { useEffect, useRef, useState } from 'react'
 import { LAMP_PLACES } from '@/components/Lights/constants'
-import type { Cable } from '@/lib/api'
 import { supportsWebGL } from '@/lib/three'
 import { useCables } from '@/lib/useCables'
 import { useAcUnits } from '@/lib/useAcUnits'
@@ -19,8 +18,7 @@ import { useLampPlan } from '@/lib/useLampPlan'
 import { useShutters } from '@/lib/useShutters'
 import { useWeather } from '@/lib/useWeather'
 import { HOUSE_LATITUDE, HOUSE_LONGITUDE } from '@/components/Weather/constants'
-import { extendCable, shortenCable } from './cables'
-import { CABLE_START, SHUTTER_ANIMATE_MS, QUALITY } from './constants'
+import { SHUTTER_ANIMATE_MS, QUALITY } from './constants'
 import { loadLight, saveLight } from './light'
 import { acPowersOf, closedStatesOf, reachOf, sceneLampsOf, shutterOf, signalsOf, temperaturesOf } from './sceneState'
 import { skyOf } from './shutters'
@@ -131,31 +129,8 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
     actions.current = { lamp: toggle, ac: toggleAc, camera: onOpenCamera, plug: togglePlug, shutter: toggleShutter }
   })
   const closedKey = JSON.stringify(closedStatesOf(shutters.state?.shutters))
-  // Le mode édition des câbles : tous partent du même coin et avancent d'un pas à chaque flèche ; « Fini » garde le câble (l'API les range avec la maison).
-  const cableStore = useCables(apiKey)
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState<Cable | null>(null)
-  // Un câble repris (`onEditCable`) garde son identifiant : « Fini » le remet à sa place ; réduit à son départ, il disparaît.
-  const finishCable = (current: Cable | null) => {
-    if (current) {
-      const kept = current.points.length >= 2
-      const known = cableStore.cables.some((cable) => cable.id === current.id)
-      if (known) cableStore.save(cableStore.cables.flatMap((cable) => (cable.id !== current.id ? [cable] : kept ? [current] : [])))
-      else if (kept) cableStore.save([...cableStore.cables, current])
-    }
-    setDraft(null)
-  }
-  // « Supprimer » : le câble en cours disparaît, et s'il était déjà gardé, il est retiré des câbles de la maison.
-  const deleteCable = () => {
-    if (draft && cableStore.cables.some((cable) => cable.id === draft.id)) cableStore.save(cableStore.cables.filter((cable) => cable.id !== draft.id))
-    setDraft(null)
-  }
-  const toggleEditing = () => {
-    if (editing) finishCable(draft)
-    setEditing(!editing)
-  }
-  // Le câble en cours de dessin (ou repris) remplace sa version gardée à l'écran.
-  const cablesKey = JSON.stringify(draft ? [...cableStore.cables.filter((cable) => cable.id !== draft.id), draft] : cableStore.cables)
+  // Les câbles de la maison (`GET /cables`), montrés avec les liaisons de la box en vue Matrix.
+  const cablesKey = JSON.stringify(useCables(apiKey))
 
   // Crée la scène à l'ouverture et la détruit ensuite (le moteur, `engine.ts`).
   useEffect(() => {
@@ -180,7 +155,7 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   // Un warning au-dessus de chaque caméra qui a vu du mouvement (orange, ou violet pour des yeux), tant que son dernier clip n'est pas lu ; aucun pour une caméra
   // dont le mode pluie ou vent s'applique en ce moment (`useMotionKinds`).
   const motionKinds = useMotionKinds(apiKey)
-  useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, signalsKey, reachKey, cablesKey, cablesEditing: editing, sunAt, portsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, motionKinds)
+  useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, signalsKey, reachKey, cablesKey, sunAt, portsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, motionKinds)
 
   const lit = sceneLamps.filter((lamp) => lamp.on && lamp.reachable).length
   return (
@@ -202,25 +177,6 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
       onReset={() => sceneRef.current?.resetView()}
       lit={lit}
       lamps={sceneLamps.length}
-      canEdit={!mobile}
-      editing={editing}
-      drawing={draft !== null}
-      cableIds={cableStore.cables.map((cable) => cable.id)}
-      onEditCable={(id) =>
-        cableStore.cables
-          .filter((cable) => cable.id === id)
-          .forEach((cable) => {
-            setDraft(cable)
-            sceneRef.current?.focus(cable.points[cable.points.length - 1])
-          })
-      }
-      onEdit={toggleEditing}
-      onAddCable={() => setDraft({ id: `c${Date.now().toString(36)}`, points: [CABLE_START] })}
-      onMoveCable={(direction) => setDraft((current) => current && { ...current, points: extendCable(current.points, direction) })}
-      onUndoCable={() => setDraft((current) => current && { ...current, points: shortenCable(current.points) })}
-      onFocusCable={() => draft && sceneRef.current?.focus(draft.points[draft.points.length - 1])}
-      onDeleteCable={deleteCable}
-      onFinishCable={() => finishCable(draft)}
       hostRef={hostRef}
     />
   )

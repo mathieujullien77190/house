@@ -1,54 +1,9 @@
 import * as THREE from 'three'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
-import { createCables, extendCable, shortenCable } from './cables'
-import { CABLE_COLOR, CABLE_START, CABLE_STEP } from './constants'
+import { createCables } from './cables'
+import { CABLE_COLOR } from './constants'
 
 type Points = [number, number, number][]
-
-describe('extendCable', () => {
-  it('le premier pas ajoute un sommet, dans la direction demandée (haut : +y)', () => {
-    const points = extendCable([CABLE_START], 'up')
-    expect(points).toHaveLength(2)
-    expect(points[1][1]).toBeCloseTo(CABLE_START[1] + CABLE_STEP)
-    expect(points[1][0]).toBeCloseTo(CABLE_START[0])
-  })
-  it('un pas dans le prolongement rallonge le dernier tronçon sans ajouter de sommet', () => {
-    let points: Points = [CABLE_START]
-    for (let step = 0; step < 3; step += 1) points = extendCable(points, 'up')
-    expect(points).toHaveLength(2)
-    expect(points[1][1]).toBeCloseTo(CABLE_START[1] + 3 * CABLE_STEP)
-  })
-  it('un changement de direction (ou le sens contraire) ajoute un sommet', () => {
-    const up = extendCable([CABLE_START], 'up')
-    const turn = extendCable(up, 'left')
-    expect(turn).toHaveLength(3)
-    expect(turn[2][0]).toBeCloseTo(CABLE_START[0] + CABLE_STEP)
-    const back = extendCable(up, 'down')
-    expect(back).toHaveLength(3)
-    expect(back[2][1]).toBeCloseTo(CABLE_START[1])
-    // Une direction qui garde une composante hors de l'axe du tronçon n'est pas un prolongement.
-    expect(extendCable(turn, 'forward')).toHaveLength(4)
-  })
-})
-
-describe('shortenCable', () => {
-  it('un câble réduit à son départ ne change pas', () => {
-    const points: Points = [CABLE_START]
-    expect(shortenCable(points)).toBe(points)
-  })
-  it('retire un pas du dernier tronçon, ou son sommet quand il n’a plus qu’un pas ; l’inverse d’extendCable', () => {
-    let points: Points = [CABLE_START]
-    for (const direction of ['up', 'up', 'left'] as const) points = extendCable(points, direction)
-    expect(points).toHaveLength(3)
-    const shorter = shortenCable(points)
-    expect(shorter).toHaveLength(2)
-    expect(shorter[1][1]).toBeCloseTo(CABLE_START[1] + 2 * CABLE_STEP)
-    const shortest = shortenCable(shorter)
-    expect(shortest).toHaveLength(2)
-    expect(shortest[1][1]).toBeCloseTo(CABLE_START[1] + CABLE_STEP)
-    expect(shortenCable(shortest)).toEqual([CABLE_START])
-  })
-})
 
 describe('createCables', () => {
   beforeEach(() => {
