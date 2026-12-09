@@ -16,8 +16,8 @@ Toutes les adresses du réseau de la maison, et ce qui est ouvert sur chacune.
 | Adresse | Appareil | Ports utiles |
 |---|---|---|
 | `192.168.1.254` | Freebox (la box), aussi `mafreebox.freebox.fr` | 80 (Freebox OS) |
-| `192.168.1.139` | Mini PC ACEMAGIC K1, aussi `mini.local` et `chezmatou.local` | 22 (SSH), 8080 (WebApp), 8081 (House Sync) |
-| `192.168.27.139` | Le même mini PC, vu depuis le VPN | 8080, 8081 |
+| `192.168.1.139` | Mini PC ACEMAGIC K1, aussi `mini.local` et `chezmatou.local` | 22 (SSH), 8080 (WebApp), 8081 (House Sync), 8082 (galerie 3D) |
+| `192.168.27.139` | Le même mini PC, vu depuis le VPN | 8080, 8081, 8082 |
 | `192.168.1.33` | Switch PoE n° 1 (TP-Link ES208GP) | 80 (page d'administration) |
 | `192.168.1.143` | Switch PoE n° 2 (TP-Link ES208GP) | 443 (page d'administration en HTTPS) |
 | `192.168.1.141` | Caméra `voliere-exterieur` (RLC-810A) | 554 (RTSP) |
@@ -34,6 +34,7 @@ Toutes les adresses du réseau de la maison, et ce qui est ouvert sur chacune.
 | `192.168.1.130` | Clim chambre invité (module MAC-577IF-E) | 80 |
 | `192.168.1.91` | Clim chambre Matou | 80 |
 | `192.168.1.6` | Clim salon | 80 |
+| `192.168.1.97` | Télé : Chromecast (« chromecast ») | 8009 |
 | `192.168.1.31` | Mangeoire ESP32-S3 CAM (`mangeoire.local`, projet) | 80 |
 
 - Les adresses de `salon-de-jardin`, `potager` et `portail` ne sont pas notées ici : elles sont dans le fichier `.env` du mini PC (variables `CAMERA3_IP`, `CAMERA5_IP`, `CAMERA8_IP`).
@@ -44,7 +45,7 @@ Toutes les adresses du réseau de la maison, et ce qui est ouvert sur chacune.
 ## Ce qui est ouvert, et à qui
 
 - **Sur internet** : rien, sauf le port UDP du VPN WireGuard sur la Freebox. Aucune redirection de ports.
-- **Sur le mini PC** : seulement SSH (22), la WebApp (8080) et House Sync (8081). Le pare-feu (`ufw`) ne les ouvre qu'au réseau de la maison et au VPN.
+- **Sur le mini PC** : seulement SSH (22), la WebApp (8080), House Sync (8081) et la galerie des objets 3D (8082). Le pare-feu (`ufw`) ne les ouvre qu'au réseau de la maison et au VPN. S'y ajoute le port 8083, qui n'envoie que la vidéo à la télé ([Sécurité](../../6-exploitation/securite/README.md)).
 - **Jamais publiés** : go2rtc (ports 1984 et 8554) et l'enregistreur `motion` (8080 interne). Ils n'ont pas de mot de passe : seuls les autres conteneurs les joignent.
 - La page « Chez Matou » (`https://chezmatou.local:8080/chezmatou`) n'accepte que les appareils du réseau de la maison.
 

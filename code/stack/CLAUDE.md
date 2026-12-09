@@ -1,6 +1,6 @@
 # stack – la pile en service sur le mini PC
 
-Conteneurs Docker (`docker-compose.yml` : `certs`, `go2rtc`, `motion`, `sync` (8081), `api` (8080, avec la WebApp compilée)) sur le mini PC (ACEMAGIC K1, Ubuntu Server). Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des conteneurs) lus par House Sync. Les clims des chambres de 8 h à 10 h : programmées par House API (`api/src/routes/CLAUDE.md`).
+Conteneurs Docker (`docker-compose.yml` : `certs`, `go2rtc`, `motion`, `sync` (8081), `api` (8080, avec la WebApp compilée ; 8083, la vidéo pour la télé), `objects` (8082, la galerie des objets 3D, statique)) sur le mini PC (ACEMAGIC K1, Ubuntu Server). Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des conteneurs) lus par House Sync. Les clims des chambres de 8 h à 10 h : programmées par House API (`api/src/routes/CLAUDE.md`).
 
 ## Huit caméras prévues, quatre en service, une unité
 
@@ -21,12 +21,13 @@ Conteneurs Docker (`docker-compose.yml` : `certs`, `go2rtc`, `motion`, `sync` (8
 | Mangeoire (montage ; firmware PlatformIO hors Docker) | `docs/mangeoire.md`, `mangeoire/CLAUDE.md` |
 | Claude du mini PC (scan, chat, récaps ; lecture seule) | `remote/README.md` (`claude-rules.md` n'est pas un `CLAUDE.md` exprès) |
 | Un service | `CLAUDE.md` de son dossier |
+| Objets 3D partagés (la scène de la WebApp les importe) et leur galerie | `objects/CLAUDE.md` |
 
 Règles « le code fait foi » et mise à jour de la doc : `../../CLAUDE.md`.
 
 ## Règles
 
-- **Santé** : `api`, `sync`, `motion`, `go2rtc` ont un `healthcheck`. `deploy.sh` fait le ménage après chaque déploiement réussi ; `docker builder prune -af` vide tout le cache sans toucher aux données.
+- **Santé** : `api`, `sync`, `motion`, `go2rtc`, `objects` ont un `healthcheck`. `deploy.sh` fait le ménage après chaque déploiement réussi ; `docker builder prune -af` vide tout le cache sans toucher aux données.
 - **Qui écrit la base** (`data/backup/events.db`) : House Sync écrit **seul** les observations (événements, connexions, journaux, mesures) et les clips et images sauvegardés ; l'enregistreur écrit ses segments et clips. **L'API n'écrit dans la base que pour une action de l'utilisateur** : table `house_state` (un document JSON par clé), et l'ajout d'un appareil à la maison. Elle n'écrit jamais le disque backup et n'expose jamais la base brute ; elle envoie à Sync chaque activation du chauffage et chaque ordre de volet. Clés de `house_state` écrites par Sync, seulement lues par l'API : `lan-access`. Sync lit les documents dont il a besoin (zones, clips sauvegardés, repérés ou dits vides par Claude : `sync/src/CLAUDE.md`).
 - `data/house` n'est plus lu (ses `*.json` ont été repris dans la base, copies dans `data/backup/manual/`) ; `data/servos` (ancien fichier des servos) aussi, mais à créer à la main avant le premier lancement ; `guest*` ne sont plus montés.
 - **Direct** : l'API relaie go2rtc (`go2rtc:1984`, jamais publié) via le réseau `sync_net` : `/stream` (MJPEG, un ffmpeg tant qu'un onglet regarde) et `/frame`.
@@ -41,13 +42,14 @@ Déployer : `./deploy.sh`. À la main sur le mini PC :
 
 ```
 docker compose up -d --build                  # tout
-docker compose up -d --build api              # api/ ou web/
+docker compose up -d --build api              # api/, web/ ou objects/
+docker compose up -d --build --no-deps objects # objects/ (la galerie)
 docker compose up -d --build --no-deps sync   # sync/ ou sync/web/ (sans --no-deps, motion redémarre aussi)
 docker compose up -d --build motion           # motion/
 docker compose restart go2rtc                 # go2rtc/go2rtc.yaml
 docker compose logs -f motion                 # mouvements, clips
 ```
 
-Vérifications (typecheck et lint partout) : `npm run test:coverage` (seuil 100 %) dans `api/`, `sync/`, `sync/web/`, `web/`, `ui/` ; `npm test` dans `motion/` ; `npm run build` dans `web/` et `sync/web/`, `npm run build-storybook` dans `ui/`.
+Vérifications (typecheck et lint partout) : `npm run test:coverage` (seuil 100 %) dans `api/`, `sync/`, `sync/web/`, `web/`, `ui/`, `objects/` ; `npm test` dans `motion/` ; `npm run build` dans `web/`, `sync/web/` et `objects/`, `npm run build-storybook` dans `ui/`.
 
 Réglages : variables de `docker-compose.yml` (défauts commentés) et `.env.example` (secrets). Seuils de détection : `motion/CLAUDE.md`. Images, clips, cadence du direct : `sync/CLAUDE.md`.

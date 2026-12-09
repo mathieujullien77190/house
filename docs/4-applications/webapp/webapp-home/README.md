@@ -22,7 +22,6 @@ Sous le titre « La maison en 3D » :
 | Projets | montre ou cache ce qui est en projet et n'existe pas encore : la pergola et sa glycine, la terrasse en bois avec le salon de jardin et sa moustiquaire, et le mobilier de la chambre de Matou (lit, table de chevet, bureau, chaise, rideau). Bleu (montrés) à l'ouverture ; dans les deux vues. |
 | Champ des caméras | vue Matrix seulement : montre ou cache, devant chaque caméra, une pyramide bleue translucide qui dessine ce qu'elle voit (son angle de vue), arrêtée au sol, à la hauteur de la maison et aux limites du terrain (le côté intérieur des haies), avec un trait à chaque endroit où elle est coupée ; certaines s'arrêtent aussi à ce qui leur cache la vue : le portail devant les récupérateurs d'eau (et lui descend jusqu'au sol du portail, en contrebas), le salon de jardin à la maison et au cerisier, le pommier à la maison, le toit de la volière à la maison et au bout de la cage (pour elle, le champ va jusqu'à la limite de propriété à droite, par-dessus la haie), le pommier inversé au gros buisson ; les deux caméras de la volière n'en ont pas ; pratique pour voir ce qui est couvert et où deux caméras se recoupent. Elle traverse les murs et ne suit pas le zoom. Bleu quand il est montré ; éteint en revenant à la vue normale |
 | Légende | montre ou cache le nom des plantes du jardin ; vue normale seulement ; bleu quand elle est montrée |
-| Câbles | le mode édition des câbles (voir plus bas) ; bleu quand il est allumé |
 
 À côté, un compte : « 3 lampes allumées sur 12 dans la pièce » (les lampes allumées et joignables, sur celles de la scène).
 
@@ -33,17 +32,9 @@ Dessous, le choix **« Lumière »** :
 
 Le choix est gardé sur l'appareil.
 
-## Dessiner des câbles
+## Les câbles
 
-Sur ordinateur (pas sur téléphone, où les câbles se voient seulement), le bouton **« Câbles »** ouvre un mode édition pour tracer des câbles dans la maison (par exemple pour préparer un passage de fils). Pour l’instant, tous les câbles **partent du même point** : le coin intérieur à droite quand on regarde le bureau, à terre (le coin de la façade sud aux baies vitrées et du mur est).
-
-1. **« Ajouter un câble »** pose le début d’un nouveau câble dans ce coin. Pour un câble déjà gardé, les boutons **« Câble 1 »**, **« Câble 2 »**… (dans l’ordre où ils ont été faits) le reprennent : la vue s’approche de son bout, et les flèches l’allongent à partir de là.
-2. Six flèches l’allongent de **5 cm** à chaque appui : **↑ Monter**, **↓ Descendre**, **← Gauche**, **→ Droite**, **↗ Avant** (vers le mur) et **↙ Arrière**. Droite, gauche, avant et arrière sont ceux de qui regarde le bureau.
-3. **« Annuler »** retire le dernier pas (5 cm) ; on peut annuler jusqu’au départ. **« Zoom sur le bout »** approche la vue du bout du câble (à 1,2 m, sans changer de direction), pour voir où l’on en est.
-4. **« Supprimer »** efface le câble en cours (s’il était déjà gardé, il est retiré de la maison, sans confirmation).
-5. **« Fini »** garde le câble. On peut en ajouter d’autres ; le bouton « Câbles » ferme le mode.
-
-Les câbles sont d’un **rose tirant sur le rouge**, avec une petite icône RJ45 au milieu, et **gardés par la maison** : ils restent après un rechargement et se voient sur tous les appareils. Ils ne s’affichent que **dans le mode édition** ou **quand les liaisons « Box » sont choisies** (en vue Matrix, avec ses traits). Un câble réduit à son départ puis « Fini » disparaît.
+La vue 3D montre les **câbles réseau de la maison** : d’un **rose tirant sur le rouge**, avec une petite icône RJ45 au milieu. Ils ne s’affichent que **quand les liaisons « Box » sont choisies** (en vue Matrix, avec ses traits). Ils ne se modifient pas depuis la WebApp.
 
 ## Se déplacer dans la scène
 
@@ -75,7 +66,7 @@ Toutes ces sources sont en **blanc plein** : le pont Hue (le petit carré posé 
 | Source | Traits vers | Couleur du trait |
 |---|---|---|
 | Pont Hue | toutes les lampes de la maison | **jaune** lampe allumée, **gris** éteinte, **rouge** injoignable |
-| Box | les trois clims, le groupe extérieur de la pompe à chaleur, les deux cartes, le radiateur de la cage, le frigo (par sa prise connectée), la Google Home, le portable, le téléphone | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
+| Box | les trois clims, le groupe extérieur de la pompe à chaleur, les deux cartes, le radiateur de la cage, le frigo (par sa prise connectée), la Google Home, le portable, le téléphone, le répéteur WiFi | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
 | Carte ESP32 | les volets qu’elle commande (la carte Somfy : cuisine ; la carte des servos : salon, PC et porte) | la **couleur du volet** : violet fermé, bleu ciel ouvert |
 | Box de la télé | la télé | blanc |
 
@@ -83,11 +74,11 @@ Le **groupe extérieur de la pompe à chaleur** (le caisson blanc dehors, contre
 
 Le Player n’a pas de trait depuis la box : il est branché par câble. Les traits disparaissent en quittant la vue Matrix.
 
-Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, le frigo, la Google Home, le portable et le téléphone), **Zigbee** (le pont Hue vers les lampes), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
+Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, le frigo, la Google Home, le portable, le téléphone et le répéteur WiFi), **Zigbee** (le pont Hue vers les lampes), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
 
 Le **frigo** (cuisine) est en blanc en vue Matrix.
 
-Le **téléphone** posé sur la table ronde, le **portable** ouvert sur la table basse et la **Google Home** (le petit galet sombre au bout du meuble télé, à côté de la plante) sont en blanc en vue Matrix ; le téléphone et le portable passent au vert quand la box les voit en ligne.
+Le **répéteur WiFi** TP-Link, posé sur le micro-ondes de la cuisine, est en blanc en vue Matrix, avec ses barres de signal ; la box le relie par le WiFi. Le **téléphone** posé sur la table ronde, le **portable** ouvert sur la table basse et la **Google Home** (le petit galet sombre au bout du meuble télé, à côté de la plante) sont en blanc en vue Matrix ; le téléphone et le portable passent au vert quand la box les voit en ligne.
 
 **Les switchs** (les deux boîtiers noirs empilés dans la caisse du coin de la bibliothèque) et le **mini PC** à côté : blancs pleins en vue Matrix, ils ne se cliquent pas. Les huit voyants de port de chaque switch sont **verts** pour un port qui alimente une caméra et sombres sinon, d’après l’état réel du switch (le switch 1 : volières, salon de jardin, pommiers ; le switch 2 : toit de la volière, potager, portail).
 

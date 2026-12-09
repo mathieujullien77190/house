@@ -59,6 +59,7 @@ Voir [pluie, brouillard, vent, feuillage et yeux](../cameras-meteo/README.md).
 
 ## Ce qu'on peut faire sur le direct
 
+- **Voir sur la télé** : le direct de la caméra sur le Chromecast, sans le son. Voir [la page d'une caméra](../../4-applications/webapp/webapp-camera/README.md).
 - **Enregistrer un clip à la main** : le rond en haut à gauche (rouge qui pulse pendant l'enregistrement, arrêt automatique à 3 min). Voir [l'enregistrement](../cameras-enregistrement/README.md).
 - **Zoomer** : pincer, double toucher ou molette (en vue en grand) pour le zoom numérique ; boutons ×1 à ×5 pour le zoom optique de `pommier`. Voir [le zoom](../cameras-zoom/README.md).
 - **Cacher tout** : l'œil en haut à gauche cache d'un coup tout ce qui est posé sur la vidéo.

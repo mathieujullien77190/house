@@ -2,7 +2,7 @@
 
 Projet Vite + React + TypeScript à part, mêmes conventions que `sync/web` et `ui` (style commun : `../../../CLAUDE.md`). Compilé dans l'image de l'API, servi par elle sur le port 8080. À ouvrir en HTTPS sur l'IP du PC ou sur `localhost` : `../docs/securite.md`.
 
-Le rendu vient de **`@house/ui`** (`../ui`). Ici restent les **conteneurs** (état, hooks, appels) et, pour quelques écrans propres à la WebApp (`App`, `Automations`, `ChezMatou`, `GuestPanel`…), un `UI.tsx` de mise en page.
+Les objets 3D qui tiennent seuls viennent de **`@house/objects`** (`../objects`, `../objects/CLAUDE.md`), lu en source comme `@house/ui` ; `vite.config.ts` impose une seule copie de three.js (`dedupe`). Le rendu vient de **`@house/ui`** (`../ui`). Ici restent les **conteneurs** (état, hooks, appels) et, pour quelques écrans propres à la WebApp (`App`, `Automations`, `ChezMatou`, `GuestPanel`…), un `UI.tsx` de mise en page.
 
 ## Fichiers clés
 
@@ -38,7 +38,7 @@ Chemins : `src/components/<nom>/CLAUDE.md`.
 
 ## Démo (GitHub Pages)
 
-**La même WebApp**, vraie ou démo, choisie **à l'exécution** (aucune variable de build : seul le chemin de base `VITE_BASE=/house/` change ; `../../../.github/workflows/pages.yml`). Publiée sur https://mathieujullien77190.github.io/house/. Une **fausse API locale** répond dans le navigateur : rien ne parle à une vraie maison. Pages de la démo : `DEMO_TABS` de `components/App/constants.ts` (pas de Box, d'Invité ni de chat de Claude).
+La galerie de `@house/objects` est publiée à côté, sous `/house/objets/`. **La même WebApp**, vraie ou démo, choisie **à l'exécution** (aucune variable de build : seul le chemin de base `VITE_BASE=/house/` change ; `../../../.github/workflows/pages.yml`). Publiée sur https://mathieujullien77190.github.io/house/. Une **fausse API locale** répond dans le navigateur : rien ne parle à une vraie maison. Pages de la démo : `DEMO_TABS` de `components/App/constants.ts` (pas de Box, d'Invité ni de chat de Claude ; pas de bouton de la télé non plus).
 
 - **Le choix du mode** (`isDemo()`, `src/demo/env.ts`, relu à chaque appel) : démo si l'hôte se termine par `github.io`, **ou** `localStorage['house-demo'] === '1'`, **ou** `?demo=1` (qui pose aussi le choix). Stockage refusé : pas de démo (sauf sur `github.io`). « Voir la démo » (`components/KeyForm`) et « Quitter la démo » (`exitDemo`) posent / effacent le choix et rechargent ; pas de bouton sur `github.io` (déjà la démo, `/auth` répond 200).
 - `main.tsx` appelle `installDemo()` (import dynamique, seulement si `isDemo()` : le code de la démo est un morceau à part du build) **avant** le premier rendu. Thème, onglets, bandeau et absence de Claude lisent tous `isDemo()` à l'exécution.

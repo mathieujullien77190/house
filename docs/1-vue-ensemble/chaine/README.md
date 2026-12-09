@@ -18,7 +18,7 @@ flowchart LR
   end
   subgraph p_pc["Mini PC"]
     b_ai["<b>Claude · house-ai</b><br/>service de l’hôte<br/>scan des clips · alertes<br/>chat · récaps"]
-    n_pc["<i>docker compose :</i><br/><i>quatre conteneurs (+ certs, éphémère).</i><br/><i>go2rtc et motion : non publiés,</i><br/><i>seuls 8080 et 8081 (clé) sont publiés.</i>"]
+    n_pc["<i>docker compose :</i><br/><i>cinq conteneurs (+ certs, éphémère).</i><br/><i>go2rtc et motion : non publiés,</i><br/><i>seuls 8080 et 8081 (clé) et 8082 (galerie 3D) sont publiés.</i>"]
     subgraph p_docker_unit["Docker · go2rtc + motion (toutes les caméras)"]
       b_go2rtc["<b>go2rtc</b><br/>partage les flux<br/>MJPEG · image"]
       b_motion["<b>motion</b><br/>mouvement<br/>clips · 6 h<br/>toutes les caméras"]
@@ -76,6 +76,7 @@ flowchart LR
 | `motion` | L'enregistreur : segments, détection de mouvement, clips | interne (8080) |
 | `sync` | **House Sync** : copie les clips et les images, écrit la base, sert sa page | 8081 |
 | `api` | **House API** : sert la WebApp, relaie le direct, commande les équipements | 8080 |
+| `objects` | La [galerie des objets 3D](../../4-applications/objets/galerie/README.md) : des pages fixes | 8082 |
 
 Hors Docker, sur le mini PC : deux petits services mesurent la puissance du processeur et l'état des conteneurs pour House Sync, et les services de **Claude** (scan des clips, chat, récaps) tournent sous un compte à part, en lecture seule.
 

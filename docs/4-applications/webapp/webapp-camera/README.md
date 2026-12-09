@@ -34,6 +34,7 @@ Tous les boutons posés sur la vidéo sont de petits carrés de même taille. La
 
 - **L'œil** (« Cacher les composants sur la vidéo » / « Afficher les composants sur la vidéo ») : cache **d'un coup** tout ce qui est posé sur la vidéo (indicateurs, heure, boutons, barre de lecture, contours rouges), pour voir l'image seule. Cadre bleu quand tout est montré. Un clic sur la vidéo lance ou arrête toujours le clip.
 - **Le rond d'enregistrement** (direct seulement, « Enregistrer un clip » / « Arrêter l'enregistrement ») : rond gris au repos, **rouge plein qui pulse** pendant l'enregistrement. Un clic commence, un second termine ; arrêt seul au bout de **3 min**. Le clip est **sauvegardé d'office**, copié par House Sync quel que soit le réglage des clips de la caméra, et visible sur la frise en une minute environ (« Clip en cours de copie par House Sync… Il apparaîtra dès qu'il est prêt. »). Échec : « Enregistrement impossible ». Une page rouverte retrouve un enregistrement en cours.
+- **La télé** (« Voir sur la télé » / « Arrêter sur la télé ») : met le **direct** de cette caméra sur la télé (Chromecast). Icône grise au repos, **en couleur** tant que cette caméra est sur la télé. Détail plus bas, « Sur la télé ». Échec : « Télé injoignable ».
 
 ### En haut à droite (sur téléphone : dans la rangée de boutons)
 
@@ -67,6 +68,17 @@ Pendant un geste de zoom optique, le niveau « Zoom ×3,2 » s'y affiche puis s'
 - **« Non sauvegardé / Sauvegardé »** (« Sauvegarder le clip (jamais effacé) », grand écran, pendant un clip) : un clip sauvegardé n'est **jamais effacé** et apparaît dans les clips sauvegardés de l'onglet Caméras ; les autres sont effacés après la durée de garde de House Sync (15 jours par défaut, voir [Clips, garde et ménage](../../../2-cameras/cameras-clips/README.md)). Le choix s'affiche tout de suite et revient en arrière si l'API refuse.
 - **« Zone de surveillance »** (grand écran, direct ; une icône de cadre en bas à droite de la vidéo ; « Toute l’image » apparaît en haut à gauche pendant le dessin) : montre le polygone de la zone où l'on cherche le mouvement (par défaut toute l'image) ; bleu tant qu'on le modifie. L'extérieur de la zone est assombri. Glisser un coin le déplace ; le rond au milieu d'un côté ajoute un sommet ; double clic ou clic droit sur un sommet le retire. **« Toute l'image »** remet la zone entière. La zone est enregistrée au relâchement et appliquée par l'enregistreur dans la minute ; échec : « Zone non enregistrée ».
 - Pour le clip de `voliere-interieur` (la seule caméra qui a un son enregistré), un bouton **« Activer le son »** si le navigateur a refusé de lancer le son tout seul.
+
+## Sur la télé
+
+Le bouton de la télé n'apparaît que si la maison a un Chromecast configuré ; il n'existe ni dans la démo ni sur la page Chez Matou. Il se montre en direct, caméra allumée ; tant que la caméra est sur la télé, il reste là (même pendant un clip) pour l'arrêter.
+
+- La télé montre le direct **en qualité légère** et **sans le son**. Il n'y a ni pause ni réglage du volume : seulement lancer et arrêter.
+- Le démarrage prend quelques secondes, et l'image a quelques secondes de retard.
+- **Une seule caméra à la fois** : en lancer une autre la remplace.
+- La diffusion **s'arrête seule au bout d'une heure**, ou si la télé passe à autre chose.
+- Une caméra posée de côté apparaît couchée sur la télé.
+- Quitter la page ou fermer le téléphone n'arrête pas la télé. Le bouton marche aussi hors de la maison, par le VPN : c'est bien la télé de la maison qui s'allume.
 
 ## La vue en grand
 

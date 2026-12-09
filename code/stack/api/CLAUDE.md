@@ -1,6 +1,6 @@
 # api – House API
 
-Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp compilée (`web/dist`) sur le port 8080.
+Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp compilée (`web/dist`) sur le port 8080, et, pour la télé, un second serveur HTTP sur 8083 qui ne sert que la vidéo diffusée (`lib/castMedia.ts`, ouvert par `index.ts` ; `../docs/securite.md`).
 
 - Règles de la pile (qui écrit quoi, direct, données) : `../CLAUDE.md`.
 - Clé, session par cookie, HTTPS, pare-feu : `../docs/securite.md`.

@@ -2,7 +2,7 @@
 
 # Applications
 
-Un écran par page : la WebApp, House Sync et la page Chez Matou.
+Un écran par page : la WebApp, House Sync, la page Chez Matou et la galerie des objets 3D.
 
 - **WebApp**
   - [La WebApp](webapp/webapp/README.md) : l’application de tous les jours, ses onglets et son accès.
@@ -30,6 +30,8 @@ Un écran par page : la WebApp, House Sync et la page Chez Matou.
   - [Onglet Documentation](house-sync/sync-documentation/README.md) : cette documentation, lisible dans House Sync.
 - **Chez Matou**
   - [Chez Matou, la page invité](chez-matou/chez-matou/README.md) : la page simple pour un invité de la maison.
+- **Objets 3D**
+  - [La galerie des objets 3D](objets/galerie/README.md) : les objets de la maison un par un, à régler et à télécharger.
 
 ---
 

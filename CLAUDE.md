@@ -1,6 +1,6 @@
 # House – système domotique de la maison
 
-Dépôt du **système domotique** de la maison (caméras, lumières, volets, clims, prise). Tout est dans `code/stack/` : la **pile** Docker en service sur le mini PC (go2rtc, enregistreur `motion`, House Sync, House API et sa WebApp), le paquet de composants `@house/ui`, le Claude du mini PC (scan des clips, chat, récaps ; lecture seule). À côté, `code/volet-clim/` (boîtier ESP32 pour un proche). La racine ne garde que cette doc, `.github/` et `.claude/`.
+Dépôt du **système domotique** de la maison (caméras, lumières, volets, clims, prise). Tout est dans `code/stack/` : la **pile** Docker en service sur le mini PC (go2rtc, enregistreur `motion`, House Sync, House API et sa WebApp), le paquet de composants `@house/ui`, le paquet d'objets 3D `@house/objects` (et sa galerie), le Claude du mini PC (scan des clips, chat, récaps ; lecture seule). À côté, `code/volet-clim/` (boîtier ESP32 pour un proche). La racine ne garde que cette doc, `.github/` et `.claude/`.
 
 ```
 Caméras Reolink RLC-810A / RLC-811A (PoE, un RJ45 chacune)
@@ -30,6 +30,7 @@ Téléphone, hors de la maison
 | Un service | `CLAUDE.md` de son dossier (`api/`, `web/`, `sync/`, `sync/web/`, `motion/`, `go2rtc/`, `certs/`, `power/`, `ui/`) |
 | La documentation pour l'utilisateur (README) | `docs/README.md`, règles et contrôle (`node code/stack/tools/check-docs.mjs`) : `code/stack/sync/web/CLAUDE.md`, « Documentation » |
 | Composants partagés et Storybook | `code/stack/ui/CLAUDE.md` |
+| Objets 3D partagés et leur galerie (.glb) | `code/stack/objects/CLAUDE.md` |
 | Lumières Hue | `code/stack/docs/hue.md` |
 | Mangeoire de la volière (projet : montage, broches) | `code/stack/docs/mangeoire.md` |
 | Démo en ligne de la WebApp (GitHub Pages, données fictives) | `code/stack/web/CLAUDE.md` (« Démo »), `.github/workflows/pages.yml` |
@@ -46,14 +47,14 @@ Téléphone, hors de la maison
 
 ## Commandes
 
-Pile Docker et déploiement : `code/stack/CLAUDE.md`. Dans chaque paquet (`code/stack/api`, `sync`, `sync/web`, `web`, `ui`, `motion`) :
+Pile Docker et déploiement : `code/stack/CLAUDE.md`. Dans chaque paquet (`code/stack/api`, `sync`, `sync/web`, `web`, `ui`, `objects`, `motion`) :
 
 ```
 npm ci                    # une fois
 npm run typecheck         # tsc
 npm run lint              # eslint
-npm run test:coverage     # seuil de 100 % (api, sync, sync/web, web, ui) ; motion : npm test
-npm run build             # web, sync/web ; ui : npm run build-storybook
+npm run test:coverage     # seuil de 100 % (api, sync, sync/web, web, ui, objects) ; motion : npm test
+npm run build             # web, sync/web, objects ; ui : npm run build-storybook
 ```
 
 ## Conventions de code

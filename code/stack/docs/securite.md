@@ -4,19 +4,30 @@ Pour tout ce qui touche à l'accès, au pare-feu, à la clé, aux certificats. L
 
 ## Accès distant
 
-Les applications ne sont **jamais ouvertes sur internet**, aucune redirection de ports. Hors de la maison, un téléphone ouvre un tunnel **WireGuard** vers la Freebox (serveur VPN intégré, un utilisateur WireGuard par appareil, un seul port UDP ouvert sur la box) : il reçoit une adresse du réseau `192.168.27.0/24` et voit le mini PC à **`192.168.27.139`** (`https://192.168.27.139:8080` pour la WebApp, `:8081` pour House Sync ; cette adresse est dans `CERT_HOSTS`). Alternative : Tailscale. Jamais de redirection de ports.
+Les applications ne sont **jamais ouvertes sur internet**, aucune redirection de ports. Hors de la maison, un téléphone ouvre un tunnel **WireGuard** vers la Freebox (serveur VPN intégré, un utilisateur WireGuard par appareil, un seul port UDP ouvert sur la box) : il reçoit une adresse du réseau `192.168.27.0/24` et voit le mini PC à **`192.168.27.139`** (`https://192.168.27.139:8080` pour la WebApp, `:8081` pour House Sync, `:8082` pour la galerie des objets ; cette adresse est dans `CERT_HOSTS`). Alternative : Tailscale. Jamais de redirection de ports.
 
 Seule la page invité du réseau local, « Chez Matou » (plus bas), est une page invité.
 
 ## Ce qui est publié
 
-Seulement l'API (8080) et la page de House Sync (8081). go2rtc et l'API de l'enregistreur n'ont pas de mot de passe et ne sont joignables que par les autres conteneurs.
+Seulement l'API (8080), la page de House Sync (8081), la vidéo pour la télé (8083, plus bas) et la galerie des objets 3D (8082 : `nginx` sans droits root, fichiers statiques de `objects/`, HTTPS avec le certificat de la maison, sans clé ; elle ne monte que `data/certs` en lecture seule, comme l'API, et la clé de l'autorité, en mode 600, lui est illisible ; réseau Docker à part). go2rtc et l'API de l'enregistreur n'ont pas de mot de passe et ne sont joignables que par les autres conteneurs.
 
 ## Pare-feu du mini PC
 
-`ufw`, entrant refusé par défaut. SSH (22), 8080 et 8081 ne sont ouverts qu'au réseau de la maison (`192.168.1.0/24`, et en IPv6 son préfixe local et les adresses `fe80::/10`) et au VPN WireGuard de la Freebox (`192.168.27.0/24`).
+`ufw`, entrant refusé par défaut. SSH (22), 8080, 8081 et 8082 ne sont ouverts qu'au réseau de la maison (`192.168.1.0/24`, et en IPv6 son préfixe local et les adresses `fe80::/10`) et au VPN WireGuard de la Freebox (`192.168.27.0/24`).
 
-Docker contourne `ufw` pour les ports qu'il publie en IPv4 : un bloc `DOCKER-USER` en fin de `/etc/ufw/after.rules` refuse 8080 et 8081 à tout ce qui n'est ni du réseau de la maison ni de son VPN. Il ne vise que ces deux ports (aucun autre n'est publié).
+Docker contourne `ufw` pour les ports qu'il publie en IPv4 : un bloc `DOCKER-USER` en fin de `/etc/ufw/after.rules` refuse 8080, 8081 et 8082 à tout ce qui n'est ni du réseau de la maison ni de son VPN. Il ne vise que les ports publiés : **un port publié de plus s'ajoute aux lignes de ce bloc** (puis `sudo ufw reload`), en plus des règles `sudo ufw allow from <réseau> to any port <port> proto tcp`. Exception : 8083, qui a sa propre règle (ci-dessous).
+
+## Vidéo pour la télé (port 8083, HTTP sans chiffrement)
+
+Le Chromecast ne fait pas confiance au certificat de la maison : l'API ouvre pour lui un **second serveur, en HTTP** (`api/src/lib/castMedia.ts`), seulement si `CAST_HOST` et `CAST_MEDIA_HOST` sont donnés. Le compose publie 8083 en **IPv4 seulement**.
+
+- **Ce qu'il expose** : une seule route, `GET`/`HEAD /cast/<jeton>.mp4`, le flux léger H.264 d'**une** caméra, sans piste audio. Ni API, ni WebApp, ni cookie, ni clé ; tout autre chemin : 404.
+- **Qui** : seule l'adresse de la télé (celle de la connexion TCP, aucun en-tête n'est cru) ; les autres connexions sont coupées sans réponse.
+- **Jeton** : 24 octets aléatoires, lié à la caméra, en mémoire seulement ; révoqué à l'arrêt, au changement de caméra, quand la télé passe à autre chose ou ne répond plus, au redémarrage de l'API, et au plus tard après **1 h** (la diffusion s'arrête). Jamais journalisé ni rendu par l'API.
+- **Limites** : l'image et le jeton circulent **en clair** sur le réseau de la maison (qui peut l'écouter voit ce que voit la télé) ; une machine qui usurpe l'adresse de la télé et lit le jeton peut regarder le flux tant que la diffusion dure. Si Docker réécrivait l'adresse d'origine, la télé serait refusée (jamais un accès plus large).
+- **Pare-feu** : Docker contournant `ufw`, 8083 répond à la télé sans aucune règle. Pour le fermer aussi au pare-feu, ajouter dans le bloc `DOCKER-USER` de `/etc/ufw/after.rules`, **avant** les lignes qui acceptent le réseau de la maison (l'adresse après `-s` est celle du Chromecast), puis `sudo ufw reload` : `-A DOCKER-USER -p tcp -m conntrack --ctorigdstport 8083 --ctdir ORIGINAL ! -s 192.168.1.97 -j DROP`
+- La commande de la télé (`/cast`) est, elle, sur 8080 derrière la clé. La connexion vers la télé (port 8009, TLS) ne vérifie pas son certificat (propre à l'appareil).
 
 ## SSH par clé seulement
 
