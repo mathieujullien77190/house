@@ -120,3 +120,23 @@ test('le direct de la page invité : flux _guest_sub_mjpeg, ou _main_mjpeg en 4K
     },
   )
 })
+
+test('la vidéo de la télé : le flux léger en MP4, image seule (aucune piste audio demandée) ; sans flux, null', async () => {
+  const seen: string[] = []
+  await withServer(
+    (req: IncomingMessage, res) => {
+      seen.push(decodeURIComponent(req.url ?? ''))
+      res.writeHead(200)
+      res.end('data')
+    },
+    async (url) => {
+      const live = createLiveService([url], repository([{ camera: 'a', url: `${url}/stream.html?src=cam_sub` }]))
+      const abort = new AbortController()
+      await (await live.video('a', abort.signal))?.body?.cancel()
+      assert.equal(await live.video('absente', abort.signal), null)
+      assert.equal(live.hasStream('a'), true)
+      assert.equal(live.hasStream('absente'), false)
+      assert.deepEqual(seen, ['/api/stream.mp4?src=cam_sub&video=h264'])
+    },
+  )
+})

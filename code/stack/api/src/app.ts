@@ -10,6 +10,9 @@ import { createCamerasRepository } from './repositories/camerasRepository.ts'
 import { createEventsRepository } from './repositories/eventsRepository.ts'
 import { createSnapshotsRepository } from './repositories/snapshotsRepository.ts'
 import { createRoutes } from './routes/index.ts'
+import { createCastClient } from './lib/castClient.ts'
+import { createCastMedia } from './lib/castMedia.ts'
+import { createCastService } from './services/castService.ts'
 import { createCamerasService } from './services/camerasService.ts'
 import { createEventsService } from './services/eventsService.ts'
 import { createHueClient, type HueClient } from './lib/hueClient.ts'
@@ -141,7 +144,12 @@ export const createApp = (config: Config): Express => {
   // Les clims programmées (les chambres de 8 h à 10 h par défaut, onglet Automatisations) : un tour toutes les 30 s.
   const acSchedule = ac ? createAcSchedule({ ac, store: createDocStore(db, 'ac-schedule') }) : null
   acSchedule?.start()
+  // La télé (Chromecast) : sans CAST_HOST et CAST_MEDIA_HOST, /cast répond 503 et aucun serveur de vidéo n'est ouvert.
+  const cast = config.cast
+    ? createCastService({ client: createCastClient({ host: config.cast.host }), hasCamera: live.hasStream, mediaUrl: `http://${config.cast.mediaHost}:${config.cast.mediaPort}` })
+    : null
   const services = {
+    cast,
     cameras: createCamerasService(cameras, (camera) => zoomPause?.paused(camera) ?? false),
     events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipNames, createClipReadStore(createDocStore(db, 'clip-read')), createClaudeClipsStore(createDocStore(db, 'claude-clips')), createClaudeEmptyClips(createDocStore(db, 'claude-empty-clips')), createClaudeCheckedStore(createDocStore(db, 'claude-checked')), createClaudeScanLog(createDocStore(db, 'claude-scan-log'))),
     snapshots: createSnapshotsService(createSnapshotsRepository(db)),
@@ -199,6 +207,8 @@ export const createApp = (config: Config): Express => {
   app.set('trust proxy', 'loopback')
   // La base reste accessible à qui assemble l'application (les tests la ferment pour supprimer leurs dossiers temporaires).
   app.locals.database = db
+  // Le gestionnaire du serveur HTTP à part de la vidéo pour la télé (ouvert par index.ts), absent sans télé.
+  if (config.cast && cast) app.locals.castMedia = createCastMedia({ allowedHost: config.cast.host, cast, video: live.video, viewers })
   app.use(createRoutes(config.apiKey, services, config.caCert, { key: config.lanKey, prefixes: config.lanIpv6Prefixes, host: config.lanHost, port: config.port, doc: createDocStore(db, 'lan-access') }, config.claudeKey ?? ''))
   // La page invité du réseau (« Chez Matou ») est la WebApp elle-même (`/chezmatou`, sans clé de la WebApp) : même fichier, pas de cache (l'adresse porte la clé de la page), jamais envoyée en référent.
   // Aucun en-tête n'interdit le cadre : l'onglet « Page invité » l'aperçoit dans un iframe de même origine.

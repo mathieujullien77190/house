@@ -61,6 +61,7 @@ const baseConfig = (dir: string): Config => ({
   plugMotionSensor: 'motion interieur',
   plugTemperatureSensor: 'motion interieur',
   housePosition: { latitude: 48.6, longitude: 2.7 },
+  cast: null,
   recorderUrl: null,
   tls: null,
   caCert: '',
@@ -110,6 +111,24 @@ test('l’application assemble les routes publiques, protégées, statiques et l
       const cookie = (auth.headers.get('set-cookie') ?? '').split(';')[0]
       assert.equal((await call(`${url}/image`, 'GET', undefined, { Cookie: cookie })).status, 200)
     })
+  })
+})
+
+test('la télé : sans configuration, 503 et aucun serveur de vidéo ; configurée, la route répond et le gestionnaire de vidéo existe', async () => {
+  await withTempDir(async (dir) => {
+    const key = { 'X-House-Key': KEY }
+    const off = createApp(prepare(dir))
+    assert.equal(off.locals.castMedia, undefined)
+    await withServer(off, async (url) => assert.equal((await call(`${url}/cast`, 'GET', undefined, key)).status, 503))
+    ;(off.locals.database as Database).close()
+    const config: Config = { ...baseConfig(dir), cast: { host: '192.168.1.97', mediaHost: '192.168.1.139', mediaPort: 8083 } }
+    const on = createApp(config)
+    assert.equal(typeof on.locals.castMedia, 'function')
+    await withServer(on, async (url) => {
+      assert.equal((await call(`${url}/cast`)).status, 401)
+      assert.deepEqual((await call(`${url}/cast`, 'GET', undefined, key)).body, { camera: null })
+    })
+    ;(on.locals.database as Database).close()
   })
 })
 

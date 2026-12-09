@@ -55,6 +55,18 @@ Fichiers : `lib/reolinkClient.ts`, `services/zoomService.ts`, `zoomPauseService.
 - **Retour à ×1 sans spectateur** : les directs MJPEG ouverts (`/stream`, `/lan/stream/:camera` ; pas `/frame` ni `/audio`) sont comptés ; une caméra zoomée sans direct depuis un délai est remise au grand angle. Le compte repart de zéro au redémarrage.
 - **Secret** : le compte est dans l'adresse de l'appel. `ReolinkError` ne porte que des textes fixes (jamais l'adresse ni l'erreur de `fetch`) et la route ne journalise rien.
 
+## Direct sur la télé (`/cast`)
+
+Fichiers : `routes/cast.ts`, `services/castService.ts`, `lib/castClient.ts`, `lib/castMedia.ts`. Chromecast (Google Cast), lecteur standard (Default Media Receiver).
+
+- **Config** : `CAST_HOST` (la télé) et `CAST_MEDIA_HOST` (le mini PC vu d'elle), deux adresses IPv4 ; `CAST_PORT` (8083, à changer aussi dans le compose). Absent : 503.
+- **Une seule diffusion**, au plus 1 h ; un nouveau `POST` remplace. Les ordres passent un par un. **Ni pause ni volume** (demande de l'utilisateur).
+- **Sans le son** : go2rtc est appelé avec `video=h264` (`/api/stream.mp4?src=<caméra>_sub&video=h264`) : aucune piste audio dans le fichier. Ne pas ajouter `audio=` ni `mp4`.
+- **Flux léger seulement** : le principal des caméras est en H.265, que ce Chromecast ne lit pas. L'image n'est pas tournée pour une caméra « portrait ».
+- **Client Cast écrit à la main** (`castv2` n'est plus entretenu, n'est pas typé et amène une vieille version de protobufjs). La connexion reste ouverte pendant la diffusion (battement) : télé reprise par une autre application ou muette = jeton révoqué.
+- La télé compte comme spectateur (`liveViewersService`) : le zoom optique ne revient pas à ×1 pendant la diffusion.
+- Port 8083 et jeton : `../../../docs/securite.md`. Rien n'est journalisé (jeton dans l'adresse), les erreurs portent des textes fixes.
+
 ## Pont Hue
 
 Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par House Sync).

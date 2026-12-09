@@ -59,6 +59,13 @@ export const createLiveService = (go2rtcUrls: string[], cameras: CamerasReposito
       // de 1024 px, dont la cadence se règle à part (voir go2rtc/go2rtc.yaml).
       return src ? open(camera, `/api/stream.mjpeg?src=${encodeURIComponent(`${src}${MJPEG_SUFFIX}${mobile ? MOBILE_SUFFIX : ''}`)}`, signal) : Promise.resolve(null)
     },
+    /** La caméra a-t-elle un flux connu ? */
+    hasStream: (camera: string): boolean => streamOf(camera) !== null,
+    /** Le flux léger (H.264) en MP4 fragmenté, continu, pour la télé : `video=h264` ne demande que l'image, la piste audio n'est jamais envoyée. */
+    video: (camera: string, signal: AbortSignal): Promise<Upstream | null> => {
+      const src = streamOf(camera)
+      return src ? open(camera, `/api/stream.mp4?src=${encodeURIComponent(src)}&video=h264`, signal) : Promise.resolve(null)
+    },
     /** Le son d'une caméra (AAC en flux continu, audio/aac) : la piste audio de son flux léger, tant que le client reste connecté. Rien n'est ouvert tant qu'on ne le demande pas. */
     audio: (camera: string, signal: AbortSignal): Promise<Upstream | null> => {
       const src = streamOf(camera)

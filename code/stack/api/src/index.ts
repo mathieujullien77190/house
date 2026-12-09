@@ -4,6 +4,7 @@
 // derrière la clé X-House-Key ou la session (voir routes/). HTTPS avec le certificat de la maison.
 // poe : allume ou éteint une caméra en coupant le PoE de son port sur le switch (page web du switch, SWITCH_*).
 // Point d'entrée : il ouvre le port et écoute les signaux, donc il n'est pas mesuré par les tests ; la logique est dans app.ts et server.ts.
+import { createServer, type RequestListener } from 'node:http'
 import { createApp } from './app.ts'
 import { loadConfig } from './config.ts'
 import { createAppServer, stopServer } from './server.ts'
@@ -13,6 +14,13 @@ const app = createApp(config)
 const server = createAppServer(config, app)
 
 server.listen(config.port, () => console.log(`House API en ${config.tls ? 'HTTPS' : 'HTTP'} sur le port ${config.port}`))
+
+// La vidéo pour la télé : un serveur HTTP à part qui ne sait rien servir d'autre (lib/castMedia.ts), en IPv4 seulement.
+const castMedia = app.locals.castMedia as RequestListener | undefined
+if (config.cast && castMedia) {
+  const { mediaPort } = config.cast
+  createServer(castMedia).listen(mediaPort, '0.0.0.0', () => console.log(`Vidéo pour la télé en HTTP sur le port ${mediaPort}`))
+}
 
 const stop = () => stopServer(server, process.exit)
 process.on('SIGTERM', stop)

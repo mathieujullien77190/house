@@ -1,5 +1,6 @@
 // La configuration de l'API, lue une fois dans l'environnement et validée au démarrage.
 import { existsSync } from 'node:fs'
+import { isIPv4 } from 'node:net'
 import { resolve } from 'node:path'
 
 export interface Config {
@@ -48,6 +49,8 @@ export interface Config {
   plugTemperatureSensor: string
   /** La position de la maison : le lever et le coucher du soleil (la nuit du chauffage). */
   housePosition: { latitude: number; longitude: number }
+  /** La télé (Chromecast) : son adresse (CAST_HOST), celle du mini PC qu'elle appelle (CAST_MEDIA_HOST) et le port du serveur HTTP de la vidéo (CAST_PORT, 8083) ; null sans les deux adresses IPv4 : cast répond 503. */
+  cast: { host: string; mediaHost: string; mediaPort: number } | null
   /** L'enregistreur (motion), sur le réseau Docker : le bouton « Enregistrer » de la WebApp lui parle par /record ; null sans RECORDER_URL : /record répond 503. */
   recorderUrl: string | null
   /** Le certificat de la maison ; absent, l'API reste en HTTP (développement). */
@@ -117,6 +120,14 @@ const parsePorts = (text: string): Record<string, number> => {
   return ports
 }
 
+/** CAST_HOST et CAST_MEDIA_HOST, deux adresses IPv4 : la première est comparée à celle des demandes de vidéo, la seconde va dans l'adresse donnée à la télé (qui ne résout pas mini.local). */
+const parseCast = (env: NodeJS.ProcessEnv): Config['cast'] => {
+  const host = (env.CAST_HOST ?? '').trim()
+  const mediaHost = (env.CAST_MEDIA_HOST ?? '').trim()
+  if (!isIPv4(host) || !isIPv4(mediaHost)) return null
+  return { host, mediaHost, mediaPort: Number(env.CAST_PORT || 8083) }
+}
+
 /** SWITCH_URL, SWITCH_USER, SWITCH_PASSWORD, SWITCH_PORTS : le switch PoE des caméras. */
 const parseSwitch = (env: NodeJS.ProcessEnv): Config['switchPoe'] => {
   const password = env.SWITCH_PASSWORD ?? ''
@@ -172,6 +183,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
       : null,
     rackPlug: env.TAPO_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.TAPO_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
     fridgePlug: env.FRIDGE_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.FRIDGE_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
+    cast: parseCast(env),
     recorderUrl: env.RECORDER_URL ? env.RECORDER_URL.replace(/\/+$/, '') : null,
     tls: cert && key && existsSync(cert) && existsSync(key) ? { cert, key } : null,
     caCert: env.CA_CERT ?? '',

@@ -37,6 +37,8 @@ import { rackRouter } from './rack.ts'
 import { fridgeRouter } from './fridge.ts'
 import { acRouter } from './ac.ts'
 import { zoomRouter } from './zoom.ts'
+import { castRouter } from './cast.ts'
+import type { CastService } from '../services/castService.ts'
 import { spotlightRouter } from './spotlight.ts'
 import { shuttersRouter } from './shutters.ts'
 import { poeRouter } from './poe.ts'
@@ -81,6 +83,8 @@ export interface Services {
   zoom: ZoomService | null
   /** Le projecteur des caméras qui en ont un ; null sans caméra configurée (liste vide, 404 à la commande). */
   spotlight?: SpotlightService | null
+  /** La diffusion sur la télé ; null ou absente sans CAST_HOST (503). */
+  cast?: CastService | null
   /** Les volets roulants ; null sans volets configurés. */
   shutters: ShuttersService | null
   /** L'action automatique des volets (lever et coucher du soleil) ; null sans volets. */
@@ -128,6 +132,7 @@ export const SECURED_PATHS = [
   '/audio',
   '/poe',
   '/cameras',
+  '/cast',
   '/spotlights',
   '/plug',
   '/rack',
@@ -188,6 +193,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(liveRouter(services.live, services.viewers))
   router.use(poeRouter(services.poe))
   router.use(zoomRouter(services.zoom))
+  router.use(castRouter(services.cast ?? null))
   router.use(spotlightRouter(services.spotlight ?? null))
   router.use(plugRouter(services.plug, services.heating))
   router.use(rackRouter(services.rack ?? null))

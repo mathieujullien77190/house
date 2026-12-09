@@ -250,6 +250,10 @@ services:
       FRIDGE_HOST: ${FRIDGE_HOST:-}
       TAPO_EMAIL: ${TAPO_EMAIL:-}
       TAPO_PASSWORD: ${TAPO_PASSWORD:-}
+      # La télé (Chromecast), pour « Voir sur la télé » : son adresse IPv4 et celle du mini PC sur le réseau de la maison (la télé ne résout pas mini.local), les deux à
+      # réserver sur la box. S'il en manque une, /cast répond 503 et rien n'écoute sur le port 8083.
+      CAST_HOST: ${CAST_HOST:-}
+      CAST_MEDIA_HOST: ${CAST_MEDIA_HOST:-}
       # La Freebox (onglet Box) : API locale de la box, application autorisée et son jeton (secret, dans .env). Sans jeton, GET /box répond « non configurée ».
       FREEBOX_URL: ${FREEBOX_URL:-http://mafreebox.freebox.fr}
       FREEBOX_APP_ID: ${FREEBOX_APP_ID:-fr.house.home}
@@ -290,6 +294,8 @@ services:
       CA_CERT: /certs/rootCA.crt
     ports:
       - "8080:8080"
+      # La vidéo pour la télé, en HTTP, IPv4 seulement : servie à la seule adresse du Chromecast, avec un jeton (docs/securite.md).
+      - "0.0.0.0:8083:8083"
     volumes:
       # Écriture : la base (actions de l'utilisateur seulement) ; l'API ne modifie jamais les clips ni les certificats.
       - ./data/backup:/data
