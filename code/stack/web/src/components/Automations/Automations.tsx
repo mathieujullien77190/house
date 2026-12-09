@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchAcSchedule, fetchAutomations, fetchClaudeAutomations, fetchHeating, fetchShutters, saveHeating, setAcSchedule, setClaudeAutomations, setHueAutomation, setShutterAuto } from '@/lib/api'
+import { fetchAcOutdoorRule, fetchAcSchedule, fetchAutomations, fetchClaudeAutomations, fetchHeating, fetchShutters, saveHeating, setAcOutdoorRule, setAcSchedule, setClaudeAutomations, setHueAutomation, setShutterAuto } from '@/lib/api'
 import { usePageVisible } from '@/lib/usePageVisible'
 import AutomationsUI from './UI'
 import { POLL_MS, TOGGLE_ERROR } from './constants'
@@ -8,14 +8,15 @@ import type { AutomationsProps } from './types'
 
 /** Chaque source lue à part : une source muette (pas de pont, pas de prise…) cache seulement son groupe. */
 const readSources = async (apiKey: string): Promise<AutomationSources> => {
-  const [hue, ac, heating, shutters, claude] = await Promise.all([
+  const [hue, ac, acOutdoor, heating, shutters, claude] = await Promise.all([
     fetchAutomations(apiKey).catch(() => null),
     fetchAcSchedule(apiKey).catch(() => null),
+    fetchAcOutdoorRule(apiKey).catch(() => null),
     fetchHeating(apiKey).catch(() => null),
     fetchShutters(apiKey).catch(() => null),
     fetchClaudeAutomations(apiKey).catch(() => null),
   ])
-  return { hue, ac, heating, shutters, claude }
+  return { hue, ac, acOutdoor, heating, shutters, claude }
 }
 
 /** L'ordre qui active ou coupe une automatisation, selon son identifiant (`AutomationRow.id`). */
@@ -23,12 +24,13 @@ const send = (apiKey: string, id: string, on: boolean): Promise<unknown> => {
   const [kind, first, second] = id.split(':')
   if (kind === 'hue') return setHueAutomation(apiKey, first, on)
   if (kind === 'ac') return setAcSchedule(apiKey, on)
+  if (kind === 'acOutdoor') return setAcOutdoorRule(apiKey, on)
   if (kind === 'heating') return saveHeating(apiKey, { enabled: on })
   if (kind === 'shutter') return setShutterAuto(apiKey, first, { [second]: on })
   return setClaudeAutomations(apiKey, { [first]: on })
 }
 
-/** L'onglet Automatisations : les règles des lumières (pont Hue), les clims programmées, le chauffage, les volets et les automatismes de Claude, chacun avec son ON / OFF. */
+/** L'onglet Automatisations : les règles des lumières (pont Hue), les clims programmées, la clim du salon selon le dehors, le chauffage, les volets et les automatismes de Claude, chacun avec son ON / OFF. */
 const Automations = ({ apiKey }: AutomationsProps) => {
   const [sources, setSources] = useState<AutomationSources | null>(null)
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())

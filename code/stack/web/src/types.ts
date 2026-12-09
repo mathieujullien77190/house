@@ -402,6 +402,14 @@ export interface AcSchedule {
   off: string
 }
 
+/** La clim du salon selon le dehors : activée ou non, le dernier palier envoyé et la température lue par le groupe extérieur (null : inconnue). */
+export type AcOutdoorStep = 'freezing' | 'cold' | 'mild' | 'off'
+export interface AcOutdoorRule {
+  enabled: boolean
+  step: AcOutdoorStep | null
+  outsideTemp: number | null
+}
+
 /** Les automatismes de Claude que l'on peut couper : les récaps de 8 h et 20 h, les alertes des caméras dans le chat, la suppression des clips vides. */
 export interface ClaudeAutomations {
   recaps: boolean

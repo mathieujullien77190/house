@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { Router } from 'express'
 import { mock, test } from 'node:test'
 import { createClaudeAutomations } from '../lib/claudeAutomations.ts'
+import type { AcOutdoorService } from '../services/acOutdoorService.ts'
 import type { AcScheduleService } from '../services/acScheduleService.ts'
 import { call, memoryDoc, routerApp, withServer } from '../testing/helpers.ts'
 import { automationsRouter } from './automations.ts'
@@ -12,6 +13,35 @@ test('sans clims ni document : 503', async () => {
     assert.equal((await call(`${url}/ac/schedule`, 'PUT', { enabled: true })).status, 503)
     assert.equal((await call(`${url}/ai/automations`)).status, 503)
     assert.equal((await call(`${url}/ai/automations`, 'PUT', { recaps: true })).status, 503)
+  })
+})
+
+test('la clim du salon selon le dehors : lire, activer ou couper ; sans clim 503 ; corps faux 400 ; erreur 500', async () => {
+  await withServer(routerApp(automationsRouter(null, null)), async (url) => {
+    assert.equal((await call(`${url}/ac/outdoor-rule`)).status, 503)
+    assert.equal((await call(`${url}/ac/outdoor-rule`, 'PUT', { enabled: true })).status, 503)
+  })
+  const state = { enabled: true, fail: false }
+  const outdoor = {
+    status: async () => ({ enabled: state.enabled, step: null, outsideTemp: 3 }),
+    setEnabled: (enabled: boolean) => {
+      if (state.fail) throw new Error('illisible')
+      state.enabled = enabled
+      return { enabled, step: null }
+    },
+  } as unknown as AcOutdoorService
+  await withServer(routerApp(automationsRouter(null, null, outdoor)), async (url) => {
+    assert.deepEqual((await call(`${url}/ac/outdoor-rule`)).body, { enabled: true, step: null, outsideTemp: 3 })
+    assert.deepEqual((await call(`${url}/ac/outdoor-rule`, 'PUT', { enabled: false })).body, { enabled: false, step: null })
+    assert.equal((await call(`${url}/ac/outdoor-rule`, 'PUT', { enabled: 'non' })).status, 400)
+    assert.equal((await call(`${url}/ac/outdoor-rule`, 'PUT')).status, 400)
+    state.fail = true
+    const log = mock.method(console, 'error', () => undefined)
+    try {
+      assert.equal((await call(`${url}/ac/outdoor-rule`, 'PUT', { enabled: true })).status, 500)
+    } finally {
+      log.mock.restore()
+    }
   })
 })
 

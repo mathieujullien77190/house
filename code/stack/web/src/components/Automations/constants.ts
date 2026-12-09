@@ -6,6 +6,18 @@ export const TOGGLE_ERROR = 'Le changement n’a pas pu être envoyé.'
 export const ON_TEXT = 'ON'
 export const OFF_TEXT = 'OFF'
 export const GROUP_TITLES = { lights: 'Lumières', ac: 'Clim', heating: 'Chauffage', shutters: 'Volets', claude: 'Claude' } as const
+export const OUTDOOR_NAME = 'Pompe à chaleur du salon selon le dehors'
+/** Les quatre paliers de la règle (les réglages envoyés sont ceux de `api/src/services/acOutdoorService.ts`). */
+export const OUTDOOR_STEPS = [
+  { id: 'freezing', range: '0 °C ou moins', action: 'chaud 22,5 °C, ventilateur 3, ailette en va-et-vient' },
+  { id: 'cold', range: 'Entre 0 et 5 °C', action: 'chaud 22,5 °C, ventilateur 2, ailette en va-et-vient' },
+  { id: 'mild', range: 'De 5 à 15 °C', action: 'chaud 22 °C, ventilateur et ailette en auto' },
+  { id: 'off', range: 'Plus de 15 °C', action: 'éteinte' },
+] as const
+export const OUTDOOR_NOTE = 'Un ordre seulement quand le palier change (marge de 0,5 °C) : un réglage fait à la main reste jusque-là.'
+export const OUTDOOR_UNKNOWN_TEXT = 'Dehors : température inconnue, aucun ordre envoyé.'
+export const OUTDOOR_PENDING_TEXT = 'aucun ordre envoyé pour l’instant'
+export const OUTDOOR_DISABLED_TEXT = 'règle coupée'
 export const SHUTTER_OPEN_TEXT = 'ouvrir au lever du soleil'
 export const SHUTTER_CLOSE_TEXT = 'fermer au coucher du soleil'
 export const RECAPS_NAME = 'Récaps de la nuit et de la journée'
@@ -28,4 +40,7 @@ export const TEXT_CLASS = 'flex min-w-0 flex-1 flex-col'
 export const TOGGLE_BOX_CLASS = 'shrink-0'
 export const NAME_CLASS = 'text-[0.95rem] text-fg [overflow-wrap:anywhere]'
 export const DETAIL_CLASS = 'text-[0.8rem] text-muted [overflow-wrap:anywhere]'
+export const STEPS_CLASS = 'my-1 flex flex-col'
+export const STEP_CLASS = 'text-[0.8rem] text-muted [overflow-wrap:anywhere]'
+export const ACTIVE_STEP_CLASS = 'text-[0.8rem] font-bold text-fg [overflow-wrap:anywhere]'
 export const ERROR_CLASS = 'text-[0.85rem] text-danger'

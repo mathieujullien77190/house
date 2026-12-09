@@ -51,6 +51,7 @@ import { zonesRouter } from './zones.ts'
 import { aiRouter } from './ai.ts'
 import { automationsRouter } from './automations.ts'
 import type { AcScheduleService } from '../services/acScheduleService.ts'
+import type { AcOutdoorService } from '../services/acOutdoorService.ts'
 import type { ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
 import { alertOf } from '../lib/aiAlerts.ts'
 import { recapsRouter } from './recaps.ts'
@@ -114,6 +115,8 @@ export interface Services {
   recaps?: RecapStore | null
   /** Les clims programmées (`ac-schedule`) ; absentes : `/ac/schedule` répond 503. */
   acSchedule?: AcScheduleService | null
+  /** La règle de la clim du salon selon le dehors (`ac-outdoor`) ; absente : `/ac/outdoor-rule` répond 503. */
+  acOutdoor?: AcOutdoorService | null
   /** Les interrupteurs des récaps et des alertes de Claude (`claude-automations`). */
   claudeAutomations?: ClaudeAutomationsStore | null
 }
@@ -198,7 +201,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(plugRouter(services.plug, services.heating))
   router.use(rackRouter(services.rack ?? null))
   router.use(fridgeRouter(services.fridge ?? null))
-  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null))
+  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))
   router.use(boxRouter(services.box, services.boxRepository, services.plug && services.plugHost ? { host: services.plugHost, get: services.plug.get } : null))

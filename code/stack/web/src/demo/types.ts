@@ -1,5 +1,5 @@
 import type { ZonePoint } from '@house/ui'
-import type { AcSchedule, AcUnit, CameraMarker, ClaudeAutomations, CameraPower, CameraRow, EventRow, HueAutomation, HueLight, PlugState, ShutterInfo, Spotlight } from '@/types'
+import type { AcOutdoorRule, AcSchedule, AcUnit, CameraMarker, ClaudeAutomations, CameraPower, CameraRow, EventRow, HueAutomation, HueLight, PlugState, ShutterInfo, Spotlight } from '@/types'
 
 /** Une pièce du pont Hue de la démo : son nom et les identifiants de ses lampes. */
 export interface DemoRoom {
@@ -51,6 +51,7 @@ export interface DemoState {
   /** Les règles des lumières, la clim programmée et les automatismes de Claude de l'onglet Automatisations : leurs ON / OFF ne changent que cette mémoire. */
   automations: HueAutomation[]
   acSchedule: AcSchedule
+  acOutdoor: AcOutdoorRule
   claude: ClaudeAutomations
   zones: Record<string, ZonePoint[]>
   markers: Record<string, CameraMarker[]>

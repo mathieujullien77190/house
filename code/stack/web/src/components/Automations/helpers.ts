@@ -1,4 +1,4 @@
-import type { AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState } from '@/types'
+import type { AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState } from '@/types'
 import {
   ALERTS_DETAIL,
   ALERTS_NAME,
@@ -6,6 +6,12 @@ import {
   EMPTY_CLIPS_NAME,
   GROUP_TITLES,
   HEATING_NAME,
+  OUTDOOR_DISABLED_TEXT,
+  OUTDOOR_NAME,
+  OUTDOOR_NOTE,
+  OUTDOOR_PENDING_TEXT,
+  OUTDOOR_STEPS,
+  OUTDOOR_UNKNOWN_TEXT,
   RECAPS_DETAIL,
   RECAPS_NAME,
   SHUTTER_CLOSE_TEXT,
@@ -17,6 +23,7 @@ import type { AutomationGroup } from './types'
 export interface AutomationSources {
   hue: HueAutomation[] | null
   ac: AcSchedule | null
+  acOutdoor: AcOutdoorRule | null
   heating: HeatingStatus | null
   shutters: ShuttersState | null
   claude: ClaudeAutomations | null
@@ -34,6 +41,23 @@ export const hourText = (time: string): string => {
   return `${Number(hours)} h${minutes === '00' ? '' : ` ${minutes}`}`
 }
 
+/** « Dehors : 3 °C · palier actif : entre 0 et 5 °C. » */
+export const outdoorStatus = (rule: AcOutdoorRule): string => {
+  if (rule.outsideTemp === null) return OUTDOOR_UNKNOWN_TEXT
+  const step = OUTDOOR_STEPS.find((item) => item.id === rule.step)
+  const state = !rule.enabled ? OUTDOOR_DISABLED_TEXT : step ? `palier actif : ${step.range.charAt(0).toLowerCase()}${step.range.slice(1)}` : OUTDOOR_PENDING_TEXT
+  return `Dehors : ${String(rule.outsideTemp).replace('.', ',')} °C · ${state}.`
+}
+
+const outdoorRow = (rule: AcOutdoorRule) => ({
+  id: 'acOutdoor',
+  name: OUTDOOR_NAME,
+  detail: outdoorStatus(rule),
+  on: rule.enabled,
+  steps: OUTDOOR_STEPS.map((step) => ({ text: `${step.range} : ${step.action}`, active: rule.enabled && step.id === rule.step })),
+  note: OUTDOOR_NOTE,
+})
+
 /** Les groupes de l'onglet, dans l'ordre : lumières, clim, chauffage, volets, Claude ; un groupe vide ou illisible n'est pas montré. */
 export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
   const groups: AutomationGroup[] = [
@@ -45,16 +69,19 @@ export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
     {
       id: 'ac',
       title: GROUP_TITLES.ac,
-      rows: sources.ac
-        ? [
-            {
-              id: 'ac',
-              name: sources.ac.units.map(unitName).join(', '),
-              detail: `Allumées à ${hourText(sources.ac.on)}, éteintes à ${hourText(sources.ac.off)}, avec leur dernier réglage.`,
-              on: sources.ac.enabled,
-            },
-          ]
-        : [],
+      rows: [
+        ...(sources.ac
+          ? [
+              {
+                id: 'ac',
+                name: sources.ac.units.map(unitName).join(', '),
+                detail: `Allumées à ${hourText(sources.ac.on)}, éteintes à ${hourText(sources.ac.off)}, avec leur dernier réglage.`,
+                on: sources.ac.enabled,
+              },
+            ]
+          : []),
+        ...(sources.acOutdoor ? [outdoorRow(sources.acOutdoor)] : []),
+      ],
     },
     {
       id: 'heating',
@@ -102,6 +129,7 @@ export const withToggle = (sources: AutomationSources, id: string, on: boolean):
   const [kind, first, second] = id.split(':')
   if (kind === 'hue') return { ...sources, hue: sources.hue?.map((rule) => (rule.id === first ? { ...rule, enabled: on } : rule)) ?? null }
   if (kind === 'ac') return { ...sources, ac: sources.ac && { ...sources.ac, enabled: on } }
+  if (kind === 'acOutdoor') return { ...sources, acOutdoor: sources.acOutdoor && { ...sources.acOutdoor, enabled: on } }
   if (kind === 'heating') return { ...sources, heating: sources.heating && { ...sources.heating, enabled: on } }
   if (kind === 'shutter')
     return {

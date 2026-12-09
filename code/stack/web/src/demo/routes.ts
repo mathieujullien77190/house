@@ -261,6 +261,16 @@ export const ROUTES: Route[] = [
       return reply(state.acSchedule)
     },
   },
+  { method: 'GET', pattern: /^\/ac\/outdoor-rule$/, handle: ({ state }) => reply(state.acOutdoor) },
+  {
+    method: 'PUT',
+    pattern: /^\/ac\/outdoor-rule$/,
+    handle: ({ state, body }) => {
+      if (typeof body.enabled !== 'boolean') return refused()
+      state.acOutdoor = { ...state.acOutdoor, enabled: body.enabled, step: body.enabled ? 'cold' : null }
+      return reply(state.acOutdoor)
+    },
+  },
   { method: 'GET', pattern: /^\/ai\/automations$/, handle: ({ state }) => reply(state.claude) },
   {
     method: 'PUT',

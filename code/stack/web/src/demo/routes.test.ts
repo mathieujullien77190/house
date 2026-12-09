@@ -59,6 +59,13 @@ describe('routes : les automatisations', () => {
     expect(((await call(demo, '/ac/schedule')).json as AcSchedule).enabled).toBe(false)
     expect((await call(demo, '/ac/schedule', 'PUT', { enabled: 1 })).status).toBe(400)
   })
+  it('la clim du salon selon le dehors : lue, ON / OFF en mémoire', async () => {
+    const demo = createDemoFetch()
+    expect((await call(demo, '/ac/outdoor-rule')).json).toEqual({ enabled: true, step: 'cold', outsideTemp: 3 })
+    expect((await call(demo, '/ac/outdoor-rule', 'PUT', { enabled: false })).json).toMatchObject({ enabled: false, step: null })
+    expect((await call(demo, '/ac/outdoor-rule', 'PUT', { enabled: true })).json).toMatchObject({ enabled: true, step: 'cold' })
+    expect((await call(demo, '/ac/outdoor-rule', 'PUT', { enabled: 1 })).status).toBe(400)
+  })
   it('les automatismes de Claude : lus, changés un par un, refusés si ce n’est pas un booléen', async () => {
     const demo = createDemoFetch()
     expect((await call(demo, '/ai/automations')).json).toEqual({ recaps: true, alerts: true, emptyClips: false })

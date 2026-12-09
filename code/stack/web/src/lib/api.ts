@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -420,6 +420,11 @@ export const setHueAutomation = async (key: string, id: string, enabled: boolean
 /** Les clims programmées (les chambres de 8 h à 10 h par défaut). */
 export const fetchAcSchedule = async (key: string): Promise<AcSchedule> => (await request(key, '/ac/schedule')).json()
 export const setAcSchedule = async (key: string, enabled: boolean): Promise<AcSchedule> => (await putJson(key, '/ac/schedule', { enabled })).json()
+/** La règle de la clim du salon selon la température du dehors (503 sans clim « salon »). */
+export const fetchAcOutdoorRule = async (key: string): Promise<AcOutdoorRule> => (await request(key, '/ac/outdoor-rule')).json()
+export const setAcOutdoorRule = async (key: string, enabled: boolean): Promise<void> => {
+  await putJson(key, '/ac/outdoor-rule', { enabled })
+}
 /** Les automatismes de Claude (récaps, alertes des caméras). */
 export const fetchClaudeAutomations = async (key: string): Promise<ClaudeAutomations> => (await request(key, '/ai/automations')).json()
 export const setClaudeAutomations = async (key: string, patch: Partial<ClaudeAutomations>): Promise<ClaudeAutomations> => (await putJson(key, '/ai/automations', patch)).json()

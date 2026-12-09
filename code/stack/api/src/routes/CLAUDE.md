@@ -126,9 +126,10 @@ Fichiers : `routes/ai.ts`, `routes/recaps.ts`, `lib/aiChatStore.ts`, `lib/recapS
 
 ## Automatisations (onglet de la WebApp)
 
-Fichiers : `routes/automations.ts`, `services/acScheduleService.ts`, `lib/claudeAutomations.ts`. Chaque automatisation garde ses réglages, l'onglet ne fait qu'activer ou couper.
+Fichiers : `routes/automations.ts`, `services/acScheduleService.ts`, `services/acOutdoorService.ts`, `lib/claudeAutomations.ts`. Chaque automatisation garde ses réglages, l'onglet ne fait qu'activer ou couper.
 
 - **Clims programmées** (document `ac-schedule`) : une minute manquée (API arrêtée) n'est pas rattrapée. Remplace les minuteurs systemd `house-ac-on|off` du mini PC (retirés).
+- **Clim du salon selon le dehors** (`/ac/outdoor-rule`, document `ac-outdoor` `{enabled, step}`, activée par défaut ; paliers et ordres : `STEP_PATCHES` de `services/acOutdoorService.ts`, recopiés en phrases dans `OUTDOOR_STEPS` de la WebApp). Le dehors est celui de la première unité qui répond et le donne (comme `clim_exterieur`). Un tour toutes les 3 min ; un ordre **seulement au changement de palier** (hystérésis 0,5 °C), `step` gardé dans le document pour ne pas écraser un réglage manuel après un redémarrage ; **l'API écrit donc ce document d'elle-même**. Module muet : rien n'est noté, réessayé au tour suivant. Base pas prête : aucun ordre. Dehors inconnu : rien. Journal : la console (`clim selon le dehors : …`). 503 sans unité `salon` dans `AC_UNITS`.
 - **Claude** (`claude-automations`, activés par défaut, manquant ou abîmé : activé) : `GET /ai/automations` aussi avec la clé de Claude. `emptyClips` faux : le scan continue mais `kind: "none"` ne range rien ; un clip dit vide pendant la coupure n'est pas rattrapé.
 
 ## Zones, repères, câbles

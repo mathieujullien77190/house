@@ -1,5 +1,6 @@
 import { SectionTitle, Toggle } from '@house/ui'
 import {
+  ACTIVE_STEP_CLASS,
   DETAIL_CLASS,
   EMPTY_TEXT,
   ERROR_CLASS,
@@ -13,6 +14,8 @@ import {
   ON_TEXT,
   ROW_CLASS,
   SECTION_CLASS,
+  STEP_CLASS,
+  STEPS_CLASS,
   TEXT_CLASS,
   TITLE_TEXT,
   TOGGLE_BOX_CLASS,
@@ -37,6 +40,16 @@ const AutomationsUI = ({ groups, busy, error, onToggle }: AutomationsUIProps) =>
               <div className={TEXT_CLASS}>
                 <span className={NAME_CLASS}>{row.name}</span>
                 {row.detail ? <span className={DETAIL_CLASS}>{row.detail}</span> : null}
+                {row.steps ? (
+                  <ul className={STEPS_CLASS}>
+                    {row.steps.map((step) => (
+                      <li key={step.text} className={step.active ? ACTIVE_STEP_CLASS : STEP_CLASS} aria-current={step.active || undefined}>
+                        {step.text}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {row.note ? <span className={DETAIL_CLASS}>{row.note}</span> : null}
               </div>
               <div className={TOGGLE_BOX_CLASS}>
                 <Toggle label={row.name} checked={row.on} disabled={busy.has(row.id)} onText={ON_TEXT} offText={OFF_TEXT} onChange={(on) => onToggle(row.id, on)} small />

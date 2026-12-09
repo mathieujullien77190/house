@@ -62,6 +62,8 @@ Chaque clic envoie **un seul réglage** à la fois ; les autres ne bougent pas. 
 
 Les clims des chambres s'allument à 8 h et s'éteignent à 10 h, chaque jour : cette programmation s'active ou se coupe dans l'onglet [Automatisations](../webapp-automatisations/README.md).
 
+La clim du salon suit aussi la température du dehors (chaud par paliers, éteinte au-dessus de 15 °C) : un réglage fait ici reste jusqu'au palier suivant. Voir [Clims](../../../3-maison/clims/README.md) ; l'interrupteur est dans le même onglet Automatisations.
+
 La page des invités « Chez Matou » reprend le même bloc, sans les ailettes et avec moins de choix : [Chez Matou](../../chez-matou/chez-matou/README.md).
 
 ---

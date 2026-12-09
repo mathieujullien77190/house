@@ -32,6 +32,7 @@ import { createAiChatStore } from './lib/aiChatStore.ts'
 import { createRecapStore } from './lib/recapStore.ts'
 import { createClaudeAutomations } from './lib/claudeAutomations.ts'
 import { createAcSchedule } from './services/acScheduleService.ts'
+import { createAcOutdoor, OUTDOOR_UNIT } from './services/acOutdoorService.ts'
 import { createSavedClipsStore } from './lib/savedClipsStore.ts'
 import { createKasaClient } from './lib/kasaClient.ts'
 import { createSwitchClient } from './lib/switchClient.ts'
@@ -144,6 +145,9 @@ export const createApp = (config: Config): Express => {
   // Les clims programmées (les chambres de 8 h à 10 h par défaut, onglet Automatisations) : un tour toutes les 30 s.
   const acSchedule = ac ? createAcSchedule({ ac, store: createDocStore(db, 'ac-schedule') }) : null
   acSchedule?.start()
+  // La pompe à chaleur du salon selon la température du dehors (seulement si l'unité « salon » existe).
+  const acOutdoor = ac && config.acUnits.some((unit) => unit.id === OUTDOOR_UNIT) ? createAcOutdoor({ ac, store: createDocStore(db, 'ac-outdoor') }) : null
+  acOutdoor?.start()
   // La télé (Chromecast) : sans CAST_HOST et CAST_MEDIA_HOST, /cast répond 503 et aucun serveur de vidéo n'est ouvert.
   const cast = config.cast
     ? createCastService({ client: createCastClient({ host: config.cast.host }), hasCamera: live.hasStream, mediaUrl: `http://${config.cast.mediaHost}:${config.cast.mediaPort}`, viewers })
@@ -164,6 +168,7 @@ export const createApp = (config: Config): Express => {
     aiChat: createAiChatStore(createDocStore(db, 'ai-chat')),
     recaps: createRecapStore(createDocStore(db, 'ai-recaps')),
     acSchedule,
+    acOutdoor,
     claudeAutomations: createClaudeAutomations(createDocStore(db, 'claude-automations')),
     hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions')), createPausedRulesStore(createDocStore(db, 'hue-paused-rules'))) : null,
     plug,

@@ -47,9 +47,28 @@ Une automatisation de House API allume et éteint les clims des chambres à heur
 
 Elle s'active ou se coupe dans [l'onglet Automatisations de la WebApp](../../4-applications/webapp/webapp-automatisations/README.md).
 
+## La pompe à chaleur du salon selon le dehors
+
+Une règle de House API règle la clim du salon d'après la **température du dehors**, mesurée par la sonde du groupe extérieur de la pompe à chaleur :
+
+| Dehors | Clim du salon |
+|---|---|
+| 0 °C ou moins | Chaud, 22,5 °C, ventilateur 3, ailette en va-et-vient |
+| Entre 0 et 5 °C | Chaud, 22,5 °C, ventilateur 2, ailette en va-et-vient |
+| De 5 à 15 °C | Chaud, 22 °C, ventilateur Auto, ailette Auto |
+| Plus de 15 °C | Éteinte |
+
+- **Activée par défaut.** Elle s'active ou se coupe dans [l'onglet Automatisations de la WebApp](../../4-applications/webapp/webapp-automatisations/README.md), qui montre la température du dehors et le palier en cours.
+- La température est vérifiée **toutes les 3 minutes**.
+- Un ordre part **seulement quand le palier change**. Un réglage fait à la main (WebApp, télécommande) reste donc jusqu'au palier suivant ; même un arrêt à la main est suivi d'un rallumage au palier suivant.
+- **Marge de 0,5 °C** : pour quitter un palier, il faut dépasser sa limite d'au moins 0,5 °C (une température qui hésite autour d'une limite ne fait pas changer la clim sans cesse).
+- Couper la règle n'envoie rien : la clim reste comme elle est. La rallumer envoie aussitôt les réglages du palier du moment.
+- Température du dehors illisible : rien n'est envoyé.
+- La règle ne connaît pas les saisons : **l'été, la couper**, sinon une soirée à 15 °C ou moins lance le chauffage.
+
 ## En place et en projet
 
-- **En place** : les trois clims dans la WebApp, la vue 3D, la page Chez Matou et le relevé des températures ; les clims programmées des chambres.
+- **En place** : les trois clims dans la WebApp, la vue 3D, la page Chez Matou et le relevé des températures ; les clims programmées des chambres ; la règle du salon selon le dehors.
 - **À côté** : un boîtier séparé (ESP32, LED infrarouge et radio Somfy), prévu pour la maison d'un proche, commande une clim Mitsubishi **sans module Wi-Fi** par infrarouge, comme sa télécommande. Il n'est pas relié à la pile de la maison : voir [le boîtier volet + clim](../../5-electronique/elec-volet-clim/README.md).
 - **Matériel** : rien à ajouter pour House ; les modules Wi-Fi étaient déjà sur les clims.
 

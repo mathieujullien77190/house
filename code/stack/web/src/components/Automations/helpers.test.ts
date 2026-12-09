@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HeatingStatus, ShuttersState } from '@/types'
-import { EMPTY_CLIPS_NAME } from './constants'
-import { groupsOf, hourText, unitName, withToggle, type AutomationSources } from './helpers'
+import { EMPTY_CLIPS_NAME, OUTDOOR_PENDING_TEXT, OUTDOOR_UNKNOWN_TEXT } from './constants'
+import { groupsOf, hourText, outdoorStatus, unitName, withToggle, type AutomationSources } from './helpers'
 
 const heating = { enabled: true, thresholdC: 3.5, minutes: 5, cooldownMinutes: 20 } as HeatingStatus
 const shutters: ShuttersState = {
@@ -14,11 +14,12 @@ const shutters: ShuttersState = {
 const sources: AutomationSources = {
   hue: [{ id: 'r1', name: 'Soir', enabled: true, kind: 'horaire', lines: ['18:00', 'salon'] }],
   ac: { enabled: true, units: ['chambre-invite'], on: '08:00', off: '10:30' },
+  acOutdoor: { enabled: true, step: 'mild', outsideTemp: 7.5 },
   heating,
   shutters,
   claude: { recaps: true, alerts: false, emptyClips: true },
 }
-const empty: AutomationSources = { hue: null, ac: null, heating: null, shutters: null, claude: null }
+const empty: AutomationSources = { hue: null, ac: null, acOutdoor: null, heating: null, shutters: null, claude: null }
 
 describe('unitName, hourText', () => {
   it('un nom lisible et une heure courte', () => {
@@ -28,7 +29,24 @@ describe('unitName, hourText', () => {
   })
 })
 
+describe('outdoorStatus', () => {
+  it('le dehors et le palier actif ; en attente, coupée, ou dehors inconnu', () => {
+    expect(outdoorStatus({ enabled: true, step: 'mild', outsideTemp: 7.5 })).toBe('Dehors : 7,5 °C · palier actif : de 5 à 15 °C.')
+    expect(outdoorStatus({ enabled: true, step: null, outsideTemp: -1 })).toBe(`Dehors : -1 °C · ${OUTDOOR_PENDING_TEXT}.`)
+    expect(outdoorStatus({ enabled: false, step: null, outsideTemp: 2 })).toBe('Dehors : 2 °C · règle coupée.')
+    expect(outdoorStatus({ enabled: true, step: 'off', outsideTemp: null })).toBe(OUTDOOR_UNKNOWN_TEXT)
+  })
+})
+
 describe('groupsOf', () => {
+  it('la règle du dehors : ses quatre paliers, aucun mis en avant quand elle est coupée ; seule, le groupe Clim reste', () => {
+    const row = groupsOf(sources)[1].rows[1]
+    expect(row.steps?.map((step) => step.active)).toEqual([false, false, true, false])
+    const off = groupsOf({ ...empty, acOutdoor: { enabled: false, step: 'mild', outsideTemp: 7 } })
+    expect(off.map((group) => group.id)).toEqual(['ac'])
+    expect(off[0].rows[0].steps?.some((step) => step.active)).toBe(false)
+  })
+
   it('les groupes dans l’ordre, Claude avec ses trois interrupteurs (dont les clips vides)', () => {
     const groups = groupsOf(sources)
     expect(groups.map((group) => group.id)).toEqual(['lights', 'ac', 'heating', 'shutters', 'claude'])
@@ -53,6 +71,7 @@ describe('withToggle', () => {
     expect(withToggle(sources, 'hue:r1', false).hue?.[0].enabled).toBe(false)
     expect(withToggle({ ...sources, hue: [...(sources.hue ?? []), { ...(sources.hue ?? [])[0], id: 'r2' }] }, 'hue:r1', false).hue?.[1].enabled).toBe(true)
     expect(withToggle(sources, 'ac', false).ac?.enabled).toBe(false)
+    expect(withToggle(sources, 'acOutdoor', false).acOutdoor?.enabled).toBe(false)
     expect(withToggle(sources, 'heating', false).heating?.enabled).toBe(false)
     const next = withToggle(sources, 'shutter:1:close', true).shutters?.shutters
     expect(next?.[0].auto).toEqual({ open: true, close: true })
@@ -63,6 +82,7 @@ describe('withToggle', () => {
   it('une source absente reste absente', () => {
     expect(withToggle(empty, 'hue:r1', true)).toEqual(empty)
     expect(withToggle(empty, 'ac', true)).toEqual(empty)
+    expect(withToggle(empty, 'acOutdoor', true)).toEqual(empty)
     expect(withToggle(empty, 'heating', true)).toEqual(empty)
     expect(withToggle(empty, 'shutter:1:open', true)).toEqual(empty)
     expect(withToggle(empty, 'claude:recaps', true)).toEqual(empty)

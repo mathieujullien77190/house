@@ -2,7 +2,7 @@
 
 # Onglet Automatisations
 
-L'onglet **Automatisations** de la WebApp réunit tout ce que la maison fait toute seule (règles des lumières, clims programmées, chauffage, volets, récaps, alertes et suppression des clips vides de Claude) avec un interrupteur **ON / OFF** pour chacun. La liste complète de ce qui tourne tout seul dans la pile, côté technique, est dans [l'onglet Automatisations de House Sync](../../house-sync/sync-automatisations/README.md).
+L'onglet **Automatisations** de la WebApp réunit tout ce que la maison fait toute seule (règles des lumières, clims programmées, clim du salon selon le dehors, chauffage, volets, récaps, alertes et suppression des clips vides de Claude) avec un interrupteur **ON / OFF** pour chacun. La liste complète de ce qui tourne tout seul dans la pile, côté technique, est dans [l'onglet Automatisations de House Sync](../../house-sync/sync-automatisations/README.md).
 
 ## Ce que montre l'onglet
 
@@ -39,11 +39,31 @@ Pour une règle à heure fixe, ON / OFF active ou désactive **la règle dans le
 
 ## Clim
 
-Une ligne : **Chambre invite, Chambre matou** (les clims programmées, nommées d'après leur identifiant), « Allumées à 8 h, éteintes à 10 h, avec leur dernier réglage. »
+Deux lignes.
+
+### Les clims programmées
+
+**Chambre invite, Chambre matou** (les clims programmées, nommées d'après leur identifiant), « Allumées à 8 h, éteintes à 10 h, avec leur dernier réglage. »
 
 - Chaque jour, à 8 h (heure de Paris), House API allume ces clims avec leur dernier mode et leur dernière consigne ; à 10 h elle les éteint.
 - Une minute manquée (House API arrêtée à 8 h ou à 10 h) n'est pas rattrapée.
 - Activé par défaut. Les heures et les clims ne se changent pas depuis l'onglet.
+
+### Pompe à chaleur du salon selon le dehors
+
+Une règle, avec son interrupteur **ON / OFF** (ON par défaut). La ligne montre, de haut en bas :
+
+- l'état du moment, par exemple « Dehors : 3 °C · palier actif : entre 0 et 5 °C. » ;
+- les **quatre paliers**, celui en cours **en gras** :
+  - 0 °C ou moins : chaud 22,5 °C, ventilateur 3, ailette en va-et-vient ;
+  - Entre 0 et 5 °C : chaud 22,5 °C, ventilateur 2, ailette en va-et-vient ;
+  - De 5 à 15 °C : chaud 22 °C, ventilateur et ailette en auto ;
+  - Plus de 15 °C : éteinte ;
+- « Un ordre seulement quand le palier change (marge de 0,5 °C) : un réglage fait à la main reste jusque-là. »
+
+L'état peut aussi dire « aucun ordre envoyé pour l'instant » (juste après l'avoir rallumée), « règle coupée », ou « Dehors : température inconnue, aucun ordre envoyé. »
+
+Le détail de la règle : [Clims](../../../3-maison/clims/README.md).
 
 Commander une clim à la main : [Onglet Clim](../webapp-clim/README.md).
 

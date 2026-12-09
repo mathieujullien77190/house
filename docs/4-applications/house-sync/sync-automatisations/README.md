@@ -34,7 +34,7 @@ L'état en direct n'existe que pour les réglages de caméra (clips, sensibilit�
 - La liste est **écrite à la main** d'après le code : si une automatisation change, cette liste doit être mise à jour.
 - Les règles du pont Hue vivent dans le pont ; leur ligne reprend l'état noté dans la doc, pas une lecture du pont. Voir [Lumières](../../../3-maison/lumieres/README.md).
 - Rien ne s'allume ni ne se coupe ici. Pour activer ou couper une automatisation : la WebApp ([Automatisations de la WebApp](../../webapp/webapp-automatisations/README.md)) ou l'onglet [Réglages](../sync-reglages/README.md).
-- Les clims programmées des chambres (8 h à 10 h) et les automatisations de Claude (récaps, alertes) se gèrent dans la WebApp et ne figurent pas encore dans cette liste.
+- Les clims programmées des chambres (8 h à 10 h), la clim du salon selon le dehors et les automatisations de Claude (récaps, alertes) se gèrent dans la WebApp et ne figurent pas encore dans cette liste.
 
 ---
 

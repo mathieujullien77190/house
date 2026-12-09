@@ -2,15 +2,17 @@ import { act, render, screen } from '@testing-library/react'
 import { flush } from '@/test/fetch'
 import { flip, isDisabled, isOn } from '@/test/toggle'
 import { usePageVisible } from '@/lib/usePageVisible'
-import type { AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState } from '@/types'
+import type { AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState } from '@/types'
 import Automations from './Automations'
-import { EMPTY_CLIPS_NAME, EMPTY_TEXT, HEATING_NAME, LOADING_TEXT, POLL_MS, TOGGLE_ERROR } from './constants'
+import { EMPTY_CLIPS_NAME, EMPTY_TEXT, HEATING_NAME, LOADING_TEXT, OUTDOOR_NAME, POLL_MS, TOGGLE_ERROR } from './constants'
 
 vi.mock('@/lib/usePageVisible', () => ({ usePageVisible: vi.fn(() => true) }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   fetchAutomations: vi.fn(),
   fetchAcSchedule: vi.fn(),
+  fetchAcOutdoorRule: vi.fn(),
+  setAcOutdoorRule: vi.fn(),
   fetchHeating: vi.fn(),
   fetchShutters: vi.fn(),
   fetchClaudeAutomations: vi.fn(),
@@ -24,6 +26,7 @@ const api = await import('@/lib/api')
 
 const hue: HueAutomation[] = [{ id: 'r1', name: 'Soir', enabled: true, kind: 'horaire', lines: ['18:00'] }]
 const ac: AcSchedule = { enabled: true, units: ['chambre-invite'], on: '08:00', off: '10:00' }
+const acOutdoor: AcOutdoorRule = { enabled: true, step: 'cold', outsideTemp: 3 }
 const heating = { enabled: false, thresholdC: 3, minutes: 5, cooldownMinutes: 20 } as HeatingStatus
 const shutters: ShuttersState = { mock: false, shutters: [{ id: '1', name: 'Cuisine', lastCommand: null, lastAt: null, auto: { open: true, close: false } }] }
 const claude: ClaudeAutomations = { recaps: true, alerts: true, emptyClips: false }
@@ -42,10 +45,11 @@ beforeEach(() => {
   vi.mocked(usePageVisible).mockReturnValue(true)
   vi.mocked(api.fetchAutomations).mockResolvedValue(hue)
   vi.mocked(api.fetchAcSchedule).mockResolvedValue(ac)
+  vi.mocked(api.fetchAcOutdoorRule).mockResolvedValue(acOutdoor)
   vi.mocked(api.fetchHeating).mockResolvedValue(heating)
   vi.mocked(api.fetchShutters).mockResolvedValue(shutters)
   vi.mocked(api.fetchClaudeAutomations).mockResolvedValue(claude)
-  for (const send of [api.setHueAutomation, api.setAcSchedule, api.saveHeating, api.setShutterAuto, api.setClaudeAutomations])
+  for (const send of [api.setHueAutomation, api.setAcSchedule, api.setAcOutdoorRule, api.saveHeating, api.setShutterAuto, api.setClaudeAutomations])
     vi.mocked(send).mockResolvedValue(undefined as never)
 })
 afterEach(() => vi.useRealTimers())
@@ -59,6 +63,10 @@ describe('Automations : lecture', () => {
     for (const title of ['Lumières', 'Clim', 'Chauffage', 'Volets', 'Claude']) expect(screen.getByText(title)).toBeInTheDocument()
     expect(isOn(toggle('Soir'))).toBe(true)
     expect(isOn(toggle(HEATING_NAME))).toBe(false)
+    expect(isOn(toggle(OUTDOOR_NAME))).toBe(true)
+    expect(screen.getByText('Dehors : 3 °C · palier actif : entre 0 et 5 °C.')).toBeInTheDocument()
+    expect(screen.getByText(/^Entre 0 et 5 °C : chaud/)).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText(/^Plus de 15 °C/)).not.toHaveAttribute('aria-current')
     expect(isOn(toggle(EMPTY_CLIPS_NAME))).toBe(false)
     expect(api.fetchAutomations).toHaveBeenCalledTimes(1)
     await settle(POLL_MS)
@@ -81,7 +89,7 @@ describe('Automations : lecture', () => {
   })
 
   it('aucune source : « aucune automatisation »', async () => {
-    for (const read of [api.fetchAutomations, api.fetchAcSchedule, api.fetchHeating, api.fetchShutters, api.fetchClaudeAutomations])
+    for (const read of [api.fetchAutomations, api.fetchAcSchedule, api.fetchAcOutdoorRule, api.fetchHeating, api.fetchShutters, api.fetchClaudeAutomations])
       vi.mocked(read).mockRejectedValue(new Error('x'))
     render(<Automations apiKey="k" />)
     await settle()
@@ -119,6 +127,8 @@ describe('Automations : interrupteurs', () => {
     expect(isDisabled(toggle('Soir'))).toBe(false)
     flip(toggle('Chambre invite'))
     expect(api.setAcSchedule).toHaveBeenCalledWith('k', false)
+    flip(toggle(OUTDOOR_NAME))
+    expect(api.setAcOutdoorRule).toHaveBeenCalledWith('k', false)
     flip(toggle(HEATING_NAME))
     expect(api.saveHeating).toHaveBeenCalledWith('k', { enabled: true })
     flip(toggle('Cuisine', 1))
