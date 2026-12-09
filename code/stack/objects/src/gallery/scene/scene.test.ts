@@ -99,7 +99,7 @@ describe('l’export', () => {
   })
 
   it('un oiseau part avec ses animations', async () => {
-    const entry = entryOf('bird')
+    const entry = entryOf('sparrow')
     const glb = describeGlb(await exportGlb(entry, valuesOf(entry), 'plain'))
     expect(glb.animations?.map((animation) => animation.name)).toEqual(clipNames('sparrow'))
     // Les ailes ouvertes et fermées : leurs interrupteurs.

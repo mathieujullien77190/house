@@ -1,7 +1,10 @@
 import * as THREE from 'three'
 import { raisedBed, rebarTunnel, trellisBed } from '../../builders/beds'
 import { forkFeeder, gardenTableSet, loungeMaterials, loungeSeat, loungeTable, pallet, stump, waterTank, wheelieBin } from '../../builders/garden'
+import { ipeDeck } from '../../builders/deck'
+import { lawnPatch } from '../../builders/grass'
 import { laurelBush, roundLaurel } from '../../builders/laurel'
+import { mosquitoNet } from '../../builders/mosquitoNet'
 import { PERGOLA, pergolaWithWisteria } from '../../builders/pergola'
 import { boxwood, bush, choisya, fern, flowerPatch, hydrangea, paleTree, rosemary, wildConifer } from '../../builders/shrubs'
 import { cherryTree, clippedTree, medlarTree, peachTree, prunusTree } from '../../builders/trees'
@@ -46,6 +49,15 @@ export const OUTDOOR: Entry[] = [
       }),
   ),
   garden('seat', 'Siège de jardin', [range('places', 'Places', 3, 1, 3, 1), color('color', 'Coussins', 0xdccfb4)], (v) => loungeSeat(numberOf(v, 'places'), loungeMaterials(), { color: hexOf(v, 'color') })),
+  garden('mosquitonet', 'Moustiquaire', [range('wide', 'Largeur (m)', 3.6, 2, 5, 0.05), range('deep', 'Profondeur (m)', 2.35, 1.5, 4, 0.05), range('tall', 'Hauteur (m)', 2, 1.6, 2.6, 0.05), color('color', 'Voile', 0xffffff)], (v) =>
+    mosquitoNet({ wide: numberOf(v, 'wide'), deep: numberOf(v, 'deep'), tall: numberOf(v, 'tall'), color: hexOf(v, 'color') }),
+  ),
+  garden('deck', 'Terrasse en ipé', [range('width', 'Largeur (m)', 6.34, 4.5, 8, 0.02), range('long', 'Longueur (m)', 4, 4, 6, 0.1), color('color', 'Bois', 0x9a714f)], (v) =>
+    ipeDeck({ to: numberOf(v, 'width'), near: numberOf(v, 'long'), color: hexOf(v, 'color') }),
+  ),
+  garden('lawn', 'Herbe et pâquerettes', [range('side', 'Côté (m)', 1.5, 0.5, 4, 0.1), range('tufts', 'Bouquets d’herbe', 70, 10, 300, 5), range('flowers', 'Pâquerettes', 24, 0, 100, 2), seed(97)], (v) =>
+    lawnPatch({ side: numberOf(v, 'side'), tufts: numberOf(v, 'tufts'), flowers: numberOf(v, 'flowers'), seed: numberOf(v, 'seed') }),
+  ),
   garden('lowtable', 'Table basse de jardin', [], () => loungeTable()),
   garden('table', 'Table et chaises', [color('color', 'Couleur', 0xf2f2ee), toggle('chairs', 'Chaises', true)], (v) => gardenTableSet({ color: hexOf(v, 'color'), chairs: flagOf(v, 'chairs') })),
   garden(

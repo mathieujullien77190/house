@@ -17,6 +17,11 @@ export const createViewer = (host: HTMLElement) => {
   scene.add(sun)
   const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 200)
   const controls = new OrbitControls(camera, renderer.domElement)
+  // Le clic molette tourne autour de l'objet comme le clic gauche (la molette, elle, approche) ; sans le défilement automatique du navigateur.
+  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN }
+  renderer.domElement.addEventListener('mousedown', (event) => {
+    if (event.button === 1) event.preventDefault()
+  })
   // L'objet est posé dans ce porteur : au milieu de la grille, son bas au sol.
   const holder = new THREE.Group()
   scene.add(holder)

@@ -38,6 +38,7 @@ services_for_path() {
     stack/sync/* | sync/*) echo sync ;;
     stack/motion/* | motion/*) echo motion ;;
     stack/go2rtc/* | go2rtc/*) echo go2rtc ;;
+    stack/web/public/house3d/* | web/public/house3d/*) echo "api objects" ;; # les tableaux, montrés aussi par la galerie
     stack/api/* | api/* | stack/web/* | web/*) echo api ;;
     stack/ui/* | ui/*) echo "api sync objects" ;;
     stack/objects/* | objects/*) echo "api objects" ;;

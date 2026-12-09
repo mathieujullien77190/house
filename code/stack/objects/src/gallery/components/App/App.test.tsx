@@ -8,6 +8,13 @@ vi.mock('@/gallery/scene/viewer', () => ({ createViewer: vi.fn() }))
 
 const viewer = { show: vi.fn(), pace: vi.fn(), dispose: vi.fn() }
 const button = (name: string) => screen.getByRole('button', { name })
+/** Déplie un rayon (replié à l'ouverture). */
+const unfold = (name: string) => fireEvent.click(button(name))
+/** Choisit un objet d'un rayon replié. */
+const pick = (category: string, name: string) => {
+  if (screen.getByRole('button', { name: category }).getAttribute('aria-expanded') === 'false') unfold(category)
+  fireEvent.click(button(name))
+}
 const control = (name: string) => screen.getByLabelText(new RegExp(`^${name}`))
 
 beforeEach(async () => {
@@ -20,18 +27,32 @@ beforeEach(async () => {
 })
 
 describe('la galerie', () => {
-  it('liste les objets par rayon et montre le premier, avec sa taille', () => {
+  it('liste les objets par rayon, les animaux en premier et dépliés, et montre le premier, avec sa taille', () => {
     const { unmount } = render(<App />)
-    for (const category of ['Maison', 'Cuisine', 'Mobilier', 'Jardin', 'Plantes', 'Animaux']) expect(screen.getByRole('heading', { name: category })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Caméra Reolink', level: 2 })).toBeInTheDocument()
+    const categories = ['Animaux', 'Cuisine', 'Salon', 'Chambres', 'Luminaires', 'Décoration', 'Maison', 'Jardin', 'Plantes']
+    const headers = screen.getAllByRole('button').filter((item) => item.hasAttribute('aria-expanded'))
+    expect(headers.map((item) => item.textContent?.slice(0, -1))).toEqual(categories)
+    expect(headers.map((item) => item.getAttribute('aria-expanded'))).toEqual(['true', ...categories.slice(1).map(() => 'false')])
+    expect(screen.getByRole('heading', { name: 'Moineau', level: 2 })).toBeInTheDocument()
+    for (const name of ['Mésange charbonnière', 'Mésange huppée', 'Chardonneret', 'Pigeon', 'Renard']) expect(screen.queryByRole('button', { name: new RegExp(name, 'i') })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Caméra Reolink' })).not.toBeInTheDocument()
     expect(screen.getByText('Largeur 1,00 m · Profondeur 0,50 m · Hauteur 2,00 m')).toBeInTheDocument()
     expect(viewer.show.mock.calls.at(-1)?.[1]).toBe(true)
     unmount()
     expect(viewer.dispose).toHaveBeenCalled()
   })
 
+  it('un rayon se déplie et se replie', () => {
+    render(<App />)
+    unfold('Maison')
+    expect(button('Caméra Reolink')).toBeInTheDocument()
+    unfold('Maison')
+    expect(screen.queryByRole('button', { name: 'Caméra Reolink' })).not.toBeInTheDocument()
+  })
+
   it('un réglage reconstruit l’objet sans déplacer la vue ; « Réinitialiser » revient au départ', () => {
     render(<App />)
+    pick('Maison', 'Caméra Reolink')
     fireEvent.change(control('Couleur'), { target: { value: '#112233' } })
     expect(control('Couleur')).toHaveValue('#112233')
     expect(viewer.show.mock.calls.at(-1)?.[1]).toBe(false)
@@ -41,17 +62,17 @@ describe('la galerie', () => {
 
   it('curseurs, interrupteurs, choix et affichage', () => {
     render(<App />)
-    fireEvent.click(button('Pergola et glycine'))
+    pick('Jardin', 'Pergola et glycine')
     fireEvent.change(control('Quantité de glycine'), { target: { value: '1.5' } })
     expect(screen.getByText('1,5')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Glycine' }))
     fireEvent.change(control('Affichage'), { target: { value: 'wire' } })
     expect(control('Affichage')).toHaveValue('wire')
-    fireEvent.click(button('Plaque murale'))
+    pick('Maison', 'Plaque murale')
     fireEvent.change(control('Modèle'), { target: { value: 'double' } })
     expect(control('Modèle')).toHaveValue('double')
     // Un objet sans réglage n'a rien à réinitialiser.
-    fireEvent.click(button('Répéteur WiFi'))
+    pick('Cuisine', 'Répéteur WiFi')
     expect(screen.queryByRole('button', { name: 'Réinitialiser' })).not.toBeInTheDocument()
   })
 
@@ -71,7 +92,7 @@ describe('la galerie', () => {
     const save = vi.spyOn(glb, 'download').mockImplementation(() => undefined)
     render(<App />)
     await act(async () => fireEvent.click(button('Télécharger en .glb')))
-    expect(save).toHaveBeenCalledWith('camera.glb', expect.any(ArrayBuffer))
+    expect(save).toHaveBeenCalledWith('sparrow.glb', expect.any(ArrayBuffer))
     expect(made.mock.calls[0][2]).toBe('textured')
     made.mockRejectedValue(new Error('non'))
     await act(async () => fireEvent.click(button('Télécharger en .glb')))

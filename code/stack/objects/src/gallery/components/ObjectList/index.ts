@@ -1,1 +1,1 @@
-export { default } from './UI'
+export { default } from './ObjectList'

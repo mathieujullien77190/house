@@ -1,8 +1,10 @@
 # La galerie des objets 3D : des fichiers statiques seulement, servis en HTTPS avec le certificat de la maison sur le port 8082.
-# Le contexte de build est le dossier stack : la galerie lit les couleurs du paquet ui.
+# Le contexte de build est le dossier stack : la galerie lit les couleurs du paquet ui et les photos de la WebApp.
 FROM node:24-alpine AS build
 WORKDIR /build
 COPY ui/src/tokens.css ./ui/src/tokens.css
+# Les photos des tableaux de la maison, montrés par la galerie.
+COPY web/public/house3d ./web/public/house3d
 COPY objects/package.json objects/package-lock.json ./objects/
 WORKDIR /build/objects
 RUN npm ci

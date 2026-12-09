@@ -33,11 +33,18 @@ describe('le catalogue', () => {
     for (const param of entry.params(start)) for (const value of others(param)) check(entry, valuesOf(entry, { ...start, [param.key]: value }))
   })
 
-  it('chaque espèce d’oiseau a ses animations ; une animation qu’elle n’a pas reprend le repos', () => {
-    const bird = CATALOG.find((item) => item.id === 'bird')!
-    const goldfinch = valuesOf(bird, { species: 'goldfinch', clip: 'sing' })
-    expect(goldfinch.clip).toBe('sing')
-    expect(valuesOf(bird, { species: 'sparrow', clip: 'sing' }).clip).toBe('idle')
+  it('une fiche par animal, les animaux d’abord ; une animation qu’une espèce n’a pas reprend le repos', () => {
+    expect(CATALOG.slice(0, 6).map((item) => item.id)).toEqual(['sparrow', 'greatTit', 'crestedTit', 'goldfinch', 'pigeon', 'fox'])
+    const [sparrow, , , goldfinch] = CATALOG
+    expect(valuesOf(goldfinch, { clip: 'sing' }).clip).toBe('sing')
+    expect(valuesOf(sparrow, { clip: 'sing' }).clip).toBe('idle')
+  })
+
+  it('un choix inconnu reprend les réglages du premier ; un tableau sans cadre n’a pas de couleur de cadre', () => {
+    const find = (id: string) => CATALOG.find((item) => item.id === id)!
+    expect(find('bed-double').params({}).map((param) => param.value)).toEqual(['slatted', '#6b2434'])
+    expect(find('picture').params({}).map((param) => param.key)).toEqual(['image', 'color'])
+    expect(find('picture').params({ image: 'sea' }).map((param) => param.key)).toEqual(['image'])
   })
 
   it('les couleurs passent du nombre au texte et retour', () => {

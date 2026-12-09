@@ -40,27 +40,19 @@ const animal = (kind: AnimatedKind, clip: ClipName, posture?: Posture): Built =>
   return { object, play, clips: () => bakeClips(kind, model, posture) }
 }
 
+const entryOf = (kind: AnimatedKind): Entry => ({
+  id: kind,
+  name: SPECIES[kind].name,
+  category: 'Animaux',
+  params: () => [clipParam(kind)],
+  build: (values) => animal(kind, textOf(values, 'clip') as ClipName),
+})
+
 export const ANIMALS: Entry[] = [
-  {
-    id: 'bird',
-    name: 'Oiseau du jardin',
-    category: 'Animaux',
-    params: (values) => {
-      const kind = BIRDS.find((bird) => bird === values.species) ?? BIRDS[0]
-      return [
-        select(
-          'species',
-          'Espèce',
-          BIRDS.map((bird) => [bird, SPECIES[bird].name]),
-        ),
-        clipParam(kind),
-      ]
-    },
-    build: (values) => animal(textOf(values, 'species') as AnimatedKind, textOf(values, 'clip') as ClipName),
-  },
+  ...BIRDS.map(entryOf),
   {
     id: 'fox',
-    name: 'Renard',
+    name: SPECIES.fox.name,
     category: 'Animaux',
     params: () => [clipParam('fox'), select('posture', 'Posture', [['none', 'Debout'], ['sit', 'Assis'], ['lie', 'Couché']])],
     build: (values) => {

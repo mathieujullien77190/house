@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { createViewer } from './viewer'
 
-const loop = vi.hoisted(() => ({ run: null as ((now: number) => void) | null, resize: null as (() => void) | null, rendered: vi.fn() }))
+const loop = vi.hoisted(() => ({ run: null as ((now: number) => void) | null, resize: null as (() => void) | null, rendered: vi.fn(), controls: null as { mouseButtons?: object } | null }))
 
 vi.mock('three', async (original) => {
   const real = await original<typeof import('three')>()
@@ -21,6 +21,9 @@ vi.mock('three/examples/jsm/controls/OrbitControls.js', async () => {
   const { Vector3 } = await vi.importActual<typeof import('three')>('three')
   return {
     OrbitControls: class {
+      constructor() {
+        loop.controls = this as typeof loop.controls
+      }
       target = new Vector3()
       update = () => undefined
       dispose = () => undefined
@@ -64,6 +67,20 @@ describe('createViewer', () => {
     viewer.dispose()
     expect(host.querySelector('canvas')).toBeNull()
     expect(loop.run).toBeNull()
+  })
+
+  it('le clic molette tourne comme le clic gauche, sans le défilement automatique du navigateur', () => {
+    const host = document.createElement('div')
+    const viewer = createViewer(host)
+    expect(loop.controls?.mouseButtons).toEqual({ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN })
+    const press = (button: number) => {
+      const event = new MouseEvent('mousedown', { button, cancelable: true })
+      host.querySelector('canvas')!.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(press(1)).toBe(true)
+    expect(press(0)).toBe(false)
+    viewer.dispose()
   })
 
   it('anime à la vitesse voulue, à l’arrêt en pause', () => {
