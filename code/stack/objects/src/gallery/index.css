@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+/* Les couleurs de la maison, celles du paquet @house/ui (le fichier de jetons seul). */
+@import '../../../ui/src/tokens.css';
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
