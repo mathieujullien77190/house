@@ -73,6 +73,9 @@ BATCH = 4  # Clips par appel : au-delà, le modèle perd les premières planches
 SHEET = 9
 # Au plus 15 planches par clip (135 images) : au-delà de 2 min 15 s, une image toutes les N secondes sur toute la durée.
 MAX_SHEETS = 15
+# Un clip de pluie ou de feuillage (rarement utile, souvent long) : une image toutes les 5 s au plus serrées, au lieu d'une par seconde.
+COARSE_LABELS = {'rain', 'foliage'}
+COARSE_STEP = 5
 # Un clip de plus de 30 min est un clip resté ouvert par erreur (30 nov 2026 : deux de 1 h 15, 3,5 Go chacun) : pas regardé.
 MAX_SECONDS = 1800
 # Les catégories marquées « repéré » : humain, oiseau, chat, autre animal, autre (inhabituel, rare). House API accepte aussi l'ancien `animal`
@@ -179,7 +182,7 @@ def sheets_of(key, event, work):
     if seconds > MAX_SECONDS:
         os.remove(video)
         raise OSError(f'clip de {seconds / 60:.0f} min, trop long : ignoré')
-    step = max(1, math.ceil(seconds / (MAX_SHEETS * SHEET)))
+    step = max(COARSE_STEP if event.get('label') in COARSE_LABELS else 1, math.ceil(seconds / (MAX_SHEETS * SHEET)))
     event['_step'] = step
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', video, '-vf', f'fps=1/{step},scale=480:-2,tile=3x{SHEET // 3}', os.path.join(folder, 'sheet-%02d.jpg')], check=True)
     os.remove(video)
@@ -472,6 +475,14 @@ def name_pass(args, key, live, generic=False):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def scan_enabled(key):
+    """L'interrupteur « Scan des clips » (onglet Automatisations). Illisible : le scan continue."""
+    try:
+        return json.loads(api('/ai/automations', key=key)).get('scan') is not False
+    except (OSError, ValueError):
+        return True
+
+
 def main():
     parser = argparse.ArgumentParser(description='Le scan des clips par Claude')
     parser.add_argument('--model', default='sonnet')
@@ -503,6 +514,11 @@ def main():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
+            return
+        if not scan_enabled(key):
+            # Coupé : aucun appel de Claude (ni scan, ni noms des clips sauvegardés).
+            if not args.dry_run:
+                write_state(LIVE_STATE, str(int(now)))
             return
         events, final = live_events(key, now, skipped)
         if not events:
