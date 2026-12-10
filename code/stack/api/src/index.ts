@@ -17,9 +17,10 @@ server.listen(config.port, () => console.log(`House API en ${config.tls ? 'HTTPS
 
 // La vidéo pour la télé : un serveur HTTP à part qui ne sait rien servir d'autre (lib/castMedia.ts), en IPv4 seulement.
 const castMedia = app.locals.castMedia as RequestListener | undefined
-if (config.cast && castMedia) {
-  const { mediaPort } = config.cast
-  createServer(castMedia).listen(mediaPort, '0.0.0.0', () => console.log(`Vidéo pour la télé en HTTP sur le port ${mediaPort}`))
+const media = config.cast ?? config.alarm
+if (media && castMedia) {
+  const { mediaPort } = media
+  createServer(castMedia).listen(mediaPort, '0.0.0.0', () => console.log(`Vidéo pour la télé et sons de l'enceinte en HTTP sur le port ${mediaPort}`))
 }
 
 const stop = () => stopServer(server, process.exit)

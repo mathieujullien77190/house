@@ -80,3 +80,28 @@ test('un fichier indisponible, ou une diffusion arrêtée pendant la lecture : 4
     assert.equal((await fetch(`${url}/cast/${TOKEN}/index.m3u8`)).status, 404)
   })
 })
+
+test('sans diffusion pour la télé, même l\'adresse autorisée n\'a rien : 404', async () => {
+  await withServer(setup({ cast: null }).handler, async (url) => {
+    assert.equal((await fetch(`${url}/cast/${TOKEN}/index.m3u8`)).status, 404)
+  })
+})
+
+test('les sons de l\'enceinte : WAV servi à son adresse seulement, rien d\'autre ; la télé ne les a pas', async () => {
+  const wav = Buffer.from('RIFFxxxx')
+  const alarm = { host: '127.0.0.1', sound: (id: number) => (id === 1 ? wav : null) }
+  await withServer(setup({ allowedHost: null, alarm }).handler, async (url) => {
+    const sound = await fetch(`${url}/alarm/1.wav`)
+    assert.equal(sound.status, 200)
+    assert.equal(sound.headers.get('content-type'), 'audio/wav')
+    assert.equal(Buffer.from(await sound.arrayBuffer()).toString(), 'RIFFxxxx')
+    const head = await fetch(`${url}/alarm/1.wav`, { method: 'HEAD' })
+    assert.deepEqual([head.status, head.headers.get('content-length')], [200, String(wav.length)])
+    assert.equal((await fetch(`${url}/alarm/1.wav`, { method: 'OPTIONS' })).status, 204)
+    for (const path of ['/alarm/2.wav', '/alarm/1.mp3', '/alarm/x.wav', '/alarm/1.wav/..', `/cast/${TOKEN}/index.m3u8`]) assert.equal((await fetch(`${url}${path}`)).status, 404, path)
+    assert.equal((await fetch(`${url}/alarm/1.wav`, { method: 'POST' })).status, 404)
+  })
+  await withServer(setup({ allowedHost: '127.0.0.1', alarm: { host: '192.168.1.50', sound: () => wav } }).handler, async (url) => {
+    await assert.rejects(fetch(`${url}/alarm/1.wav`).then((reply) => (reply.status === 200 ? Promise.resolve(reply) : Promise.reject(new Error(String(reply.status))))), /404/)
+  })
+})

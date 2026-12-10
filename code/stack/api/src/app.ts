@@ -14,6 +14,8 @@ import { createCastClient } from './lib/castClient.ts'
 import { createCastRecorder } from './lib/castHls.ts'
 import { createCastMedia } from './lib/castMedia.ts'
 import { createCastService } from './services/castService.ts'
+import { createAlarms } from './services/alarmService.ts'
+import { soundOf } from './lib/alarmSounds.ts'
 import { createCamerasService } from './services/camerasService.ts'
 import { createEventsService } from './services/eventsService.ts'
 import { createHueClient, type HueClient } from './lib/hueClient.ts'
@@ -153,8 +155,17 @@ export const createApp = (config: Config): Express => {
   const cast = config.cast
     ? createCastService({ client: createCastClient({ host: config.cast.host }), record: createCastRecorder({ sourceOf: live.videoUrl }), hasCamera: live.hasStream, mediaUrl: `http://${config.cast.mediaHost}:${config.cast.mediaPort}`, viewers })
     : null
+  // Les alarmes de l'enceinte Google Home : le planning se règle toujours ; sans ALARM_HOST et CAST_MEDIA_HOST, rien ne sonne.
+  const alarms = createAlarms({
+    // Au lancement, l'enceinte a 15 s pour répondre (45 s pour la télé) : une page qui attend ne reste pas bloquée.
+    client: config.alarm ? createCastClient({ host: config.alarm.host, timeoutMs: 15_000 }) : null,
+    store: createDocStore(db, 'alarms'),
+    mediaUrl: config.alarm ? `http://${config.alarm.mediaHost}:${config.alarm.mediaPort}` : '',
+  })
+  alarms.start()
   const services = {
     cast,
+    alarms,
     cameras: createCamerasService(cameras, (camera) => zoomPause?.paused(camera) ?? false),
     events: createEventsService(createEventsRepository(db), savedClips, clipNotes, clipNames, createClipReadStore(createDocStore(db, 'clip-read')), createClaudeClipsStore(createDocStore(db, 'claude-clips')), createClaudeEmptyClips(createDocStore(db, 'claude-empty-clips')), createClaudeCheckedStore(createDocStore(db, 'claude-checked')), createClaudeScanLog(createDocStore(db, 'claude-scan-log'))),
     snapshots: createSnapshotsService(createSnapshotsRepository(db)),
@@ -214,7 +225,14 @@ export const createApp = (config: Config): Express => {
   // La base reste accessible à qui assemble l'application (les tests la ferment pour supprimer leurs dossiers temporaires).
   app.locals.database = db
   // Le gestionnaire du serveur HTTP à part de la vidéo pour la télé (ouvert par index.ts), absent sans télé.
-  if (config.cast && cast) app.locals.castMedia = createCastMedia({ allowedHost: config.cast.host, cast })
+  // Il sert aussi les sons des alarmes à l'enceinte : ouvert dès qu'il y a une télé ou une enceinte.
+  if (config.cast || config.alarm) {
+    app.locals.castMedia = createCastMedia({
+      allowedHost: config.cast?.host ?? null,
+      cast,
+      alarm: config.alarm ? { host: config.alarm.host, sound: soundOf } : undefined,
+    })
+  }
   app.use(createRoutes(config.apiKey, services, config.caCert, { key: config.lanKey, prefixes: config.lanIpv6Prefixes, host: config.lanHost, port: config.port, doc: createDocStore(db, 'lan-access') }, config.claudeKey ?? ''))
   // La page invité du réseau (« Chez Matou ») est la WebApp elle-même (`/chezmatou`, sans clé de la WebApp) : même fichier, pas de cache (l'adresse porte la clé de la page), jamais envoyée en référent.
   // Aucun en-tête n'interdit le cadre : l'onglet « Page invité » l'aperçoit dans un iframe de même origine.

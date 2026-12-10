@@ -93,9 +93,21 @@ export interface CastSession {
   stop: () => void
 }
 
+/** Ce que l'appareil lit : par défaut le direct d'une caméra (HLS en continu) ; un son (`audio/wav`, `BUFFERED`) pour l'enceinte. */
+export interface CastMedia {
+  contentType: string
+  streamType: 'LIVE' | 'BUFFERED'
+  /** Le volume de l'appareil pendant la lecture (0 à 1), remis comme avant à la fin ; absent : on n'y touche pas. */
+  volume?: number
+  /** Le son recommence quand il finit, jusqu'à l'arrêt (un ordre vocal « arrête », `stop`) ou la perte de l'appareil. */
+  loop?: boolean
+}
+
+export const LIVE_MEDIA: CastMedia = { contentType: 'application/x-mpegURL', streamType: 'LIVE' }
+
 export interface CastClient {
-  /** Lance la vidéo en direct à cette adresse ; `onEnd` : la télé ne la joue plus (autre application, arrêt, connexion perdue). */
-  play: (url: string, title: string, onEnd: () => void) => Promise<CastSession>
+  /** Lance le média à cette adresse ; `onEnd` : l'appareil ne le joue plus (autre application, arrêt, fin du son, connexion perdue). */
+  play: (url: string, title: string, onEnd: () => void, media?: CastMedia) => Promise<CastSession>
 }
 
 export interface CastClientOptions {
@@ -114,6 +126,7 @@ interface Reply {
 
 interface ReceiverStatus {
   applications?: { appId?: string; sessionId?: string; transportId?: string }[]
+  volume?: { level?: number }
 }
 
 interface MediaStatus {
@@ -134,7 +147,7 @@ const secureConnect = (host: string, port: number, ready: () => void): Duplex =>
   tlsConnect({ host, port, rejectUnauthorized: false }, ready)
 
 export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_MS, heartbeatMs = HEARTBEAT_MS, connect = secureConnect }: CastClientOptions): CastClient => ({
-  play: (url, title, onEnd) =>
+  play: (url, title, onEnd, media = LIVE_MEDIA) =>
     new Promise<CastSession>((resolve, reject) => {
       let buffer = Buffer.alloc(0)
       let app: { sessionId: string; transportId: string } | null = null
@@ -142,6 +155,12 @@ export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_M
       let over = false
       let silent = 0
       let requestId = 0
+      // Le volume : `asking` tant que l'état de l'appareil n'est pas lu ; `before` le volume à remettre à la fin (null : rien à remettre).
+      let asking = media.volume !== undefined
+      const loop = media.loop === true
+      let before: number | null = null
+      // Le lecteur lancé, à qui l'on envoie les chargements (vide tant qu'il n'est pas lancé).
+      let transport = ''
 
       const send = (destination: string, namespace: string, message: Record<string, unknown>) => {
         socket.write(encodeMessage({ source: SENDER, destination, namespace, payload: JSON.stringify(message) }))
@@ -150,8 +169,13 @@ export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_M
         over = true
         clearTimeout(deadline)
         clearInterval(beat)
+        // Le volume d'avant est remis avant de fermer : `end` envoie ce qui est en attente.
+        if (before !== null) {
+          socket.write(encodeMessage({ source: SENDER, destination: PLATFORM, namespace: NS_RECEIVER, payload: JSON.stringify({ type: 'SET_VOLUME', volume: { level: before, muted: false }, requestId: ++requestId }) }))
+        }
         socket.end()
       }
+      const launch = () => send(PLATFORM, NS_RECEIVER, { type: 'LAUNCH', appId: DEFAULT_RECEIVER, requestId: ++requestId })
       const stop = () => {
         if (over) return
         if (app) send(PLATFORM, NS_RECEIVER, { type: 'STOP', sessionId: app.sessionId, requestId: ++requestId })
@@ -172,7 +196,15 @@ export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_M
       const onReceiver = (reply: Reply) => {
         if (reply.type === 'LAUNCH_ERROR') return fail('launch refused')
         if (reply.type !== 'RECEIVER_STATUS') return
-        const applications = (reply.status as ReceiverStatus | undefined)?.applications ?? []
+        const status = reply.status as ReceiverStatus | undefined
+        if (asking) {
+          // Le volume du moment est noté avant de lancer le lecteur (il est réglé une fois le lecteur lancé : réglé avant, l'enceinte a refusé le lancement).
+          asking = false
+          before = typeof status?.volume?.level === 'number' ? status.volume.level : null
+          launch()
+          return
+        }
+        const applications = status?.applications ?? []
         if (app) {
           const mine = app.sessionId
           if (!applications.some((one) => one.sessionId === mine)) {
@@ -184,13 +216,18 @@ export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_M
         const launched = applications.find((one) => one.appId === DEFAULT_RECEIVER)
         if (!launched?.sessionId || !launched.transportId) return
         app = { sessionId: launched.sessionId, transportId: launched.transportId }
+        transport = launched.transportId
         send(app.transportId, NS_CONNECTION, { type: 'CONNECT' })
-        send(app.transportId, NS_MEDIA, {
+        if (media.volume !== undefined) send(PLATFORM, NS_RECEIVER, { type: 'SET_VOLUME', volume: { level: media.volume, muted: false }, requestId: ++requestId })
+        load()
+      }
+      const load = () => {
+        send(transport, NS_MEDIA, {
           type: 'LOAD',
           requestId: ++requestId,
           autoplay: true,
-          // En HLS (segments MP4) : le lecteur reste en mémoire tampon sans fin sur un MP4 fragmenté continu.
-          media: { contentId: url, contentType: 'application/x-mpegURL', streamType: 'LIVE', metadata: { metadataType: 0, title } },
+          // Le direct d'une caméra est en HLS (segments MP4) : le lecteur reste en mémoire tampon sans fin sur un MP4 fragmenté continu.
+          media: { contentId: url, contentType: media.contentType, streamType: media.streamType, metadata: { metadataType: 0, title } },
         })
       }
 
@@ -201,7 +238,9 @@ export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_M
         if (!media) return
         // Au repos avec une raison : fini, arrêté ou en erreur. Sans raison : le chargement commence.
         if (media.playerState === 'IDLE') {
-          if (media.idleReason) fail('playback ended')
+          // Un son en boucle recommence quand il finit ; tout autre arrêt (ordre vocal, autre application) le termine.
+          if (media.idleReason === 'FINISHED' && loop) load()
+          else if (media.idleReason) fail('playback ended')
           return
         }
         if (playing) return
@@ -234,7 +273,8 @@ export const createCastClient = ({ host, port = CAST_PORT, timeoutMs = TIMEOUT_M
 
       const socket = connect(host, port, () => {
         send(PLATFORM, NS_CONNECTION, { type: 'CONNECT' })
-        send(PLATFORM, NS_RECEIVER, { type: 'LAUNCH', appId: DEFAULT_RECEIVER, requestId: ++requestId })
+        if (asking) send(PLATFORM, NS_RECEIVER, { type: 'GET_STATUS', requestId: ++requestId })
+        else launch()
       })
       socket.on('error', () => fail('connection error'))
       socket.on('end', () => fail('connection closed'))

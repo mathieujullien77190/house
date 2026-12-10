@@ -61,7 +61,7 @@ test('STEP_PATCHES : les réglages demandés pour chaque palier', () => {
   assert.deepEqual(STEP_PATCHES, {
     freezing: { power: true, mode: 'heat', temperature: 22.5, vane: 'swing', fan: '3' },
     cold: { power: true, mode: 'heat', temperature: 22.5, vane: 'swing', fan: '2' },
-    mild: { power: true, mode: 'heat', temperature: 22, vane: 'auto', fan: 'auto' },
+    mild: { power: true, mode: 'heat', temperature: 22, vane: 'auto', fan: 'quiet' },
     off: { power: false },
   })
 })

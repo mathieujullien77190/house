@@ -183,3 +183,80 @@ test('la connexion par défaut est en TLS, sans vérifier le certificat ; refus�
   await new Promise((resolve) => server.close(resolve))
   await assert.rejects(createCastClient({ host: '127.0.0.1', port }).play(URL_, 'cam', () => undefined), /connection error/)
 })
+
+test('un son pour l\'enceinte : type de média donné, volume mis au maximum une fois le lecteur lancé, puis remis comme avant à la fin', async () => {
+  const tv = fakeTv()
+  let ended = 0
+  const promise = tv.client.play(URL_, 'Alarme', () => void (ended += 1), { contentType: 'audio/wav', streamType: 'BUFFERED', volume: 1 })
+  // L'état est demandé d'abord : le volume du moment (0,3) est noté, puis le lecteur est lancé.
+  await tv.next('GET_STATUS')
+  assert.equal(tv.received.some((message) => message.body.type === 'LAUNCH'), false)
+  tv.reply(NS_RECEIVER, { type: 'RECEIVER_STATUS', status: { volume: { level: 0.3 } } })
+  await tv.next('LAUNCH')
+  assert.equal(tv.received.some((message) => message.body.type === 'SET_VOLUME'), false)
+  tv.status([tv.launched])
+  const setting = await tv.next('SET_VOLUME')
+  assert.deepEqual(setting.body.volume, { level: 1, muted: false })
+  const load = await tv.next('LOAD')
+  assert.deepEqual(load.body.media, { contentId: URL_, contentType: 'audio/wav', streamType: 'BUFFERED', metadata: { metadataType: 0, title: 'Alarme' } })
+  tv.media({ playerState: 'PLAYING' })
+  await promise
+  tv.media({ playerState: 'IDLE', idleReason: 'FINISHED' })
+  await settle()
+  assert.equal(ended, 1)
+  const volumes = tv.received.filter((message) => message.body.type === 'SET_VOLUME').map((message) => message.body.volume)
+  assert.deepEqual(volumes, [{ level: 1, muted: false }, { level: 0.3, muted: false }])
+})
+
+test('un son en boucle recommence à chaque fin, et s\'arrête sur un ordre vocal (autre raison qu\'une fin)', async () => {
+  const tv = fakeTv()
+  let ended = 0
+  const promise = tv.client.play(URL_, 'Alarme', () => void (ended += 1), { contentType: 'audio/wav', streamType: 'BUFFERED', loop: true })
+  await tv.next('LAUNCH')
+  tv.status([tv.launched])
+  await tv.next('LOAD')
+  tv.media({ playerState: 'PLAYING' })
+  await promise
+  const loads = () => tv.received.filter((message) => message.body.type === 'LOAD').length
+  tv.media({ playerState: 'IDLE', idleReason: 'FINISHED' })
+  await settle()
+  assert.equal(loads(), 2)
+  assert.equal(ended, 0)
+  tv.media({ playerState: 'IDLE', idleReason: 'FINISHED' })
+  await settle()
+  assert.equal(loads(), 3)
+  tv.media({ playerState: 'IDLE', idleReason: 'CANCELLED' })
+  await settle()
+  assert.equal(loads(), 3)
+  assert.equal(ended, 1)
+})
+
+test('un son pour l\'enceinte : un état sans rien dedans, rien n\'est remis', async () => {
+  const tv = fakeTv()
+  const promise = tv.client.play(URL_, 'Alarme', () => undefined, { contentType: 'audio/wav', streamType: 'BUFFERED', volume: 1 })
+  await tv.next('GET_STATUS')
+  tv.reply(NS_RECEIVER, { type: 'RECEIVER_STATUS' })
+  await tv.next('LAUNCH')
+  tv.status([tv.launched])
+  await tv.next('LOAD')
+  tv.media({ playerState: 'PLAYING' })
+  const session = await promise
+  session.stop()
+  await settle()
+  assert.equal(tv.received.filter((message) => message.body.type === 'SET_VOLUME').length, 1)
+})
+
+test('un son pour l\'enceinte : sans volume lu dans son état, rien n\'est remis', async () => {
+  const tv = fakeTv()
+  const promise = tv.client.play(URL_, 'Alarme', () => undefined, { contentType: 'audio/wav', streamType: 'BUFFERED', volume: 1 })
+  await tv.next('GET_STATUS')
+  tv.reply(NS_RECEIVER, { type: 'RECEIVER_STATUS', status: {} })
+  await tv.next('LAUNCH')
+  tv.status([tv.launched])
+  await tv.next('LOAD')
+  tv.media({ playerState: 'PLAYING' })
+  const session = await promise
+  session.stop()
+  await settle()
+  assert.equal(tv.received.filter((message) => message.body.type === 'SET_VOLUME').length, 1)
+})

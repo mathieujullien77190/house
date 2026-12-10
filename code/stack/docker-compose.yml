@@ -254,6 +254,8 @@ services:
       # réserver sur la box. S'il en manque une, /cast répond 503 et rien n'écoute sur le port 8083.
       CAST_HOST: ${CAST_HOST:-}
       CAST_MEDIA_HOST: ${CAST_MEDIA_HOST:-}
+      # L'enceinte Google Home des alarmes (page Alarmes) : son adresse IPv4 (à réserver sur la box) ; avec CAST_MEDIA_HOST, le serveur du port 8083 lui sert les sons.
+      ALARM_HOST: ${ALARM_HOST:-}
       # La Freebox (onglet Box) : API locale de la box, application autorisée et son jeton (secret, dans .env). Sans jeton, GET /box répond « non configurée ».
       FREEBOX_URL: ${FREEBOX_URL:-http://mafreebox.freebox.fr}
       FREEBOX_APP_ID: ${FREEBOX_APP_ID:-fr.house.home}

@@ -2,7 +2,7 @@
 // volets : PUT /shutters/<id>/auto ; règles du pont Hue : PUT /hue/automations/<id>).
 // GET / PUT /ac/schedule {"enabled"} : les clims programmées (`services/acScheduleService.ts`) ; 503 sans clims.
 // GET / PUT /ac/outdoor-rule {"enabled"} : la clim du salon selon le dehors (`services/acOutdoorService.ts`) ; GET ajoute le palier et `outsideTemp` ; 503 sans clim « salon ».
-// GET / PUT /ai/automations {"recaps"?, "alerts"?, "emptyClips"?} : les récaps, les alertes et la suppression des clips vides de Claude (`lib/claudeAutomations.ts`) ; GET aussi avec la clé de Claude.
+// GET / PUT /ai/automations {"recaps"?, "alerts"?, "emptyClips"?, "scan"?} : le scan des clips, les récaps, les alertes et la suppression des clips vides de Claude (`lib/claudeAutomations.ts`) ; GET aussi avec la clé de Claude.
 import express, { Router } from 'express'
 import type { ClaudeAutomations, ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
 import type { AcOutdoorService } from '../services/acOutdoorService.ts'
@@ -47,12 +47,12 @@ export const automationsRouter = (schedule: AcScheduleService | null, claude: Cl
     if (res.locals.claude) return void res.status(403).json({ error: 'not allowed for this key' })
     const body = (req.body ?? {}) as Record<string, unknown>
     const patch: Partial<ClaudeAutomations> = {}
-    for (const key of ['recaps', 'alerts', 'emptyClips'] as const) {
+    for (const key of ['recaps', 'alerts', 'emptyClips', 'scan'] as const) {
       const value = body[key]
-      if (value !== undefined && typeof value !== 'boolean') return void res.status(400).json({ error: 'body must be {"recaps"?: bool, "alerts"?: bool, "emptyClips"?: bool}' })
+      if (value !== undefined && typeof value !== 'boolean') return void res.status(400).json({ error: 'body must be {"recaps"?: bool, "alerts"?: bool, "emptyClips"?: bool, "scan"?: bool}' })
       if (typeof value === 'boolean') patch[key] = value
     }
-    if (Object.keys(patch).length === 0) return void res.status(400).json({ error: 'body must be {"recaps"?: bool, "alerts"?: bool, "emptyClips"?: bool}' })
+    if (Object.keys(patch).length === 0) return void res.status(400).json({ error: 'body must be {"recaps"?: bool, "alerts"?: bool, "emptyClips"?: bool, "scan"?: bool}' })
     try {
       res.json(claude.set(patch))
     } catch (error) {

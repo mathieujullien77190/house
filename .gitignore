@@ -9,3 +9,4 @@ code/stack/**/node_modules/
 code/stack/**/dist/
 
 .claude/worktrees/
+__pycache__/

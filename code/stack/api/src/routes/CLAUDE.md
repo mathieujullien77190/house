@@ -68,6 +68,18 @@ Fichiers : `routes/cast.ts`, `services/castService.ts`, `lib/castClient.ts`, `li
 - La télé compte comme spectateur (`liveViewersService`) du lancement à la révocation du jeton : le zoom optique ne revient pas à ×1 pendant la diffusion.
 - Port 8083 et jeton : `../../../docs/securite.md`. Rien n'est journalisé (jeton dans l'adresse), les erreurs portent des textes fixes.
 
+## Alarmes de l'enceinte Google Home (`/alarms`)
+
+Fichiers : `routes/alarms.ts`, `services/alarmService.ts`, `lib/alarmSounds.ts` ; le client Cast de la télé (`lib/castClient.ts`) et le serveur HTTP du port 8083 (`lib/castMedia.ts`) servent aussi à l'enceinte.
+
+- **Pas une alarme native** : l'enceinte reçoit un son par le protocole Cast (lecteur standard), comme la télé reçoit une vidéo. Elle n'apparaît pas dans l'appli Google Home. Elle **sonne en boucle** (`loop` de `CastMedia` : le client relance le son à chaque fin) jusqu'à un ordre vocal « Ok Google, arrête » (le lecteur finit avec une autre raison que `FINISHED`), `DELETE /alarms/ring`, une autre alarme, ou `MAX_RING_MS` (30 min, sécurité). Rien ne sonne si l'API est arrêtée à l'heure : **pas de rattrapage**.
+- **Config** : `ALARM_HOST` (l'enceinte, IPv4 réservée sur la box) avec `CAST_MEDIA_HOST` et `CAST_PORT` (8083) comme pour la télé, sans avoir besoin de `CAST_HOST`. Sans les deux : le planning se règle (`GET`/`PUT /alarms` marchent, `configured` est faux) mais `POST /alarms/ring` répond 503 et rien ne sonne.
+- **Planning** : document `alarms` de `house_state`, `{slots}` (`« HH:00 »` ou `« HH:30 »`, heure de Paris → son 1 à 4 ; absent = coupé), le même chaque jour. `PUT /alarms {"slots": {"08:00": 2, "08:30": null}}` ne change que les créneaux donnés ; un créneau, un son ou un corps faux : 400, rien n'est écrit (48 créneaux au plus par appel). Un tour toutes les 20 s (`TICK_MS`), un créneau ne sonne qu'une fois par minute.
+- **Sons** : quatre WAV 16 bits mono 44,1 kHz fabriqués par `lib/alarmSounds.ts` (Bip, Carillon, Sirène, Coucou ; 4 à 7 s), calculés à la première demande et gardés. Servis par `castMedia` en `/alarm/<n>.wav` **à l'adresse de l'enceinte seulement** (celle de la connexion TCP, comme pour la télé) ; ni jeton ni secret, la télé n'y a pas droit et l'enceinte n'a pas droit au HLS.
+- **Volume au maximum** pendant le son (`volume: 1` de `CastMedia`) : le client lit l'état de l'enceinte (`GET_STATUS`), note son volume, lance le lecteur, envoie `SET_VOLUME` **une fois le lecteur lancé** (envoyé avant, l'enceinte répondait `LAUNCH_ERROR CAST_INIT_TIMEOUT`), puis **remet l'ancien volume** à la fin du son, à l'arrêt ou à la perte de connexion (s'il l'a lu). Le client Cast reste sans pause ni volume pour la télé.
+- **Une alarme à la fois** : un nouvel essai ou un nouveau créneau remplace celui en cours ; `ringing` (dans `GET /alarms`) est le son qui joue. Le lancement attend 15 s au plus l'enceinte (`timeoutMs`), pour qu'une page ne reste pas bloquée.
+- Erreurs : 503 sans service ou sans enceinte (essai), 502 `speaker unreachable` si elle ne répond pas (texte fixe, jamais son adresse), 400 pour un corps faux.
+
 ## Pont Hue
 
 Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par House Sync).

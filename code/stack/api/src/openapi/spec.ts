@@ -12,6 +12,7 @@ const TAGS: Record<Group, string> = {
   Volet: 'Volets roulants Somfy RTS (ESP32)',
   Prise: 'Prise Kasa du chauffage, règle automatique et journal',
   Clim: 'Climatisations Mitsubishi',
+  Alarmes: 'Alarmes de l’enceinte Google Home : créneaux toutes les 30 min, quatre sons, essai',
   Box: 'Freebox',
   IA: 'L’onglet IA : une conversation avec le Claude du mini PC (lecture seule), traitée par le service house-ai',
   'Page du réseau': 'La page invité du réseau local (/invite) : leur propre garde (réseau local et LAN_KEY), interrupteurs dans House Sync',

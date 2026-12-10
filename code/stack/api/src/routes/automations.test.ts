@@ -73,13 +73,13 @@ test('les clims programmées : lire, activer ou couper ; corps faux 400 ; erreur
 test('les automatismes de Claude : récaps, alertes et clips vides ; pas avec la clé de Claude', async () => {
   const store = createClaudeAutomations(memoryDoc())
   await withServer(routerApp(automationsRouter(null, store)), async (url) => {
-    assert.deepEqual((await call(`${url}/ai/automations`)).body, { recaps: true, alerts: true, emptyClips: true })
-    assert.deepEqual((await call(`${url}/ai/automations`, 'PUT', { emptyClips: false })).body, { recaps: true, alerts: true, emptyClips: false })
-    assert.deepEqual((await call(`${url}/ai/automations`, 'PUT', { recaps: false, alerts: false })).body, { recaps: false, alerts: false, emptyClips: false })
-    for (const bad of [{}, { recaps: 'oui' }, { emptyClips: 1 }, { autre: true }]) assert.equal((await call(`${url}/ai/automations`, 'PUT', bad)).status, 400, JSON.stringify(bad))
+    assert.deepEqual((await call(`${url}/ai/automations`)).body, { recaps: true, alerts: true, emptyClips: true, scan: true })
+    assert.deepEqual((await call(`${url}/ai/automations`, 'PUT', { emptyClips: false })).body, { recaps: true, alerts: true, emptyClips: false, scan: true })
+    assert.deepEqual((await call(`${url}/ai/automations`, 'PUT', { recaps: false, alerts: false })).body, { recaps: false, alerts: false, emptyClips: false, scan: true })
+    for (const bad of [{}, { recaps: 'oui' }, { emptyClips: 1 }, { scan: 'oui' }, { autre: true }]) assert.equal((await call(`${url}/ai/automations`, 'PUT', bad)).status, 400, JSON.stringify(bad))
     assert.equal((await call(`${url}/ai/automations`, 'PUT')).status, 400)
   })
-  const broken = { get: () => ({ recaps: true, alerts: true, emptyClips: true }), set: () => { throw new Error('illisible') } }
+  const broken = { get: () => ({ recaps: true, alerts: true, emptyClips: true, scan: true }), set: () => { throw new Error('illisible') } }
   const log = mock.method(console, 'error', () => undefined)
   try {
     await withServer(routerApp(automationsRouter(null, broken)), async (url) => {

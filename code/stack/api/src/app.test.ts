@@ -62,6 +62,7 @@ const baseConfig = (dir: string): Config => ({
   plugTemperatureSensor: 'motion interieur',
   housePosition: { latitude: 48.6, longitude: 2.7 },
   cast: null,
+  alarm: null,
   recorderUrl: null,
   tls: null,
   caCert: '',
@@ -111,6 +112,26 @@ test('l’application assemble les routes publiques, protégées, statiques et l
       const cookie = (auth.headers.get('set-cookie') ?? '').split(';')[0]
       assert.equal((await call(`${url}/image`, 'GET', undefined, { Cookie: cookie })).status, 200)
     })
+  })
+})
+
+test('les alarmes : le planning se règle sans enceinte (rien ne sonne, essai en 503) ; avec une enceinte le serveur des sons existe', async () => {
+  await withTempDir(async (dir) => {
+    const key = { 'X-House-Key': KEY }
+    const off = createApp(prepare(dir))
+    assert.equal(off.locals.castMedia, undefined)
+    await withServer(off, async (url) => {
+      assert.equal((await call(`${url}/alarms`)).status, 401)
+      const put = await call(`${url}/alarms`, 'PUT', { slots: { '08:00': 2 } }, key)
+      assert.deepEqual((put.body as { slots: unknown; configured: boolean }).slots, { '08:00': 2 })
+      assert.equal((put.body as { configured: boolean }).configured, false)
+      assert.equal((await call(`${url}/alarms/ring`, 'POST', { sound: 1 }, key)).status, 503)
+    })
+    ;(off.locals.database as Database).close()
+    const on = createApp({ ...baseConfig(dir), alarm: { host: '192.168.1.50', mediaHost: '192.168.1.139', mediaPort: 8083 } })
+    assert.equal(typeof on.locals.castMedia, 'function')
+    await withServer(on, async (url) => assert.equal(((await call(`${url}/alarms`, 'GET', undefined, key)).body as { configured: boolean }).configured, true))
+    ;(on.locals.database as Database).close()
   })
 })
 

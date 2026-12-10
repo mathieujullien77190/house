@@ -38,6 +38,8 @@ import { fridgeRouter } from './fridge.ts'
 import { acRouter } from './ac.ts'
 import { zoomRouter } from './zoom.ts'
 import { castRouter } from './cast.ts'
+import { alarmsRouter } from './alarms.ts'
+import type { AlarmService } from '../services/alarmService.ts'
 import type { CastService } from '../services/castService.ts'
 import { spotlightRouter } from './spotlight.ts'
 import { shuttersRouter } from './shutters.ts'
@@ -86,6 +88,8 @@ export interface Services {
   spotlight?: SpotlightService | null
   /** La diffusion sur la télé ; null ou absente sans CAST_HOST (503). */
   cast?: CastService | null
+  /** Les alarmes de l'enceinte Google Home ; null ou absentes : `/alarms` répond 503. */
+  alarms?: AlarmService | null
   /** Les volets roulants ; null sans volets configurés. */
   shutters: ShuttersService | null
   /** L'action automatique des volets (lever et coucher du soleil) ; null sans volets. */
@@ -136,6 +140,7 @@ export const SECURED_PATHS = [
   '/poe',
   '/cameras',
   '/cast',
+  '/alarms',
   '/spotlights',
   '/plug',
   '/rack',
@@ -197,6 +202,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(poeRouter(services.poe))
   router.use(zoomRouter(services.zoom))
   router.use(castRouter(services.cast ?? null))
+  router.use(alarmsRouter(services.alarms ?? null))
   router.use(spotlightRouter(services.spotlight ?? null))
   router.use(plugRouter(services.plug, services.heating))
   router.use(rackRouter(services.rack ?? null))

@@ -26,14 +26,14 @@ export const TICK_MS = 3 * 60_000
 export const STEP_PATCHES: Record<AcOutdoorStep, AcPatch> = {
   freezing: { power: true, mode: 'heat', temperature: 22.5, vane: 'swing', fan: '3' },
   cold: { power: true, mode: 'heat', temperature: 22.5, vane: 'swing', fan: '2' },
-  mild: { power: true, mode: 'heat', temperature: 22, vane: 'auto', fan: 'auto' },
+  mild: { power: true, mode: 'heat', temperature: 22, vane: 'auto', fan: 'quiet' },
   off: { power: false },
 }
 
 const STEP_LOGS: Record<AcOutdoorStep, string> = {
   freezing: 'chaud 22,5 °C, ventilateur 3, ailette en va-et-vient',
   cold: 'chaud 22,5 °C, ventilateur 2, ailette en va-et-vient',
-  mild: 'chaud 22 °C, ventilateur et ailette en auto',
+  mild: 'chaud 22 °C, ventilateur silencieux, ailette en auto',
   off: 'éteinte',
 }
 

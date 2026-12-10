@@ -220,6 +220,17 @@ test('la prise du frigo : FRIDGE_HOST avec le compte Tapo', () => {
   assert.equal(loadConfig({ API_KEY: '12345678', FRIDGE_HOST: 'frigo', TAPO_PASSWORD: 'b' }).fridgePlug, null)
 })
 
+test('enceinte des alarmes : ALARM_HOST et CAST_MEDIA_HOST en IPv4, sinon éteinte ; même port que la télé', () => {
+  const key = { API_KEY: '12345678' }
+  const both = { ...key, ALARM_HOST: ' 192.168.1.50 ', CAST_MEDIA_HOST: '192.168.1.139' }
+  assert.deepEqual(loadConfig(both).alarm, { host: '192.168.1.50', mediaHost: '192.168.1.139', mediaPort: 8083 })
+  assert.equal(loadConfig({ ...both, CAST_PORT: '9099' }).alarm?.mediaPort, 9099)
+  assert.equal(loadConfig(key).alarm, null)
+  assert.equal(loadConfig({ ...key, ALARM_HOST: '192.168.1.50' }).alarm, null)
+  assert.equal(loadConfig({ ...both, ALARM_HOST: 'enceinte' }).alarm, null)
+  assert.equal(loadConfig({ ...both, CAST_MEDIA_HOST: 'mini.local' }).alarm, null)
+})
+
 test('la télé : deux adresses IPv4, sinon éteinte ; port 8083 par défaut', () => {
   const key = { API_KEY: '12345678' }
   const both = { ...key, CAST_HOST: ' 192.168.1.97 ', CAST_MEDIA_HOST: '192.168.1.139' }
