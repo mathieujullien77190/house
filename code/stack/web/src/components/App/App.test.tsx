@@ -54,6 +54,7 @@ vi.mock('@/components/AiChat', () => ({
   },
 }))
 vi.mock('@/components/Automations', () => ({ default: () => <div data-testid="automations" /> }))
+vi.mock('@/components/Alarms', () => ({ default: () => <div data-testid="alarms" /> }))
 vi.mock('@/components/CameraCard', () => {
   const CardMock = (p: any) => {
     h.card = p
@@ -319,6 +320,12 @@ describe('App : onglets', () => {
     render(<App />)
     tab('Automatisations')
     expect(screen.getByTestId('automations')).toBeInTheDocument()
+  })
+
+  it('l’onglet Alarmes', () => {
+    render(<App />)
+    tab('Alarmes')
+    expect(screen.getByTestId('alarms')).toBeInTheDocument()
   })
 
   it('ouvrir une caméra : retour à la mosaïque, clip choisi', () => {

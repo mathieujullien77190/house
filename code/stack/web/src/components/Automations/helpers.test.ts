@@ -17,7 +17,7 @@ const sources: AutomationSources = {
   acOutdoor: { enabled: true, step: 'mild', outsideTemp: 7.5 },
   heating,
   shutters,
-  claude: { recaps: true, alerts: false, emptyClips: true },
+  claude: { recaps: true, alerts: false, emptyClips: true, scan: true },
 }
 const empty: AutomationSources = { hue: null, ac: null, acOutdoor: null, heating: null, shutters: null, claude: null }
 
@@ -47,18 +47,19 @@ describe('groupsOf', () => {
     expect(off[0].rows[0].steps?.some((step) => step.active)).toBe(false)
   })
 
-  it('les groupes dans l’ordre, Claude avec ses trois interrupteurs (dont les clips vides)', () => {
+  it('les groupes dans l’ordre, Claude avec ses quatre interrupteurs (dont le scan et les clips vides)', () => {
     const groups = groupsOf(sources)
     expect(groups.map((group) => group.id)).toEqual(['lights', 'ac', 'heating', 'shutters', 'claude'])
     expect(groups[1].rows[0].detail).toBe('Allumées à 8 h, éteintes à 10 h 30, avec leur dernier réglage.')
     expect(groups[2].rows[0].detail).toContain('3,5 °C')
     expect(groups[3].rows.map((row) => row.id)).toEqual(['shutter:1:open', 'shutter:1:close'])
     expect(groups[4].rows.map((row) => [row.id, row.on])).toEqual([
+      ['claude:scan', true],
       ['claude:recaps', true],
       ['claude:alerts', false],
       ['claude:emptyClips', true],
     ])
-    expect(groups[4].rows[2].name).toBe(EMPTY_CLIPS_NAME)
+    expect(groups[4].rows[3].name).toBe(EMPTY_CLIPS_NAME)
   })
 
   it('une source muette cache son groupe', () => {
@@ -76,7 +77,7 @@ describe('withToggle', () => {
     const next = withToggle(sources, 'shutter:1:close', true).shutters?.shutters
     expect(next?.[0].auto).toEqual({ open: true, close: true })
     expect(next?.[1].auto).toBeNull()
-    expect(withToggle(sources, 'claude:emptyClips', false).claude).toEqual({ recaps: true, alerts: false, emptyClips: false })
+    expect(withToggle(sources, 'claude:emptyClips', false).claude).toEqual({ recaps: true, alerts: false, emptyClips: false, scan: true })
   })
 
   it('une source absente reste absente', () => {

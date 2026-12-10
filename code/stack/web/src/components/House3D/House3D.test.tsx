@@ -9,7 +9,7 @@ import { DAYLIGHT, FIELDS_LABEL, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT
 import type { Quality } from './constants'
 import type { Flock } from './garden/birds'
 import House3D from './House3D'
-import { INDOOR, OUTDOOR } from './layers'
+import { ALWAYS, INDOOR, OUTDOOR } from './layers'
 import { LIGHT_KEY } from './light'
 import { AC_LED } from './live'
 import { MATRIX_CAMERA, MATRIX_LIGHT } from './matrix'
@@ -300,7 +300,7 @@ const frame = () => {
   act(() => next())
 }
 /** Le nombre d'images dessinées depuis l'ouverture : chacune finit par la passe de la maison, à l'écran (voir `layers.ts`). */
-const drawn = () => h.shots.filter((shot) => shot.mask === 1 << INDOOR && !shot.screen).length
+const drawn = () => h.shots.filter((shot) => shot.mask === ((1 << INDOOR) | (1 << ALWAYS)) && !shot.screen).length
 /** Toutes les couches : ce que voit la passe qui refait l'ombre du soleil, et l'œil d'une caméra de la scène. */
 const ALL_LAYERS = (() => {
   const layers = new THREE.Layers()
@@ -420,7 +420,7 @@ describe('House3D', () => {
     expect(h.shots).toEqual([
       { mask: ALL_LAYERS, screen: false, stale: true, autoClear: true },
       { mask: 1 << OUTDOOR, screen: false, stale: false, autoClear: true },
-      { mask: 1 << INDOOR, screen: false, stale: false, autoClear: false },
+      { mask: (1 << INDOOR) | (1 << ALWAYS), screen: false, stale: false, autoClear: false },
     ])
     expect(renderer.autoClear).toBe(true)
     expect(drawn()).toBe(1)
@@ -1356,7 +1356,7 @@ describe('House3D : les écrans', () => {
     expect(h.shots).toEqual([
       { mask: ALL_LAYERS, screen: true, stale: false, autoClear: true },
       { mask: 1 << OUTDOOR, screen: false, stale: false, autoClear: true },
-      { mask: 1 << INDOOR, screen: false, stale: false, autoClear: false },
+      { mask: (1 << INDOOR) | (1 << ALWAYS), screen: false, stale: false, autoClear: false },
     ])
     expect(h.renderers[0].clear).toHaveBeenCalledTimes(1)
     expect(h.renderers[0].target).toBeNull()

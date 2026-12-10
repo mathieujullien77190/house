@@ -95,7 +95,7 @@ export interface CameraZoom {
   max: number
 }
 
-export type TabId = 'home' | 'cameras' | 'lights' | 'shutters' | 'ac' | 'plug' | 'box' | 'guest' | 'automations'
+export type TabId = 'home' | 'cameras' | 'lights' | 'shutters' | 'ac' | 'plug' | 'box' | 'guest' | 'automations' | 'alarms'
 
 /** Un appareil connecté (ou connu) de la Freebox. */
 export interface BoxDevice {
@@ -402,6 +402,18 @@ export interface AcSchedule {
   off: string
 }
 
+/** Les alarmes de l'enceinte Google Home : `slots` associe une heure « HH:00 » ou « HH:30 » au numéro de son (un créneau absent est coupé), `ringing` le son qui joue, `configured` : l'enceinte peut sonner. */
+export interface AlarmSound {
+  id: number
+  name: string
+}
+export interface AlarmsState {
+  configured: boolean
+  slots: Record<string, number>
+  sounds: AlarmSound[]
+  ringing: number | null
+}
+
 /** La clim du salon selon le dehors : activée ou non, le dernier palier envoyé et la température lue par le groupe extérieur (null : inconnue). */
 export type AcOutdoorStep = 'freezing' | 'cold' | 'mild' | 'off'
 export interface AcOutdoorRule {
@@ -416,4 +428,5 @@ export interface ClaudeAutomations {
   alerts: boolean
   /** Les clips où le scan de Claude ne voit rien sont supprimés (par House Sync). */
   emptyClips: boolean
+  scan: boolean
 }

@@ -3,6 +3,7 @@ import { SiClaude } from 'react-icons/si'
 import Weather from '@/components/Weather'
 import AcPanel from '@/components/AcPanel'
 import AiChat from '@/components/AiChat'
+import Alarms from '@/components/Alarms'
 import Automations from '@/components/Automations'
 import BoxPanel from '@/components/BoxPanel'
 import CameraCard from '@/components/CameraCard'
@@ -225,6 +226,7 @@ const AppUI = ({
           {tab === 'box' ? <BoxPanel apiKey={apiKey} /> : null}
           {tab === 'guest' ? <GuestPanel apiKey={apiKey} /> : null}
           {tab === 'automations' ? <Automations apiKey={apiKey} /> : null}
+          {tab === 'alarms' ? <Alarms apiKey={apiKey} /> : null}
         </>
       ) : null}
       {aiPanel}

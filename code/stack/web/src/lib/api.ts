@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -424,6 +424,22 @@ export const setAcSchedule = async (key: string, enabled: boolean): Promise<AcSc
 export const fetchAcOutdoorRule = async (key: string): Promise<AcOutdoorRule> => (await request(key, '/ac/outdoor-rule')).json()
 export const setAcOutdoorRule = async (key: string, enabled: boolean): Promise<void> => {
   await putJson(key, '/ac/outdoor-rule', { enabled })
+}
+/** Les alarmes de l'enceinte Google Home : le planning (`PUT` : seulement les créneaux donnés, null pour couper) et l'essai (`POST`/`DELETE /alarms/ring`). */
+export const fetchAlarms = async (key: string): Promise<AlarmsState> => (await request(key, '/alarms')).json()
+export const saveAlarms = async (key: string, slots: Record<string, number | null>): Promise<AlarmsState> => (await putJson(key, '/alarms', { slots })).json()
+export const ringAlarm = async (key: string, sound: number): Promise<AlarmsState> => {
+  // L'enceinte a 15 s pour répondre : au-delà, la page ne reste pas bloquée.
+  const res = await fetch('/alarms/ring', { method: 'POST', headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ sound }), signal: AbortSignal.timeout(20_000) })
+  if (res.status === 401) throw new ApiError(401, 'clé refusée')
+  if (!res.ok) throw new ApiError(res.status, `/alarms/ring : HTTP ${res.status}`)
+  return res.json()
+}
+export const stopAlarm = async (key: string): Promise<AlarmsState> => {
+  const res = await fetch('/alarms/ring', { method: 'DELETE', headers: { [KEY_HEADER]: key }, signal: AbortSignal.timeout(20_000) })
+  if (res.status === 401) throw new ApiError(401, 'clé refusée')
+  if (!res.ok) throw new ApiError(res.status, `/alarms/ring : HTTP ${res.status}`)
+  return res.json()
 }
 /** Les automatismes de Claude (récaps, alertes des caméras). */
 export const fetchClaudeAutomations = async (key: string): Promise<ClaudeAutomations> => (await request(key, '/ai/automations')).json()

@@ -11,6 +11,10 @@ import {
   clearStoredKey,
   fetchAutomations,
   fetchAcOutdoorRule,
+  fetchAlarms,
+  ringAlarm,
+  saveAlarms,
+  stopAlarm,
   fetchAcSchedule,
   setAcOutdoorRule,
   fetchClaudeAutomations,
@@ -92,6 +96,7 @@ describe('lectures (GET)', () => {
     ['fetchAutomations', (k) => fetchAutomations(k), '/hue/automations'],
     ['fetchAcSchedule', (k) => fetchAcSchedule(k), '/ac/schedule'],
     ['fetchAcOutdoorRule', (k) => fetchAcOutdoorRule(k), '/ac/outdoor-rule'],
+    ['fetchAlarms', (k) => fetchAlarms(k), '/alarms'],
     ['fetchClaudeAutomations', (k) => fetchClaudeAutomations(k), '/ai/automations'],
     ['fetchSensors', (k) => fetchSensors(k), '/hue/sensors'],
     ['fetchLampPositions', (k) => fetchLampPositions(k), '/hue/positions'],
@@ -181,12 +186,15 @@ describe('écritures', () => {
     ['setHueAutomation', (k) => setHueAutomation(k, 'r 1', false), '/hue/automations/r%201', 'PUT', { enabled: false }],
     ['setAcSchedule', (k) => setAcSchedule(k, true), '/ac/schedule', 'PUT', { enabled: true }],
     ['setAcOutdoorRule', (k) => setAcOutdoorRule(k, false), '/ac/outdoor-rule', 'PUT', { enabled: false }],
+    ['saveAlarms', (k) => saveAlarms(k, { '08:00': 2, '08:30': null }), '/alarms', 'PUT', { slots: { '08:00': 2, '08:30': null } }],
     ['setClaudeAutomations', (k) => setClaudeAutomations(k, { alerts: false }), '/ai/automations', 'PUT', { alerts: false }],
     ['setSpotlight', (k) => setSpotlight(k, 'c 1', true), '/spotlights/c%201', 'PUT', { on: true }],
   ]
   it.each([
     ['startCast', () => startCast('k', 'c 1'), '/cast/c%201', 'POST'],
     ['stopCast', () => stopCast('k'), '/cast', 'DELETE'],
+    ['ringAlarm', () => ringAlarm('k', 3), '/alarms/ring', 'POST'],
+    ['stopAlarm', () => stopAlarm('k'), '/alarms/ring', 'DELETE'],
   ])('%s : la requête, sa réponse, 401 et erreurs HTTP', async (_n, call, path, method) => {
     const spy = stubFetch(() => reply({ camera: 'c' }))
     await expect(call()).resolves.toEqual({ camera: 'c' })

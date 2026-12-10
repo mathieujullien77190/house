@@ -11,7 +11,7 @@ export const OUTDOOR_NAME = 'Pompe à chaleur du salon selon le dehors'
 export const OUTDOOR_STEPS = [
   { id: 'freezing', range: '0 °C ou moins', action: 'chaud 22,5 °C, ventilateur 3, ailette en va-et-vient' },
   { id: 'cold', range: 'Entre 0 et 5 °C', action: 'chaud 22,5 °C, ventilateur 2, ailette en va-et-vient' },
-  { id: 'mild', range: 'De 5 à 15 °C', action: 'chaud 22 °C, ventilateur et ailette en auto' },
+  { id: 'mild', range: 'De 5 à 15 °C', action: 'chaud 22 °C, ventilateur silencieux, ailette en auto' },
   { id: 'off', range: 'Plus de 15 °C', action: 'éteinte' },
 ] as const
 export const OUTDOOR_NOTE = 'Un ordre seulement quand le palier change (marge de 0,5 °C) : un réglage fait à la main reste jusque-là.'
@@ -24,6 +24,8 @@ export const RECAPS_NAME = 'Récaps de la nuit et de la journée'
 export const RECAPS_DETAIL = 'À 8 h et à 20 h, dans le chat de Claude.'
 export const ALERTS_NAME = 'Alertes des caméras'
 export const ALERTS_DETAIL = 'Un humain, un autre animal ou quelque chose d’inhabituel vu par Claude : un message dans le chat (pas pour un chat ni un oiseau).'
+export const SCAN_NAME = 'Scan des clips'
+export const SCAN_DETAIL = 'Claude regarde chaque nouveau clip pour dire ce qu’il voit (personne, oiseau, chat…) et nomme les clips sauvegardés. Coupé : plus aucun appel automatique à Claude pour les caméras.'
 export const EMPTY_CLIPS_NAME = 'Supprimer les clips vides'
 export const EMPTY_CLIPS_DETAIL = 'Un clip où Claude est sûr de ne voir ni personne ni animal (ou, orange ou vert, un doute) est supprimé, avec son événement. Jamais un clip sauvegardé, repéré ou en cours.'
 export const HEATING_NAME = 'Chauffage de la volière'

@@ -68,8 +68,8 @@ describe('routes : les automatisations', () => {
   })
   it('les automatismes de Claude : lus, changés un par un, refusés si ce n’est pas un booléen', async () => {
     const demo = createDemoFetch()
-    expect((await call(demo, '/ai/automations')).json).toEqual({ recaps: true, alerts: true, emptyClips: false })
-    expect((await call(demo, '/ai/automations', 'PUT', { alerts: false })).json).toEqual({ recaps: true, alerts: false, emptyClips: false })
+    expect((await call(demo, '/ai/automations')).json).toEqual({ recaps: true, alerts: true, emptyClips: false, scan: true })
+    expect((await call(demo, '/ai/automations', 'PUT', { alerts: false })).json).toEqual({ recaps: true, alerts: false, emptyClips: false, scan: true })
     expect(((await call(demo, '/ai/automations')).json as ClaudeAutomations).alerts).toBe(false)
     expect((await call(demo, '/ai/automations', 'PUT', { recaps: 'non' })).status).toBe(400)
   })

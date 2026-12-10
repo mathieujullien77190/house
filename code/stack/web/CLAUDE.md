@@ -27,6 +27,7 @@ Les objets 3D qui tiennent seuls viennent de **`@house/objects`** (`../objects`,
 | Lumière, Volet, Clim, Prise, Box | `Lights/`, `ShuttersPanel/`, `AcPanel/`, `PlugPanel/`, `BoxPanel/` |
 | Invité (QR code, aperçu) et la page `/chezmatou` | `GuestPanel/`, `ChezMatou/` |
 | Automatisations | `Automations/` |
+| Alarmes (enceinte Google Home) | `Alarms/` |
 | Chat de Claude | `AiChat/` |
 
 Chemins : `src/components/<nom>/CLAUDE.md`.

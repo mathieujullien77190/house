@@ -135,7 +135,7 @@ export const createDemoState = (now = Date.now() / 1000): DemoState => ({
   automations: AUTOMATIONS.map((rule) => ({ ...rule, lines: [...rule.lines] })),
   acSchedule: { enabled: true, units: ['chambre-invite', 'chambre-matou'], on: '08:00', off: '10:00' },
   acOutdoor: { enabled: true, step: 'cold', outsideTemp: 3 },
-  claude: { recaps: true, alerts: true, emptyClips: false },
+  claude: { recaps: true, alerts: true, emptyClips: false, scan: true },
   zones: {},
   markers: {},
 })

@@ -2,7 +2,7 @@ export interface AutomationsProps {
   apiKey: string
 }
 
-/** Une automatisation de l'onglet : son interrupteur. `id` : `hue:<règle>`, `ac`, `acOutdoor`, `heating`, `shutter:<volet>:open|close`, `claude:recaps|alerts|emptyClips`. */
+/** Une automatisation de l'onglet : son interrupteur. `id` : `hue:<règle>`, `ac`, `acOutdoor`, `heating`, `shutter:<volet>:open|close`, `claude:scan|recaps|alerts|emptyClips`. */
 interface AutomationRow {
   id: string
   name: string

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { REST, ROOM, SAS } from './constants'
-import { INDOOR, OUTDOOR, indoors, renderLayers, splitLayers } from './layers'
+import { ALWAYS, ALWAYS_ORDER, INDOOR, OUTDOOR, indoors, renderLayers, splitLayers } from './layers'
 
 describe('indoors', () => {
   const [sasX, sasZ] = [(SAS.south + SAS.north) / 2, ROOM.zMax + 0.6]
@@ -62,6 +62,31 @@ describe('splitLayers', () => {
     for (const inside of [root, shell, wall, chair]) expect(inside.layers.mask).toBe(1 << INDOOR)
   })
 
+  it('une caméra (même dans le jardin) passe sur sa couche, avec ses propres matériaux sans test de profondeur ; les matériaux partagés restent intacts', () => {
+    const root = new THREE.Group()
+    const garden = named('garden', root)
+    const shared = new THREE.MeshStandardMaterial()
+    const body = new THREE.Mesh(new THREE.BoxGeometry(), shared)
+    const lens = new THREE.Mesh(new THREE.BoxGeometry(), [shared, new THREE.MeshBasicMaterial()])
+    const eye = new THREE.Group()
+    eye.userData.camera = 'pommier'
+    eye.add(body, lens, new THREE.Group())
+    garden.add(eye)
+    const other = new THREE.Mesh(new THREE.BoxGeometry(), shared)
+    garden.add(other)
+    splitLayers(root)
+    for (const part of [eye, body, lens]) expect(part.layers.mask).toBe(1 << ALWAYS)
+    expect(other.layers.mask).toBe(1 << OUTDOOR)
+    expect(shared.depthTest).toBe(true)
+    const own = body.material as THREE.Material
+    expect(own).not.toBe(shared)
+    expect(own.depthTest).toBe(false)
+    expect((lens.material as THREE.Material[])[0]).toBe(own)
+    expect((lens.material as THREE.Material[])[1].depthTest).toBe(false)
+    expect([body.renderOrder, lens.renderOrder]).toEqual([ALWAYS_ORDER, ALWAYS_ORDER])
+    expect(other.material).toBe(shared)
+  })
+
   it('les matériaux transparents du jardin n’écrivent plus dans la profondeur (la maison se voit à travers le grillage) ; ceux de la maison, si', () => {
     const root = new THREE.Group()
     const garden = named('garden', root)
@@ -94,7 +119,7 @@ describe('renderLayers', () => {
     draw(false)
     expect(drawn).toEqual([
       { mask: 1 << OUTDOOR, autoClear: true },
-      { mask: 1 << INDOOR, autoClear: false },
+      { mask: (1 << INDOOR) | (1 << ALWAYS), autoClear: false },
     ])
     expect(renderer.render).toHaveBeenCalledWith(scene, camera)
     // Après coup, le rendu efface de nouveau avant de dessiner, et l'ombre n'a pas été redemandée.
@@ -111,7 +136,7 @@ describe('renderLayers', () => {
     expect(drawn).toEqual([
       { mask: all.mask, autoClear: true },
       { mask: 1 << OUTDOOR, autoClear: true },
-      { mask: 1 << INDOOR, autoClear: false },
+      { mask: (1 << INDOOR) | (1 << ALWAYS), autoClear: false },
     ])
     expect(renderer.autoClear).toBe(true)
   })

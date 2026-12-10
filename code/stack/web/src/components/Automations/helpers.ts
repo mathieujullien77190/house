@@ -3,6 +3,8 @@ import {
   ALERTS_DETAIL,
   ALERTS_NAME,
   EMPTY_CLIPS_DETAIL,
+  SCAN_DETAIL,
+  SCAN_NAME,
   EMPTY_CLIPS_NAME,
   GROUP_TITLES,
   HEATING_NAME,
@@ -114,6 +116,7 @@ export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
       title: GROUP_TITLES.claude,
       rows: sources.claude
         ? [
+            { id: 'claude:scan', name: SCAN_NAME, detail: SCAN_DETAIL, on: sources.claude.scan },
             { id: 'claude:recaps', name: RECAPS_NAME, detail: RECAPS_DETAIL, on: sources.claude.recaps },
             { id: 'claude:alerts', name: ALERTS_NAME, detail: ALERTS_DETAIL, on: sources.claude.alerts },
             { id: 'claude:emptyClips', name: EMPTY_CLIPS_NAME, detail: EMPTY_CLIPS_DETAIL, on: sources.claude.emptyClips },

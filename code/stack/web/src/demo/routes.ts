@@ -276,9 +276,9 @@ export const ROUTES: Route[] = [
     method: 'PUT',
     pattern: /^\/ai\/automations$/,
     handle: ({ state, body }) => {
-      const { recaps, alerts, emptyClips } = body
-      for (const flag of [recaps, alerts, emptyClips]) if (flag !== undefined && typeof flag !== 'boolean') return refused()
-      Object.assign(state.claude, Object.fromEntries(Object.entries({ recaps, alerts, emptyClips }).filter(([, value]) => value !== undefined)))
+      const { recaps, alerts, emptyClips, scan } = body
+      for (const flag of [recaps, alerts, emptyClips, scan]) if (flag !== undefined && typeof flag !== 'boolean') return refused()
+      Object.assign(state.claude, Object.fromEntries(Object.entries({ recaps, alerts, emptyClips, scan }).filter(([, value]) => value !== undefined)))
       return reply(state.claude)
     },
   },

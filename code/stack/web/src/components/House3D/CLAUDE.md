@@ -49,7 +49,7 @@ Un décor : les oiseaux ne lisent rien de la maison. Tous sont des **oiseaux ani
 ## Performance (à respecter)
 
 - **Rendu à la demande** : pas de boucle (sauf les oiseaux). Tout ce qui change la scène appelle `invalidate()` (`invalidate(true)` refait aussi l'ombre du soleil, jamais refaite autrement).
-- **Deux couches** (`layers.ts`) : maison et jardin ; une lampe n'éclaire que sa couche. `spill.ts` fait sortir la lumière par les fenêtres.
+- **Deux couches** (`layers.ts`) : maison et jardin ; une lampe n'éclaire que sa couche. Les caméras (`userData.camera`) sont sur une troisième couche `ALWAYS`, dessinée avec la maison, en dernier, avec des matériaux clonés sans test de profondeur (`showThrough`) : elles se voient à travers les murs et les objets, à leur place. `spill.ts` fait sortir la lumière par les fenêtres.
 - **Peu d'appels de dessin** : une plante = bois fondu (`woodOf`) + touffes en `InstancedMesh` (`tuftsOf`). **Jamais un `Mesh` par touffe ou brindille.** Pièces d'une même matière : les fondre en une géométrie.
 - `shareMaterials` partage les matériaux de même allure : un objet qui change de couleur seul garde son matériau (second argument) ou est cloné après coup.
 - **Budgets tenus par les tests** : moins de 500 matériaux distincts, moins de 3 000 maillages dans le jardin avant fusion. Réutiliser couleurs et rugosités existantes.

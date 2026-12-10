@@ -29,7 +29,7 @@ const ac: AcSchedule = { enabled: true, units: ['chambre-invite'], on: '08:00', 
 const acOutdoor: AcOutdoorRule = { enabled: true, step: 'cold', outsideTemp: 3 }
 const heating = { enabled: false, thresholdC: 3, minutes: 5, cooldownMinutes: 20 } as HeatingStatus
 const shutters: ShuttersState = { mock: false, shutters: [{ id: '1', name: 'Cuisine', lastCommand: null, lastAt: null, auto: { open: true, close: false } }] }
-const claude: ClaudeAutomations = { recaps: true, alerts: true, emptyClips: false }
+const claude: ClaudeAutomations = { recaps: true, alerts: true, emptyClips: false, scan: true }
 
 const toggle = (name: string, index = 0): HTMLElement => screen.getAllByRole('tablist', { name })[index]
 
