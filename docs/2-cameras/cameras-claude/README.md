@@ -33,7 +33,7 @@ Le Claude du mini PC regarde chaque nouveau clip du jardin et dit ce qu'il y voi
 
 ## Comment Claude regarde
 
-1. Le clip est découpé en **planches** de 9 images (une image par seconde, 15 planches au plus ; un clip plus long prend une image toutes les N secondes).
+1. Le clip est découpé en **planches** de 9 images (une image par seconde, ou une toutes les 5 secondes pour un clip de pluie ou de feuillage, 15 planches au plus ; un clip plus long prend une image toutes les N secondes).
 2. Les planches sont montrées à Claude (modèle **Sonnet** : le plus petit modèle avait raté un chat en plein jour).
 3. En cas de doute, Claude demande une image en pleine résolution.
 4. Il répond par une catégorie et une note courte : « chat roux », « homme », « 2 merles », « renard ».

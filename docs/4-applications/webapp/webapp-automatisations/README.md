@@ -57,7 +57,7 @@ Une règle, avec son interrupteur **ON / OFF** (ON par défaut). La ligne montre
 - les **quatre paliers**, celui en cours **en gras** :
   - 0 °C ou moins : chaud 22,5 °C, ventilateur 3, ailette en va-et-vient ;
   - Entre 0 et 5 °C : chaud 22,5 °C, ventilateur 2, ailette en va-et-vient ;
-  - De 5 à 15 °C : chaud 22 °C, ventilateur et ailette en auto ;
+  - De 5 à 15 °C : chaud 22 °C, ventilateur silencieux, ailette en auto ;
   - Plus de 15 °C : éteinte ;
 - « Un ordre seulement quand le palier change (marge de 0,5 °C) : un réglage fait à la main reste jusque-là. »
 
@@ -85,6 +85,7 @@ Trois lignes :
 
 | Ligne | Ce qu'elle fait | Défaut |
 |---|---|---|
+| **Scan des clips** | « Claude regarde chaque nouveau clip pour dire ce qu’il voit (personne, oiseau, chat…) et nomme les clips sauvegardés. » Sur OFF, plus aucun appel automatique à Claude pour les caméras : les nouveaux clips ne sont plus repérés, nommés ni supprimés, et ils ne seront pas repris au rallumage | ON |
 | **Récaps de la nuit et de la journée** | « À 8 h et à 20 h, dans le chat de Claude. » Sur OFF, le Claude du mini PC ne fait plus de récap | ON |
 | **Alertes des caméras** | « Un humain, un autre animal ou quelque chose d’inhabituel vu par Claude : un message dans le chat (pas pour un chat ni un oiseau). » Sur OFF, plus aucune alerte n'arrive dans le chat ; les clips restent repérés | ON |
 | **Supprimer les clips vides** | « Un clip où Claude est sûr de ne voir ni personne ni animal (ou, orange ou vert, un doute) est supprimé, avec son événement. Jamais un clip sauvegardé, repéré ou en cours. » Toutes les couleurs comptent (orange, violet, bleu, vert) Sur OFF, le scan continue mais rien n'est supprimé | ON |
@@ -95,4 +96,4 @@ Les récaps : [Récaps de Claude](../webapp-recaps/README.md). Le chat et ses al
 
 ---
 
-Précédente : [Onglet Invité](../webapp-invite/README.md) · Suivante : [Le chat de Claude](../webapp-chat/README.md)
+Précédente : [Onglet Invité](../webapp-invite/README.md) · Suivante : [Onglet Alarmes](../webapp-alarmes/README.md)

@@ -52,7 +52,7 @@ Dans cet ordre de priorité, quand plusieurs choses sont sous le pointeur :
 2. **Un triangle d'alerte** au-dessus d'une caméra : ouvre la caméra sur ce clip (voir plus bas).
 3. **Une ampoule** : allume ou éteint la lampe Hue.
 4. **Une clim** : l'allume ou l'éteint.
-5. **Une caméra** (la plus proche de l'œil) : ouvre l'onglet Caméras sur sa page ([page d'une caméra](../webapp-camera/README.md)).
+5. **Une caméra** (la plus proche de l'œil ; toujours visible, même derrière un mur, un meuble ou un arbre, à sa vraie place) : ouvre l'onglet Caméras sur sa page ([page d'une caméra](../webapp-camera/README.md)).
 6. **Le radiateur de la cage** : commande la prise du chauffage de la volière (voir [Chauffage](../../../3-maison/chauffage/README.md)).
 7. **Un écran** (télé, écrans du bureau) : y montre ce que voit une caméra de la scène, la suivante à chaque clic.
 8. **Une fenêtre à volet** : donne l'ordre contraire du dernier (monter s'il était descendu, descendre s'il était monté). Le volet s'anime pendant 15 s.

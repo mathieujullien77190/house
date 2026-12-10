@@ -109,7 +109,7 @@ Un écran prend alors tout le téléphone, sans barre ni menu : la page d'une ca
 
 ## Les onglets
 
-La WebApp s'ouvre toujours sur **Home**. Neuf onglets, dans cet ordre :
+La WebApp s'ouvre toujours sur **Home**. Dix onglets, dans cet ordre :
 
 | Onglet | Ce qu'on y fait | Page |
 |---|---|---|
@@ -122,6 +122,7 @@ La WebApp s'ouvre toujours sur **Home**. Neuf onglets, dans cet ordre :
 | Box | la Freebox, ses appareils, le WiFi | [Box](../webapp-box/README.md) |
 | Invité | le QR code et l'aperçu de la page « Chez Matou » | [Invité](../webapp-invite/README.md) |
 | Automatisations | les règles automatiques, chacune avec son ON / OFF | [Automatisations](../webapp-automatisations/README.md) |
+| Alarmes | faire sonner l'enceinte Google Home à des heures choisies | [Alarmes](../webapp-alarmes/README.md) |
 
 Le chat de Claude n'est pas un onglet : c'est une fenêtre, ouverte par le bouton de Claude ([Chat de Claude](../webapp-chat/README.md)). Les récaps de la nuit et de la journée arrivent dedans ([Récaps de Claude](../webapp-recaps/README.md)).
 
@@ -135,7 +136,7 @@ Quand l'onglet du navigateur passe en arrière-plan ou que le téléphone est ve
 
 La même WebApp peut tourner avec des **données fictives**, choisies au chargement de la page : elle est publiée ainsi sur GitHub Pages, et sur l'écran de la clé un bouton « Voir la démo » la lance chez soi (« Quitter la démo », dans le bandeau, revient à la vraie maison). Elle s'annonce par un bandeau « Démo : données fictives, rien n'est commandé ni envoyé. » et un lien « Le projet sur GitHub ».
 
-- Sept pages y marchent : Home (avec la vue 3D), Caméras, Lumière, Volet, Clim, Volière et [Automatisations](../webapp-automatisations/README.md). Pas la Box, l'onglet Invité ni le chat de Claude.
+- Sept pages y marchent : Home (avec la vue 3D), Caméras, Lumière, Volet, Clim, Volière et [Automatisations](../webapp-automatisations/README.md). Pas la Box, les onglets Invité et Alarmes ni le chat de Claude.
 - La page d'une caméra s'ouvre. Chaque caméra montre une **photo fixe** (jardin ou volière, prise un jour), toujours la même : dans le direct, la mosaïque, la page de la caméra et sa frise, quel que soit l'instant choisi. Il n'y a pas de clip, et le zoom optique est absent.
 - La démo est en thème sombre par défaut. Ce qu'on y change (une lampe, un volet) reste changé jusqu'au rechargement, sans rien envoyer à la maison.
 
