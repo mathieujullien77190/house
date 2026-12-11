@@ -1,4 +1,4 @@
-export type SliceTone = 'accent' | 'green' | 'orange' | 'danger' | 'muted' | 'line'
+export type SliceTone = 'accent' | 'green' | 'orange' | 'danger' | 'muted' | 'line' | 'pink' | 'cyan' | 'purple'
 
 export interface PieSlice {
   id: string

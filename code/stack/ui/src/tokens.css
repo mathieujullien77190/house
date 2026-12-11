@@ -14,6 +14,7 @@
   --danger: #d64545;
   --vpn: #0e9bb5;
   --switch: #7a4fd6;
+  --pink: #d6459a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -29,6 +30,7 @@
     --danger: #f06a6a;
     --vpn: #3ccbe0;
     --switch: #a07df0;
+    --pink: #f06ab8;
   }
 }
 
@@ -45,6 +47,7 @@
   --danger: #f06a6a;
   --vpn: #3ccbe0;
   --switch: #a07df0;
+  --pink: #f06ab8;
   color-scheme: dark;
 }
 
@@ -101,4 +104,7 @@ input[type='range']::-moz-range-thumb {
   --color-danger: var(--danger);
   --color-vpn: var(--vpn);
   --color-switch: var(--switch);
+  --color-pink: var(--pink);
+  --color-cyan: var(--vpn);
+  --color-purple: var(--switch);
 }

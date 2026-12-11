@@ -33,6 +33,9 @@ export const STROKE_CLASS: Record<SliceTone, string> = {
   danger: 'stroke-danger',
   muted: 'stroke-muted',
   line: 'stroke-line',
+  pink: 'stroke-pink',
+  cyan: 'stroke-cyan',
+  purple: 'stroke-purple',
 }
 
 export const DOT_TONE_CLASS: Record<SliceTone, string> = {
@@ -42,4 +45,7 @@ export const DOT_TONE_CLASS: Record<SliceTone, string> = {
   danger: 'bg-danger',
   muted: 'bg-muted',
   line: 'bg-line',
+  pink: 'bg-pink',
+  cyan: 'bg-cyan',
+  purple: 'bg-purple',
 }

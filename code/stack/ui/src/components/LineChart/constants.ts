@@ -27,6 +27,9 @@ export const STROKE_CLASS: Record<SliceTone, string> = {
   danger: 'stroke-danger',
   muted: 'stroke-muted',
   line: 'stroke-line',
+  pink: 'stroke-pink',
+  cyan: 'stroke-cyan',
+  purple: 'stroke-purple',
 }
 
 export const FILL_CLASS: Record<SliceTone, string> = {
@@ -36,4 +39,7 @@ export const FILL_CLASS: Record<SliceTone, string> = {
   danger: 'fill-danger/15',
   muted: 'fill-muted/15',
   line: 'fill-line/15',
+  pink: 'fill-pink/15',
+  cyan: 'fill-cyan/15',
+  purple: 'fill-purple/15',
 }

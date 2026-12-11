@@ -37,6 +37,9 @@ export const BORDER_CLASS = {
   danger: 'border-danger',
   muted: 'border-muted',
   line: 'border-line',
+  pink: 'border-pink',
+  cyan: 'border-cyan',
+  purple: 'border-purple',
 } as const
 
 /** Les classes complètes, pour que Tailwind les trouve. */
@@ -47,6 +50,9 @@ export const STROKE_CLASS = {
   danger: 'stroke-danger',
   muted: 'stroke-muted',
   line: 'stroke-line',
+  pink: 'stroke-pink',
+  cyan: 'stroke-cyan',
+  purple: 'stroke-purple',
 } as const
 export const BG_CLASS = {
   accent: 'bg-accent',
@@ -55,6 +61,9 @@ export const BG_CLASS = {
   danger: 'bg-danger',
   muted: 'bg-muted',
   line: 'bg-line',
+  pink: 'bg-pink',
+  cyan: 'bg-cyan',
+  purple: 'bg-purple',
 } as const
 
 /** Le trait posé d'un clic et sa ligne de lecture (la date exacte, puis la valeur de chaque courbe à cet instant). */
