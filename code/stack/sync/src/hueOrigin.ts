@@ -1,24 +1,24 @@
 // D'où vient un changement de lampe ? Le pont Hue ne le dit pas : son flux d'événements donne l'état qui a changé, jamais
 // celui qui l'a demandé. On le devine donc en rapprochant le changement de ce qui s'est passé juste avant :
+//   0. un ordre de House API (WebApp, page invité, coucher du soleil, Google Home) : l'API le dit à House Sync juste avant de l'envoyer au pont ;
 //   1. l'appui sur un interrupteur ou une télécommande Hue ;
 //   2. une scène lancée (alors on cherche ce qui l'a lancée : un interrupteur, un détecteur de mouvement) ;
 //   3. un détecteur de mouvement (les règles du pont allument des scènes) ;
 //   4. une règle à heure fixe du pont (« Eteind tout » à 10:00) dont l'heure vient de passer : on les connaît, le pont les liste ;
 //   5. la reconnexion radio de la lampe (retour du courant : elle revient allumée, mode « safety ») ;
-//   sinon : inconnue. C'est là que se cachent l'appli Hue, la WebApp de House ou un autre appareil du réseau :
-//   le pont ne distingue pas ces émetteurs, et House Sync ne voit pas les ordres de House.
+//   sinon : inconnue. C'est là que se cachent l'appli Hue ou un autre appareil du réseau : le pont ne distingue pas ces émetteurs.
 // Fonctions pures : le temps et les listes sont passés en paramètres.
 
-export type Origin = 'switch' | 'sensor' | 'rule' | 'scene' | 'power' | 'device' | 'unknown'
+export type Origin = 'app' | 'switch' | 'sensor' | 'rule' | 'scene' | 'power' | 'device' | 'unknown'
 
-export const ORIGINS: Origin[] = ['switch', 'sensor', 'rule', 'scene', 'power', 'device', 'unknown']
+export const ORIGINS: Origin[] = ['app', 'switch', 'sensor', 'rule', 'scene', 'power', 'device', 'unknown']
 
 /** Ce qui s'est passé sur le réseau Hue : une scène, un appui, un mouvement, une lampe qui se reconnecte. */
 export interface Trigger {
   at: number
-  kind: 'scene' | 'button' | 'motion' | 'connectivity'
+  kind: 'scene' | 'button' | 'motion' | 'connectivity' | 'app'
   name: string
-  /** L'identifiant de ce qui l'a produit : l'appareil (propriétaire du capteur ou de la lampe) ou la scène. */
+  /** L'identifiant de ce qui l'a produit : l'appareil (propriétaire du capteur ou de la lampe), la scène, ou pour un ordre de House la cible dans l'ancienne API (« /lights/5 », « /groups/2 »). */
   id: string
 }
 
@@ -27,6 +27,8 @@ export interface LightChange {
   at: number
   /** L'appareil de la lampe (son propriétaire), pour rapprocher une reconnexion radio. */
   owner: string
+  /** Son identifiant dans l'ancienne API (« /lights/5 »), pour rapprocher un ordre de House. */
+  target?: string
 }
 
 export interface Verdict {
@@ -58,6 +60,7 @@ const WINDOWS = {
   button: 4000,
   scene: 4000,
   motion: 15_000,
+  app: 5000,
   connectivity: 120_000,
 }
 
@@ -74,7 +77,11 @@ const cause = (triggers: Trigger[], at: number): Verdict | null => {
   return null
 }
 
-const UNKNOWN_SOURCE = 'ni interrupteur, ni détecteur, ni règle à heure fixe du pont : l’appli Hue, la WebApp de House ou un autre appareil du réseau'
+const UNKNOWN_SOURCE = 'ni ordre de House, ni interrupteur, ni détecteur, ni règle à heure fixe du pont : l’appli Hue ou un autre appareil du réseau'
+
+/** Un ordre de House pour cette lampe (ou sa pièce) juste avant ? */
+const appCommand = (triggers: Trigger[], change: LightChange): Trigger | undefined =>
+  before(triggers, 'app', change.at, WINDOWS.app).find((t) => t.id.startsWith('/groups/') || t.id === change.target)
 
 /** Explique le changement d'une lampe. `schedule` est la règle à heure fixe qui vient de partir à cet instant, s'il y en a une. */
 export const classifyLight = (change: LightChange, triggers: Trigger[], schedule: Schedule | null = null): Verdict => {
@@ -85,6 +92,8 @@ export const classifyLight = (change: LightChange, triggers: Trigger[], schedule
     if (schedule) return { ...ruleVerdict(schedule), detail: `${ruleVerdict(schedule).detail}, scène « ${scene.name} »` }
     return { origin: 'scene', detail: `scène « ${scene.name} » lancée par une source que le pont ne dit pas : ${UNKNOWN_SOURCE}` }
   }
+  const app = appCommand(triggers, change)
+  if (app) return { origin: 'app', detail: 'ordre envoyé par House (WebApp, page invité, coucher du soleil ou Google Home)' }
   const direct = cause(triggers, change.at)
   if (direct) return direct
   if (schedule) return ruleVerdict(schedule)

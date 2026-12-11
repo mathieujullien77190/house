@@ -199,6 +199,21 @@ test('list : filtres par origine, nom, période et limite ; le plus récent d\'a
   hue.stop()
 })
 
+test('un ordre annoncé par House API explique le changement de la lampe qui suit', async () => {
+  bridge()
+  const { hue, db, time } = setup()
+  hue.start()
+  await flush()
+  await flush()
+  time.advance(3_600_000)
+  hue.command('/lights/9')
+  hue.handle(update({ type: 'light', id: 'L9', id_v1: '/lights/9', on: { on: true } }))
+  time.advance(6000)
+  hue.handle(update({ type: 'light', id: 'L9', id_v1: '/lights/9', on: { on: false } }))
+  assert.deepEqual(rows(db).map((row) => row.origin), ['app', 'unknown'])
+  hue.stop()
+})
+
 test('un nom inconnu recharge les noms, au plus une fois par minute', async () => {
   const { requests } = bridge()
   const { hue, time, db } = setup()

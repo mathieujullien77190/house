@@ -85,7 +85,7 @@ export interface CurrentWatts {
 const CLIPS_LISTING_MS = 30_000
 const SNAPSHOTS_LISTING_MS = 5 * 60_000
 
-export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; resetLiveFpsCheck: () => void; watts: CurrentWatts; sunsetNext: () => number | null; live: () => LivePoint[] }) => {
+export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list' | 'command'>; resetLiveFpsCheck: () => void; watts: CurrentWatts; sunsetNext: () => number | null; live: () => LivePoint[] }) => {
   const { db, config, settings } = ctx
   const { hueLog, resetLiveFpsCheck, watts, sunsetNext, live } = deps
   const testServo = createServoTester({ fetch: ctx.fetch })
@@ -279,12 +279,17 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list'>; r
     if (req.method === 'POST' && pathname === '/logout') {
       return sendJson(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(SESSION_COOKIE, '') })
     }
-    // POST /api/journal/heating | shutters : House API envoie chaque activation du chauffage et chaque ordre de volet, que House Sync range dans sa base (seul écrivain des journaux). Clé en en-tête (X-House-Key) ou session.
-    if (req.method === 'POST' && (pathname === '/api/journal/heating' || pathname === '/api/journal/shutters')) {
+    // POST /api/journal/heating | shutters | lights : House API envoie chaque activation du chauffage et chaque ordre de volet, que House Sync range dans sa base (seul écrivain des journaux) ; chaque ordre de lampe `{target}` n'est pas rangé : il sert à dire d'où vient le changement vu par le pont. Clé en en-tête (X-House-Key) ou session.
+    if (req.method === 'POST' && (pathname === '/api/journal/heating' || pathname === '/api/journal/shutters' || pathname === '/api/journal/lights')) {
       const given = req.headers['x-house-key']
       if (!(typeof given === 'string' && hasValidKey(given)) && !hasSession(sessionOf(req))) return sendJson(res, 401, { error: 'login required' })
       const body = await readJsonObject(req)
       if (!body) return sendJson(res, 400, { error: 'invalid JSON' })
+      if (pathname.endsWith('/lights')) {
+        const target = typeof body.target === 'string' && /^\/(lights|groups)\/\d{1,4}$/.test(body.target) ? body.target : null
+        if (target) hueLog.command(target)
+        return sendJson(res, 200, { stored: target !== null })
+      }
       const stored = pathname.endsWith('/heating') ? recordHeating(db, body) : recordShutter(db, body)
       return sendJson(res, 200, { stored })
     }

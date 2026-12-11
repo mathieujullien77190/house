@@ -31,11 +31,12 @@ const setup = (env: Record<string, string> = {}, prepare: (ctx: TestContext) => 
   prepare(ctx)
   const resets: string[] = []
   const hueCalls: string[] = []
+  const commands: string[] = []
   const sunset: { next: number | null } = { next: null }
   const watts: CurrentWatts = { cameras: () => new Map([['cam', 6.5]]), lamps: () => new Map([['Spot', 4]]), machine: () => 12.5, cameraOn: () => new Map([['cam', true]]), lampOn: () => new Map([['Spot', false]]), ac: () => new Map([['salon', 20]]), acOn: () => new Map([['salon', true]]), acNames: () => new Map([['salon', 'Salon']]) }
   const page = createPage(ctx, {
     live: () => [{ source: 'rack', at: 60, watts: 42 }],
-    hueLog: { list: (params) => (hueCalls.push(params.toString()), { status: { configured: false, listening: false, lastEventAt: null }, entries: [] }) },
+    hueLog: { list: (params) => (hueCalls.push(params.toString()), { status: { configured: false, listening: false, lastEventAt: null }, entries: [] }), command: (target) => void commands.push(target) },
     resetLiveFpsCheck: () => void resets.push('reset'),
     watts,
     sunsetNext: () => sunset.next,
@@ -55,7 +56,7 @@ const setup = (env: Record<string, string> = {}, prepare: (ctx: TestContext) => 
     const res = await call({ method: 'POST', url: '/login', body: { key: 'secret-key-123' } })
     return String(res.sentHeaders['Set-Cookie']).split(';')[0] ?? ''
   }
-  return { ctx, page, call, login, resets, hueCalls, sunset, watts }
+  return { ctx, page, call, login, resets, hueCalls, commands, sunset, watts }
 }
 
 const json = (res: FakeResponse): unknown => JSON.parse(res.text())
@@ -535,6 +536,20 @@ test('POST /api/journal : House API range une activation du chauffage et un ordr
   assert.equal((await call({ method: 'POST', url: '/api/journal/shutters', rawBody: '[', cookie })).status, 400)
   assert.equal((ctx.db.prepare('SELECT COUNT(*) AS n FROM heating_log').get() as { n: number }).n, 1)
   assert.equal((ctx.db.prepare('SELECT COUNT(*) AS n FROM shutter_log').get() as { n: number }).n, 1)
+})
+
+test('POST /api/journal/lights : House API prévient avant un ordre de lampe, rien n\'est rangé en base', async () => {
+  const { call, login, commands } = setup()
+  assert.equal((await call({ method: 'POST', url: '/api/journal/lights', body: { target: '/lights/5' } })).status, 401)
+  assert.deepEqual(commands, [])
+  assert.deepEqual(json(await call({ method: 'POST', url: '/api/journal/lights', body: { target: '/lights/5' }, key: 'secret-key-123' })), { stored: true })
+  assert.deepEqual(json(await call({ method: 'POST', url: '/api/journal/lights', body: { target: '/groups/12' }, cookie: await login() })), { stored: true })
+  assert.deepEqual(commands, ['/lights/5', '/groups/12'])
+  for (const body of [{ target: '/lights/x' }, { target: '/sensors/1' }, { target: 5 }, {}]) {
+    assert.deepEqual(json(await call({ method: 'POST', url: '/api/journal/lights', body, key: 'secret-key-123' })), { stored: false })
+  }
+  assert.deepEqual(commands, ['/lights/5', '/groups/12'])
+  assert.equal((await call({ method: 'POST', url: '/api/journal/lights', rawBody: '[', key: 'secret-key-123' })).status, 400)
 })
 
 test('le frigo mesuré : sans relevé, puis avec la puissance de sa prise', async () => {

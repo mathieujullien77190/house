@@ -267,7 +267,7 @@ export const createHueLog = (db: DatabaseSync, options: HueLogOptions) => {
     const owner = item.owner?.rid ?? ''
     let verdict: Verdict
     if (item.type === 'light') {
-      verdict = classifyLight({ at, owner }, triggers, scheduleNow(at))
+      verdict = classifyLight({ at, owner, target: item.id_v1 }, triggers, scheduleNow(at))
     } else if (item.type === 'scene') {
       // Une scène qui redevient inactive n'est pas un ordre.
       if (change.active === 'inactive') return
@@ -347,6 +347,10 @@ export const createHueLog = (db: DatabaseSync, options: HueLogOptions) => {
     stop: (): void => {
       stream?.stop()
       timers.forEach((timer) => clearInterval(timer))
+    },
+    /** Un ordre que House API s'apprête à envoyer au pont (`target` : « /lights/5 » ou « /groups/2 ») : il explique les changements qui suivent. */
+    command: (target: string): void => {
+      triggers.push({ at: now(), kind: 'app', name: 'House', id: target })
     },
     /** Pour les essais : traite un message du flux comme s'il venait du pont. */
     handle,

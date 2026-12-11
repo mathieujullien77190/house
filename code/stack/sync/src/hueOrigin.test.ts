@@ -56,6 +56,24 @@ test('deviceVerdict : l\'appareil seul', () => {
   assert.deepEqual(deviceVerdict('appui'), { origin: 'device', detail: 'appui' })
 })
 
+test('classifyLight : un ordre de House pour cette lampe ou sa pièce, dans les 5 secondes', () => {
+  const change = { at: 10_000, owner: 'o', target: '/lights/5' }
+  assert.equal(classifyLight(change, [trigger('app', 8000, 'House', '/lights/5')]).origin, 'app')
+  assert.equal(classifyLight(change, [trigger('app', 8000, 'House', '/groups/2')]).origin, 'app')
+  assert.equal(classifyLight(change, [trigger('app', 8000, 'House', '/lights/6')]).origin, 'unknown')
+  assert.equal(classifyLight({ at: 10_000, owner: 'o' }, [trigger('app', 8000, 'House', '/lights/5')]).origin, 'unknown')
+  assert.equal(classifyLight({ ...change, at: 13_001 }, [trigger('app', 8000, 'House', '/lights/5')]).origin, 'unknown')
+  assert.equal(classifyLight({ ...change, at: 13_000 }, [trigger('app', 8000, 'House', '/lights/5')]).origin, 'app')
+})
+
+test('classifyLight : un ordre de House l emporte sur un mouvement ou un appui, pas sur une scène', () => {
+  const change = { at: 10_000, owner: 'o', target: '/lights/5' }
+  const app = trigger('app', 9000, 'House', '/lights/5')
+  assert.equal(classifyLight(change, [trigger('motion', 5000, 'Couloir'), app]).origin, 'app')
+  assert.equal(classifyLight(change, [trigger('button', 9500, 'Dimmer'), app]).origin, 'app')
+  assert.equal(classifyLight(change, [trigger('scene', 9000, 'Lumineux', 'S'), app]).origin, 'scene')
+})
+
 test('classifyLight : plusieurs appuis, le plus récent l emporte', () => {
   const verdict = classifyLight({ at: 10_000, owner: 'o' }, [trigger('button', 8000, 'Ancien'), trigger('button', 9500, 'Récent')])
   assert.match(verdict.detail, /Récent/)
