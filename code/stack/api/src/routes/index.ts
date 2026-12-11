@@ -35,6 +35,8 @@ import { boxRouter } from './box.ts'
 import { plugRouter } from './plug.ts'
 import { rackRouter } from './rack.ts'
 import { fridgeRouter } from './fridge.ts'
+import { deskRouter } from './desk.ts'
+import { washerRouter } from './washer.ts'
 import { acRouter } from './ac.ts'
 import { zoomRouter } from './zoom.ts'
 import { castRouter } from './cast.ts'
@@ -80,6 +82,10 @@ export interface Services {
   rack?: TapoClient | null
   /** La prise Tapo du frigo (mesure seule) ; null ou absente sans FRIDGE_HOST. */
   fridge?: TapoClient | null
+  /** La prise Tapo du bureau (mesure seule) ; null ou absente sans DESK_HOST. */
+  desk?: TapoClient | null
+  /** La prise Tapo de la machine à laver (mesure seule) ; null ou absente sans WASHER_HOST. */
+  washer?: TapoClient | null
   /** Les climatisations Mitsubishi ; null sans AC_UNITS. */
   ac: AcService | null
   /** Le zoom optique des caméras qui en ont un ; null sans caméra à zoom configurée (les routes répondent 404). */
@@ -145,6 +151,8 @@ export const SECURED_PATHS = [
   '/plug',
   '/rack',
   '/fridge',
+  '/desk',
+  '/washer',
   '/shutters',
   '/ac',
   '/box',
@@ -207,6 +215,8 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(plugRouter(services.plug, services.heating))
   router.use(rackRouter(services.rack ?? null))
   router.use(fridgeRouter(services.fridge ?? null))
+  router.use(deskRouter(services.desk ?? null))
+  router.use(washerRouter(services.washer ?? null))
   router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))

@@ -12,7 +12,7 @@ import type { PlugState } from '../services/plugService.ts'
 
 const DEFAULT_LIMIT = 100
 const MAX_LIMIT = 500
-const PLUG_NAME = 'chauffage perruche'
+const PLUG_NAME = 'prise-chauffage-perruche'
 
 /** La prise du chauffage, derrière le répéteur WiFi : il la présente à la box avec sa propre MAC, la box ne la liste donc jamais. */
 export interface HiddenPlug {
@@ -22,7 +22,7 @@ export interface HiddenPlug {
 
 const plugDevice = async (plug: HiddenPlug) => {
   const info = await plug.get().catch(() => null)
-  return { name: info?.alias || PLUG_NAME, ip: plug.host, mac: '', active: info !== null, staticLease: null, home: true, type: 'outlet', vendor: 'TP-Link', signal: info?.rssi ?? null, band: null }
+  return { name: PLUG_NAME, ip: plug.host, mac: '', active: info !== null, staticLease: null, home: true, type: 'outlet', vendor: 'TP-Link', signal: info?.rssi ?? null, band: null }
 }
 
 export const boxRouter = (box: BoxService | null, repo: BoxRepository | null = null, plug: HiddenPlug | null = null): Router => {

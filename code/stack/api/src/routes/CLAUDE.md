@@ -102,6 +102,14 @@ Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par Hou
 
 - `FRIDGE_HOST` (même compte `TAPO_*`) : mêmes champs et mêmes codes que `/rack`. **Lecture seule**, aucun ordre à ajouter (couper le frigo gâterait les aliments).
 
+## Prise Tapo P110 du bureau (`/desk`)
+
+- `DESK_HOST` (même compte `TAPO_*`) : PC fixe, deux écrans, deux ESP32. Mêmes champs et mêmes codes que `/rack`. **Lecture seule**, aucun ordre à ajouter.
+
+## Prise Tapo P110 de la machine à laver (`/washer`)
+
+- `WASHER_HOST` (même compte `TAPO_*`). Mêmes champs et mêmes codes que `/rack`. **Lecture seule**, aucun ordre à ajouter.
+
 ## Prise Tapo P110 de la baie réseau (`/rack`)
 
 - Elle alimente le mini PC, les deux switchs, la box et le pont Hue : **lecture seule**. `lib/tapoClient.ts` n'a **aucun ordre** marche / arrêt et il ne faut pas en ajouter (l'éteindre couperait toute la pile, sans moyen de la rallumer à distance).

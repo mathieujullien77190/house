@@ -207,18 +207,18 @@ test('GET /box : la prise du chauffage, que la box ne voit pas, est ajoutée aux
   const box = { state: async () => ({ configured: true, devices }) } as unknown as BoxService
   let info: () => Promise<unknown> = async () => ({ alias: 'Chauffage', rssi: -60 })
   const plug = { host: '192.168.1.201', get: () => info() } as unknown as HiddenPlug
-  const added = { name: 'Chauffage', ip: '192.168.1.201', mac: '', active: true, staticLease: null, home: true, type: 'outlet', vendor: 'TP-Link', signal: -60, band: null }
+  const added = { name: 'prise-chauffage-perruche', ip: '192.168.1.201', mac: '', active: true, staticLease: null, home: true, type: 'outlet', vendor: 'TP-Link', signal: -60, band: null }
   await withServer(routerApp(boxRouter(box, repo, plug)), async (url) => {
     const listed = async () => ((await call(`${url}/box`)).body as { devices: object[] }).devices
     assert.deepEqual(await listed(), [{ ...tv, home: true }, added])
-    // sans nom ni signal : le nom de la maison
+    // sans signal : le nom reste celui de la maison (jamais le surnom de l'appli Tapo)
     info = async () => ({ alias: '', rssi: null })
-    assert.deepEqual((await listed())[1], { ...added, name: 'chauffage perruche', signal: null })
+    assert.deepEqual((await listed())[1], { ...added, signal: null })
     // la prise ne répond pas : toujours listée, inactive
     info = async () => {
       throw new Error('muette')
     }
-    assert.deepEqual((await listed())[1], { ...added, name: 'chauffage perruche', active: false, signal: null })
+    assert.deepEqual((await listed())[1], { ...added, active: false, signal: null })
     // un autre appareil à son adresse (le répéteur) ne la cache pas
     devices = [{ ...tv, ip: plug.host }]
     assert.equal((await listed()).length, 2)

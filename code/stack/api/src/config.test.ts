@@ -241,3 +241,12 @@ test('la télé : deux adresses IPv4, sinon éteinte ; port 8083 par défaut', (
   assert.equal(loadConfig({ ...both, CAST_MEDIA_HOST: 'mini.local' }).cast, null)
   assert.equal(loadConfig({ ...both, CAST_HOST: 'chromecast' }).cast, null)
 })
+
+test('les prises du bureau et du lave-linge : DESK_HOST et WASHER_HOST avec le compte Tapo', () => {
+  const account = { TAPO_EMAIL: 'moi@exemple.fr', TAPO_PASSWORD: 'secret' }
+  const expected = (host: string) => ({ host, email: 'moi@exemple.fr', password: 'secret' })
+  assert.deepEqual(loadConfig({ API_KEY: '12345678', DESK_HOST: 'bureau', WASHER_HOST: 'lave', ...account }).deskPlug, expected('bureau'))
+  assert.deepEqual(loadConfig({ API_KEY: '12345678', DESK_HOST: 'bureau', WASHER_HOST: 'lave', ...account }).washerPlug, expected('lave'))
+  assert.equal(loadConfig({ API_KEY: '12345678', ...account }).deskPlug, null)
+  assert.equal(loadConfig({ API_KEY: '12345678', ...account }).washerPlug, null)
+})

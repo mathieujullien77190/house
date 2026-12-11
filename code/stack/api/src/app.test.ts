@@ -51,6 +51,8 @@ const baseConfig = (dir: string): Config => ({
   cameraZooms: [],
   cameraSpotlights: [],
   fridgePlug: null,
+  deskPlug: null,
+  washerPlug: null,
   freebox: null,
   shutters: [],
   shuttersAuto: [],
@@ -191,7 +193,7 @@ test('les prises Tapo : celles du chauffage, de la baie et du frigo sont branch√
   })
   await withTempDir(async (dir) => {
     const account = { email: 'moi@exemple.fr', password: 'secret' }
-    const config: Config = { ...prepare(dir), plug: { host: '192.0.2.1', port: 9999, tapo: account }, rackPlug: { host: '192.0.2.2', ...account }, fridgePlug: { host: '192.0.2.3', ...account } }
+    const config: Config = { ...prepare(dir), plug: { host: '192.0.2.1', port: 9999, tapo: account }, rackPlug: { host: '192.0.2.2', ...account }, fridgePlug: { host: '192.0.2.3', ...account }, deskPlug: { host: '192.0.2.4', ...account }, washerPlug: { host: '192.0.2.5', ...account } }
     await serveApp(config, async (url) => {
       const key = { 'X-House-Key': KEY }
       assert.equal((await call(`${url}/plug`, 'GET', undefined, key)).status, 502)
@@ -199,6 +201,9 @@ test('les prises Tapo : celles du chauffage, de la baie et du frigo sont branch√
       assert.equal((await call(`${url}/rack`)).status, 401)
       assert.equal((await call(`${url}/fridge`, 'GET', undefined, key)).status, 502)
       assert.equal((await call(`${url}/fridge`)).status, 401)
+      assert.equal((await call(`${url}/desk`, 'GET', undefined, key)).status, 502)
+      assert.equal((await call(`${url}/washer`, 'GET', undefined, key)).status, 502)
+      assert.equal((await call(`${url}/desk`)).status, 401)
     })
   })
   // sans TAPO_* : 503

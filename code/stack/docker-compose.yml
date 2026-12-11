@@ -248,6 +248,9 @@ services:
       TAPO_HOST: ${TAPO_HOST:-}
       # La prise Tapo P110 du frigo (mesure seule, même compte).
       FRIDGE_HOST: ${FRIDGE_HOST:-}
+      # La prise Tapo P110 du bureau (PC fixe, écrans, ESP32 ; mesure seule, même compte).
+      DESK_HOST: ${DESK_HOST:-}
+      WASHER_HOST: ${WASHER_HOST:-}
       TAPO_EMAIL: ${TAPO_EMAIL:-}
       TAPO_PASSWORD: ${TAPO_PASSWORD:-}
       # La télé (Chromecast), pour « Voir sur la télé » : son adresse IPv4 et celle du mini PC sur le réseau de la maison (la télé ne résout pas mini.local), les deux à

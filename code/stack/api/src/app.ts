@@ -189,6 +189,10 @@ export const createApp = (config: Config): Express => {
     rack: config.rackPlug ? createTapoClient(config.rackPlug) : null,
     // La prise Tapo du frigo : mesure seule ; sans FRIDGE_HOST, /fridge répond 503.
     fridge: config.fridgePlug ? createTapoClient(config.fridgePlug) : null,
+    // La prise Tapo du bureau (PC fixe, écrans, ESP32) : mesure seule ; sans DESK_HOST, /desk répond 503.
+    desk: config.deskPlug ? createTapoClient(config.deskPlug) : null,
+    // La prise Tapo de la machine à laver : mesure seule ; sans WASHER_HOST, /washer répond 503.
+    washer: config.washerPlug ? createTapoClient(config.washerPlug) : null,
     ac,
     // Le zoom optique des caméras qui en ont un (CAMERA_ZOOMS) ; aucune : /cameras/<nom>/zoom répond 404.
     zoom,

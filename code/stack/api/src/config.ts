@@ -27,6 +27,10 @@ export interface Config {
   rackPlug: { host: string; email: string; password: string } | null
   /** La prise Tapo P110 du frigo (mesure seule, avec le même compte Tapo) ; null sans FRIDGE_HOST ou sans compte : fridge répond 503. */
   fridgePlug: { host: string; email: string; password: string } | null
+  /** La prise Tapo P110 du bureau (PC fixe, écrans, deux ESP32 ; mesure seule, même compte Tapo) ; null sans DESK_HOST ou sans compte : desk répond 503. */
+  deskPlug: { host: string; email: string; password: string } | null
+  /** La prise Tapo P110 de la machine à laver (mesure seule, même compte Tapo) ; null sans WASHER_HOST ou sans compte : washer répond 503. */
+  washerPlug: { host: string; email: string; password: string } | null
   /** La Freebox (API locale v16) : adresse, application autorisée et son jeton ; null sans FREEBOX_APP_TOKEN. */
   freebox: { url: string; appId: string; appToken: string } | null
   /** Les climatisations Mitsubishi (AC_UNITS="salon:Salon:192.168.1.130" : identifiant, nom, adresse du module Wi-Fi de l'unité, séparés par des virgules) ; vide : ac répond 503. */
@@ -193,6 +197,8 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
       : null,
     rackPlug: env.TAPO_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.TAPO_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
     fridgePlug: env.FRIDGE_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.FRIDGE_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
+    deskPlug: env.DESK_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.DESK_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
+    washerPlug: env.WASHER_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.WASHER_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
     cast: parseCast(env),
     alarm: parseAlarm(env),
     recorderUrl: env.RECORDER_URL ? env.RECORDER_URL.replace(/\/+$/, '') : null,
