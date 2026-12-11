@@ -79,15 +79,16 @@ Chaque ligne porte une **origine devinée** d'après ce qui s'est passé juste a
 
 | Origine | Ce que ça veut dire |
 |---|---|
+| `app` | un ordre de House : WebApp, page invité, allumage au coucher du soleil, Google Home |
 | `switch` | un interrupteur ou une télécommande Hue |
 | `sensor` | un détecteur de mouvement (la règle du pont) |
 | `rule` | une règle à heure fixe du pont (son nom est dans le détail) |
 | `scene` | une scène lancée, sans savoir par quoi |
 | `power` | la lampe vient de se reconnecter : **retour du courant** (elle revient allumée en blanc) |
 | `device` | l'appareil lui-même (interrupteur, détecteur, liaison radio) |
-| `unknown` | rien d'autre ne l'explique : l'appli Hue, la WebApp ou un autre appareil |
+| `unknown` | rien d'autre ne l'explique : l'appli Hue ou un autre appareil du réseau |
 
-- **Un allumage général inexpliqué** : beaucoup de lampes allumées dans la même seconde. Précédées de reconnexions (`power`), c'est une coupure de courant ; précédées d'une scène, c'est cette scène ; sans rien avant, c'est un ordre direct (`unknown`).
+- **Un allumage général inexpliqué** : beaucoup de lampes allumées dans la même seconde. Précédées de reconnexions (`power`), c'est une coupure de courant ; précédées d'une scène, c'est cette scène ; sans rien avant, c'est un ordre direct (`app` s'il vient de House, sinon `unknown`).
 - Le journal ne voit rien pendant que House Sync est arrêté. Les lignes sont effacées après la durée de garde des clips (15 jours par défaut), au ménage de 4 h.
 
 ## La consommation

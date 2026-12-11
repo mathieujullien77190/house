@@ -33,25 +33,26 @@ Le pont Philips Hue (`HUE_BRIDGE_IP`, clé d'application `HUE_APP_KEY` dans `.en
 
 Le nom (`name`) est celui du pont (lampe, scène, interrupteur, détecteur), rechargé toutes les 10 minutes et quand un nom manque. Les températures, la luminosité ambiante et les piles ne sont pas gardées. Les lignes plus vieilles que la durée de garde des clips (réglage de la page, 15 jours par défaut) sont supprimées une fois par jour, vers 4 h (heure de Paris), par le ménage de House Sync (`sync/src/CLAUDE.md`). Le journal a commencé le 3 novembre 2026 à 18:28 UTC : rien n'existe avant.
 
-**D'où vient l'ordre : une origine devinée.** Le pont donne l'état qui a changé, **jamais celui qui l'a demandé**. `sync/src/hueOrigin.ts` rapproche donc chaque changement de ce qui s'est passé juste avant (fenêtres : interrupteur 4 s, scène 4 s, mouvement 15 s, règle à heure fixe de 2 s avant à 20 s après l'heure, reconnexion radio 2 min). Les règles à heure fixe sont lues dans le pont (`behavior_instance`, rechargées toutes les 10 minutes) avec le fuseau du pont (`Europe/Paris`) : celles qui sont actives, avec des jours et une heure de départ ; les règles au lever ou au coucher du soleil et celles des détecteurs ne sont pas des horaires.
+**D'où vient l'ordre : une origine devinée.** Le pont donne l'état qui a changé, **jamais celui qui l'a demandé**. `sync/src/hueOrigin.ts` rapproche donc chaque changement de ce qui s'est passé juste avant (fenêtres : ordre de House 5 s, interrupteur 4 s, scène 4 s, mouvement 15 s, règle à heure fixe de 2 s avant à 20 s après l'heure, reconnexion radio 2 min). Les règles à heure fixe sont lues dans le pont (`behavior_instance`, rechargées toutes les 10 minutes) avec le fuseau du pont (`Europe/Paris`) : celles qui sont actives, avec des jours et une heure de départ ; les règles au lever ou au coucher du soleil et celles des détecteurs ne sont pas des horaires.
 
 | `origin` | Ce que ça veut dire |
 |---|---|
+| `app` | un ordre de House API juste avant (WebApp, page invité, allumage au coucher du soleil, Google Home) : l'API prévient House Sync avant d'envoyer l'ordre au pont (`POST /api/journal/lights`, rien n'est rangé en base) ; il vaut pour la lampe visée ou toutes celles de la pièce visée |
 | `switch` | un appui sur un interrupteur ou une télécommande Hue juste avant (directement, ou par la scène qu'il a lancée) |
 | `sensor` | un détecteur de mouvement juste avant : c'est la règle du pont (« motion interieur » ou « motion exterieur ») |
 | `rule` | une règle à heure fixe du pont vient de partir : le nom de la règle est dans `detail` (« Eteind tout » : tous les jours à 10:00) |
 | `scene` | une scène a été lancée, mais le pont ne dit pas par quoi |
 | `power` | la lampe venait de se reconnecter au pont : **retour du courant** (elle revient allumée à fond en blanc chaud, mode « safety ») |
 | `device` | l'événement d'un interrupteur, d'un détecteur ou d'une liaison radio : ce n'est pas un ordre, c'est l'appareil lui-même |
-| `unknown` | rien d'autre ne l'explique : l'appli Hue, la WebApp de House ou un autre appareil du réseau |
+| `unknown` | rien d'autre ne l'explique : l'appli Hue ou un autre appareil du réseau |
 
-**Ce que le journal ne sait pas.** `unknown` regroupe **l'appli Hue, la WebApp de House (onglet Lumière) et tout autre appareil du réseau** : pour le pont, ce sont les mêmes ordres (il n'y a pas d'Alexa ici). House Sync ne voit pas non plus les ordres que House API envoie au pont (rien n'a été ajouté du côté de House). Pour départager, il faut croiser avec le contexte : une lampe qui s'allume sans rien d'autre juste après une panne de courant est `power` ; un changement isolé en pleine journée est l'appli Hue ou la WebApp.
+**Ce que le journal ne sait pas.** `unknown` regroupe **l'appli Hue et tout autre appareil du réseau** : pour le pont, ce sont les mêmes ordres. Les ordres de House sont `app` ; ils ne sont pas vus si House Sync est arrêté ou injoignable au moment de l'ordre. Pour départager le reste, il faut croiser avec le contexte : une lampe qui s'allume sans rien d'autre juste après une panne de courant est `power`.
 
 **S'en servir.**
 - La page de House Sync (port 8081, onglet des tables) montre `hue_events`, les plus récents d'abord.
 - `GET /api/hue-log?since=2026-11-03T18:00:00Z&origin=power&name=perruche&limit=50` (derrière la session de la page ; voir `sync/CLAUDE.md`) répond `{ status, entries }`. `status.listening` dit si le flux du pont est ouvert.
 - Sur le mini PC, en SQL, en lecture seule (sans gêner House Sync) : `SELECT datetime(happened_at, 'unixepoch'), name, change, origin, detail FROM hue_events ORDER BY happened_ms DESC LIMIT 50;`
-- **Un allumage général inexpliqué** : cherche beaucoup de lignes `light` avec `on: true` dans la même seconde. Si elles sont précédées de lignes `zigbee_connectivity` en `connected` (`power`), c'est un retour du courant sur le circuit des lampes. Si elles sont précédées d'une `scene`, regarde son nom : la scène « Lumineux » d'une pièce, lancée par l'appli ou par une règle. S'il n'y a rien du tout, c'est un ordre direct (`unknown`).
+- **Un allumage général inexpliqué** : cherche beaucoup de lignes `light` avec `on: true` dans la même seconde. Si elles sont précédées de lignes `zigbee_connectivity` en `connected` (`power`), c'est un retour du courant sur le circuit des lampes. Si elles sont précédées d'une `scene`, regarde son nom : la scène « Lumineux » d'une pièce, lancée par l'appli ou par une règle. S'il n'y a rien du tout, c'est un ordre direct (`app` s'il vient de House, sinon `unknown`).
 
 **Limites connues.** Le journal ne voit pas ce qui se passe quand House Sync est arrêté ou redémarre (les quelques secondes d'un `docker compose up --build sync`). Le pont n'envoie pas de rappel de ce qu'on a manqué. Une rafale d'événements (19 lampes d'un coup) fait 19 lignes.
 

@@ -78,7 +78,7 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`. Les constantes et durée
 
 `house_state` (`houseState.ts`) : un document JSON par clé, écrit par l'API ; reprise unique au démarrage des anciens fichiers de `data/house` et `servos.json` dont la clé manque (un fichier absent ou abîmé ne touche pas la table).
 
-- **Journaux du chauffage et des volets** : l'API envoie chaque activation et chaque ordre à `POST /api/journal/heating` et `/shutters` ; Sync les range (`cost` **calculé par l'API**, recopié tel quel). Règles : `../../api/src/routes/CLAUDE.md`.
+- **Journaux du chauffage et des volets** : l'API envoie chaque activation et chaque ordre à `POST /api/journal/heating` et `/shutters` (et, pour les lampes, `/lights`, voir « Journal des lampes Hue ») ; Sync les range (`cost` **calculé par l'API**, recopié tel quel). Règles : `../../api/src/routes/CLAUDE.md`.
 - **Box** (`boxWatcher.ts`, Sync surveille lui-même) : `GET /box` de l'API (le jeton reste chez l'API). L'API écrit seulement l'ajout d'un appareil à la maison (« Invités de la box »).
 
 ## Énergie (estimations)
@@ -99,4 +99,4 @@ Hors polling (minuteur d'1 min, `app.ts`). Entre deux relevés : **dernière val
 
 ## Journal des lampes Hue
 
-Flux d'événements du pont (`hueStream.ts`, API v2 HTTPS, certificat non vérifié) vers `hue_events` (`hueLog.ts`). Nom de lampe = nom de son **appareil**. Origine **devinée** (`hueOrigin.ts`) : le pont ne dit jamais qui commande. Sans `HUE_BRIDGE_IP` ou `HUE_APP_KEY` : inactif. Limites : `../../docs/hue.md`.
+Flux d'événements du pont (`hueStream.ts`, API v2 HTTPS, certificat non vérifié) vers `hue_events` (`hueLog.ts`). Nom de lampe = nom de son **appareil**. Origine **devinée** (`hueOrigin.ts`) : le pont ne dit jamais qui commande. Les ordres de House API sont `app` : l'API les annonce à `POST /api/journal/lights` `{target: "/lights/N" | "/groups/N"}` (`hueLog.command`, fenêtre 5 s, rien n'est rangé en base). Sans `HUE_BRIDGE_IP` ou `HUE_APP_KEY` : inactif. Limites : `../../docs/hue.md`.

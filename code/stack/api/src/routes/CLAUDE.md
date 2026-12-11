@@ -82,7 +82,7 @@ Fichiers : `routes/alarms.ts`, `services/alarmService.ts`, `lib/alarmSounds.ts` 
 
 ## Pont Hue
 
-Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par House Sync).
+Automatisations et journal : `../../../docs/hue.md` (le journal est tenu par House Sync). Chaque ordre de lampe, de pièce ou d'extinction en douceur est annoncé à House Sync juste avant d'aller au pont (`note` de `createHueService`, `POST /api/journal/lights` `{target}` par `lib/journalClient.ts`) pour que le journal le classe en `app` ; envoi sans attente, une erreur ne gêne jamais l'ordre.
 
 - **Couper une règle de détecteur** (`PUT /hue/automations/<id>`) : le pont refuse `enabled: false` (« The instance doesn't support triggers. »). L'API met toutes ses tranches sur « ne rien faire » et garde les vraies dans le document `hue-paused-rules` (`lib/pausedRulesStore.ts`), remises au rallumage. `GET /hue/automations` la montre coupée avec ses vraies tranches ; une action remise dans l'appli Hue la rend de nouveau active.
 - `watts` est **estimé** (`lib/hueWatts.ts`). `/hue/automations` : API v2, certificat non vérifié (équipement du réseau). 503 sans `HUE_BRIDGE_IP` et `HUE_APP_KEY`.
