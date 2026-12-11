@@ -17,10 +17,12 @@ import {
   LIGHT_OPTIONS,
   MATRIX_LABEL,
   NO_WEBGL_TEXT,
+  RESET_BUTTON_CLASS,
+  RESET_ICON,
   RESET_LABEL,
+  VIEW_WRAP_CLASS,
   TITLE,
   TITLE_CLASS,
-  TOP_LABEL,
   VIEW_HEIGHT,
 } from './constants'
 import type { LinkGroup } from './constants'
@@ -45,7 +47,6 @@ export interface House3DUIProps {
   legendOn: boolean
   onLegend: () => void
   onMatrix: () => void
-  onTop: () => void
   onReset: () => void
   /** Le nombre de lampes allumées et joignables, et celui des lampes de la scène. */
   lit: number
@@ -69,7 +70,6 @@ const House3DUI = ({
   legendOn,
   onLegend,
   onMatrix,
-  onTop,
   onReset,
   lit,
   lamps,
@@ -82,8 +82,6 @@ const House3DUI = ({
     ) : (
       <div>
         <div className={BUTTONS_CLASS}>
-          <Button onClick={onTop}>{TOP_LABEL}</Button>
-          <Button onClick={onReset}>{RESET_LABEL}</Button>
           <Button onClick={onMatrix}>{matrixOn ? MATRIX_LABEL.off : MATRIX_LABEL.on}</Button>
           <Button onClick={onProjects} variant={projectsOn ? 'active' : undefined} aria-pressed={projectsOn}>
             {PROJECTS_LABEL}
@@ -104,7 +102,12 @@ const House3DUI = ({
         <div className={BUTTONS_CLASS}>
           <Tabs compact label={LIGHT_LABEL} options={LIGHT_OPTIONS} value={light} onChange={onLight} />
         </div>
-        <div ref={hostRef} className={HOST_CLASS} style={{ height: VIEW_HEIGHT }} role="img" aria-label={ARIA_LABEL} />
+        <div className={VIEW_WRAP_CLASS}>
+          <div ref={hostRef} className={HOST_CLASS} style={{ height: VIEW_HEIGHT }} role="img" aria-label={ARIA_LABEL} />
+          <button type="button" className={RESET_BUTTON_CLASS} onClick={onReset} aria-label={RESET_LABEL} title={RESET_LABEL}>
+            {RESET_ICON}
+          </button>
+        </div>
         <p className={HINT_CLASS}>{HINT}</p>
       </div>
     )}

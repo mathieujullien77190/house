@@ -32,7 +32,6 @@ export const APPLE_BACK_CAMERA = 'pommier-inverse'
 /** La caméra du portail : sur la barrière de l'allée du garage, elle regarde le portail et la voiture en contrebas. */
 export const GATE_CAMERA = 'portail'
 export const RESET_LABEL = 'Réinitialiser la vue'
-export const TOP_LABEL = 'Vue du dessus'
 /** Le bouton de la vue « Matrix » (arêtes vertes sur fond noir, caméras telles quelles) : activer, puis revenir à la vue normale. */
 export const MATRIX_LABEL = { on: 'Vue Matrix', off: 'Vue normale' }
 export const NO_WEBGL_TEXT = 'La vue 3D demande WebGL, que ce navigateur ne propose pas.'
@@ -189,9 +188,6 @@ export const COLORS = {
 /** La vue d'arrivée (et de « Réinitialiser la vue ») : sa position et le point qu'elle regarde (champ de 35°). */
 export const START: Vec3 = { x: -18.4, y: 14.34, z: -13.61 }
 export const START_TARGET: Vec3 = { x: -7.21, y: 4.29, z: -5.3 }
-/** La vue du dessus : sa position et le point qu'elle regarde. */
-export const TOP: Vec3 = { x: -2.2, y: 13, z: 2.9 }
-export const TARGET: Vec3 = { x: -2.2, y: 0.6, z: 2.5 }
 
 /** Le plan de la maison, en unités du plan (540 × 300) : le mur ouest de la cuisine et du salon, le mur est, le mur entre la cuisine et le salon, et le mur ouest de l'escalier. */
 export const PLAN_HOUSE = { livingWest: 210, east: 540, kitchenSouth: 140, height: 300, stairsWest: 420 }
@@ -205,6 +201,11 @@ export const LAMPS_ON_TEXT = (on: number, total: number): string => `${on} lampe
 export const TITLE_CLASS = 'm-0 text-[1.15rem] font-semibold text-fg'
 export const INTRO_CLASS = 'mb-3 mt-0.5 text-[0.9rem] text-muted'
 export const BUTTONS_CLASS = 'mb-2 flex flex-wrap items-center gap-2'
+/** Le bouton « Réinitialiser la vue » : une icône ronde posée dans la scène, en bas à droite. */
+export const RESET_BUTTON_CLASS =
+  'absolute bottom-3 right-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line bg-card text-[1.25rem] text-fg shadow'
+export const RESET_ICON = '↻'
+export const VIEW_WRAP_CLASS = 'relative'
 export const HOST_CLASS = 'relative w-full overflow-hidden rounded-lg border border-line'
 export const HINT_CLASS = 'mb-0 mt-2 text-xs text-muted'
 
@@ -351,6 +352,8 @@ export const FIELDS_LABEL = 'Champ des caméras'
 export type LinkGroup = 'none' | 'freebox' | 'esp' | 'hue' | 'player'
 /** La relecture de la prise du frigo (son trait de la box, vue Matrix). */
 export const FRIDGE_POLL_MS = 30_000
+/** La relecture de la prise du bureau (son trait de la box, vue Matrix). */
+export const DESK_POLL_MS = 30_000
 export const LINKS_LABEL = 'Liaisons'
 export const LINK_OPTIONS: { id: LinkGroup; label: string }[] = [
   { id: 'none', label: 'Rien' },

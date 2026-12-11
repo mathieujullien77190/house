@@ -120,7 +120,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
   // Les deux cartes ESP32 du bureau (`userData.espBoard`) et la box (`userData.freebox`) : un clic tire un trait blanc vers ce qu'elles commandent ou relient (à travers les murs), un second clic l'enlève.
   // Les cartes commandent des volets (`ESP_CONTROLS`) ; la box relie les clims, les deux cartes et le radiateur de la cage (le Player de la télé, branché par câble, a son propre trait vers la télé).
   const sources: { id: string; object: THREE.Object3D }[] = []
-  const wired = { ac: new Map<string, THREE.Object3D>(), plug: null as THREE.Object3D | null, heatPump: null as THREE.Object3D | null, fridge: null as THREE.Object3D | null, screen: null as THREE.Object3D | null, google: null as THREE.Object3D | null, laptop: null as THREE.Object3D | null, phone: null as THREE.Object3D | null, extender: null as THREE.Object3D | null }
+  const wired = { ac: new Map<string, THREE.Object3D>(), plug: null as THREE.Object3D | null, heatPump: null as THREE.Object3D | null, fridge: null as THREE.Object3D | null, desk: null as THREE.Object3D | null, screen: null as THREE.Object3D | null, google: null as THREE.Object3D | null, laptop: null as THREE.Object3D | null, phone: null as THREE.Object3D | null, extender: null as THREE.Object3D | null }
   root.traverse((object) => {
     if (typeof object.userData.espBoard === 'string') sources.push({ id: object.userData.espBoard, object })
     if (object.userData.freebox === true) sources.push({ id: 'freebox', object })
@@ -134,6 +134,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     if (object.userData.plug === true && !wired.plug) wired.plug = object
     if (object.userData.heatPump === true && !wired.heatPump) wired.heatPump = object
     if (object.userData.fridge === true && !wired.fridge) wired.fridge = object
+    if (object.userData.desk === true && !wired.desk) wired.desk = object
     if (object.userData.wifiExtender === true && !wired.extender) wired.extender = object
   })
   // Les volets (la fenêtre et ses lames) : un trait d'une carte vers un volet prend sa couleur de la vue Matrix, violet fermé, bleu ciel ouvert.
@@ -157,6 +158,8 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
         ...(wired.heatPump ? [wifi(wired.heatPump, `ac:${HEAT_PUMP_UNIT}`)] : []),
         // Le frigo, par sa prise connectée.
         ...(wired.fridge ? [wifi(wired.fridge, 'fridge')] : []),
+        // Le PC fixe du bureau (et ses deux écrans), par sa prise connectée.
+        ...(wired.desk ? [wifi(wired.desk, 'desk')] : []),
         // L'enceinte Google Home près de la télé est sur le WiFi de la box.
         ...(wired.google ? [wifi(wired.google, 'google-home')] : []),
         // Le portable ouvert sur la table basse est sur le WiFi de la box.

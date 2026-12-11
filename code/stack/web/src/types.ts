@@ -208,6 +208,13 @@ export interface AcPatch {
 }
 
 /** La prise connectée (TP-Link Kasa), telle que House API la décrit. */
+/** La mesure de la prise du bureau (PC fixe, écrans, ESP32). */
+export interface DeskState {
+  watts: number
+  on: boolean
+  rssi: number
+}
+
 /** La mesure de la prise du frigo. */
 export interface FridgeState {
   watts: number

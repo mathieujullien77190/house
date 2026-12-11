@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { disposeObject } from '@/lib/three'
-import { BASE, DAYLIGHT, REST, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT } from './constants'
+import { BASE, DAYLIGHT, REST, START, START_TARGET, VIEW_HEIGHT } from './constants'
 import type { Quality } from './constants'
 import { SITE } from './garden/layout'
 import { buildScene } from './helpers'
@@ -291,7 +291,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
     daylightNow = daylight
     lightSun()
-  }, controls, lighting, spill: createSpill(parts.root), labels, signals, cables, ports, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), reach: picking.setReach, topView: () => lookFrom(TOP, TARGET), matrix, matrixTheme, links: picking.showLinks, spotlights: (states) => {
+  }, controls, lighting, spill: createSpill(parts.root), labels, signals, cables, ports, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), reach: picking.setReach, matrix, matrixTheme, links: picking.showLinks, spotlights: (states) => {
       showSpotlights(states)
       invalidate()
     }, fields: (on) => {

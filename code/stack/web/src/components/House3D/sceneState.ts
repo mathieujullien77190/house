@@ -1,5 +1,5 @@
 import type { PlanLamp } from '@house/ui'
-import type { AcUnit, BoxState, CameraRow, EventRow, HueSensor, FridgeState, PlugState, ShutterInfo } from '@/types'
+import type { AcUnit, BoxState, CameraRow, EventRow, HueSensor, DeskState, FridgeState, PlugState, ShutterInfo } from '@/types'
 import { claudeKindOf } from '@/lib/claudeFlag'
 import { isClipShown } from '@/lib/clipShown'
 import { LAMP_FIXTURES } from './constants'
@@ -84,7 +84,7 @@ export const signalsOf = (units: AcUnit[] | null, plug: PlugState | null, box: B
  * Ce que la box relie et qui répond (`on`), répond à l'arrêt (`off`, une clim éteinte) ou ne répond pas (`down`), pour les traits de la box en vue Matrix : chaque clim (`ac:<id>`, `reachable` de `/ac`), le radiateur de la cage (`plug` : la prise
  * a répondu) et les deux cartes ESP32 (`esp-shutters`, `esp-servos` : l'appareil de la box est actif ; absent de la box : faux).
  */
-export const reachOf = (units: AcUnit[] | null, plug: PlugState | null, box: BoxState | undefined, fridge: FridgeState | null = null): Record<string, Reach> => {
+export const reachOf = (units: AcUnit[] | null, plug: PlugState | null, box: BoxState | undefined, fridge: FridgeState | null = null, desk: DeskState | null = null): Record<string, Reach> => {
   const esp = (box?.devices ?? []).filter((device) => device.name.toLowerCase().startsWith('esp32'))
   const shutters = esp.find((device) => device.name.toLowerCase().includes('volet'))
   const servos = esp.find((device) => device !== shutters)
@@ -94,6 +94,8 @@ export const reachOf = (units: AcUnit[] | null, plug: PlugState | null, box: Box
     plug: plug !== null ? 'on' : 'down',
     // La prise du frigo (`/fridge`) a répondu.
     fridge: fridge !== null ? 'on' : 'down',
+    // La prise du bureau (`/desk`) a répondu.
+    desk: desk !== null ? 'on' : 'down',
     // Le portable de la table basse (appareil de la box nommé `pc-portable`, sur le WiFi).
     laptop: (box?.devices ?? []).some((device) => device.name.toLowerCase() === 'pc-portable' && device.active) ? 'on' : 'down',
     // Le téléphone de la table ronde (appareil de la box nommé `Core-M6`, sur le WiFi).

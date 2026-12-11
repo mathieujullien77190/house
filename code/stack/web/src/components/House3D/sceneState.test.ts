@@ -164,7 +164,11 @@ describe('reachOf', () => {
   it('une clim répond en marche (on), à l’arrêt (off) ou pas du tout (down) ; la prise : répond ou non', () => {
     const reach = reachOf([unit({}), unit({ id: 'a', power: false }), unit({ id: 'b', reachable: false })], plug, undefined)
     expect(reach).toMatchObject({ 'ac:salon': 'on', 'ac:a': 'off', 'ac:b': 'down', plug: 'on' })
-    expect(reachOf(null, null, undefined)).toEqual({ plug: 'down', fridge: 'down', laptop: 'down', phone: 'down', 'google-home': 'down', extender: 'down', 'esp-shutters': 'down', 'esp-servos': 'down' })
+    expect(reachOf(null, null, undefined)).toEqual({ plug: 'down', fridge: 'down', desk: 'down', laptop: 'down', phone: 'down', 'google-home': 'down', extender: 'down', 'esp-shutters': 'down', 'esp-servos': 'down' })
+  })
+  it('le bureau : joignable quand sa prise a répondu', () => {
+    expect(reachOf(null, null, undefined, null, { watts: 80, on: true, rssi: -50 }).desk).toBe('on')
+    expect(reachOf(null, null, undefined, null, null).desk).toBe('down')
   })
   it('le frigo : joignable quand sa prise a répondu', () => {
     expect(reachOf(null, null, undefined, { watts: 62, on: true, rssi: -55 }).fridge).toBe('on')

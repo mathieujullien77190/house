@@ -367,6 +367,7 @@ export const ROUTES: Route[] = [
       return reply(unit)
     },
   },
+  { method: 'GET', pattern: /^\/desk$/, handle: () => reply({ watts: 140, on: true, rssi: -50 }) },
   { method: 'GET', pattern: /^\/fridge$/, handle: () => reply({ watts: 62, on: true, rssi: -55 }) },
   {
     method: 'GET',

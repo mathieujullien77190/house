@@ -18,7 +18,6 @@ const props = (over: Partial<House3DUIProps> = {}): House3DUIProps => ({
   onLight: vi.fn(),
   matrixOn: false,
   onMatrix: vi.fn(),
-  onTop: vi.fn(),
   onReset: vi.fn(),
   lit: 2,
   lamps: 5,
@@ -32,13 +31,11 @@ describe('House3DUI', () => {
     expect(screen.getByText(NO_WEBGL_TEXT)).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
-  it('sur bureau : vue du dessus, réinitialiser, Vue Matrix / Vue normale, le compte des lampes, la lumière, la scène et les paramètres', () => {
+  it('sur bureau : réinitialiser (l’icône de la scène), Vue Matrix / Vue normale, le compte des lampes, la lumière, la scène et les paramètres', () => {
     const p = props()
     const view = render(<House3DUI {...p} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Vue du dessus' }))
     fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser la vue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Vue Matrix' }))
-    expect(p.onTop).toHaveBeenCalledTimes(1)
     expect(p.onReset).toHaveBeenCalledTimes(1)
     expect(p.onMatrix).toHaveBeenCalledTimes(1)
     expect(document.body.textContent).toContain('2')
@@ -67,7 +64,7 @@ describe('House3DUI', () => {
   })
   it('en vue Matrix (l’ouverture d’un téléphone) : le bouton de la vue normale reste là, la légende non, ni onglets d’images', () => {
     render(<House3DUI {...props({ matrixOn: true })} />)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue normale', 'Projets', 'Champ des caméras'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue normale', 'Projets', 'Champ des caméras', '↻'])
     expect(screen.queryByRole('button', { name: 'Légende' })).toBeNull()
     expect(screen.queryByRole('tab', { name: /^Vue \d$/ })).toBeNull()
     expect(document.querySelector('img')).toBeNull()

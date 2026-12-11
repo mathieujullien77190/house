@@ -11,6 +11,8 @@ import { petalLamp } from './lamps'
 const monitor = (m: FurnitureMaterials, x: number): THREE.Group => {
   const group = new THREE.Group()
   group.position.set(x, 0.77, 0.12)
+  // Les écrans sont sur la prise connectée du bureau : blancs en vue Matrix (`userData.solid`).
+  group.userData.solid = true
   group.add(box(0.58, 0.34, 0.025, m.black, 0, 0.3, 0.02))
   // La dalle : marquée `userData.tv`, comme la télé du salon, elle se clique et montre alors la vue d'une caméra de la scène (`tv.ts`).
   const panel = box(0.55, 0.31, 0.005, new THREE.MeshBasicMaterial({ color: SCREEN_OFF }), 0, 0.3, 0.005)
@@ -32,7 +34,12 @@ export const office = (m: FurnitureMaterials): THREE.Group => {
   group.add(box(0.44, 0.02, 0.14, m.black, 0, 0.78, -0.16), box(0.06, 0.03, 0.1, m.black, -0.34, 0.785, -0.16))
   // La tour du PC, noire (23 × 45 × 47 cm), posée par terre dans le coin, entre le tréteau de gauche et le mur qui prolonge le claustra.
   const corner = ENTRY.x - 0.06 - LAYOUT.desk.x
-  group.add(box(0.23, 0.47, 0.45, m.black, corner - 0.135, 0.235, 0.14))
+  // Marquée `userData.desk` (son trait WiFi vers la box, vue Matrix) et `userData.solid` (blanche en vue Matrix), comme les deux écrans.
+  const tower = new THREE.Group()
+  tower.userData.desk = true
+  tower.userData.solid = true
+  tower.add(box(0.23, 0.47, 0.45, m.black, corner - 0.135, 0.235, 0.14))
+  group.add(tower)
   // Sous le bureau, à droite (côté droit à l'écran de la vue de départ : −x), sur la tablette du milieu du tréteau (dessus à 46 cm), côte à côte : les deux cartes ESP32 de la maison (celle des volets avec son module radio CC1101 et son antenne, celle des servos),
   // des plaquettes noires de 5,5 × 2,8 cm au blindage métal ; mêmes matériaux que le reste du bureau. Marquées `userData.espBoard` (`shutters`, `servos`) : la vue Matrix
   // pose au-dessus de chacune ses barres de signal WiFi (`createSignalLabels`).

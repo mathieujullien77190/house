@@ -5,7 +5,7 @@ import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
 import type { Cable } from '@/lib/api'
 import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState, Spotlight } from '@/types'
-import { DAYLIGHT, FIELDS_LABEL, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, PROJECTS_LABEL, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, TARGET, TOP, VIEW_HEIGHT, ZOOM } from './constants'
+import { DAYLIGHT, FIELDS_LABEL, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, PROJECTS_LABEL, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, VIEW_HEIGHT, ZOOM } from './constants'
 import type { Quality } from './constants'
 import type { Flock } from './garden/birds'
 import House3D from './House3D'
@@ -478,23 +478,19 @@ describe('House3D', () => {
     expect(h.frames).toHaveLength(0)
   })
 
-  it('les boutons : la vue du dessus et le retour à la vue de départ ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
+  it('les boutons : le retour à la vue de départ (une icône dans la scène) ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
     render(<House3D apiKey="k" />)
     // (Plus de bouton « Vent ».)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', 'Vue Matrix', PROJECTS_LABEL, 'Légende'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue Matrix', PROJECTS_LABEL, 'Légende', '↻'])
     expect(h.parts[0].hood.visible).toBe(true)
     frame()
-    fireEvent.click(screen.getByRole('button', { name: 'Vue du dessus' }))
-    expect(camera().position.toArray()).toEqual([TOP.x, TOP.y, TOP.z])
-    expect(h.controls[0].target.toArray()).toEqual([TARGET.x, TARGET.y, TARGET.z])
     // Chaque changement de vue est dessiné.
-    frame()
-    expect(drawn()).toBe(2)
+    camera().position.set(1, 2, 3)
     fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser la vue' }))
     expect(camera().position.toArray()).toEqual([START.x, START.y, START.z])
     expect(h.controls[0].target.toArray()).toEqual([START_TARGET.x, START_TARGET.y, START_TARGET.z])
     frame()
-    expect(drawn()).toBe(3)
+    expect(drawn()).toBe(2)
     expect(h.renderers).toHaveLength(1)
   })
 
@@ -1243,7 +1239,7 @@ describe('House3D : la qualité selon l’appareil', () => {
     expect(QUALITY.desktop.matrixStart).toBe(false)
     // La scène s'ouvre en vue Matrix : fond opaque, arêtes montrées, et le bouton propose la vue normale (pas de légende en Matrix).
     expect(renderer.setClearColor).toHaveBeenLastCalledWith(MATRIX_LIGHT.background, 1)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue du dessus', 'Réinitialiser la vue', MATRIX_LABEL.off, PROJECTS_LABEL, FIELDS_LABEL])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([MATRIX_LABEL.off, PROJECTS_LABEL, FIELDS_LABEL, '↻'])
     let edges = 0
     root().traverse((child) => {
       if ((child as THREE.LineSegments).isLineSegments && child.visible) edges += 1

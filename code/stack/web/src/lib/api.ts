@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -108,6 +108,9 @@ export const setCameraZoom = async (key: string, camera: string, pos: number): P
 
 /** L'état de la prise connectée (503 sans prise configurée, 502 si elle ne répond pas). */
 export const fetchPlug = async (key: string): Promise<PlugState> => (await request(key, '/plug')).json()
+
+/** La mesure de la prise du bureau (lecture seule ; 503 sans prise configurée, 502 si elle ne répond pas). */
+export const fetchDesk = async (key: string): Promise<DeskState> => (await request(key, '/desk')).json()
 
 /** La mesure de la prise du frigo (lecture seule ; 503 sans prise configurée, 502 si elle ne répond pas). */
 export const fetchFridge = async (key: string): Promise<FridgeState> => (await request(key, '/fridge')).json()

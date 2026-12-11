@@ -95,7 +95,6 @@ export interface SceneHandle {
   resetView: () => void
   /** Ce que la box relie et qui répond (`reachOf`) : la couleur de ses traits en vue Matrix, verte joignable, rouge sinon. */
   reach: (reach: Record<string, Reach>) => void
-  topView: () => void
   /** La vue « Matrix » : seulement les arêtes de la scène, en vert sur fond noir, et les caméras telles quelles. */
   matrix: (on: boolean) => void
   /** Les traits de liaison montrés en vue Matrix (aucun, box, cartes ESP32, pont Hue, box de la télé). */
