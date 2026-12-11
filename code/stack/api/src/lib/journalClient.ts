@@ -2,7 +2,7 @@
 // certificat signé par la CA de la maison). L'envoi part sans attendre et une erreur ne gêne jamais la commande : le journal est perdu pour cette fois, l'appareil a reçu son ordre.
 import { request } from 'node:https'
 
-export type JournalKind = 'heating' | 'shutters'
+export type JournalKind = 'heating' | 'shutters' | 'lights'
 
 export interface JournalTarget {
   /** Par exemple https://sync:8081 */

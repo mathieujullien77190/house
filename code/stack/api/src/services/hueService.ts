@@ -135,7 +135,10 @@ export const toSensors = (raw: Record<string, HueSensor>): SensorDto[] => {
 /** La règle avec d'autres tranches horaires. */
 const withSlots = (config: BehaviorInstance['configuration'], timeslots: MotionSlot[]) => ({ ...config, motion: { ...config.motion, when: { ...config.motion?.when, timeslots } } })
 
-export const createHueService = (hue: HueClient, positions: PositionsStore, paused: PausedRulesStore) => {
+/** Un ordre de lampe ou de pièce que House s'apprête à envoyer au pont : `target` est « /lights/5 » ou « /groups/2 ». */
+export type CommandNote = (target: string) => void
+
+export const createHueService = (hue: HueClient, positions: PositionsStore, paused: PausedRulesStore, note: CommandNote = () => undefined) => {
   /** Retire le minuteur d'extinction d'une lampe ; avec `restore`, la lampe retrouve la luminosité qu'elle avait (écrite dans la description du minuteur). */
   const cancelFade = async (id: string, restore = false): Promise<void> => {
     const schedules = await hue.schedules()
@@ -220,6 +223,7 @@ export const createHueService = (hue: HueClient, positions: PositionsStore, paus
     /** Allume, éteint ou règle une pièce entière ; rend l'état à jour. */
     setRoom: async (id: string, state: HueState): Promise<RoomDto[]> => {
       if (!ID.test(id)) throw new UnknownHueId()
+      note(`/groups/${id}`)
       await hue.setGroup(id, state)
       return list()
     },
@@ -239,6 +243,7 @@ export const createHueService = (hue: HueClient, positions: PositionsStore, paus
         if (!light) throw new UnknownHueId()
         if (!light.state.on || !light.state.reachable) throw new FadeImpossible()
         await cancelFade(id)
+        note(`/lights/${id}`)
         const before = light.state.bri ?? 254
         await hue.setLight(id, { bri: 1, transition: Math.min(65535, Math.round(minutes * 600)) })
         const seconds = Math.round(minutes * 60) + FADE_END_MARGIN_SECONDS
@@ -261,6 +266,7 @@ export const createHueService = (hue: HueClient, positions: PositionsStore, paus
     /** Allume, éteint ou règle une lampe ; rend l'état à jour. */
     setLight: async (id: string, state: HueState): Promise<RoomDto[]> => {
       if (!ID.test(id)) throw new UnknownHueId()
+      note(`/lights/${id}`)
       await hue.setLight(id, state)
       return list()
     },

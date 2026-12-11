@@ -227,6 +227,22 @@ test('allumer une pièce ou une lampe, avec un identifiant numérique seulement'
   await assert.rejects(() => service.setLight('../1', { on: true }), UnknownHueId)
 })
 
+test('chaque ordre est annoncé avant d\'aller au pont, jamais pour un identifiant invalide', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 5_000_000 })
+  const fake = fakeHue()
+  const notes: string[] = []
+  const service = createHueService(fake.hue, fakePositions(), fakePaused(), (target) => void notes.push(`${target} après ${fake.calls.length} appels`))
+  await service.setLight('1', { on: false })
+  await service.setRoom('10', { on: true })
+  await service.fade.start('1', 5)
+  assert.deepEqual(notes, ['/lights/1 après 0 appels', '/groups/10 après 1 appels', '/lights/1 après 2 appels'])
+  await assert.rejects(() => service.setLight('../1', { on: true }), UnknownHueId)
+  await assert.rejects(() => service.setRoom('a/b', { on: true }), UnknownHueId)
+  await assert.rejects(() => service.fade.start('99', 5), UnknownHueId)
+  await assert.rejects(() => service.fade.start('2', 5), FadeImpossible)
+  assert.equal(notes.length, 3)
+})
+
 test('l’état de l’extinction en douceur et sa fin', async () => {
   const fake = fakeHue()
   const service = createHueService(fake.hue, fakePositions(), fakePaused())

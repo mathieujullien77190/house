@@ -231,6 +231,7 @@ test('tous les services configurés : pont Hue, prise, switch, enregistreur', as
         const key = { 'X-House-Key': KEY }
         const rooms = (await call(`${url}/hue`, 'GET', undefined, key)).body as { lights: { name: string }[] }[]
         assert.equal(rooms[0].lights[0].name, 'Lampe')
+        assert.equal((await call(`${url}/hue/lights/1`, 'PUT', { on: true }, key)).status, 200)
         assert.equal((await call(`${url}/plug`, 'GET', undefined, key)).status, 502)
         assert.equal((await call(`${url}/plug/heating`, 'GET', undefined, key)).status, 200)
         assert.deepEqual((await call(`${url}/plug/log`, 'GET', undefined, key)).body, [])

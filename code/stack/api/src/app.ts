@@ -182,7 +182,7 @@ export const createApp = (config: Config): Express => {
     acSchedule,
     acOutdoor,
     claudeAutomations: createClaudeAutomations(createDocStore(db, 'claude-automations')),
-    hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions')), createPausedRulesStore(createDocStore(db, 'hue-paused-rules'))) : null,
+    hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions')), createPausedRulesStore(createDocStore(db, 'hue-paused-rules')), (target) => journalPost('lights', { target })) : null,
     plug,
     plugHost: config.plug?.host,
     // La prise Tapo de la baie réseau : mesure seule ; sans TAPO_*, /rack répond 503.

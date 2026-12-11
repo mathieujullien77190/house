@@ -49,6 +49,13 @@ test('une ligne part en POST JSON avec la clé, la CA et le nom du certificat', 
   assert.deepEqual(errors, [])
 })
 
+test('les ordres de lampe partent à /api/journal/lights', () => {
+  const fake = fakeRequest({})
+  createJournalPost(TARGET, undefined, fake.send)('lights', { target: '/lights/5' })
+  assert.equal(fake.sent[0].url, 'https://sync:8081/api/journal/lights')
+  assert.equal(fake.sent[0].body, '{"target":"/lights/5"}')
+})
+
 test('une réponse refusée, une erreur réseau ou un délai dépassé sont signalés sans lever', () => {
   const errors: string[] = []
   createJournalPost(TARGET, (message) => errors.push(message), fakeRequest({ status: 401 }).send)('heating', {})
