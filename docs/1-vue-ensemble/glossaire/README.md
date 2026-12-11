@@ -31,7 +31,7 @@ Les mots techniques qu'on croise dans cette documentation et les applications, p
 - **Hue** : les lampes connectées Philips. Elles parlent **Zigbee** au **pont Hue**, qui est sur le réseau de la maison.
 - **Infrarouge (IR)** : la lumière invisible des LED des caméras la nuit. Les gouttes, le brouillard et les yeux des animaux la renvoient très fort.
 - **IP (adresse)** : le numéro d'un appareil sur le réseau, par exemple `192.168.1.139` pour le mini PC.
-- **Tapo** : une gamme de prises connectées TP-Link. La P110 se commande en local (avec le compte Tapo) et mesure la consommation de ce qui y est branché. La maison en a trois : celle du chauffage de la volière, celle de la baie réseau et celle du frigo (ces deux-là en mesure seule).
+- **Tapo** : une gamme de prises connectées TP-Link. La P110 se commande en local (avec le compte Tapo) et mesure la consommation de ce qui y est branché. La maison en a cinq : celle du chauffage de la volière, celle de la baie réseau, celle du frigo, celle du bureau et celle de la machine à laver (les quatre dernières en mesure seule).
 
 ## M à R
 

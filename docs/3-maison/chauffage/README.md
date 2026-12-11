@@ -6,7 +6,7 @@ Un radiateur branché sur une prise connectée chauffe la volière des perruches
 
 ## Le matériel
 
-- Une prise **TP-Link Tapo P110**, nommée « chauffage perruche » dans l'appli Tapo, sur le Wi-Fi de la maison (192.168.1.201 depuis le 7 décembre 2026 ; `PLUG_HOST` et `PLUG_TYPE=tapo` dans le `.env` du mini PC, adresse à réserver dans la Freebox). Elle remplace l'ancienne Kasa HS100. Elle **mesure** la consommation du radiateur (environ 1 750 W en chauffe). Dans l'appli Tapo, le réglage « Compatibilité tierce » (Moi → Tapo Lab) doit rester activé, sinon la maison ne peut plus la lire ni la commander.
+- Une prise **TP-Link Tapo P110**, nommée « chauffage perruche » dans l'appli Tapo, sur le Wi-Fi de la maison (192.168.1.200 depuis le 11 décembre 2026, elle était sur 192.168.1.201 avant que la box lui change son adresse ; `PLUG_HOST` et `PLUG_TYPE=tapo` dans le `.env` du mini PC, adresse à réserver dans la Freebox). Elle remplace l'ancienne Kasa HS100. Elle **mesure** la consommation du radiateur (environ 1 750 W en chauffe). Dans l'appli Tapo, le réglage « Compatibilité tierce » (Moi → Tapo Lab) doit rester activé, sinon la maison ne peut plus la lire ni la commander.
 - Le minuteur est l'**extinction automatique de la prise elle-même** (en minutes entières) : elle s'éteint seule même si le mini PC tombe. Ce réglage reste en place : allumée à la main (son bouton, l'appli Tapo), la prise s'éteint aussi au bout de la dernière durée choisie.
 - House API la pilote **en local**, sans cloud.
 - La prise ne mesure rien : House compte un radiateur de **2000 W**.

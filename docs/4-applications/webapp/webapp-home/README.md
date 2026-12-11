@@ -10,14 +10,16 @@ Home est le premier onglet, celui sur lequel la WebApp s'ouvre. Il montre **la m
 - Un navigateur sans WebGL affiche « La vue 3D demande WebGL, que ce navigateur ne propose pas. »
 - Home reste chargée quand on va sur un autre onglet (cachée, sans rien relire) : en revenant, la scène et le point de vue sont restés les mêmes. Sur téléphone, la page d'une caméra et la télécommande de la TV remplacent tout l'écran ; en revenant de la télécommande, la scène est reconstruite.
 
+## Le bouton dans la scène
+
+En bas à droite de la scène, une petite **icône ronde ↻** (« Réinitialiser la vue ») revient à la vue d'arrivée (de biais, depuis le jardin). Il n'y a plus de bouton « Vue du dessus ».
+
 ## Les boutons au-dessus de la scène
 
 Sous le titre « La maison en 3D » :
 
 | Bouton | Ce qu'il fait |
 |---|---|
-| Vue du dessus | place la caméra au-dessus de l'espace de vie, comme un plan |
-| Réinitialiser la vue | revient à la vue d'arrivée (de biais, depuis le jardin) |
 | Vue Matrix / Vue normale | passe en vue « fil de fer » (Matrix) puis revient à la vue normale ; sur téléphone, la scène s'ouvre en vue Matrix, sur ordinateur en vue normale |
 | Projets | montre ou cache ce qui est en projet et n'existe pas encore : la pergola et sa glycine, la terrasse en bois avec le salon de jardin et sa moustiquaire, et le mobilier de la chambre de Matou (lit, table de chevet, bureau, chaise, rideau). Bleu (montrés) à l'ouverture ; dans les deux vues. |
 | Champ des caméras | vue Matrix seulement : montre ou cache, devant chaque caméra, une pyramide bleue translucide qui dessine ce qu'elle voit (son angle de vue), arrêtée au sol, à la hauteur de la maison et aux limites du terrain (le côté intérieur des haies), avec un trait à chaque endroit où elle est coupée ; certaines s'arrêtent aussi à ce qui leur cache la vue : le portail devant les récupérateurs d'eau (et lui descend jusqu'au sol du portail, en contrebas), le salon de jardin à la maison et au cerisier, le pommier à la maison, le toit de la volière à la maison et au bout de la cage (pour elle, le champ va jusqu'à la limite de propriété à droite, par-dessus la haie), le pommier inversé au gros buisson ; les deux caméras de la volière n'en ont pas ; pratique pour voir ce qui est couvert et où deux caméras se recoupent. Elle traverse les murs et ne suit pas le zoom. Bleu quand il est montré ; éteint en revenant à la vue normale |
@@ -66,7 +68,7 @@ Toutes ces sources sont en **blanc plein** : le pont Hue (le petit carré posé 
 | Source | Traits vers | Couleur du trait |
 |---|---|---|
 | Pont Hue | toutes les lampes de la maison | **jaune** lampe allumée, **gris** éteinte, **rouge** injoignable |
-| Box | les trois clims, le groupe extérieur de la pompe à chaleur, les deux cartes, le radiateur de la cage, le frigo (par sa prise connectée), la Google Home, le portable, le téléphone, le répéteur WiFi | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
+| Box | les trois clims, le groupe extérieur de la pompe à chaleur, les deux cartes, le radiateur de la cage, le frigo et le PC fixe du bureau (par leur prise connectée), la Google Home, le portable, le téléphone, le répéteur WiFi | **vert** si l’appareil répond, **orange** pour une clim éteinte, **rouge** s’il ne répond pas |
 | Carte ESP32 | les volets qu’elle commande (la carte Somfy : cuisine ; la carte des servos : salon, PC et porte) | la **couleur du volet** : violet fermé, bleu ciel ouvert |
 | Box de la télé | la télé | blanc |
 
@@ -74,9 +76,9 @@ Le **groupe extérieur de la pompe à chaleur** (le caisson blanc dehors, contre
 
 Le Player n’a pas de trait depuis la box : il est branché par câble. Les traits disparaissent en quittant la vue Matrix.
 
-Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, le frigo, la Google Home, le portable, le téléphone et le répéteur WiFi), **Zigbee** (le pont Hue vers les lampes), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
+Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, le frigo, le PC fixe, la Google Home, le portable, le téléphone et le répéteur WiFi), **Zigbee** (le pont Hue vers les lampes), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
 
-Le **frigo** (cuisine) est en blanc en vue Matrix.
+Le **frigo** (cuisine) est en blanc en vue Matrix, ainsi que le **PC fixe et les deux écrans** du bureau.
 
 Le **répéteur WiFi** TP-Link, posé sur le micro-ondes de la cuisine, est en blanc en vue Matrix, avec ses barres de signal ; la box le relie par le WiFi. Le **téléphone** posé sur la table ronde, le **portable** ouvert sur la table basse et la **Google Home** (le petit galet sombre au bout du meuble télé, à côté de la plante) sont en blanc en vue Matrix ; le téléphone et le portable passent au vert quand la box les voit en ligne.
 
