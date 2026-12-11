@@ -5,7 +5,7 @@ import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { afterEach, mock, test } from 'node:test'
-import { fetchAcPower, fetchCameraPower, fetchFridgePower, fetchHeatingPower, fetchLampPower, fetchRackPower, parseAcPower, parseHeatingPower, parseRackPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
+import { fetchAcPower, fetchCameraPower, fetchDeskPower, fetchFridgePower, fetchWasherPower, fetchHeatingPower, fetchLampPower, fetchRackPower, parseAcPower, parseHeatingPower, parseRackPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
 import { tempDir } from './testing.ts'
 
 afterEach(() => {
@@ -187,4 +187,11 @@ test('sendApi : code refusé, erreur réseau et délai dépassé', async () => {
   mock.restoreAll()
   fakeApi((req) => req.emit('timeout'))
   await assert.rejects(sendApi(target, 'PUT', '/x', {}), /pas de réponse/)
+})
+
+test('fetchDeskPower : lit /desk ; fetchWasherPower : lit /washer', async () => {
+  const calls = fakeApi((_req, answer) => answer(200, JSON.stringify({ watts: 80, on: true })))
+  assert.deepEqual(await fetchDeskPower(target), { watts: 80 })
+  assert.deepEqual(await fetchWasherPower(target), { watts: 80 })
+  assert.deepEqual(calls.map((call) => call[0]), ['https://api:8080/desk', 'https://api:8080/washer'])
 })

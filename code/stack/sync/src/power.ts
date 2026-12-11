@@ -187,5 +187,11 @@ export const fetchRackPower = (target: ApiTarget): Promise<RackPower> => fetchAp
 /** La puissance du frigo, lue chez House API (`GET /fridge`, même forme que `/rack`). */
 export const fetchFridgePower = (target: ApiTarget): Promise<RackPower> => fetchApi(target, '/fridge', parseRackPower)
 
+/** La puissance du bureau, lue chez House API (`GET /desk`, même forme que `/rack`). */
+export const fetchDeskPower = (target: ApiTarget): Promise<RackPower> => fetchApi(target, '/desk', parseRackPower)
+
+/** La puissance de la machine à laver, lue chez House API (`GET /washer`, même forme que `/rack`). */
+export const fetchWasherPower = (target: ApiTarget): Promise<RackPower> => fetchApi(target, '/washer', parseRackPower)
+
 /** La puissance des pompes à chaleur, lue chez House API (`GET /ac`). */
 export const fetchAcPower = (target: ApiTarget): Promise<AcPower[]> => fetchApi(target, '/ac', parseAcPower)

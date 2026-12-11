@@ -23,7 +23,7 @@ import { createTemperatureLog, createTemperatureTable } from './temperatureLog.t
 import { createLampEnergy, createLampEnergyTable } from './lampEnergy.ts'
 import { createLiveSeries } from './liveSeries.ts'
 import { createMachineEnergy, createMachineEnergyTable } from './machineEnergy.ts'
-import { createFridgeEnergy, createHeatingMeter, createRackEnergy } from './rackEnergy.ts'
+import { createDeskEnergy, createFridgeEnergy, createHeatingMeter, createRackEnergy, createWasherEnergy } from './rackEnergy.ts'
 import { createHeatingSamples, HEATING_SAMPLE_MS } from './heatingSamples.ts'
 import { createHeatingLogTable } from './heatingLog.ts'
 import { createShutterLogTable } from './shutterLog.ts'
@@ -87,6 +87,8 @@ export const startApp = async (deps: AppDeps) => {
   const acEnergy = createAcEnergy(ctx, apiTarget)
   const rackEnergy = createRackEnergy(ctx, apiTarget)
   const fridgeEnergy = createFridgeEnergy(ctx, apiTarget)
+  const deskEnergy = createDeskEnergy(ctx, apiTarget, lampEnergy.current)
+  const washerEnergy = createWasherEnergy(ctx, apiTarget)
   const heatingMeter = createHeatingMeter(ctx, apiTarget)
   const heatingSamples = createHeatingSamples(ctx, apiTarget)
   const heatingSamplesTimer = setInterval(() => void heatingSamples.sample(), HEATING_SAMPLE_MS)
@@ -100,8 +102,8 @@ export const startApp = async (deps: AppDeps) => {
   const weatherTimer = setInterval(() => void weather.poll(), WEATHER_POLL_MS)
   const sunset = createSunsetLights(ctx, apiTarget)
   // La vue « Instant » du graphique : la dernière puissance de chaque source, gardée une heure en mémoire.
-  const liveSeries = createLiveSeries({ cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, ac: acEnergy.current, rack: rackEnergy.current, fridge: fridgeEnergy.current, heating: heatingMeter.current }, ctx.now)
-  const page = createPage(ctx, { live: liveSeries.read, hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names, rack: rackEnergy.current, fridge: fridgeEnergy.current, heating: heatingMeter.current }, sunsetNext: sunset.next })
+  const liveSeries = createLiveSeries({ cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, ac: acEnergy.current, rack: rackEnergy.current, fridge: fridgeEnergy.current, desk: deskEnergy.current, washer: washerEnergy.current, heating: heatingMeter.current }, ctx.now)
+  const page = createPage(ctx, { live: liveSeries.read, hueLog, resetLiveFpsCheck: control.resetLiveFpsCheck, watts: { cameras: cameraEnergy.current, lamps: lampEnergy.current, machine: machineEnergy.current, cameraOn: cameraEnergy.currentOn, lampOn: lampEnergy.currentOn, ac: acEnergy.current, acOn: acEnergy.currentOn, acNames: acEnergy.names, rack: rackEnergy.current, fridge: fridgeEnergy.current, desk: deskEnergy.current, washer: washerEnergy.current, heating: heatingMeter.current }, sunsetNext: sunset.next })
 
   // La surveillance de la box : les appareils connus et invités, leurs connexions (via GET /box de House API).
   const boxWatcher = createBoxWatcher(ctx, apiTarget)
@@ -115,7 +117,7 @@ export const startApp = async (deps: AppDeps) => {
   // Celle des lampes Hue (la puissance estimée par House API), celle du mini PC (le processeur seul) et celle des pompes à chaleur (la puissance dite par chaque unité) suivent le même rythme.
   // Les points « Instant » sont pris une fois tous les relevés du tour terminés.
   const sampleEnergy = (): void => {
-    void Promise.allSettled([cameraEnergy.sample(), lampEnergy.sample(), machineEnergy.sample(), acEnergy.sample(), rackEnergy.sample(), fridgeEnergy.sample(), heatingMeter.sample()]).then(liveSeries.record)
+    void Promise.allSettled([cameraEnergy.sample(), lampEnergy.sample(), machineEnergy.sample(), acEnergy.sample(), rackEnergy.sample(), fridgeEnergy.sample(), deskEnergy.sample(), washerEnergy.sample(), heatingMeter.sample()]).then(liveSeries.record)
     void temperatures.sample()
   }
   sampleEnergy()

@@ -1,5 +1,7 @@
 // L'énergie MESURÉE par les trois prises Tapo P110 de la maison, lues chez House API chaque minute :
 // - le frigo (`GET /fridge`, lecture seule), appareil `frigo` ;
+// - le bureau (`GET /desk`, lecture seule : PC fixe, écrans, deux ESP32), appareil `bureau` ;
+// - la machine à laver (`GET /washer`, lecture seule), appareil `lave-linge` ;
 // - la baie réseau (`GET /rack`, lecture seule : cette prise n'est jamais commandée) : elle alimente le mini PC, les deux switchs (donc les caméras PoE),
 //   la box et le pont Hue. Cette mesure CONTIENT déjà les caméras et le mini PC, suivis ailleurs : la page la montre à part, hors du total ;
 // - le chauffage de la volière (`GET /plug`, `watts`) : la mesure remplace, à partir de son premier relevé, l'estimation « minutes × puissance du radiateur ».
@@ -9,7 +11,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { HOUR_MS, MAX_GAP_MS, OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH, slicesOf } from './cameraEnergy.ts'
 import { messageOf, type Context } from './context.ts'
-import { fetchFridgePower, fetchHeatingPower, fetchRackPower, type ApiTarget, type RackPower } from './power.ts'
+import { fetchDeskPower, fetchFridgePower, fetchHeatingPower, fetchRackPower, fetchWasherPower, type ApiTarget, type RackPower } from './power.ts'
 
 /** La table du mini PC, partagée : la colonne `device` distingue les appareils. */
 const PLUG_ENERGY_TABLE = 'machine_energy'
@@ -17,6 +19,10 @@ export const RACK_DEVICE = 'baie'
 export const HEATING_DEVICE = 'chauffage'
 export const FRIDGE_DEVICE = 'frigo'
 const FRIDGE_SINCE_KEY = 'fridge_energy_since'
+export const DESK_DEVICE = 'bureau'
+const DESK_SINCE_KEY = 'desk_energy_since'
+export const WASHER_DEVICE = 'lave-linge'
+const WASHER_SINCE_KEY = 'washer_energy_since'
 /** Le début de chaque suivi (ISO), dans app_settings : posé au premier relevé. */
 const RACK_SINCE_KEY = 'rack_energy_since'
 export const HEATING_MEASURED_SINCE_KEY = 'heating_measured_since'
@@ -46,12 +52,18 @@ export const readRackInside = (db: DatabaseSync): { kwh: number; cost: number } 
   if (since === null) return { kwh: 0, cost: 0 }
   const hour = new Date(Math.floor(Date.parse(since) / HOUR_MS) * HOUR_MS).toISOString()
   const cameras = db.prepare('SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM camera_energy WHERE hour >= ?').get(hour) as { wh: number | null; cost: number | null }
-  const machine = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${PLUG_ENERGY_TABLE} WHERE device NOT IN (?, ?, ?) AND hour >= ?`).get(RACK_DEVICE, HEATING_DEVICE, FRIDGE_DEVICE, hour) as { wh: number | null; cost: number | null }
+  const machine = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${PLUG_ENERGY_TABLE} WHERE device NOT IN (?, ?, ?, ?, ?) AND hour >= ?`).get(RACK_DEVICE, HEATING_DEVICE, FRIDGE_DEVICE, DESK_DEVICE, WASHER_DEVICE, hour) as { wh: number | null; cost: number | null }
   return { kwh: ((cameras.wh ?? 0) + (machine.wh ?? 0)) / 1000, cost: (cameras.cost ?? 0) + (machine.cost ?? 0) }
 }
 
 /** Les totaux mesurés du chauffage depuis son premier relevé (`since` null : jamais mesuré). */
 export const readMeasuredHeating = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, HEATING_DEVICE, HEATING_MEASURED_SINCE_KEY)
+
+/** Les totaux du bureau depuis son premier relevé. */
+export const readDeskEnergy = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, DESK_DEVICE, DESK_SINCE_KEY)
+
+/** Les totaux de la machine à laver depuis son premier relevé. */
+export const readWasherEnergy = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, WASHER_DEVICE, WASHER_SINCE_KEY)
 
 /** Les totaux du frigo depuis son premier relevé. */
 export const readFridgeEnergy = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, FRIDGE_DEVICE, FRIDGE_SINCE_KEY)
@@ -59,7 +71,7 @@ export const readFridgeEnergy = (db: DatabaseSync): RackEnergyTotals => readPlug
 export type RackFetcher = (target: ApiTarget) => Promise<RackPower>
 
 /** Le relevé de chaque minute d'une prise : `targetOf` rend la cible de l'API (null : non configurée, on ne fait rien). */
-const createPlugEnergy = (ctx: Context, targetOf: () => ApiTarget | null, spec: { device: string; sinceKey: string; name: string; fetch: RackFetcher }) => {
+const createPlugEnergy = (ctx: Context, targetOf: () => ApiTarget | null, spec: { device: string; sinceKey: string; name: string; fetch: RackFetcher; minus?: () => number }) => {
   const { db } = ctx
   const upsert = db.prepare(
     `INSERT INTO ${PLUG_ENERGY_TABLE} (device, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES (:device, :hour, :off, :peak, :cost, :sec)
@@ -104,7 +116,8 @@ const createPlugEnergy = (ctx: Context, targetOf: () => ApiTarget | null, spec: 
     } catch (error) {
       ctx.log(`Énergie ${spec.name} : ${messageOf(error)}`)
     }
-    previous = { at, watts: plug.watts, on: plug.on ?? true }
+    // Ce que la prise porte et qui est compté ailleurs (`minus`) est retiré, jamais sous zéro.
+    previous = { at, watts: spec.minus ? Math.max(0, plug.watts - spec.minus()) : plug.watts, on: plug.on ?? true }
     return true
   }
   /** La dernière puissance connue (W) ; null tant qu'aucun relevé n'a réussi. */
@@ -119,6 +132,23 @@ export const createRackEnergy = (ctx: Context, targetOf: () => ApiTarget | null,
 /** Le frigo : toujours alimenté tant que sa prise répond. */
 export const createFridgeEnergy = (ctx: Context, targetOf: () => ApiTarget | null, fetchFridge: RackFetcher = fetchFridgePower) =>
   createPlugEnergy(ctx, targetOf, { device: FRIDGE_DEVICE, sinceKey: FRIDGE_SINCE_KEY, name: 'du frigo', fetch: fetchFridge })
+
+/** Les deux lampes Hue du bureau (`ordi 1`, `ordi 2`) sont branchées sur la prise du bureau, mais comptées dans les lampes Hue : leur puissance est retirée de la mesure du bureau. */
+export const DESK_LAMPS = ['ordi 1', 'ordi 2']
+
+/** Le bureau (PC fixe, écrans, ESP32) : toujours alimenté tant que sa prise répond ; `lamps` rend la puissance (estimée) de chaque lampe, pour retirer celles du bureau. */
+export const createDeskEnergy = (ctx: Context, targetOf: () => ApiTarget | null, lamps: () => Map<string, number> = () => new Map(), fetchDesk: RackFetcher = fetchDeskPower) =>
+  createPlugEnergy(ctx, targetOf, {
+    device: DESK_DEVICE,
+    sinceKey: DESK_SINCE_KEY,
+    name: 'du bureau',
+    fetch: fetchDesk,
+    minus: () => DESK_LAMPS.reduce((sum, lamp) => sum + (lamps().get(lamp) ?? 0), 0),
+  })
+
+/** La machine à laver : toujours alimentée tant que sa prise répond (au repos, quelques dixièmes de watt). */
+export const createWasherEnergy = (ctx: Context, targetOf: () => ApiTarget | null, fetchWasher: RackFetcher = fetchWasherPower) =>
+  createPlugEnergy(ctx, targetOf, { device: WASHER_DEVICE, sinceKey: WASHER_SINCE_KEY, name: 'de la machine à laver', fetch: fetchWasher })
 
 /** Le chauffage de la volière, quand sa prise mesure (Tapo) : le temps allumé ne compte que prise allumée. */
 export const createHeatingMeter = (ctx: Context, targetOf: () => ApiTarget | null, fetchHeating: RackFetcher = fetchHeatingPower) =>

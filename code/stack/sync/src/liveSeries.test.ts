@@ -6,7 +6,7 @@ test('garde une heure de puissances ; somme les appareils ; aucune mesure, aucun
   let now = 1_000_000
   let rack: number | null = 40
   const series = createLiveSeries(
-    { rack: () => rack, cameras: () => new Map([['a', 3], ['b', 4]]), lamps: () => new Map(), machine: () => null, ac: () => new Map(), heating: () => null, fridge: () => 0 },
+    { rack: () => rack, cameras: () => new Map([['a', 3], ['b', 4]]), lamps: () => new Map(), machine: () => null, ac: () => new Map(), heating: () => null, fridge: () => 0, desk: () => null, washer: () => null },
     () => now,
   )
   assert.deepEqual(series.read(), [])

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH } from './cameraEnergy.ts'
 import type { ApiTarget, RackPower } from './power.ts'
-import { createFridgeEnergy, createHeatingMeter, createRackEnergy, readFridgeEnergy, readMeasuredHeating, readRackEnergy, readRackInside } from './rackEnergy.ts'
+import { createDeskEnergy, createFridgeEnergy, createHeatingMeter, createRackEnergy, createWasherEnergy, readDeskEnergy, readFridgeEnergy, readWasherEnergy, readMeasuredHeating, readRackEnergy, readRackInside } from './rackEnergy.ts'
 import { testContext } from './testing.ts'
 
 const at = (iso: string) => Date.parse(iso)
@@ -129,7 +129,7 @@ test('la baie contient le mini PC et les caméras depuis l’heure de son premie
   ctx.db.exec(`INSERT INTO machine_energy (device, hour, wh_offpeak, wh_peak, cost) VALUES
     ('mini-pc', '2026-12-07T01:00:00.000Z', 100, 0, 1), ('mini-pc', '2026-12-07T03:00:00.000Z', 6, 0, 0.5),
     ('baie', '2026-12-07T03:00:00.000Z', 50, 0, 4), ('chauffage', '2026-12-07T03:00:00.000Z', 70, 0, 8),
-    ('frigo', '2026-12-07T03:00:00.000Z', 30, 0, 2)`)
+    ('frigo', '2026-12-07T03:00:00.000Z', 30, 0, 2), ('bureau', '2026-12-07T03:00:00.000Z', 20, 0, 1), ('lave-linge', '2026-12-07T03:00:00.000Z', 10, 0, 1)`)
   assert.deepEqual(readRackInside(ctx.db), { kwh: 0.01, cost: 0.75 })
 })
 
@@ -161,4 +161,32 @@ test('le frigo : ses relevés sous l’appareil `frigo`, à part de la baie', as
   assert.deepEqual(readRackEnergy(ctx.db), EMPTY)
   // Le lecteur par défaut : sans API configurée, rien n'est lu.
   assert.equal(await createFridgeEnergy(ctx, () => null).sample(), false)
+})
+
+test('le bureau : la prise moins les deux lampes « ordi », jamais sous zéro ; la machine à laver : sa prise seule', async () => {
+  const { ctx, rows } = setup('2026-12-07T02:00:00Z')
+  assert.deepEqual(readDeskEnergy(ctx.db), EMPTY)
+  assert.deepEqual(readWasherEnergy(ctx.db), EMPTY)
+  const state = { watts: 100, lamps: new Map([['ordi 1', 10], ['ordi 2', 15], ['autre', 99]]) }
+  const desk = createDeskEnergy(ctx, () => target, () => state.lamps, async () => ({ watts: state.watts }))
+  assert.equal(await desk.sample(), true)
+  assert.equal(desk.current(), 75)
+  ctx.time.advance(60_000)
+  await desk.sample()
+  near(rows('bureau')[0].wh_offpeak, 75 / 60)
+  state.watts = 20
+  assert.equal(await desk.sample(), true)
+  assert.equal(desk.current(), 0)
+  // Sans lampe connue, rien n'est retiré (lecteur de lampes par défaut).
+  const bare = createDeskEnergy(ctx, () => target, undefined, async () => ({ watts: 30 }))
+  await bare.sample()
+  assert.equal(bare.current(), 30)
+  assert.equal(await createDeskEnergy(ctx, () => null).sample(), false)
+  const washer = createWasherEnergy(ctx, () => target, async () => ({ watts: 2 }))
+  assert.equal(await washer.sample(), true)
+  assert.equal(washer.current(), 2)
+  ctx.time.advance(60_000)
+  await washer.sample()
+  assert.equal(readWasherEnergy(ctx.db).since, '2026-12-07T02:01:00.000Z')
+  assert.equal(await createWasherEnergy(ctx, () => null).sample(), false)
 })

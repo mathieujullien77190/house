@@ -2,10 +2,11 @@
 // Lecture seule des tables d'énergie (cumul par heure) et du journal du chauffage (chaque activation comptée à l'heure de son début, seulement avant que
 // la prise du chauffage ne mesure : ensuite ses heures viennent de la mesure).
 import type { DatabaseSync } from 'node:sqlite'
+import { AC_LINKY_RATIO } from './acEnergy.ts'
 import { HEATER_WATTS } from './heatingEnergy.ts'
-import { FRIDGE_DEVICE, HEATING_DEVICE, HEATING_MEASURED_SINCE_KEY, RACK_DEVICE } from './rackEnergy.ts'
+import { DESK_DEVICE, FRIDGE_DEVICE, HEATING_DEVICE, HEATING_MEASURED_SINCE_KEY, RACK_DEVICE, WASHER_DEVICE } from './rackEnergy.ts'
 
-export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge'
+export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge' | 'desk' | 'washer'
 
 /** Un point : la source, le début de l'heure (secondes depuis 1970), l'énergie (Wh) et le coût (€) de cette heure. */
 export interface EnergyPoint {
@@ -25,8 +26,10 @@ export const HEATING_RUNS_MAX_SECONDS = 8 * 24 * HOUR_SECONDS + HOUR_SECONDS
 const HOURLY: { source: EnergySource; table: string; where: string }[] = [
   { source: 'cameras', table: 'camera_energy', where: '1 = 1' },
   { source: 'lamps', table: 'lamp_energy', where: '1 = 1' },
-  { source: 'machine', table: 'machine_energy', where: `device NOT IN ('${RACK_DEVICE}', '${HEATING_DEVICE}', '${FRIDGE_DEVICE}')` },
+  { source: 'machine', table: 'machine_energy', where: `device NOT IN ('${RACK_DEVICE}', '${HEATING_DEVICE}', '${FRIDGE_DEVICE}', '${DESK_DEVICE}', '${WASHER_DEVICE}')` },
   { source: 'fridge', table: 'machine_energy', where: `device = '${FRIDGE_DEVICE}'` },
+  { source: 'desk', table: 'machine_energy', where: `device = '${DESK_DEVICE}'` },
+  { source: 'washer', table: 'machine_energy', where: `device = '${WASHER_DEVICE}'` },
   { source: 'heating', table: 'machine_energy', where: `device = '${HEATING_DEVICE}'` },
   { source: 'rack', table: 'machine_energy', where: `device = '${RACK_DEVICE}'` },
   { source: 'ac', table: 'ac_energy', where: '1 = 1' },
@@ -40,7 +43,9 @@ export const readEnergySeries = (db: DatabaseSync, from: number, to: number): En
   const points: EnergyPoint[] = []
   for (const { source, table, where } of HOURLY) {
     const rows = db.prepare(`SELECT hour, SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${table} WHERE ${where} AND hour >= ? AND hour <= ? GROUP BY hour ORDER BY hour`).all(first, last) as { hour: string; wh: number; cost: number }[]
-    for (const row of rows) points.push({ source, at: Math.floor(Date.parse(row.hour) / 1000), wh: row.wh, cost: row.cost })
+    // Les pompes à chaleur : la base garde la valeur brute des unités, la page la voit à l'échelle du compteur.
+    const scale = source === 'ac' ? AC_LINKY_RATIO : 1
+    for (const row of rows) points.push({ source, at: Math.floor(Date.parse(row.hour) / 1000), wh: row.wh * scale, cost: row.cost * scale })
   }
   const since = (db.prepare('SELECT value FROM app_settings WHERE key = ?').get(HEATING_MEASURED_SINCE_KEY) as { value: string } | undefined)?.value
   const measuredFrom = since ? Math.floor(Date.parse(since) / 1000) : Number.MAX_SAFE_INTEGER
