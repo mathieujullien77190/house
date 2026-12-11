@@ -90,7 +90,10 @@ export const fetchEnergySeries = async (from: number, to: number): Promise<{ poi
 export const fetchEnergyLive = async (): Promise<LivePoint[]> => ((await (await request('/api/energy-live')).json()) as { points: LivePoint[] }).points
 export const fetchRackEnergy = async (): Promise<RackEnergy> => (await request('/api/rack-energy')).json()
 
-/** La consommation mesurée du frigo. */
+/** La consommation mesurée du bureau, puis de la machine à laver. */
+export const fetchDeskEnergy = async (): Promise<MachineEnergy> => (await request('/api/desk-energy')).json()
+export const fetchWasherEnergy = async (): Promise<MachineEnergy> => (await request('/api/washer-energy')).json()
+
 export const fetchFridgeEnergy = async (): Promise<MachineEnergy> => (await request('/api/fridge-energy')).json()
 
 export const fetchTable = async (name: string, page: number, size: number, filter: Filter = NO_FILTER): Promise<FilteredPage<Row>> =>

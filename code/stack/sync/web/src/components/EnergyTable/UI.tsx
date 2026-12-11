@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Collapsible } from "@house/ui";
 import {
   CHEVRON_CLASS,
@@ -5,6 +6,11 @@ import {
   GROUP_ROW_CLASS,
   HEAD_CLASS,
   HEAD_NUMBER_CLASS,
+  INFO_BUTTON_CLASS,
+  INFO_LABEL,
+  INFO_MARK,
+  INFO_ROW_CLASS,
+  INFO_TEXT_CLASS,
   INDENT_CLASS,
   LEAF_NAME_CLASS,
   NAME_CLASS,
@@ -31,6 +37,8 @@ const EnergyTableUI = ({
   sum,
   periodLabel,
   onToggle,
+  infoId,
+  onInfo,
 }: EnergyTableUIProps) => (
   <Collapsible title={TITLE} detail={`${sum.watts} · ${sum.period}`}>
     <div className={SCROLL_CLASS}>
@@ -59,44 +67,68 @@ const EnergyTableUI = ({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr
-              key={row.id}
-              className={row.expandable ? GROUP_ROW_CLASS : ROW_CLASS}
-              onClick={row.expandable ? () => onToggle(row.id) : undefined}
-            >
-              <td className={NAME_CLASS}>
-                <div
-                  className={
-                    INDENT_CLASS[Math.min(row.depth, INDENT_CLASS.length - 1)]
-                  }
-                >
-                  {row.expandable ? (
+            <Fragment key={row.id}>
+              <tr
+                className={row.expandable ? GROUP_ROW_CLASS : ROW_CLASS}
+                onClick={row.expandable ? () => onToggle(row.id) : undefined}
+              >
+                <td className={NAME_CLASS}>
+                  <div
+                    className={
+                      INDENT_CLASS[Math.min(row.depth, INDENT_CLASS.length - 1)]
+                    }
+                  >
+                    {row.expandable ? (
+                      <button
+                        type="button"
+                        className={TOGGLE_CLASS}
+                        aria-expanded={row.open}
+                      >
+                        <span className={CHEVRON_CLASS} aria-hidden="true">
+                          {row.open ? OPEN_MARK : CLOSED_MARK}
+                        </span>
+                        {row.label}
+                      </button>
+                    ) : (
+                      <span className={LEAF_NAME_CLASS}>
+                        <span className={CHEVRON_CLASS} aria-hidden="true" />
+                        {row.label}
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className={NUMBER_CLASS}>{row.watts}</td>
+                <td className={NUMBER_CLASS}>{row.period}</td>
+                <td className={NUMBER_CLASS}>{row.total}</td>
+                <td className={NUMBER_CLASS}>
+                  {row.year}
+                  {row.yearMethod ? (
                     <button
                       type="button"
-                      className={TOGGLE_CLASS}
-                      aria-expanded={row.open}
+                      className={INFO_BUTTON_CLASS}
+                      aria-label={INFO_LABEL}
+                      aria-expanded={infoId === row.id}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onInfo(row.id);
+                      }}
                     >
-                      <span className={CHEVRON_CLASS} aria-hidden="true">
-                        {row.open ? OPEN_MARK : CLOSED_MARK}
-                      </span>
-                      {row.label}
+                      {INFO_MARK}
                     </button>
-                  ) : (
-                    <span className={LEAF_NAME_CLASS}>
-                      <span className={CHEVRON_CLASS} aria-hidden="true" />
-                      {row.label}
-                    </span>
-                  )}
-                </div>
-              </td>
-              <td className={NUMBER_CLASS}>{row.watts}</td>
-              <td className={NUMBER_CLASS}>{row.period}</td>
-              <td className={NUMBER_CLASS}>{row.total}</td>
-              <td className={NUMBER_CLASS}>{row.year}</td>
-              <td className={NUMBER_CLASS} title={row.onTitle}>
-                {row.on}
-              </td>
-            </tr>
+                  ) : null}
+                </td>
+                <td className={NUMBER_CLASS} title={row.onTitle}>
+                  {row.on}
+                </td>
+              </tr>
+              {infoId === row.id && row.yearMethod ? (
+                <tr className={INFO_ROW_CLASS}>
+                  <td colSpan={6} className={INFO_TEXT_CLASS}>
+                    {row.yearMethod}
+                  </td>
+                </tr>
+              ) : null}
+            </Fragment>
           ))}
         </tbody>
         <tfoot>

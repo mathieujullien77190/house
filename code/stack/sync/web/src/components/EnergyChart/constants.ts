@@ -7,12 +7,14 @@ export const SOURCES: { id: EnergySource; label: string; tone: SliceTone }[] = [
   { id: 'heating', label: 'Chauffage volière', tone: 'orange' },
   { id: 'rack', label: 'Baie réseau (mesurée)', tone: 'accent' },
   { id: 'fridge', label: 'Frigo', tone: 'green' },
-  { id: 'cameras', label: 'Caméras', tone: 'green' },
+  { id: 'desk', label: 'Bureau (PC fixe)', tone: 'purple' },
+  { id: 'washer', label: 'Machine à laver', tone: 'pink' },
+  { id: 'cameras', label: 'Caméras', tone: 'cyan' },
   { id: 'machine', label: 'Mini PC (processeur)', tone: 'muted' },
   { id: 'lamps', label: 'Lampes Hue', tone: 'line' },
 ]
 /** Au départ : tout sauf les caméras et le processeur, déjà contenus dans la baie mesurée. */
-export const DEFAULT_SOURCES: EnergySource[] = ['ac', 'heating', 'rack', 'fridge', 'lamps']
+export const DEFAULT_SOURCES: EnergySource[] = ['ac', 'heating', 'rack', 'fridge', 'desk', 'washer', 'lamps']
 
 export type RangeId = 'instant' | 'day' | 'week' | 'month' | 'all' | 'custom'
 export const RANGES: { id: RangeId; label: string }[] = [

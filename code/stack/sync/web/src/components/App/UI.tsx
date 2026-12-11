@@ -81,7 +81,7 @@ import type { AppUIProps } from './types'
 /** La documentation (le texte de toutes ses pages et Mermaid) n'est chargée qu'à l'ouverture de son onglet. */
 const Documentation = lazy(() => import('@/components/Documentation'))
 
-const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, rackEnergy = null, fridgeEnergy = null, system, specs, docker, history, network, bridge, specsOpen, media, refreshTick, tab, onTab, onConnect, onLogout, theme, onTheme, onOpen, onClose }: AppUIProps) => {
+const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, rackEnergy = null, fridgeEnergy = null, deskEnergy = null, washerEnergy = null, system, specs, docker, history, network, bridge, specsOpen, media, refreshTick, tab, onTab, onConnect, onLogout, theme, onTheme, onOpen, onClose }: AppUIProps) => {
   const ready = status === 'ready'
   const memoryChart = system ? buildMemoryChart(system) : null
   const cpuChart = system ? buildCpuChart(system) : null
@@ -90,7 +90,7 @@ const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEne
   const specItems = specs ? buildSpecItems(specs) : []
   const linkItems = network ? buildLinkItems(network) : []
   const diskChart = overview ? buildDiskChart(overview) : null
-  const energyTree = buildEnergyTree(cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, rackEnergy, fridgeEnergy)
+  const energyTree = buildEnergyTree(cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, rackEnergy, fridgeEnergy, deskEnergy, washerEnergy)
   const statusText = status === 'checking' ? CHECKING_TEXT : status === 'locked' ? LOCKED_TEXT : ''
   return (
     <Page>
@@ -212,7 +212,7 @@ const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEne
             </>
           ) : tab === 'energy' ? (
             <>
-              <Totals totals={liveTotals(rackEnergy, heatingEnergy, acEnergy, fridgeEnergy)} />
+              <Totals totals={liveTotals(rackEnergy, heatingEnergy, acEnergy, fridgeEnergy, deskEnergy, washerEnergy, lampEnergy)} />
               <EnergyChart refreshTick={refreshTick} tree={energyTree} />
             </>
           ) : tab === 'docker' ? (

@@ -20,6 +20,8 @@ export interface AppUIProps {
   /** La baie réseau mesurée ; absente : pas de ligne. */
   rackEnergy?: RackEnergy | null
   fridgeEnergy?: MachineEnergy | null
+  deskEnergy?: MachineEnergy | null
+  washerEnergy?: MachineEnergy | null
   /** La mémoire et le processeur, null tant qu'ils ne sont pas lus. */
   system: System | null
   /** Les caractéristiques de la machine, null tant qu'elles ne sont pas lues. */

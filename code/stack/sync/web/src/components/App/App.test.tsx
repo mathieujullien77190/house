@@ -21,6 +21,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchHeatingEnergy: vi.fn(),
   fetchRackEnergy: vi.fn(),
   fetchFridgeEnergy: vi.fn(),
+  fetchDeskEnergy: vi.fn(),
+  fetchWasherEnergy: vi.fn(),
   fetchEnergySeries: vi.fn(),
   fetchSpecs: vi.fn(),
   fetchSystem: vi.fn(),
@@ -68,6 +70,8 @@ beforeEach(() => {
   m.fetchHeatingEnergy.mockResolvedValue({ since: '2026-11-20T12:00:00.000Z', kwh: 4, cost: 0.7, watts: 1800, on: true, onSeconds: 7200, onSince: '2026-11-20T12:00:00.000Z' })
   m.fetchRackEnergy.mockResolvedValue({ since: '2026-12-07T12:00:00.000Z', kwh: 1.5, cost: 0.3, watts: 60, on: true, onSeconds: 900, onSince: '2026-12-07T12:00:00.000Z', inside: { kwh: 0.5, cost: 0.1 } })
   m.fetchFridgeEnergy.mockResolvedValue({ since: null, kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null })
+  m.fetchDeskEnergy.mockResolvedValue({ since: null, kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null })
+  m.fetchWasherEnergy.mockResolvedValue({ since: null, kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null })
   m.fetchEnergySeries.mockResolvedValue({ points: [], runs: [] })
   m.fetchSpecs.mockResolvedValue(specs())
   m.fetchSystem.mockResolvedValue(system())
@@ -341,21 +345,21 @@ describe('onglet Machine', () => {
 })
 
 describe('onglet Consommation', () => {
-  const live = () => ['Baie réseau (prise)', 'Chauffage volière (prise)', 'Pompe à chaleur (entrée principale)', 'Total en direct'].map((label) => screen.getByText(label).previousElementSibling?.textContent)
+  const live = () => ['Baie réseau (prise)', 'Chauffage volière (prise)', 'Pompe à chaleur (entrée principale)', 'Total en direct (en VA : ÷ 0,81, comparable au Linky)'].map((label) => screen.getByText(label).parentElement?.firstElementChild?.textContent)
 
   it('les puissances mesurées en direct, le graphique et le tableau par appareil, sans relire la vue d’ensemble', async () => {
     await ready()
     const calls = m.fetchOverview.mock.calls.length
     await goTo('Consommation')
     expect(await screen.findByText('Consommation par appareil')).toBeTruthy()
-    await waitFor(() => expect(live()).toEqual(['60 W', `${(1800).toLocaleString('fr-FR')} W`, '800 W', `${(2660).toLocaleString('fr-FR')} W`]))
+    await waitFor(() => expect(live()).toEqual(['60 W', `${(1800).toLocaleString('fr-FR')} W`, '800 W', `${(2687).toLocaleString('fr-FR')} W`]))
     expect(screen.getByText('Consommation dans le temps')).toBeTruthy()
     expect(m.fetchEnergySeries).toHaveBeenCalled()
     // Le tableau : la baie mesurée (qui contient le mini PC et les caméras), les lampes, le chauffage, les pompes à chaleur.
     expect(screen.getByRole('button', { name: /Baie réseau \(mesurée\)/, expanded: false })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Lampes Hue/, expanded: false })).toBeTruthy()
     expect(screen.getByText('Chauffage (prise volière)')).toBeTruthy()
-    expect(screen.getByText('2,00 kWh · 0,40 € (0,31 € estimé)')).toBeTruthy()
+    expect(screen.getByText('2,00 kWh · 0,40 €')).toBeTruthy()
     expect(screen.queryByText('Mini PC (processeur seul)')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Baie réseau \(mesurée\)/, expanded: false }))
     expect(screen.getByText('Mini PC (processeur seul)')).toBeTruthy()
@@ -370,10 +374,12 @@ describe('onglet Consommation', () => {
     m.fetchAcEnergy.mockRejectedValue(new Error('x'))
     m.fetchRackEnergy.mockRejectedValue(new Error('x'))
     m.fetchFridgeEnergy.mockRejectedValue(new Error('x'))
+    m.fetchDeskEnergy.mockRejectedValue(new Error('x'))
+    m.fetchWasherEnergy.mockRejectedValue(new Error('x'))
     await ready()
     await goTo('Consommation')
     expect(await screen.findByText('Consommation électrique indisponible.')).toBeTruthy()
-    expect(live()).toEqual(['— W', '— W', '— W', '— W'])
+    expect(live()).toEqual(['— W', '— W', '— W', '24 W'])
   })
 
   it('le frigo mesuré a son chiffre en direct', async () => {

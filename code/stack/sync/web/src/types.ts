@@ -114,7 +114,7 @@ export type RackEnergy = MachineEnergy & {
 }
 
 /** Une source de l'onglet Consommation. */
-export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge'
+export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge' | 'desk' | 'washer'
 
 /** La puissance d'une source relevée à `at` (secondes depuis 1970), pour la vue « Instant ». */
 export interface LivePoint {
@@ -141,11 +141,11 @@ export interface EnergyNode {
   watts: number | null
   kwh: number
   cost: number
-  /** Pompes à chaleur seulement : le coût ramené à ce que voit le compteur Linky (le coût brut × le rapport mesuré) ; absent ailleurs. */
-  estimatedCost?: number
   on: boolean | null
   onSeconds: number | null
   onSince: string | null
+  /** Début du suivi (ISO) des appareils mesurés par une prise (frigo, bureau) : sert à la moyenne par an ; absent ailleurs. */
+  since?: string | null
   lit: { on: number; total: number } | null
   children: EnergyNode[]
 }

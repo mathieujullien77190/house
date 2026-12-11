@@ -4,7 +4,7 @@ import { buildEnergyTree } from '@/lib/energyTree'
 import type { AcEnergy, CameraEnergy, EnergyNode, LampEnergy, MachineEnergy, RackEnergy } from '@/types'
 import EnergyTable from '@/components/EnergyTable'
 import { MISSING_TEXT } from './constants'
-import { periodOf, rowOf, visibleRows, yearText } from './helpers'
+import { periodOf, rowOf, visibleRows, yearEstimate, yearMethod, yearText } from './helpers'
 
 const cameras: CameraEnergy = {
   since: '2026-11-08T12:00:00.000Z',
@@ -62,22 +62,22 @@ describe('rowOf et visibleRows', () => {
     expect(rowOf(node('camera:b'), 2, false, period)).toMatchObject({ watts: '— W', on: '—' })
   })
 
-  it('un groupe : « n / m » allumés ; les pompes à chaleur : le coût estimé en plus', () => {
+  it('un groupe : « n / m » allumés ; les pompes à chaleur : le coût brut', () => {
     expect(rowOf(node('cameras'), 1, true, period)).toMatchObject({ expandable: true, open: true, on: '1 / 1', watts: '5,0 W' })
-    expect(rowOf(node('ac'), 0, false, period).total).toBe('2,00 kWh · 0,40 € (0,31 € estimé)')
+    expect(rowOf(node('ac'), 0, false, period).total).toBe('2,00 kWh · 0,40 €')
   })
 
   it('par an : la baie et les caméras seulement, à la puissance du moment et au prix moyen d’une journée', () => {
     // 60 W toute l'année : 525,6 kWh à 0,1958 € en moyenne.
     expect(rowOf(node('rack'), 0, false, period).year).toBe('≈ 103 €')
     expect(yearText(node('cameras'))).toBe('≈ 9 €')
-    expect(yearText(node('ac'))).toBe('—')
+    expect(yearText(node('ac'))).toBe('≈ 450 €')
     expect(yearText(node('camera:a'))).toBe('—')
     expect(yearText({ ...node('rack'), watts: null })).toBe('—')
   })
 
   it('les lignes visibles : les catégories, et sous chaque ligne dépliée ses sous-lignes', () => {
-    expect(visibleRows(tree.children, [], period).map((row) => row.id)).toEqual(['rack', 'lamps', 'ac'])
+    expect(visibleRows(tree.children, [], period).map((row) => row.id)).toEqual(['rack', 'lamps', 'ac', 'vmc'])
     const rows = visibleRows(tree.children, ['rack', 'cameras'], period)
     expect(rows.map((row) => [row.id, row.depth])).toEqual([
       ['rack', 0],
@@ -88,6 +88,7 @@ describe('rowOf et visibleRows', () => {
       ['rack-rest', 1],
       ['lamps', 0],
       ['ac', 0],
+      ['vmc', 0],
     ])
   })
 })
@@ -120,5 +121,63 @@ describe('EnergyTable', () => {
     expect(screen.queryByRole('button', { name: /Pompes à chaleur/ })).toBeNull()
     fireEvent.click(toggle)
     expect(screen.queryByText('Mini PC (processeur seul)')).toBeNull()
+  })
+})
+
+describe('yearEstimate : une estimation par an et sa méthode', () => {
+  const now = Date.parse('2026-12-11T12:00:00.000Z')
+  const leaf = (patch: Partial<EnergyNode>): EnergyNode => ({ id: 'x', label: 'X', watts: 10, kwh: 2.4, cost: 0.5, on: true, onSeconds: null, onSince: null, lit: null, children: [], ...patch })
+
+  it('la baie, les caméras et la VMC : leur puissance × 8 760 heures', () => {
+    expect(yearEstimate(leaf({ id: 'rack', watts: 100 }), now)?.kwh).toBeCloseTo(876)
+    expect(yearEstimate(leaf({ id: 'rack', watts: null }), now)).toBeNull()
+    const vmc = yearEstimate(leaf({ id: 'vmc', watts: 24.4 }), now)!
+    expect(vmc.kwh).toBeCloseTo(213.744)
+    expect(vmc.method).toContain('fiche du fabricant')
+    expect(yearEstimate(leaf({ id: 'vmc', watts: null }), now)).toBeNull()
+  })
+
+  it('le chauffage et les pompes à chaleur : une constante saisonnière', () => {
+    expect(yearEstimate(leaf({ id: 'heating' }), now)).toMatchObject({ kwh: 280 })
+    expect(yearEstimate(leaf({ id: 'ac' }), now)).toMatchObject({ kwh: 2300 })
+  })
+
+  it('les autres lignes suivies : la moyenne mesurée dès 6 h, la puissance du moment pour le frigo et le bureau avant', () => {
+    // 2,4 kWh en 24 h : 100 W de moyenne, soit 876 kWh par an.
+    const average = yearEstimate(leaf({ id: 'machine', since: '2026-12-10T12:00:00.000Z' }), now)!
+    expect(average.kwh).toBeCloseTo(876)
+    expect(average.method).toContain('Moyenne mesurée')
+    const early = leaf({ id: 'fridge', watts: 50, since: '2026-12-11T10:00:00.000Z' })
+    expect(yearEstimate(early, now)).toMatchObject({ kwh: 438 })
+    expect(yearEstimate(early, now)?.method).toContain('Pas encore assez de suivi')
+    expect(yearEstimate(leaf({ id: 'desk', watts: 50 }), now)?.kwh).toBeCloseTo(438)
+    expect(yearEstimate(leaf({ id: 'desk', watts: null }), now)).toBeNull()
+    expect(yearEstimate(leaf({ id: 'machine', since: '2026-12-11T10:00:00.000Z' }), now)).toBeNull()
+    expect(yearEstimate(leaf({ id: 'machine' }), now)).toBeNull()
+  })
+
+  it('yearMethod : la méthode, l’énergie et le prix ; null sans estimation', () => {
+    expect(yearMethod(leaf({ id: 'heating' }), now)).toContain('280 kWh par an')
+    expect(yearMethod(leaf({ id: 'machine' }), now)).toBeNull()
+    expect(yearText(leaf({ id: 'heating' }), now)).toBe('≈ 55 €')
+  })
+})
+
+describe('EnergyTable : le « i » de l’estimation par an', () => {
+  it('un clic sur « i » montre la méthode sous la ligne, un second la cache ; une ligne sans estimation n’a pas de « i »', () => {
+    render(<EnergyTable tree={tree} period={period} periodLabel="Sur 7 jours" />)
+    const infos = screen.getAllByRole('button', { name: 'Comment cette estimation est calculée' })
+    // Baie réseau, pompes à chaleur, VMC : trois estimations, pas les lampes.
+    expect(infos).toHaveLength(3)
+    expect(screen.queryByText(/Puissance du moment/)).toBeNull()
+    fireEvent.click(infos[0])
+    expect(infos[0].getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText(/Puissance du moment/).closest('td')?.getAttribute('colspan')).toBe('6')
+    // Le clic sur « i » ne déplie pas la baie.
+    expect(screen.queryByText('Mini PC (processeur seul)')).toBeNull()
+    fireEvent.click(infos[1])
+    expect(screen.queryByText(/Puissance du moment/)).toBeNull()
+    fireEvent.click(infos[1])
+    expect(screen.queryByText(/Estimation d'après le compteur Linky/)).toBeNull()
   })
 })

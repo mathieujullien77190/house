@@ -27,8 +27,10 @@ export interface EnergyRow {
   watts: string;
   period: string;
   total: string;
-  /** Le coût estimé d'une année à la puissance du moment (baie réseau et caméras seulement ; « — » ailleurs). */
+  /** Le coût estimé d'une année à la puissance du moment (baie réseau et caméras ; moyenne mesurée pour le frigo et le bureau ; estimation saisonnière pour le chauffage ; « — » ailleurs). */
   year: string;
+  /** Comment l'estimation par an est calculée (le « i » à côté du chiffre) ; absent sans estimation. */
+  yearMethod?: string;
   on: string;
   /** L'infobulle du temps allumé (depuis quand la ligne est suivie). */
   onTitle?: string;
@@ -40,4 +42,7 @@ export interface EnergyTableUIProps {
   sum: EnergyRow;
   periodLabel: string;
   onToggle: (id: string) => void;
+  /** La ligne dont la méthode de calcul de l'estimation par an est montrée ; null : aucune. */
+  infoId: string | null;
+  onInfo: (id: string) => void;
 }
