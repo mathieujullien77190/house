@@ -430,6 +430,8 @@ export const lightsOffAll = async (key: string): Promise<{ off: number; failed: 
 /** L'absence : « Je pars » éteint les lumières et clims allumées, « Je reviens » les remet. */
 export const fetchAbsence = async (key: string): Promise<AbsenceState> => (await request(key, '/absence')).json()
 export const setAbsence = async (key: string, away: boolean): Promise<AbsenceState> => (await putJson(key, '/absence', { away })).json()
+/** Le moment de la dernière intrusion non remise à zéro (secondes), ou null : colore le fond des pages en rouge. */
+export const fetchIntrusionAlert = async (key: string): Promise<{ since: number | null }> => (await request(key, '/intrusion/alert')).json()
 /** Le bouton Intrusion : alarme sur l'enceinte et lampes allumées à fond, en rouge pour celles en couleur (sauf la volière) ; false arrête et remet les lampes. */
 export const fetchIntrusion = async (key: string): Promise<IntrusionState> => (await request(key, '/intrusion')).json()
 export const setIntrusion = async (key: string, active: boolean): Promise<IntrusionState> => (await putJson(key, '/intrusion', { active })).json()

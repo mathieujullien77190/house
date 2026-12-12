@@ -4,6 +4,7 @@ export const SECTION_DETECTION = 'Détection du mouvement'
 export const SECTION_LIVE = 'Direct dans la WebApp'
 export const SECTION_GUEST = 'Invité'
 export const SECTION_SERVOS = 'Volets'
+export const SECTION_INTRUSION = 'Alerte d’intrusion'
 export const SECTION_SUNSET = 'Allumage au coucher du soleil'
 export const CLIPS_LABEL = 'Clips vidéo'
 /** La durée de garde, pour toutes les caméras : au-delà, un clip non sauvegardé, les images, le journal des lampes, les événements sans clip et les fusions sont effacés (une fois par jour). */
@@ -73,7 +74,7 @@ export const STREAK_HEIGHT_MAX = 100
 export const streakHeightText = (percent: number): string => `${percent} % de la hauteur`
 /** La caméra du salon (carte ESP32 sans enregistreur) : ni clips, ni pluie, ni cadence ; seulement le mouvement et l'orientation. */
 export const FEEDER_CAMERA = 'salon'
-export const FEEDER_NOTE = 'Carte ESP32 sans enregistrement : le mouvement est noté dans la table feeder_motion (pour l’instant tout le temps, plus tard seulement maison vide ou en vacances).'
+export const FEEDER_NOTE = 'Carte ESP32 sans enregistrement : le mouvement est noté dans la table feeder_motion (seulement quand l’interrupteur « Détection d’intrusion » des Automatisations est activé ; coupé, la caméra est éteinte).'
 export const SENSITIVITY_LABEL = 'Sensibilité du mouvement'
 export const SENSITIVITY_MIN = 1
 export const SENSITIVITY_MAX = 5

@@ -46,3 +46,10 @@ export interface CameraSetting {
   /** La hauteur minimale d'un contour de pluie, en % de la hauteur de l'image (1 à 100). */
   streak_height: number
 }
+
+export interface SettingsSectionProps {
+  /** Le moment (secondes depuis 1970) de la dernière intrusion non remise à zéro ; null : aucune. */
+  intrusionSince: number | null
+  /** Le bouton « Remettre le fond à zéro » : efface le fond rouge de la WebApp et de cette page. */
+  onIntrusionReset: () => void
+}

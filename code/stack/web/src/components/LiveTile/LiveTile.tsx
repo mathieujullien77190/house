@@ -1,7 +1,7 @@
 import { claudeKindOf } from '@/lib/claudeFlag'
 import { CameraTile, StatusDot, SnapshotImage as ImageBox } from '@house/ui'
 import RotatedMedia from '@/components/RotatedMedia'
-import { CAMERA_LAMP, CAMERA_SENSOR, CAMERA_WITH_PLUG } from '@/components/CameraCard/constants'
+import { CAMERA_LAMP, CAMERA_SENSOR, CAMERA_WITH_PLUG, LIGHT_ONLY_CAMERAS } from '@/components/CameraCard/constants'
 import CameraIndicators from '@/components/CameraIndicators'
 import { temperatureItems } from '@/components/CameraCard/helpers'
 import { liveSrc } from '@/lib/live'
@@ -80,7 +80,8 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
         </RotatedMedia>
       }
       footer={
-        lastEvent ? (
+        // Le salon n'a ni clip ni événement : pas de pied « Aucun événement ».
+        LIGHT_ONLY_CAMERAS.includes(camera.name) ? undefined : lastEvent ? (
           <>
             <span className={EVENT_TEXT_CLASS}>
               {LAST_EVENT_PREFIX}

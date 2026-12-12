@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '@/lib/useTheme'
+import { useIntrusionAlert } from '@/lib/useIntrusionAlert'
 import { EMPTY_HISTORY, addSystemSample, type LiveHistory } from '@/lib/live'
 import { fetchAcEnergy, fetchRackEnergy, fetchFridgeEnergy, fetchDeskEnergy, fetchWasherEnergy, fetchTvEnergy, fetchCameraEnergy, fetchHeatingEnergy, fetchLampEnergy, fetchMachineEnergy, fetchOverview, fetchDocker, fetchHue, fetchNetwork, fetchSpecs, fetchSystem, isLoginRequired, login, logout } from '@/lib/api'
 import type { AcEnergy, RackEnergy, CameraEnergy, Media, Docker, HeatingEnergy, HueBridge, LampEnergy, MachineEnergy, NetworkInterface, Overview, Specs, System } from '@/types'
@@ -56,6 +57,7 @@ const App = () => {
   const [media, setMedia] = useState<Media | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
   const [tab, setTab] = useState<TabId>(firstTab)
+  const intrusion = useIntrusionAlert(status === 'ready')
 
   // Compte les déconnexions : un chargement parti avant « Quitter » ne doit pas rouvrir la page quand il finit.
   const generation = useRef(0)
@@ -209,6 +211,8 @@ const App = () => {
       loadedAt={loadedAt}
       media={media}
       refreshTick={refreshTick}
+      intrusionSince={intrusion.since}
+      onIntrusionReset={intrusion.reset}
       tab={tab}
       onTab={changeTab}
       onConnect={connect}

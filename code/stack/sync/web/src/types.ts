@@ -262,3 +262,8 @@ export interface HeatingRun {
   /** La puissance moyenne mesurée pendant la chauffe (W) ; null : pas mesurée. */
   mean: number | null
 }
+
+/** Le fond rouge d'une intrusion : le moment (secondes depuis 1970) de la dernière intrusion non remise à zéro, ou null. */
+export interface IntrusionAlertState {
+  since: number | null
+}

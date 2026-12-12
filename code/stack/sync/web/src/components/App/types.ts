@@ -42,6 +42,9 @@ export interface AppUIProps {
   media: Media | null
   /** Change à chaque rafraîchissement : les sections rechargent leur page. */
   refreshTick: number
+  /** Le moment (secondes depuis 1970) de la dernière intrusion non remise à zéro (fond rouge) ; null : aucune. */
+  intrusionSince: number | null
+  onIntrusionReset: () => void
   tab: TabId
   onTab: (tab: TabId) => void
   onConnect: (key: string) => void

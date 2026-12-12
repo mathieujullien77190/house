@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   mobile: false,
   unread: 0,
   unreadArgs: [] as unknown[],
+  alertArgs: [] as unknown[],
   read: { isRead: () => false, markRead: () => undefined } as any,
   card: null as any,
   mosaic: null as any,
@@ -20,6 +21,11 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/useHouse', () => ({ useHouse: () => h.house }))
 vi.mock('@/lib/api', () => ({ fetchSavedEvents: vi.fn(), fetchEvents: vi.fn() }))
 vi.mock('@/lib/useMobile', () => ({ useMobile: () => h.mobile }))
+vi.mock('@/lib/useIntrusionAlert', () => ({
+  useIntrusionAlert: (...args: unknown[]) => {
+    h.alertArgs = args
+  },
+}))
 vi.mock('@/lib/useReadClips', () => ({ useReadClips: () => h.read }))
 vi.mock('@/lib/useAiUnread', () => ({
   useAiUnread: (...args: unknown[]) => {
@@ -175,6 +181,7 @@ describe('App : la fenêtre de Claude', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(fab()).toHaveAttribute('aria-expanded', 'false')
     expect(h.unreadArgs).toEqual(['k', true, false])
+    expect(h.alertArgs).toEqual(['k', true])
     openAi()
     expect(screen.getByRole('dialog', { name: 'Claude' })).toContainElement(screen.getByTestId('ai'))
     expect(fab()).toHaveAttribute('aria-expanded', 'true')

@@ -5,6 +5,7 @@ import { useMobile } from '@/lib/useMobile'
 import { useReadClips } from '@/lib/useReadClips'
 import { useTheme } from '@/lib/useTheme'
 import { useAiUnread } from '@/lib/useAiUnread'
+import { useIntrusionAlert } from '@/lib/useIntrusionAlert'
 import { exitDemo, isDemo, isGithubPages } from '@/demo/env'
 import type { EventRow, TabId } from '@/types'
 import AppUI from './UI'
@@ -28,6 +29,8 @@ const App = () => {
     return () => window.removeEventListener('keydown', onKey)
   }, [aiOpen])
   // Les réponses, alertes des caméras et récaps pas encore vus sur cet appareil : la pastille du bouton de Claude ; tout est vu quand la fenêtre est ouverte.
+  // Le fond rouge d'une intrusion (remise à zéro dans les réglages de House Sync).
+  useIntrusionAlert(house.key, house.status === 'ready' && !isDemo())
   const aiUnread = useAiUnread(house.key, house.status === 'ready' && !isDemo(), aiOpen)
   // La caméra dont on voit le détail (avec sa frise) ; null : la mosaïque du direct de toutes les caméras.
   const [openCamera, setOpenCamera] = useState<string | null>(null)

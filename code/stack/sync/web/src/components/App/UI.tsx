@@ -81,7 +81,7 @@ import type { AppUIProps } from './types'
 /** La documentation (le texte de toutes ses pages et Mermaid) n'est chargée qu'à l'ouverture de son onglet. */
 const Documentation = lazy(() => import('@/components/Documentation'))
 
-const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, rackEnergy = null, fridgeEnergy = null, deskEnergy = null, washerEnergy = null, tvEnergy = null, system, specs, docker, history, network, bridge, specsOpen, media, refreshTick, tab, onTab, onConnect, onLogout, theme, onTheme, onOpen, onClose }: AppUIProps) => {
+const AppUI = ({ intrusionSince, onIntrusionReset, status, message, overview, cameraEnergy, lampEnergy, machineEnergy, heatingEnergy, acEnergy, rackEnergy = null, fridgeEnergy = null, deskEnergy = null, washerEnergy = null, tvEnergy = null, system, specs, docker, history, network, bridge, specsOpen, media, refreshTick, tab, onTab, onConnect, onLogout, theme, onTheme, onOpen, onClose }: AppUIProps) => {
   const ready = status === 'ready'
   const memoryChart = system ? buildMemoryChart(system) : null
   const cpuChart = system ? buildCpuChart(system) : null
@@ -263,7 +263,7 @@ const AppUI = ({ status, message, overview, cameraEnergy, lampEnergy, machineEne
           ) : tab === 'automations' ? (
             <Automations refreshTick={refreshTick} />
           ) : tab === 'settings' ? (
-            <SettingsSection />
+            <SettingsSection intrusionSince={intrusionSince} onIntrusionReset={onIntrusionReset} />
           ) : tab === 'docs' ? (
             <Suspense fallback={<Notice text={DOCS_LOADING_TEXT} />}>
               <Documentation theme={theme} />

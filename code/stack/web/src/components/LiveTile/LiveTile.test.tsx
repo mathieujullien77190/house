@@ -67,6 +67,10 @@ describe('LiveTile', () => {
     expect(document.querySelector('img')).toHaveAttribute('src', '/stream?camera=voliere-interieur')
     expect(screen.getByText('Aucun événement')).toBeInTheDocument()
   })
+  it('le salon (lumière seule) : pas de pied « Aucun événement »', () => {
+    mount({ camera: camera({ name: 'salon' }) })
+    expect(screen.queryByText('Aucun événement')).toBeNull()
+  })
   it('sur téléphone, le flux mobile', () => {
     h.mobile = true
     mount()

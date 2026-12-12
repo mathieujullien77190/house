@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Collapsible, Notice, Tabs } from '@house/ui'
 import LanAccess from '@/components/LanAccess'
 import SunsetLights from '@/components/SunsetLights'
+import IntrusionAlert from '@/components/IntrusionAlert'
 import ServosSettings from '@/components/ServosSettings'
 import { fetchSettings, saveSetting } from '@/lib/api'
 import {
@@ -38,6 +39,7 @@ import {
   SAVE_ERROR_TEXT,
   SECTION_DETECTION,
   SECTION_GUEST,
+  SECTION_INTRUSION,
   SECTION_LIVE,
   SECTION_RECORDING,
   SECTION_SUNSET,
@@ -67,13 +69,13 @@ import {
   RAIN_OPTIONS,
   VALUE_CLASS,
 } from './constants'
-import type { CameraSetting } from './types'
+import type { CameraSetting, SettingsSectionProps } from './types'
 
 /**
  * Tous les réglages de House Sync : un bloc général (durée de garde des clips), **un bloc par caméra** qui réunit tous ses réglages (enregistrement, détection du mouvement,
  * direct de la WebApp) et la page invité. Chaque clic ou curseur relâché est enregistré tout de suite.
  */
-const SettingsSection = () => {
+const SettingsSection = ({ intrusionSince, onIntrusionReset }: SettingsSectionProps) => {
   const [settings, setSettings] = useState<CameraSetting[]>([])
   // La valeur du curseur pendant qu'on le glisse, par caméra : elle n'est envoyée qu'au relâchement.
   const [draft, setDraft] = useState<Record<string, number>>({})
@@ -431,6 +433,10 @@ const SettingsSection = () => {
 
       <Collapsible title={SECTION_GUEST} defaultOpen={false}>
         <LanAccess />
+      </Collapsible>
+
+      <Collapsible title={SECTION_INTRUSION} defaultOpen={false}>
+        <IntrusionAlert since={intrusionSince} onReset={onIntrusionReset} />
       </Collapsible>
 
       <Collapsible title={SECTION_SUNSET} defaultOpen={false}>

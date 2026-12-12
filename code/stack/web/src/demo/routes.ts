@@ -292,6 +292,7 @@ export const ROUTES: Route[] = [
       return reply(state.antiTheft)
     },
   },
+  { method: 'GET', pattern: /^\/intrusion\/alert$/, handle: () => reply({ since: null }) },
   { method: 'GET', pattern: /^\/intrusion\/detection$/, handle: ({ state }) => reply(state.motionIntrusion) },
   {
     method: 'PUT',

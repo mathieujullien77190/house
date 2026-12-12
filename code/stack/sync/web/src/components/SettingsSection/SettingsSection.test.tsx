@@ -49,7 +49,7 @@ beforeEach(() => {
 })
 
 const loaded = async () => {
-  render(<SettingsSection />)
+  render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
   await screen.findByText('normale')
 }
 const tab = (group: string, name: string) => within(screen.getByRole('tablist', { name: group })).getByRole('tab', { name })
@@ -75,7 +75,7 @@ describe('chargement', () => {
 
   it('des réglages illisibles : un message', async () => {
     m.fetchSettings.mockRejectedValue(new Error('x'))
-    render(<SettingsSection />)
+    render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
     expect(await screen.findByText('Les réglages n’ont pas pu être lus.')).toBeTruthy()
   })
 
@@ -88,16 +88,28 @@ describe('chargement', () => {
     }
     const settings = later<CameraSetting[]>()
     m.fetchSettings.mockReturnValue(settings.promise)
-    const { unmount } = render(<SettingsSection />)
+    const { unmount } = render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
     unmount()
     await act(async () => {
       settings.resolve([])
     })
     const failing = later<CameraSetting[]>()
     m.fetchSettings.mockReturnValue(failing.promise)
-    const second = render(<SettingsSection />)
+    const second = render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
     second.unmount()
     await act(async () => failing.reject(new Error('tard')))
+  })
+})
+
+describe('alerte d’intrusion', () => {
+  it('le bloc dit depuis quand le fond est rouge ; le bouton remet à zéro', async () => {
+    const onReset = vi.fn()
+    m.fetchSettings.mockResolvedValue([camera()])
+    render(<SettingsSection intrusionSince={1_700_000_000} onIntrusionReset={onReset} />)
+    await screen.findAllByText('voliere-exterieur')
+    fireEvent.click(screen.getByText('Alerte d’intrusion'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remettre le fond à zéro' }))
+    expect(onReset).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -142,7 +154,7 @@ describe('réglages par caméra', () => {
 
   it('le mode pluie dit ce qui est actif en ce moment : pluie, pluie forte, ou rien', async () => {
     m.fetchSettings.mockResolvedValue([camera({ rain_mode: 'on', rain_now: 'rain' }), camera({ camera: 'b', rain_mode: 'on', rain_now: 'heavy' }), camera({ camera: 'c', rain_mode: 'on', rain_now: 'off' })])
-    render(<SettingsSection />)
+    render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
     expect(await screen.findByText(/Pluie en ce moment/)).toBeTruthy()
     expect(screen.getByText(/Pluie forte en ce moment/)).toBeTruthy()
     expect(screen.getAllByText(/en ce moment/)).toHaveLength(2)
@@ -172,7 +184,7 @@ describe('réglages par caméra', () => {
 
   it('le mode vent et le brouillard disent aussi ce qui est actif', async () => {
     m.fetchSettings.mockResolvedValue([camera({ wind_mode: 'on', rain_now: 'wind' }), camera({ camera: 'b', fog_mode: 'on', rain_now: 'fog' })])
-    render(<SettingsSection />)
+    render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
     expect(await screen.findByText(/Vent fort en ce moment/)).toBeTruthy()
     expect(screen.getByText(/Brouillard cette nuit : mode brouillard actif/)).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Mode brouillard actif : brouillard la nuit' }).textContent).toBe('🌫️')
@@ -218,7 +230,7 @@ describe('réglages par caméra', () => {
   it('l’enregistrement d’un autre appareil laisse les autres caméras intactes', async () => {
     m.fetchSettings.mockResolvedValue([camera(), camera({ camera: 'voliere-interieur' })])
     m.saveSetting.mockImplementation(async (name, patch) => camera({ camera: name, ...patch }))
-    render(<SettingsSection />)
+    render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
     await screen.findAllByText('voliere-interieur')
     fireEvent.click(within(screen.getAllByRole('tablist', { name: 'Clips vidéo' })[1] as HTMLElement).getByRole('tab', { name: 'Jamais' }))
     await waitFor(() => expect(within(screen.getAllByRole('tablist', { name: 'Clips vidéo' })[1] as HTMLElement).getByRole('tab', { name: 'Jamais' }).getAttribute('aria-selected')).toBe('true'))
@@ -238,13 +250,13 @@ describe('réglages par caméra', () => {
 describe('le petit icône du mode pluie', () => {
   it('rien si le mode est éteint, ni s’il est allumé sans pluie ; 🌧️ quand il pleut ; ☔ pluie forte', async () => {
     m.fetchSettings.mockResolvedValue([camera({ rain_mode: 'off' })])
-    const { unmount } = render(<SettingsSection />)
+    const { unmount } = render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
     await waitFor(() => expect(screen.getByText('voliere-exterieur')).toBeTruthy())
     expect(screen.queryByRole('img')).toBeNull()
     unmount()
     // Mode allumé mais pas de pluie : aucun icône.
     m.fetchSettings.mockResolvedValue([camera({ rain_mode: 'on', rain_now: 'off' })])
-    const armed = render(<SettingsSection />)
+    const armed = render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
     await waitFor(() => expect(screen.getByText('voliere-exterieur')).toBeTruthy())
     expect(screen.queryByRole('img')).toBeNull()
     armed.unmount()
@@ -253,7 +265,7 @@ describe('le petit icône du mode pluie', () => {
       [{ rain_mode: 'on', rain_now: 'heavy' }, '☔', 'Mode pluie actif : pluie forte'],
     ] as const) {
       m.fetchSettings.mockResolvedValue([camera(patch)])
-      const view = render(<SettingsSection />)
+      const view = render(<SettingsSection intrusionSince={null} onIntrusionReset={vi.fn()} />)
       const icon = await screen.findByRole('img', { name: hint })
       expect(icon.textContent).toBe(cloud)
       expect(icon.getAttribute('title')).toBe(hint)

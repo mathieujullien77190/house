@@ -108,3 +108,18 @@ input[type='range']::-moz-range-thumb {
   --color-cyan: var(--vpn);
   --color-purple: var(--switch);
 }
+
+/* Une intrusion a eu lieu (la WebApp et la page de House Sync posent l'attribut `data-intrusion` sur la page jusqu'à la remise à zéro) : le fond passe au rouge, clair ou sombre. */
+:root[data-intrusion] {
+  --bg: #c0392b;
+}
+
+:root[data-intrusion][data-theme='dark'] {
+  --bg: #7a1c14;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-intrusion]:not([data-theme]) {
+    --bg: #7a1c14;
+  }
+}

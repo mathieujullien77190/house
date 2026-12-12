@@ -30,6 +30,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchTable: vi.fn(),
   fetchClips: vi.fn(),
   fetchSettings: vi.fn(),
+  fetchIntrusionAlert: vi.fn(),
+  resetIntrusionAlert: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
 }))
@@ -80,6 +82,8 @@ beforeEach(() => {
   m.fetchTable.mockResolvedValue(tablePage([{ id: 'e1', camera: 'cam', started_at: 5, clip_path: 'clips/cam/e1.mp4' }]))
   m.fetchClips.mockResolvedValue({ items: [], total: 0, page: 0, size: 20, options: [] })
   m.fetchSettings.mockResolvedValue([])
+  m.fetchIntrusionAlert.mockResolvedValue({ since: null })
+  m.resetIntrusionAlert.mockResolvedValue({ since: null })
   m.login.mockResolvedValue(undefined)
   m.logout.mockResolvedValue(undefined)
 })
@@ -455,6 +459,19 @@ describe('onglet Réglages', () => {
     expect(await screen.findByText('Allumage au coucher du soleil')).toBeTruthy()
     expect(screen.getAllByText('Invité').length).toBeGreaterThan(0)
     await waitFor(() => expect(m.fetchOverview).toHaveBeenLastCalledWith(false))
+  })
+})
+
+describe('alerte d’intrusion', () => {
+  it('une intrusion non remise à zéro rougit la page ; le bouton des réglages la remet à zéro', async () => {
+    m.fetchIntrusionAlert.mockResolvedValue({ since: 1_700_000_000 })
+    await ready()
+    await waitFor(() => expect(document.documentElement.hasAttribute('data-intrusion')).toBe(true))
+    await goTo('Réglages')
+    fireEvent.click(await screen.findByText('Alerte d’intrusion'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remettre le fond à zéro' }))
+    await waitFor(() => expect(m.resetIntrusionAlert).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(document.documentElement.hasAttribute('data-intrusion')).toBe(false))
   })
 })
 

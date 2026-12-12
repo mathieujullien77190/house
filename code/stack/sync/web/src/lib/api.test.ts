@@ -19,6 +19,7 @@ import {
   fetchTvEnergy,
   fetchEnergySeries,
   fetchEnergyLive,
+  fetchIntrusionAlert,
   fetchSunsetLights,
   fetchServos,
   fetchSettings,
@@ -31,6 +32,7 @@ import {
   login,
   logout,
   saveLanAccess,
+  resetIntrusionAlert,
   saveSunsetLights,
   saveServos,
   saveSetting,
@@ -165,6 +167,18 @@ describe('écritures', () => {
     answer({ camera: 'cam', live_fps: 5 })
     expect(await saveSetting('cam', { live_fps: 5 })).toEqual({ camera: 'cam', live_fps: 5 })
     expect(lastCall()).toEqual(['/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{"camera":"cam","live_fps":5}' }])
+  })
+
+  it('fetchIntrusionAlert lit /api/intrusion-alert', async () => {
+    answer({ since: 5 })
+    expect(await fetchIntrusionAlert()).toEqual({ since: 5 })
+    expect(lastCall()[0]).toBe('/api/intrusion-alert')
+  })
+
+  it('resetIntrusionAlert envoie un POST de remise à zéro', async () => {
+    answer({ since: null })
+    expect(await resetIntrusionAlert()).toEqual({ since: null })
+    expect(lastCall()).toEqual(['/api/intrusion-alert/reset', { method: 'POST' }])
   })
 
   it('fetchSunsetLights lit /api/sunset-lights', async () => {

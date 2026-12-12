@@ -68,6 +68,7 @@ describe('routes : les automatisations', () => {
     expect((await call(demo, '/intrusion', 'PUT', { active: true })).json).toMatchObject({ active: true })
     expect((await call(demo, '/intrusion', 'PUT', { active: false })).json).toEqual({ active: false, since: null })
     expect((await call(demo, '/intrusion', 'PUT', {})).status).toBe(400)
+    expect((await call(demo, '/intrusion/alert')).json).toEqual({ since: null })
     expect((await call(demo, '/intrusion/detection')).json).toEqual({ enabled: false })
     expect((await call(demo, '/intrusion/detection', 'PUT', { enabled: true })).json).toEqual({ enabled: true })
     expect((await call(demo, '/intrusion/detection', 'PUT', {})).status).toBe(400)

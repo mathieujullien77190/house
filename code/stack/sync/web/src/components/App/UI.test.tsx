@@ -27,6 +27,8 @@ const props = (patch: Partial<AppUIProps> = {}): AppUIProps => ({
   loadedAt: '',
   media: null,
   refreshTick: 0,
+  intrusionSince: null,
+  onIntrusionReset: vi.fn(),
   tab: 'system',
   onTab: () => undefined,
   onConnect: () => undefined,
