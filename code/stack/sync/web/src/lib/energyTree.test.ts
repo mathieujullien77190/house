@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AcEnergy, CameraEnergy, LampEnergy, MachineEnergy, RackEnergy } from '@/types'
-import { buildEnergyTree, sumNode, VMC_WATTS } from './energyTree'
+import { buildEnergyTree, ESTIMATED_DEVICES_WATTS, sumNode, VMC_WATTS } from './energyTree'
 
 const cameras: CameraEnergy = {
   since: '2026-11-08T12:00:00.000Z',
@@ -36,6 +36,7 @@ describe('energyTree', () => {
       ['machine', 'Mini PC (processeur seul)'],
       ['ac', 'Pompes à chaleur'],
       ['vmc', 'VMC (estimée, non mesurée)'],
+      ['google-home', 'Google Home (estimé, non mesuré)'],
     ])
     const line = root.children[1]
     expect(line.children).toEqual([])
@@ -65,27 +66,28 @@ describe('energyTree', () => {
   })
 
   it('sans baie mesurée : racine, caméras, mini PC, lampes, feuilles par appareil', () => {
-    const root = buildEnergyTree(cameras, lamps, machine, null, null, null, null, null, null, Date.parse(lamps.since!))!
+    const root = buildEnergyTree(cameras, lamps, machine, null, null, null, null, null, null, null, Date.parse(lamps.since!))!
     expect(root.label).toBe('Consommation électrique (estimation)')
     expect(root.children.map((c) => [c.id, c.label])).toEqual([
       ['cameras', 'Caméras'],
       ['machine', 'Mini PC (processeur seul)'],
       ['lamps', 'Lampes Hue'],
       ['vmc', 'VMC (estimée, non mesurée)'],
+      ['google-home', 'Google Home (estimé, non mesuré)'],
     ])
     expect(root.children[0].children.map((c) => c.id)).toEqual(['camera:a', 'camera:b'])
     expect(root.children[1].children).toEqual([])
     expect(root.children[2].children.map((c) => c.id)).toEqual(['lamp:Spot'])
-    expect(root.watts).toBeCloseTo(5 + 4.25 + 10 + VMC_WATTS)
+    expect(root.watts).toBeCloseTo(5 + 4.25 + 10 + VMC_WATTS + ESTIMATED_DEVICES_WATTS)
     expect(root.kwh).toBeCloseTo(0.3 + 0.5 + 1)
     expect(root.cost).toBeCloseTo(0.05 + 0.07 + 0.15)
     // Une baie jamais mesurée (`since` nul) ne fait pas de branche.
-    expect(buildEnergyTree(cameras, lamps, machine, null, null, { ...rack, since: null })!.children.map((c) => c.id)).toEqual(['cameras', 'machine', 'lamps', 'vmc'])
+    expect(buildEnergyTree(cameras, lamps, machine, null, null, { ...rack, since: null })!.children.map((c) => c.id)).toEqual(['cameras', 'machine', 'lamps', 'vmc', 'google-home'])
   })
 
   it('la baie mesurée contient le mini PC, les caméras et le reste (la mesure moins eux, jamais sous zéro)', () => {
     const root = buildEnergyTree(cameras, lamps, machine, heating, ac, rack)!
-    expect(root.children.map((c) => c.id)).toEqual(['rack', 'lamps', 'heating', 'ac', 'vmc'])
+    expect(root.children.map((c) => c.id)).toEqual(['rack', 'lamps', 'heating', 'ac', 'vmc', 'google-home'])
     const branch = root.children[0]
     expect(branch.label).toBe('Baie réseau (mesurée)')
     expect(branch.children.map((c) => c.id)).toEqual(['machine', 'cameras', 'rack-rest'])
@@ -113,10 +115,10 @@ describe('energyTree', () => {
   it('le frigo mesuré est une feuille hors de la baie ; jamais mesuré, pas de ligne', () => {
     const fridge: MachineEnergy = { ...machine, since: '2026-12-08T10:00:00.000Z' }
     const root = buildEnergyTree(null, null, null, null, null, rack, fridge)!
-    expect(root.children.map((c) => c.id)).toEqual(['rack', 'fridge', 'vmc'])
+    expect(root.children.map((c) => c.id)).toEqual(['rack', 'fridge', 'vmc', 'google-home'])
     expect(root.children[1].label).toBe('Frigo (mesuré)')
-    expect(root.watts).toBeCloseTo(rack.watts! + fridge.watts! + VMC_WATTS)
-    expect(buildEnergyTree(null, null, machine, null, null, null, { ...fridge, since: null })!.children.map((c) => c.id)).toEqual(['machine', 'vmc'])
+    expect(root.watts).toBeCloseTo(rack.watts! + fridge.watts! + VMC_WATTS + ESTIMATED_DEVICES_WATTS)
+    expect(buildEnergyTree(null, null, machine, null, null, null, { ...fridge, since: null })!.children.map((c) => c.id)).toEqual(['machine', 'vmc', 'google-home'])
   })
 
   it('le chauffage est une feuille de plus, dans le total', () => {
@@ -125,13 +127,14 @@ describe('energyTree', () => {
       ['machine', 'Mini PC (processeur seul)'],
       ['heating', 'Chauffage (prise volière)'],
       ['vmc', 'VMC (estimée, non mesurée)'],
+      ['google-home', 'Google Home (estimé, non mesuré)'],
     ])
     expect(root.kwh).toBeCloseTo(3)
     expect(root.cost).toBeCloseTo(0.55)
   })
 
   it('une source absente n’a pas de branche ; aucune source, pas d’arbre', () => {
-    expect(buildEnergyTree(null, lamps, null)!.children.map((c) => c.id)).toEqual(['lamps', 'vmc'])
+    expect(buildEnergyTree(null, lamps, null)!.children.map((c) => c.id)).toEqual(['lamps', 'vmc', 'google-home'])
     expect(buildEnergyTree(null, null, null)).toBeNull()
   })
 
@@ -153,20 +156,30 @@ describe('energyTree : bureau, machine à laver, VMC estimée', () => {
   const washer: MachineEnergy = { since: '2026-12-10T00:00:00.000Z', kwh: 0.1, cost: 0.02, watts: 1, on: true, onSeconds: 60, onSince: null }
 
   it('le bureau et la machine à laver sont des feuilles de plus, avec leur début de suivi', () => {
-    const root = buildEnergyTree(null, null, machine, null, null, null, null, desk, washer, Date.parse('2026-12-11T00:00:00.000Z'))!
+    const root = buildEnergyTree(null, null, machine, null, null, null, null, desk, washer, null, Date.parse('2026-12-11T00:00:00.000Z'))!
     expect(root.children.map((c) => [c.id, c.label])).toEqual([
       ['machine', 'Mini PC (processeur seul)'],
       ['desk', 'Bureau (PC fixe, écrans, ESP32 ; mesuré)'],
       ['washer', 'Machine à laver (mesurée)'],
       ['vmc', 'VMC (estimée, non mesurée)'],
+      ['google-home', 'Google Home (estimé, non mesuré)'],
     ])
     expect(root.children[1]).toMatchObject({ watts: 80, kwh: 1.5, since: '2026-12-09T00:00:00.000Z' })
     expect(root.children[2]).toMatchObject({ watts: 1, since: '2026-12-10T00:00:00.000Z' })
   })
 
+  it('la box TV et la télé : une feuille de plus, estimée d’après l’allumage ; les appareils estimés comptent depuis le plus ancien suivi', () => {
+    const tv: MachineEnergy = { since: '2026-12-10T00:00:00.000Z', kwh: 0.3, cost: 0.04, watts: 93, on: true, onSeconds: 60, onSince: null }
+    const now = Date.parse('2026-12-11T00:00:00.000Z')
+    const root = buildEnergyTree(null, null, machine, null, null, null, null, null, null, tv, now)!
+    expect(root.children.map((c) => c.id)).toEqual(['machine', 'tv', 'vmc', 'google-home'])
+    expect(root.children[1]).toMatchObject({ label: 'Box TV + télé (estimées d’après l’allumage de la box)', watts: 93, kwh: 0.3 })
+    expect(root.children[3]).toMatchObject({ watts: 2, on: null })
+  })
+
   it('la VMC : sa puissance de fiche, comptée depuis le plus ancien suivi connu ; rien avant', () => {
     const now = Date.parse('2026-12-11T00:00:00.000Z')
-    const vmc = buildEnergyTree(null, lamps, null, null, null, null, null, desk, washer, now)!.children.find((c) => c.id === 'vmc')!
+    const vmc = buildEnergyTree(null, lamps, null, null, null, null, null, desk, washer, null, now)!.children.find((c) => c.id === 'vmc')!
     // Le plus ancien début : les lampes (7 novembre 12 h), soit 33,5 jours.
     const hours = (now - Date.parse(lamps.since!)) / 3_600_000
     expect(vmc.watts).toBe(VMC_WATTS)
@@ -174,8 +187,8 @@ describe('energyTree : bureau, machine à laver, VMC estimée', () => {
     expect(vmc.cost).toBeGreaterThan(0)
     expect(vmc).toMatchObject({ on: null, onSeconds: null, onSince: null })
     // Aucun début connu : pas d'énergie ; un « now » antérieur ne donne jamais d'énergie négative.
-    expect(buildEnergyTree(null, null, machine, null, null, null, null, null, null, now)!.children.find((c) => c.id === 'vmc')).toMatchObject({ kwh: 0, cost: 0 })
-    expect(buildEnergyTree(null, lamps, null, null, null, null, null, null, null, 0)!.children.find((c) => c.id === 'vmc')!.kwh).toBe(0)
+    expect(buildEnergyTree(null, null, machine, null, null, null, null, null, null, null, now)!.children.find((c) => c.id === 'vmc')).toMatchObject({ kwh: 0, cost: 0 })
+    expect(buildEnergyTree(null, lamps, null, null, null, null, null, null, null, null, 0)!.children.find((c) => c.id === 'vmc')!.kwh).toBe(0)
     // La date par défaut est l'instant présent.
     expect(buildEnergyTree(null, lamps, null)!.children.find((c) => c.id === 'vmc')!.kwh).toBeGreaterThan(0)
   })

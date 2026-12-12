@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH } from './cameraEnergy.ts'
 import type { ApiTarget, RackPower } from './power.ts'
-import { createDeskEnergy, createFridgeEnergy, createHeatingMeter, createRackEnergy, createWasherEnergy, readDeskEnergy, readFridgeEnergy, readWasherEnergy, readMeasuredHeating, readRackEnergy, readRackInside } from './rackEnergy.ts'
+import { createDeskEnergy, createFridgeEnergy, createHeatingMeter, createRackEnergy, createWasherEnergy, createTvEnergy, readTvEnergy, readDeskEnergy, readFridgeEnergy, readWasherEnergy, readMeasuredHeating, readRackEnergy, readRackInside } from './rackEnergy.ts'
 import { testContext } from './testing.ts'
 
 const at = (iso: string) => Date.parse(iso)
@@ -189,4 +189,9 @@ test('le bureau : la prise moins les deux lampes « ordi », jamais sous zéro ;
   await washer.sample()
   assert.equal(readWasherEnergy(ctx.db).since, '2026-12-07T02:01:00.000Z')
   assert.equal(await createWasherEnergy(ctx, () => null).sample(), false)
+  const tv = createTvEnergy(ctx, () => target, async () => ({ watts: 93, on: true }))
+  assert.equal(await tv.sample(), true)
+  assert.equal(tv.current(), 93)
+  assert.equal(readTvEnergy(ctx.db).since, '2026-12-07T02:02:00.000Z')
+  assert.equal(await createTvEnergy(ctx, () => null).sample(), false)
 })

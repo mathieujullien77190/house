@@ -114,7 +114,7 @@ export type RackEnergy = MachineEnergy & {
 }
 
 /** Une source de l'onglet Consommation. */
-export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge' | 'desk' | 'washer'
+export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge' | 'desk' | 'washer' | 'tv'
 
 /** La puissance d'une source relevée à `at` (secondes depuis 1970), pour la vue « Instant ». */
 export interface LivePoint {

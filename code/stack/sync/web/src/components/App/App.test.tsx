@@ -23,6 +23,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchFridgeEnergy: vi.fn(),
   fetchDeskEnergy: vi.fn(),
   fetchWasherEnergy: vi.fn(),
+  fetchTvEnergy: vi.fn(),
   fetchEnergySeries: vi.fn(),
   fetchSpecs: vi.fn(),
   fetchSystem: vi.fn(),
@@ -72,6 +73,7 @@ beforeEach(() => {
   m.fetchFridgeEnergy.mockResolvedValue({ since: null, kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null })
   m.fetchDeskEnergy.mockResolvedValue({ since: null, kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null })
   m.fetchWasherEnergy.mockResolvedValue({ since: null, kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null })
+  m.fetchTvEnergy.mockResolvedValue({ since: null, kwh: 0, cost: 0, watts: null, on: null, onSeconds: null, onSince: null })
   m.fetchEnergySeries.mockResolvedValue({ points: [], runs: [] })
   m.fetchSpecs.mockResolvedValue(specs())
   m.fetchSystem.mockResolvedValue(system())
@@ -352,7 +354,7 @@ describe('onglet Consommation', () => {
     const calls = m.fetchOverview.mock.calls.length
     await goTo('Consommation')
     expect(await screen.findByText('Consommation par appareil')).toBeTruthy()
-    await waitFor(() => expect(live()).toEqual(['60 W', `${(1800).toLocaleString('fr-FR')} W`, '800 W', `${(2687).toLocaleString('fr-FR')} W`]))
+    await waitFor(() => expect(live()).toEqual(['60 W', `${(1800).toLocaleString('fr-FR')} W`, '800 W', `${(2689).toLocaleString('fr-FR')} W`]))
     expect(screen.getByText('Consommation dans le temps')).toBeTruthy()
     expect(m.fetchEnergySeries).toHaveBeenCalled()
     // Le tableau : la baie mesurée (qui contient le mini PC et les caméras), les lampes, le chauffage, les pompes à chaleur.
@@ -376,10 +378,11 @@ describe('onglet Consommation', () => {
     m.fetchFridgeEnergy.mockRejectedValue(new Error('x'))
     m.fetchDeskEnergy.mockRejectedValue(new Error('x'))
     m.fetchWasherEnergy.mockRejectedValue(new Error('x'))
+    m.fetchTvEnergy.mockRejectedValue(new Error('x'))
     await ready()
     await goTo('Consommation')
     expect(await screen.findByText('Consommation électrique indisponible.')).toBeTruthy()
-    expect(live()).toEqual(['— W', '— W', '— W', '24 W'])
+    expect(live()).toEqual(['— W', '— W', '— W', '26 W'])
   })
 
   it('le frigo mesuré a son chiffre en direct', async () => {

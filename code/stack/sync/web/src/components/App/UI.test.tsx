@@ -70,7 +70,7 @@ describe('AppUI', () => {
   })
   it('onglet Consommation sans rien de lu : des tirets en direct, le graphique, et le tableau dit indisponible', async () => {
     render(<AppUI {...props({ tab: 'energy' })} />)
-    expect(screen.getByText('Total en direct (en VA : ÷ 0,81, comparable au Linky)').parentElement?.firstElementChild?.textContent).toBe('24 W')
+    expect(screen.getByText('Total en direct (en VA : ÷ 0,81, comparable au Linky)').parentElement?.firstElementChild?.textContent).toBe('26 W')
     expect(screen.getByText('Consommation dans le temps')).toBeTruthy()
     expect(screen.getByText('Consommation électrique indisponible.')).toBeTruthy()
     await waitFor(() => expect(fetchEnergySeries).toHaveBeenCalled())

@@ -11,7 +11,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { HOUR_MS, MAX_GAP_MS, OFF_PEAK_PRICE_KWH, PEAK_PRICE_KWH, slicesOf } from './cameraEnergy.ts'
 import { messageOf, type Context } from './context.ts'
-import { fetchDeskPower, fetchFridgePower, fetchHeatingPower, fetchRackPower, fetchWasherPower, type ApiTarget, type RackPower } from './power.ts'
+import { fetchDeskPower, fetchFridgePower, fetchHeatingPower, fetchRackPower, fetchTvPower, fetchWasherPower, type ApiTarget, type RackPower } from './power.ts'
 
 /** La table du mini PC, partagée : la colonne `device` distingue les appareils. */
 const PLUG_ENERGY_TABLE = 'machine_energy'
@@ -23,6 +23,8 @@ export const DESK_DEVICE = 'bureau'
 const DESK_SINCE_KEY = 'desk_energy_since'
 export const WASHER_DEVICE = 'lave-linge'
 const WASHER_SINCE_KEY = 'washer_energy_since'
+export const TV_DEVICE = 'television'
+const TV_SINCE_KEY = 'tv_energy_since'
 /** Le début de chaque suivi (ISO), dans app_settings : posé au premier relevé. */
 const RACK_SINCE_KEY = 'rack_energy_since'
 export const HEATING_MEASURED_SINCE_KEY = 'heating_measured_since'
@@ -52,7 +54,7 @@ export const readRackInside = (db: DatabaseSync): { kwh: number; cost: number } 
   if (since === null) return { kwh: 0, cost: 0 }
   const hour = new Date(Math.floor(Date.parse(since) / HOUR_MS) * HOUR_MS).toISOString()
   const cameras = db.prepare('SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM camera_energy WHERE hour >= ?').get(hour) as { wh: number | null; cost: number | null }
-  const machine = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${PLUG_ENERGY_TABLE} WHERE device NOT IN (?, ?, ?, ?, ?) AND hour >= ?`).get(RACK_DEVICE, HEATING_DEVICE, FRIDGE_DEVICE, DESK_DEVICE, WASHER_DEVICE, hour) as { wh: number | null; cost: number | null }
+  const machine = db.prepare(`SELECT SUM(wh_offpeak + wh_peak) AS wh, SUM(cost) AS cost FROM ${PLUG_ENERGY_TABLE} WHERE device NOT IN (?, ?, ?, ?, ?, ?) AND hour >= ?`).get(RACK_DEVICE, HEATING_DEVICE, FRIDGE_DEVICE, DESK_DEVICE, WASHER_DEVICE, TV_DEVICE, hour) as { wh: number | null; cost: number | null }
   return { kwh: ((cameras.wh ?? 0) + (machine.wh ?? 0)) / 1000, cost: (cameras.cost ?? 0) + (machine.cost ?? 0) }
 }
 
@@ -64,6 +66,9 @@ export const readDeskEnergy = (db: DatabaseSync): RackEnergyTotals => readPlugEn
 
 /** Les totaux de la machine à laver depuis son premier relevé. */
 export const readWasherEnergy = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, WASHER_DEVICE, WASHER_SINCE_KEY)
+
+/** Les totaux estimés de la box télé et de la télé depuis le premier relevé. */
+export const readTvEnergy = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, TV_DEVICE, TV_SINCE_KEY)
 
 /** Les totaux du frigo depuis son premier relevé. */
 export const readFridgeEnergy = (db: DatabaseSync): RackEnergyTotals => readPlugEnergy(db, FRIDGE_DEVICE, FRIDGE_SINCE_KEY)
@@ -149,6 +154,10 @@ export const createDeskEnergy = (ctx: Context, targetOf: () => ApiTarget | null,
 /** La machine à laver : toujours alimentée tant que sa prise répond (au repos, quelques dixièmes de watt). */
 export const createWasherEnergy = (ctx: Context, targetOf: () => ApiTarget | null, fetchWasher: RackFetcher = fetchWasherPower) =>
   createPlugEnergy(ctx, targetOf, { device: WASHER_DEVICE, sinceKey: WASHER_SINCE_KEY, name: 'de la machine à laver', fetch: fetchWasher })
+
+/** La box télé et la télé : pas de prise, la puissance est estimée d'après l'état de la box dans la Freebox (allumée : télé et box ; éteinte : veille) ; le temps allumé est celui où la box l'est. */
+export const createTvEnergy = (ctx: Context, targetOf: () => ApiTarget | null, fetchTv: RackFetcher = fetchTvPower) =>
+  createPlugEnergy(ctx, targetOf, { device: TV_DEVICE, sinceKey: TV_SINCE_KEY, name: 'de la box télé', fetch: fetchTv })
 
 /** Le chauffage de la volière, quand sa prise mesure (Tapo) : le temps allumé ne compte que prise allumée. */
 export const createHeatingMeter = (ctx: Context, targetOf: () => ApiTarget | null, fetchHeating: RackFetcher = fetchHeatingPower) =>

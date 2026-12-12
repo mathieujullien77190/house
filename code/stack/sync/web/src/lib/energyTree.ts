@@ -7,10 +7,17 @@ const LAMPS_LABEL = 'Lampes Hue'
 const HEATING_LABEL = 'Chauffage (prise volière)'
 const FRIDGE_LABEL = 'Frigo (mesuré)'
 const DESK_LABEL = 'Bureau (PC fixe, écrans, ESP32 ; mesuré)'
+const TV_LABEL = 'Box TV + télé (estimées d’après l’allumage de la box)'
 const WASHER_LABEL = 'Machine à laver (mesurée)'
 const VMC_LABEL = 'VMC (estimée, non mesurée)'
 /** La VMC n'a pas de prise : sa fiche donne 24,4 W en moyenne (22,8 W en petite vitesse, 87,2 W en grande vitesse). */
 export const VMC_WATTS = 24.4
+/** Les appareils sans prise ni mesure, estimés d'après leur fiche ou un usage supposé : puissance moyenne en continu (W). */
+export const ESTIMATED_DEVICES = [
+  { id: 'google-home', label: 'Google Home (estimé, non mesuré)', liveLabel: 'Google Home (estimé)', watts: 2 },
+] as const
+/** Ce que ces appareils consomment ensemble (W). */
+export const ESTIMATED_DEVICES_WATTS: number = ESTIMATED_DEVICES.reduce((sum, device) => sum + device.watts, 0)
 const MACHINE_LABEL = 'Mini PC (processeur seul)'
 const AC_LABEL = 'Pompes à chaleur'
 /** La baie réseau, mesurée par sa prise : elle contient le mini PC, les caméras (PoE des switchs) et le reste (switchs, box, pont Hue, reste du mini PC). */
@@ -48,7 +55,7 @@ export const sumNode = (id: string, label: string, children: EnergyNode[]): Ener
 })
 
 /** L’arbre de la consommation : racine (tout), puis caméras, lampes Hue, mini PC, chauffage et pompes à chaleur, puis chaque appareil ; null si aucune source ne répond. Une source absente n’a pas de branche. */
-export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy | null, machine: MachineEnergy | null, heating: HeatingEnergy | null = null, ac: AcEnergy | null = null, rack: RackEnergy | null = null, fridge: MachineEnergy | null = null, desk: MachineEnergy | null = null, washer: MachineEnergy | null = null, now: number = Date.now()): EnergyNode | null => {
+export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy | null, machine: MachineEnergy | null, heating: HeatingEnergy | null = null, ac: AcEnergy | null = null, rack: RackEnergy | null = null, fridge: MachineEnergy | null = null, desk: MachineEnergy | null = null, washer: MachineEnergy | null = null, tv: MachineEnergy | null = null, now: number = Date.now()): EnergyNode | null => {
   const groups: EnergyNode[] = []
   const machineNode = machine ? leafNode('machine', MACHINE_LABEL, machine) : null
   const camerasNode = cameras
@@ -84,6 +91,7 @@ export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy 
   if (fridge && fridge.since !== null) groups.push(leafNode('fridge', FRIDGE_LABEL, fridge))
   if (desk) groups.push(leafNode('desk', DESK_LABEL, desk))
   if (washer) groups.push(leafNode('washer', WASHER_LABEL, washer))
+  if (tv) groups.push(leafNode('tv', TV_LABEL, tv))
   if (heating) groups.push(leafNode('heating', HEATING_LABEL, heating))
   if (ac) {
     // Une seule ligne : les unités partagent un groupe extérieur, leur détail (une unité porte tout le groupe, les autres leur ventilateur) n'a pas de sens par pièce.
@@ -119,6 +127,11 @@ export const buildEnergyTree = (cameras: CameraEnergy | null, lamps: LampEnergy 
         onSince: null,
       }),
     )
+    // Les autres appareils estimés (télé, Chromecast, Google Home) : même principe que la VMC.
+    for (const device of ESTIMATED_DEVICES) {
+      const deviceKwh = first === null ? 0 : ((device.watts / 1000) * Math.max(0, now - first)) / 3_600_000
+      groups.push(leafNode(device.id, device.label, { watts: device.watts, kwh: deviceKwh, cost: deviceKwh * YEAR_PRICE, on: null, onSeconds: null, onSince: null }))
+    }
   }
   return groups.length > 0 ? sumNode('root', ENERGY_ROOT_LABEL, groups) : null
 }

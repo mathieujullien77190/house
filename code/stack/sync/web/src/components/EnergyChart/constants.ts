@@ -9,6 +9,7 @@ export const SOURCES: { id: EnergySource; label: string; tone: SliceTone }[] = [
   { id: 'fridge', label: 'Frigo', tone: 'green' },
   { id: 'desk', label: 'Bureau (PC fixe)', tone: 'purple' },
   { id: 'washer', label: 'Machine à laver', tone: 'pink' },
+  { id: 'tv', label: 'Box TV + télé (estimées)', tone: 'orange' },
   { id: 'cameras', label: 'Caméras', tone: 'cyan' },
   { id: 'machine', label: 'Mini PC (processeur)', tone: 'muted' },
   { id: 'lamps', label: 'Lampes Hue', tone: 'line' },

@@ -5,7 +5,7 @@ import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { afterEach, mock, test } from 'node:test'
-import { fetchAcPower, fetchCameraPower, fetchDeskPower, fetchFridgePower, fetchWasherPower, fetchHeatingPower, fetchLampPower, fetchRackPower, parseAcPower, parseHeatingPower, parseRackPower, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
+import { fetchAcPower, fetchCameraPower, fetchDeskPower, fetchFridgePower, fetchWasherPower, fetchHeatingPower, fetchLampPower, fetchRackPower, parseAcPower, parseHeatingPower, parseRackPower, parseTvPower, fetchTvPower, TV_ON_WATTS, TV_OFF_WATTS, parseCameras, parseLamps, parseCpuPower, readCpuPower, sendApi, type ApiTarget } from './power.ts'
 import { tempDir } from './testing.ts'
 
 afterEach(() => {
@@ -127,6 +127,20 @@ test('parseHeatingPower : la puissance et l’état de la prise du chauffage ; u
   assert.equal(parseHeatingPower({ on: true, watts: null }), null)
   assert.equal(parseHeatingPower({ watts: Number.POSITIVE_INFINITY }), null)
   assert.equal(parseHeatingPower(null), null)
+})
+
+test('parseTvPower : la box active = télé allumée, sinon 1 W, pas de lecteur = null', () => {
+  assert.deepEqual(parseTvPower({ devices: [{ type: 'tv' }, { type: 'freebox_pop', active: true }] }), { watts: TV_ON_WATTS, on: true })
+  assert.deepEqual(parseTvPower({ devices: [{ type: 'freebox_pop', active: false }] }), { watts: TV_OFF_WATTS, on: false })
+  assert.equal(parseTvPower({ devices: [{ type: 'tv' }, { name: 'x' }] }), null)
+  assert.equal(parseTvPower({ devices: {} }), null)
+  assert.equal(parseTvPower(null), null)
+})
+
+test('fetchTvPower : lit /box', async () => {
+  const calls = fakeApi((_req, answer) => answer(200, JSON.stringify({ devices: [{ type: 'freebox_pop', active: true }] })))
+  assert.deepEqual(await fetchTvPower(target), { watts: TV_ON_WATTS, on: true })
+  assert.deepEqual(calls.map((call) => call[0]), ['https://api:8080/box'])
 })
 
 test('fetchFridgePower : lit /fridge', async () => {

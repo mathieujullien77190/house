@@ -566,6 +566,20 @@ test('le frigo mesuré : sans relevé, puis avec la puissance de sa prise', asyn
   assert.deepEqual(await get(), { since: '2026-12-07T02:30:00.000Z', kwh: 0.02, cost: 0.5, onSeconds: 1800, onSince: '2026-12-07T02:30:00.000Z', watts: 62, on: true })
 })
 
+test('la box télé et la télé : sans relevé, puis allumées ou en veille', async () => {
+  const { ctx, call, login, watts } = setup({ DOCKER_FILE: '', COMPOSE_FILE: '' })
+  const cookie = await login()
+  const get = async () => json(await call({ url: '/api/tv-energy', cookie }))
+  const empty = { since: null, kwh: 0, cost: 0, onSeconds: null, onSince: null }
+  assert.deepEqual(await get(), { ...empty, watts: null, on: null })
+  watts.tv = () => 1
+  assert.deepEqual(await get(), { ...empty, watts: 1, on: false })
+  watts.tv = () => 93
+  ctx.db.exec("INSERT INTO app_settings (key, value) VALUES ('tv_energy_since', '2026-12-07T02:30:00.000Z')")
+  ctx.db.exec("INSERT INTO machine_energy (device, hour, wh_offpeak, wh_peak, cost, seconds_on) VALUES ('television', '2026-12-07T02:00:00.000Z', 20, 0, 0.5, 1800)")
+  assert.deepEqual(await get(), { since: '2026-12-07T02:30:00.000Z', kwh: 0.02, cost: 0.5, onSeconds: 1800, onSince: '2026-12-07T02:30:00.000Z', watts: 93, on: true })
+})
+
 test('le bureau et la machine à laver mesurés : sans relevé, puis avec la puissance de leur prise', async () => {
   const { ctx, call, login, watts } = setup({ DOCKER_FILE: '', COMPOSE_FILE: '' })
   const cookie = await login()

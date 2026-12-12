@@ -20,6 +20,15 @@ export const YEAR_NOW_IDS = ["fridge", "desk"];
 export const YEAR_VMC_ID = "vmc";
 export const YEAR_VMC_SLOW_WATTS = 22.8;
 export const YEAR_VMC_FAST_WATTS = 87.2;
+/** La machine à laver : toujours le même programme, 2 lavages toutes les 3 semaines (environ 35 par an) ; un cycle mesuré le 11 décembre 2026 a pris 651 Wh (567 + 84 Wh sur deux heures), la veille 0,22 W le reste du temps. */
+export const YEAR_WASHER_ID = "washer";
+export const YEAR_WASHER_CYCLE_KWH = 0.651;
+export const YEAR_WASHER_CYCLES = 35;
+export const YEAR_WASHER_STANDBY_WATTS = 0.22;
+/** Les appareils estimés sans prise (hors VMC), et ce qu'on a supposé de chacun. */
+export const YEAR_ESTIMATED_NOTES: Record<string, string> = {
+  "google-home": "un Google Home en veille permanente, environ 2 W",
+};
 export const YEAR_HEATING_ID = "heating";
 export const YEAR_HEATING_KWH = 280;
 /**

@@ -9,6 +9,11 @@ import {
   YEAR_AC_KWH,
   YEAR_AVERAGE_MIN_HOURS,
   YEAR_NOW_IDS,
+  YEAR_ESTIMATED_NOTES,
+  YEAR_WASHER_CYCLES,
+  YEAR_WASHER_CYCLE_KWH,
+  YEAR_WASHER_ID,
+  YEAR_WASHER_STANDBY_WATTS,
   YEAR_VMC_FAST_WATTS,
   YEAR_VMC_ID,
   YEAR_VMC_SLOW_WATTS,
@@ -101,6 +106,19 @@ export const yearEstimate = (
     return {
       kwh: (node.watts / 1000) * YEAR_HOURS,
       method: `Non mesurée : puissance moyenne de la fiche du fabricant (${numberText(node.watts, 1)} W, entre ${numberText(YEAR_VMC_SLOW_WATTS, 1)} W en petite vitesse et ${numberText(YEAR_VMC_FAST_WATTS, 1)} W en grande vitesse) × 8 760 heures, la VMC tournant toute l'année. Le « depuis le début » compte cette même puissance depuis le plus ancien suivi.`,
+    };
+  }
+  if (node.id in YEAR_ESTIMATED_NOTES && node.watts !== null) {
+    return {
+      kwh: (node.watts / 1000) * YEAR_HOURS,
+      method: `Non mesuré, estimation : ${YEAR_ESTIMATED_NOTES[node.id]}, soit ${numberText(node.watts, 1)} W en moyenne × 8 760 heures. Le « depuis le début » compte cette même puissance depuis le plus ancien suivi.`,
+    };
+  }
+  if (node.id === YEAR_WASHER_ID) {
+    const standby = (YEAR_WASHER_STANDBY_WATTS / 1000) * YEAR_HOURS;
+    return {
+      kwh: YEAR_WASHER_CYCLE_KWH * YEAR_WASHER_CYCLES + standby,
+      method: `D'après un cycle mesuré le 11 décembre 2026 (${numberText(YEAR_WASHER_CYCLE_KWH * 1000)} Wh, toujours le même programme) × ${YEAR_WASHER_CYCLES} lavages par an (2 lavages toutes les 3 semaines), plus la veille (${numberText(YEAR_WASHER_STANDBY_WATTS, 2)} W en continu, ${numberText(standby, 1)} kWh). La moyenne mesurée ne convient pas : la machine ne tourne que quelques heures par semaine.`,
     };
   }
   if (node.id === YEAR_HEATING_ID) {

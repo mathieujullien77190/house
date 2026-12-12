@@ -16,6 +16,7 @@ import {
   fetchFridgeEnergy,
   fetchDeskEnergy,
   fetchWasherEnergy,
+  fetchTvEnergy,
   fetchEnergySeries,
   fetchEnergyLive,
   fetchSunsetLights,
@@ -103,6 +104,7 @@ describe('lectures', () => {
     ['fetchFridgeEnergy', fetchFridgeEnergy, '/api/fridge-energy'],
     ['fetchDeskEnergy', fetchDeskEnergy, '/api/desk-energy'],
     ['fetchWasherEnergy', fetchWasherEnergy, '/api/washer-energy'],
+    ['fetchTvEnergy', fetchTvEnergy, '/api/tv-energy'],
   ])('%s lit %s', async (_name, read, path) => {
     answer({ ok: true })
     expect(await read()).toEqual({ ok: true })

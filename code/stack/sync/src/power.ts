@@ -87,6 +87,19 @@ export const parseLamps = (data: unknown): LampPower[] | null => {
   return [...lamps.values()]
 }
 
+/** La box télé et la télé : estimées d'après l'état de la box (la télé s'allume et s'éteint avec elle) : la télé LG 55LA620S (85 W, fiche du fabricant) + la box (8 W estimés) allumées, 1 W quand la box est éteinte ou en veille (la télé aussi : environ 0,5 W chacune). */
+export const TV_ON_WATTS = 93
+export const TV_OFF_WATTS = 1
+
+/** L'état de la box télé (Freebox Player) dans `GET /box` : sa puissance estimée selon qu'elle est active ; null si la box ne la liste pas. */
+export const parseTvPower = (data: unknown): RackPower | null => {
+  const devices = (data as { devices?: unknown } | null)?.devices
+  if (!Array.isArray(devices)) return null
+  const player = devices.find((device: { type?: unknown }) => typeof device?.type === 'string' && device.type.startsWith('freebox_pop')) as { active?: unknown } | undefined
+  if (!player) return null
+  return player.active === true ? { watts: TV_ON_WATTS, on: true } : { watts: TV_OFF_WATTS, on: false }
+}
+
 /** La baie réseau : la puissance mesurée par sa prise Tapo (`watts` de `GET /rack`). */
 export interface RackPower {
   watts: number
@@ -186,6 +199,9 @@ export const fetchRackPower = (target: ApiTarget): Promise<RackPower> => fetchAp
 
 /** La puissance du frigo, lue chez House API (`GET /fridge`, même forme que `/rack`). */
 export const fetchFridgePower = (target: ApiTarget): Promise<RackPower> => fetchApi(target, '/fridge', parseRackPower)
+
+/** La box télé et la télé, lues dans l'état des appareils de la Freebox (`GET /box`). */
+export const fetchTvPower = (target: ApiTarget): Promise<RackPower> => fetchApi(target, '/box', parseTvPower)
 
 /** La puissance du bureau, lue chez House API (`GET /desk`, même forme que `/rack`). */
 export const fetchDeskPower = (target: ApiTarget): Promise<RackPower> => fetchApi(target, '/desk', parseRackPower)

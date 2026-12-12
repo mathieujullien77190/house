@@ -92,6 +92,7 @@ export const fetchRackEnergy = async (): Promise<RackEnergy> => (await request('
 
 /** La consommation mesurée du bureau, puis de la machine à laver. */
 export const fetchDeskEnergy = async (): Promise<MachineEnergy> => (await request('/api/desk-energy')).json()
+export const fetchTvEnergy = async (): Promise<MachineEnergy> => (await request('/api/tv-energy')).json()
 export const fetchWasherEnergy = async (): Promise<MachineEnergy> => (await request('/api/washer-energy')).json()
 
 export const fetchFridgeEnergy = async (): Promise<MachineEnergy> => (await request('/api/fridge-energy')).json()

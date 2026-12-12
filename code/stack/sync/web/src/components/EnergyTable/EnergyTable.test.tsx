@@ -77,7 +77,7 @@ describe('rowOf et visibleRows', () => {
   })
 
   it('les lignes visibles : les catégories, et sous chaque ligne dépliée ses sous-lignes', () => {
-    expect(visibleRows(tree.children, [], period).map((row) => row.id)).toEqual(['rack', 'lamps', 'ac', 'vmc'])
+    expect(visibleRows(tree.children, [], period).map((row) => row.id)).toEqual(['rack', 'lamps', 'ac', 'vmc', 'google-home'])
     const rows = visibleRows(tree.children, ['rack', 'cameras'], period)
     expect(rows.map((row) => [row.id, row.depth])).toEqual([
       ['rack', 0],
@@ -89,6 +89,7 @@ describe('rowOf et visibleRows', () => {
       ['lamps', 0],
       ['ac', 0],
       ['vmc', 0],
+      ['google-home', 0],
     ])
   })
 })
@@ -137,6 +138,16 @@ describe('yearEstimate : une estimation par an et sa méthode', () => {
     expect(yearEstimate(leaf({ id: 'vmc', watts: null }), now)).toBeNull()
   })
 
+  it('la machine à laver (un cycle mesuré × lavages par an + veille) et les appareils estimés (puissance × 8 760 heures)', () => {
+    const washer = yearEstimate(leaf({ id: 'washer', watts: 1 }), now)!
+    expect(washer.kwh).toBeCloseTo(0.651 * 35 + 0.00022 * 8760)
+    expect(washer.method).toContain('11 décembre 2026')
+    const home = yearEstimate(leaf({ id: 'google-home', watts: 2 }), now)!
+    expect(home.kwh).toBeCloseTo(17.52)
+    expect(home.method).toContain('Google Home')
+    expect(yearEstimate(leaf({ id: 'google-home', watts: null }), now)).toBeNull()
+  })
+
   it('le chauffage et les pompes à chaleur : une constante saisonnière', () => {
     expect(yearEstimate(leaf({ id: 'heating' }), now)).toMatchObject({ kwh: 280 })
     expect(yearEstimate(leaf({ id: 'ac' }), now)).toMatchObject({ kwh: 2300 })
@@ -167,8 +178,8 @@ describe('EnergyTable : le « i » de l’estimation par an', () => {
   it('un clic sur « i » montre la méthode sous la ligne, un second la cache ; une ligne sans estimation n’a pas de « i »', () => {
     render(<EnergyTable tree={tree} period={period} periodLabel="Sur 7 jours" />)
     const infos = screen.getAllByRole('button', { name: 'Comment cette estimation est calculée' })
-    // Baie réseau, pompes à chaleur, VMC : trois estimations, pas les lampes.
-    expect(infos).toHaveLength(3)
+    // Baie réseau, pompes à chaleur, VMC, Google Home : quatre estimations, pas les lampes.
+    expect(infos).toHaveLength(4)
     expect(screen.queryByText(/Puissance du moment/)).toBeNull()
     fireEvent.click(infos[0])
     expect(infos[0].getAttribute('aria-expanded')).toBe('true')

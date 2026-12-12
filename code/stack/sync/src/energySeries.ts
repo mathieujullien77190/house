@@ -4,9 +4,9 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { AC_LINKY_RATIO } from './acEnergy.ts'
 import { HEATER_WATTS } from './heatingEnergy.ts'
-import { DESK_DEVICE, FRIDGE_DEVICE, HEATING_DEVICE, HEATING_MEASURED_SINCE_KEY, RACK_DEVICE, WASHER_DEVICE } from './rackEnergy.ts'
+import { DESK_DEVICE, FRIDGE_DEVICE, HEATING_DEVICE, HEATING_MEASURED_SINCE_KEY, RACK_DEVICE, TV_DEVICE, WASHER_DEVICE } from './rackEnergy.ts'
 
-export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge' | 'desk' | 'washer'
+export type EnergySource = 'cameras' | 'lamps' | 'machine' | 'ac' | 'heating' | 'rack' | 'fridge' | 'desk' | 'washer' | 'tv'
 
 /** Un point : la source, le début de l'heure (secondes depuis 1970), l'énergie (Wh) et le coût (€) de cette heure. */
 export interface EnergyPoint {
@@ -26,10 +26,11 @@ export const HEATING_RUNS_MAX_SECONDS = 8 * 24 * HOUR_SECONDS + HOUR_SECONDS
 const HOURLY: { source: EnergySource; table: string; where: string }[] = [
   { source: 'cameras', table: 'camera_energy', where: '1 = 1' },
   { source: 'lamps', table: 'lamp_energy', where: '1 = 1' },
-  { source: 'machine', table: 'machine_energy', where: `device NOT IN ('${RACK_DEVICE}', '${HEATING_DEVICE}', '${FRIDGE_DEVICE}', '${DESK_DEVICE}', '${WASHER_DEVICE}')` },
+  { source: 'machine', table: 'machine_energy', where: `device NOT IN ('${RACK_DEVICE}', '${HEATING_DEVICE}', '${FRIDGE_DEVICE}', '${DESK_DEVICE}', '${WASHER_DEVICE}', '${TV_DEVICE}')` },
   { source: 'fridge', table: 'machine_energy', where: `device = '${FRIDGE_DEVICE}'` },
   { source: 'desk', table: 'machine_energy', where: `device = '${DESK_DEVICE}'` },
   { source: 'washer', table: 'machine_energy', where: `device = '${WASHER_DEVICE}'` },
+  { source: 'tv', table: 'machine_energy', where: `device = '${TV_DEVICE}'` },
   { source: 'heating', table: 'machine_energy', where: `device = '${HEATING_DEVICE}'` },
   { source: 'rack', table: 'machine_energy', where: `device = '${RACK_DEVICE}'` },
   { source: 'ac', table: 'ac_energy', where: '1 = 1' },
