@@ -65,7 +65,7 @@ import type { AntiTheft } from '../services/antiTheftService.ts'
 import type { WifiGuard } from '../services/wifiGuardService.ts'
 import type { Vacation } from '../services/vacationService.ts'
 import type { ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
-import { alertOf } from '../lib/aiAlerts.ts'
+import { alertOf, isHouseholdClip } from '../lib/aiAlerts.ts'
 import { recapsRouter } from './recaps.ts'
 import type { RecapStore } from '../lib/recapStore.ts'
 import type { AiChatStore } from '../lib/aiChatStore.ts'
@@ -213,10 +213,16 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(camerasRouter(services.cameras))
   // Un clip où le scan voit un humain, un autre animal ou quelque chose d'inhabituel (pas un chat ni un oiseau) : une alerte dans le chat IA (une alerte ratée ne gêne jamais le marquage).
   const aiChat = services.aiChat ?? null
+  // L'absence et le mode vacances, pour taire les humains vus quand on est là (`isHouseholdClip`).
+  const awayStates = (): { active: boolean; since: number | null }[] => {
+    const absence = services.absence?.get()
+    const vacation = services.vacation?.get()
+    return [...(absence ? [{ active: absence.away, since: absence.since }] : []), ...(vacation ? [{ active: vacation.enabled, since: vacation.since }] : [])]
+  }
   router.use(
     eventsRouter(services.events, services.files, (id, kind, note) => {
       const text = alertOf(id, kind, note)
-      if (!aiChat || !text || services.claudeAutomations?.get().alerts === false) return
+      if (!aiChat || !text || services.claudeAutomations?.get().alerts === false || isHouseholdClip(id, kind, awayStates())) return
       try {
         aiChat.notify(text)
       } catch {

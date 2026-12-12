@@ -111,6 +111,27 @@ test('les interrupteurs de Claude : alertes coupées, pas de message ; clips vid
   assert.deepEqual(stored, [id])
 })
 
+test('un humain filmé quand la maison est « présent » : pas d’alerte ; parti ou en vacances : alerte', async () => {
+  const notes: string[] = []
+  const aiChat = { notify: (text: string) => void notes.push(text) } as unknown as AiChatStore
+  const events = { markClaude: (_id: string, kind: string, note: string) => ({ kind, note, model: 'm', at: 1, decision: null }) } as unknown as EventsService
+  const state = { away: false, vacation: false }
+  const absence = { get: () => ({ away: state.away, since: state.away ? 1000 : null }) } as unknown as Services['absence']
+  const vacation = { get: () => ({ enabled: state.vacation, since: state.vacation ? 1000 : null }) } as unknown as Services['vacation']
+  await withServer(routerApp(createRoutes(KEY, { ...services, events, aiChat, absence, vacation })), async (url) => {
+    const mark = () => call(`${url}/clips/1796114472.6-potager/claude`, 'PUT', { kind: 'person', note: 'un homme', model: 'm' }, { 'X-House-Key': KEY })
+    assert.equal((await mark()).status, 200)
+    assert.equal(notes.length, 0)
+    state.away = true
+    await mark()
+    assert.equal(notes.length, 1)
+    state.away = false
+    state.vacation = true
+    await mark()
+    assert.equal(notes.length, 2)
+  })
+})
+
 test('sans service des câbles, /cables n’est pas monté', async () => {
   const without: Services = { ...services, cables: undefined }
   await withServer(routerApp(createRoutes(KEY, without)), async (url) => {

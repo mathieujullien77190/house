@@ -1,7 +1,7 @@
 // Tests des alertes du chat IA : node --test (npm test).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { alertOf, clipOfId, isBirdNote, isCatNote, kindOfNote } from './aiAlerts.ts'
+import { alertOf, clipOfId, isBirdNote, isCatNote, isHouseholdClip, kindOfNote } from './aiAlerts.ts'
 
 test('un chat se reconnaît à sa note', () => {
   for (const note of ['chat roux', 'Deux chats', 'une chatte', 'chatons dans la cour']) assert.equal(isCatNote(note), true, note)
@@ -44,4 +44,20 @@ test('le message d’alerte : humain, autre animal, autre ; ni chat ni oiseau', 
   assert.equal(alertOf(`${at}-portail`, 'bird', 'pie'), null)
   assert.equal(alertOf(`${at}-portail`, 'animal', '2 merles'), null)
   assert.equal(alertOf('inattendu', 'person', 'x'), null)
+})
+
+test('un humain quand on est présent n’est pas signalé ; les autres catégories le sont toujours', () => {
+  const id = '1000.5-portail'
+  const here = { active: false, since: null }
+  assert.equal(isHouseholdClip(id, 'person', [here, here]), true)
+  assert.equal(isHouseholdClip(id, 'animal', [here]), false)
+  assert.equal(isHouseholdClip(id, 'other', [here]), false)
+  // Parti ou en vacances avant le clip (ou depuis une date inconnue) : l’alerte passe ; départ après le clip : tue.
+  assert.equal(isHouseholdClip(id, 'person', [{ active: true, since: 1000 }]), false)
+  assert.equal(isHouseholdClip(id, 'person', [here, { active: true, since: 900 }]), false)
+  assert.equal(isHouseholdClip(id, 'person', [{ active: true, since: null }]), false)
+  assert.equal(isHouseholdClip(id, 'person', [{ active: true, since: 1001 }]), true)
+  // États inconnus ou identifiant inattendu : rien n’est tu.
+  assert.equal(isHouseholdClip(id, 'person', []), false)
+  assert.equal(isHouseholdClip('inattendu', 'person', [here]), false)
 })

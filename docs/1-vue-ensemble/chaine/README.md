@@ -115,7 +115,7 @@ Le Claude du mini PC lit les clips par House API avec **sa propre clé**, qui ne
 
 1. Dès qu'un clip est définitif (copié et étiqueté, 1 à 2 minutes après sa fin), le **scan** le découpe en planches d'images et demande à Claude ce qu'il voit : humain, oiseau, chat, autre animal, autre, ou rien.
 2. Un clip repéré est marqué dans House API : il prend la **couleur de sa catégorie** dans la frise, et il est **gardé** (jamais effacé par le ménage).
-3. Un humain, un autre animal ou autre chose d'inhabituel donne aussi une **alerte** dans le chat de Claude (pas un chat ni un oiseau).
+3. Un humain, un autre animal ou autre chose d'inhabituel donne aussi une **alerte** dans le chat de Claude (pas un chat ni un oiseau, ni un humain quand on est présent).
 4. Le **chat** et les **récaps** (8 h et 20 h) passent aussi par House API.
 
 Détail : [scan des clips par Claude](../../2-cameras/cameras-claude/README.md), [chat de Claude](../../4-applications/webapp/webapp-chat/README.md).

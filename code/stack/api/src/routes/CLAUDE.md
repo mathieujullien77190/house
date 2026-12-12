@@ -140,10 +140,10 @@ Fichiers : `services/heatingService.ts`, `lib/heatingSettings.ts`, `heatingLog.t
 
 ## Chat de Claude et récaps (`/ai`, `/recaps`)
 
-Fichiers : `routes/ai.ts`, `routes/recaps.ts`, `lib/aiChatStore.ts`, `lib/recapStore.ts`, `lib/aiAlerts.ts`. Le chat de la WebApp discute avec le Claude du mini PC (`claude -p`, lecture seule, hors Docker : `../../../remote/README.md`). L'API écrit les documents `ai-chat` et `ai-recaps` pour l'utilisateur et pour ce service, jamais d'elle-même.
+Fichiers : `routes/ai.ts`, `routes/recaps.ts`, `lib/aiChatStore.ts`, `lib/recapStore.ts`, `lib/aiAlerts.ts`. Le chat de la WebApp discute avec le Claude du mini PC (`claude -p`, lecture seule, hors Docker : `../../../remote/README.md`). L'API écrit les documents `ai-chat` et `ai-recaps` pour l'utilisateur et pour ce service ; d'elle-même, elle n'ajoute au chat que les alertes des caméras.
 
 - **Une seule conversation, une seule question ouverte à la fois** (409 sinon). `progress` n'est gardé qu'en mémoire. 409 du service : la question n'est plus ouverte (annulée), il arrête Claude.
-- **Alertes des caméras** : après chaque `PUT /clips/:id/claude`, un clip `person`, `animal` ou `other` ajoute un message de Claude ; **pas d'alerte** pour `cat` ni `bird` (y compris un ancien `animal` dont la note le dit). Une alerte ratée est avalée : le clip reste repéré. Coupée par l'interrupteur `alerts`.
+- **Alertes des caméras** : après chaque `PUT /clips/:id/claude`, un clip `person`, `animal` ou `other` ajoute un message de Claude ; **pas d'alerte pour un humain quand la maison est « présent »** (ni « Je pars » ni mode vacances, `isHouseholdClip`, jugé au moment du marquage : ni un clip d'avant le départ, ni un clip d'absence marqué après le retour) ; **pas d'alerte** pour `cat` ni `bird` (y compris un ancien `animal` dont la note le dit). Une alerte ratée est avalée : le clip reste repéré. Coupée par l'interrupteur `alerts`.
 - **Récaps** : même sorte et même période : remplace l'ancien ; un point au texte identique garde sa note. `focus` est la **mémoire de Claude**, réécrite à chaque récap (absente : l'ancienne est gardée).
 
 ## Automatisations (onglet de la WebApp)

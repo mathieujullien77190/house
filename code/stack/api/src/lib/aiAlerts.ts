@@ -25,6 +25,16 @@ export const clipOfId = (id: string): { at: number; camera: string } | null => {
   return match ? { at: Number(match[1]), camera: match[2] } : null
 }
 
+/**
+ * Un humain filmé quand la maison est « présent » (ni « Je pars », ni mode vacances) : quelqu'un de la maison, pas d'alerte. De même pour un clip
+ * d'avant le départ, repéré après. `states` : ces deux états ; vide (inconnus), rien n'est tu.
+ */
+export const isHouseholdClip = (id: string, kind: ClaudeKind, states: { active: boolean; since: number | null }[]): boolean => {
+  const clip = clipOfId(id)
+  if (kind !== 'person' || !clip || states.length === 0) return false
+  return !states.some((state) => state.active && (state.since === null || clip.at >= state.since))
+}
+
 /** L'icône et le nom de chaque catégorie dans l'alerte (les mêmes que la WebApp). */
 const KIND_TEXT: Record<ClaudeKind, string> = { person: '👤 Humain', bird: '🐦 Oiseau', cat: '🐈 Chat', animal: '🦊 Autre animal', other: '❓ Autre' }
 const KIND_DEFAULT: Record<ClaudeKind, string> = { person: 'une personne', bird: 'un oiseau', cat: 'un chat', animal: 'un animal', other: 'quelque chose d’inhabituel' }

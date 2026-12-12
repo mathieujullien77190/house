@@ -72,6 +72,7 @@ Chaque fois que Claude regarde un clip, une ligne est ajoutée à la table `clau
 ## Les alertes
 
 - Un clip où Claude voit un **humain**, un **autre animal** ou **autre chose d'inhabituel** ajoute un message dans le **chat de Claude**, avec la catégorie et son icône, par exemple : « 🚨 🦊 Autre animal · potager · 22:05 : renard. Voir le clip ».
+- **Un humain vu quand la maison est « État : présent »** (ni « Je pars », ni mode vacances) ne donne pas d'alerte : c'est quelqu'un de la maison. Son clip reste repéré et gardé. La nuit à la maison compte aussi comme présent.
 - **Pas d'alerte** pour un chat ni pour un oiseau : ils passent tous les jours ; leurs clips restent repérés (gardés, de leur couleur sur la frise).
 - Le lien « Voir le clip » ouvre la caméra sur ce clip.
 - Le bouton de Claude (barre ou rond en bas à droite) porte une **pastille** avec le nombre de messages pas vus.

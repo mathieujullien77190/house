@@ -131,7 +131,7 @@ Trois lignes :
 |---|---|---|
 | **Scan des clips** | « Claude regarde chaque nouveau clip pour dire ce qu’il voit (personne, oiseau, chat…) et nomme les clips sauvegardés. » Sur OFF, plus aucun appel automatique à Claude pour les caméras : les nouveaux clips ne sont plus repérés, nommés ni supprimés, et ils ne seront pas repris au rallumage | ON |
 | **Récaps de la nuit et de la journée** | « À 8 h et à 20 h, dans le chat de Claude. » Sur OFF, le Claude du mini PC ne fait plus de récap | ON |
-| **Alertes des caméras** | « Un humain, un autre animal ou quelque chose d’inhabituel vu par Claude : un message dans le chat (pas pour un chat ni un oiseau). » Sur OFF, plus aucune alerte n'arrive dans le chat ; les clips restent repérés | ON |
+| **Alertes des caméras** | « Un humain (seulement si absent ou en vacances), un autre animal ou quelque chose d’inhabituel vu par Claude : un message dans le chat (pas pour un chat ni un oiseau). » Sur OFF, plus aucune alerte n'arrive dans le chat ; les clips restent repérés | ON |
 | **Supprimer les clips vides** | « Un clip où Claude est sûr de ne voir ni personne ni animal (ou, orange ou vert, un doute) est supprimé, avec son événement. Jamais un clip sauvegardé, repéré ou en cours. » Toutes les couleurs comptent (orange, violet, bleu, vert) Sur OFF, le scan continue mais rien n'est supprimé | ON |
 
 Les récaps : [Récaps de Claude](../webapp-recaps/README.md). Le chat et ses alertes : [Chat de Claude](../webapp-chat/README.md). Le scan des clips : [Claude et les clips](../../../2-cameras/cameras-claude/README.md).

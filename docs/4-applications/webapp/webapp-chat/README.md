@@ -59,7 +59,7 @@ Quand le scan des clips voit un **humain** (👤), un **autre animal** (🦊) ou
 
 « 🚨 **🦊 Autre animal · potager · 30/11/2026 22:05** : renard. Voir le clip »
 
-« Voir le clip » ouvre la caméra sur ce clip. Les chats et les oiseaux passent tous les jours : ils ne donnent pas d'alerte (le clip reste repéré, jaune ou cyan sur la frise, et gardé). Une alerte arrive 1 à 3 minutes après la fin du clip, une fois regardé (voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md)).
+« Voir le clip » ouvre la caméra sur ce clip. **Un humain vu quand la maison est « État : présent »** (ni « Je pars », ni mode vacances) ne donne pas d'alerte : c'est quelqu'un de la maison. Les chats et les oiseaux passent tous les jours : ils ne donnent pas d'alerte (le clip reste repéré, jaune ou cyan sur la frise, et gardé). Une alerte arrive 1 à 3 minutes après la fin du clip, une fois regardé (voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md)).
 
 Les alertes se coupent dans l'onglet Automatisations, groupe « Claude », ligne « Alertes des caméras » ([Automatisations](../webapp-automatisations/README.md)).
 
