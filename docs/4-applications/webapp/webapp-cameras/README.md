@@ -52,7 +52,7 @@ Les modes pluie, brouillard, vent et yeux sont expliqués dans [Météo et yeux]
 
 ### Le pied de la vignette
 
-Sous le nom, le dernier événement de la caméra : « Dernier : person · 25/10/2026 14:51 · 15 s » (l'étiquette du mouvement, le début du **clip** et sa durée ; la durée n'apparaît qu'une fois la vidéo lue). Sans événement : « Aucun événement ».
+Sous le nom, le dernier événement de la caméra : « Dernier : person · 25/10/2026 14:51 · 15 s » (l'étiquette du mouvement, le début du **clip** et sa durée ; la durée n'apparaît qu'une fois la vidéo lue). Sans événement : « Aucun événement ». La caméra du salon n'a pas de ligne du tout (elle n'a ni clip ni événement).
 
 - **« Non lu »** : le clip n'a encore été ouvert sur **aucun** appareil. La pastille a la **couleur du mouvement** : humain rouge, oiseau cyan, chat jaune, autre animal marron, autre fuchsia, yeux violet, mouvement ordinaire orange.
 - **« Lu ✓ »** (gris) : il a été ouvert, ici ou sur un autre appareil.

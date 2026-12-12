@@ -10,7 +10,7 @@ Grille du direct de toutes les caméras : `CameraMosaic` + `LiveTile`, une `Came
 
 ## Mise en page
 
-Le portail et le salon forment une colonne à part (`BOTTOM_STACK_CAMERAS`, colonne 1 de la seconde rangée) : le salon est collé sous le portail même quand le pommier-inverse, en portrait, rend la rangée haute. L'ordre (`MOSAIC_ORDER`) et le placement (`GRID_CLASS`, `PLACEMENT`, `STACK_CAMERAS`, `RIGHT_STACK_CAMERAS`) sont dans `constants.ts` : une colonne sous 1024 px, trois dès `lg:`. Contraintes à ne pas casser :
+Le portail et le salon forment une colonne à part (`BOTTOM_STACK_CAMERAS`, colonne 1 de la seconde rangée) : le salon est collé sous le portail (sa vignette n'a pas de pied « Aucun événement » : `LiveTile`, pas de clip ni d'événement) même quand le pommier-inverse, en portrait, rend la rangée haute. L'ordre (`MOSAIC_ORDER`) et le placement (`GRID_CLASS`, `PLACEMENT`, `STACK_CAMERAS`, `RIGHT_STACK_CAMERAS`) sont dans `constants.ts` : une colonne sous 1024 px, trois dès `lg:`. Contraintes à ne pas casser :
 
 - **Colonnes 1 et 3 de la même largeur** (`--col1`, posé par `lib/useStackWidth.ts` qui mesure) quand l'extérieur est en portrait : deux paysage empilés doivent égaler la hauteur du portrait (`--big-h`, `TILE_PORTRAIT_CLASS`).
 - Si la colonne 2 est en portrait, elle a exactement la largeur du portrait (`GRID_PORTRAIT_MIDDLE_CLASS`), sinon du vide s'ajoute.

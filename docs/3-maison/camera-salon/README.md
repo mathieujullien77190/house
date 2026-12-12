@@ -2,7 +2,7 @@
 
 # Caméra du salon (ESP32)
 
-Une petite **carte ESP32-S3 avec caméra** (la carte de l'ancien projet de mangeoire), qui sert de **neuvième caméra** de la maison : la caméra **« salon »**. Elle est dans la maison (elle regarde une pièce où rien ne bouge d'habitude) : elle montre son **direct** comme les autres caméras et **repère un mouvement tout le temps** (pour l'instant ; plus tard, seulement quand la maison est vide ou en vacances).
+Une petite **carte ESP32-S3 avec caméra** (la carte de l'ancien projet de mangeoire), qui sert de **neuvième caméra** de la maison : la caméra **« salon »**. Elle est dans la maison (elle regarde une pièce où rien ne bouge d'habitude) : elle montre son **direct** comme les autres caméras et **repère un mouvement**, tant que l'interrupteur **Détection d'intrusion** est activé.
 
 Elle ne commande plus de servos : le programme de la carte a été refait pour ne faire que la caméra.
 
@@ -12,7 +12,7 @@ Elle ne commande plus de servos : le programme de la carte a été refait pour n
 - **Une photo gardée** : une photo **toutes les 5 secondes** (deux fois plus souvent que les autres caméras), gardée le temps réglé (onglet Base de House Sync, table des images).
 - **La détection de mouvement**, très simple : House Sync demande à la carte, chaque seconde, quelle part de l'image a changé depuis la seconde d'avant. Si c'est plus que le seuil, c'est un **mouvement** ; il se termine après 5 secondes calmes. Chaque mouvement est noté dans l'onglet Base (table `feeder_motion` : début, fin et part maximale de l'image changée).
 - **Lumières et volets** : quand une lampe s'allume ou s'éteint (10 secondes) ou qu'un volet reçoit un ordre (40 secondes), le mouvement n'est pas compté : la lumière ou le volet change l'image sans que personne ne bouge. Cela évite aussi que l'alerte intrusion, qui allume puis remet les lampes, se relance toute seule.
-- **Tout le temps, pour l'instant** : la détection tourne en permanence, que la maison soit vide ou non. Un mouvement s'affiche sur la vidéo par une pastille rouge « Mouvement détecté » et chaque mouvement est noté dans la base. Plus tard, elle ne tournera que quand le bouton **Je pars** (onglet Home) ou le **mode vacances** est actif.
+- **Seulement avec la détection d'intrusion** : la caméra ne marche que quand l'interrupteur **Détection d'intrusion** (onglet Automatisations, groupe Absence) est activé. **Coupé, elle est éteinte** : pas de direct (la vignette affiche « caméra éteinte »), pas de photo, pas de détection. Les boutons **Je pars** et **mode vacances** l'activent tout seuls. Activée, un mouvement s'affiche sur la vidéo par une pastille rouge « Mouvement détecté » et chaque mouvement est noté dans la base.
 - **Rien d'enregistré** : pas de vidéo, pas de clip, pas d'analyse par Claude.
 
 ## Régler la sensibilité

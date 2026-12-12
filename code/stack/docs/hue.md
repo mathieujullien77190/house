@@ -57,3 +57,7 @@ Le nom (`name`) est celui du pont (lampe, scène, interrupteur, détecteur), rec
 **Limites connues.** Le journal ne voit pas ce qui se passe quand House Sync est arrêté ou redémarre (les quelques secondes d'un `docker compose up --build sync`). Le pont n'envoie pas de rappel de ce qu'on a manqué. Une rafale d'événements (19 lampes d'un coup) fait 19 lignes.
 
 La consommation estimée des lampes (champ `watts` de `GET /hue`, `api/src/lib/hueWatts.ts` : puissance max du modèle `modelid`, veille 0,4 W, courbe de luminosité approchée) est cumulée par House Sync dans la table `lamp_energy` (`sync/src/CLAUDE.md`).
+
+## La lampe Perruche suit le soleil
+
+`api/src/services/perrucheLampService.ts` : la lampe 26 (« Perruche », volière) monte de `bri` 1 à 254 **30 min avant le lever** (`lib/sun.ts`) et descend jusqu'à l'extinction **30 min après le coucher**, chacune par **un seul ordre de transition de 30 min** (`transition` 18000, faite par le pont). Document `perruche-lamp` `{morning, evening}` (un jour fait par événement), un tour par minute, rattrapage de 10 min, lampe déjà dans l'état voulu ou injoignable : pas touchée. La règle du détecteur de la cage (« Capteur perruche », `SENSOR_RULE`) est activée par `setAutomation` **seulement de coucher + 1 h à lever - 30 min** (`lampIsOff`), coupée sinon. Les règles à heure fixe « Allume perruche 8h » et « Eteind perruche 18h » sont coupées (elles se battraient avec la transition). Exception voulue à « jamais la volière » ; pas d'interrupteur.

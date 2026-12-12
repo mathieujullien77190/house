@@ -6,7 +6,7 @@ Conteneurs Docker (`docker-compose.yml` : `certs`, `go2rtc`, `motion`, `sync` (8
 
 - Un seul `go2rtc` et un seul `motion` pour toutes les caméras (ordre d'affichage : `sync/src/cameraOrder.ts`). Segments et clips partagent les mêmes dossiers (`data/recordings/<caméra>`, `data/clips`).
 - Réglage : `CAMERAS` du compose (défaut : les quatre en service ; le `.env` y ajoute les nouvelles une fois branchées) ; flux dans `go2rtc/go2rtc.yaml` (`go2rtc/CLAUDE.md`) ; adresse et compte dans `.env` (`CAMERA2_*` à `CAMERA8_*`) ; port PoE dans `SWITCH_PORTS` (switch 1) ou `SWITCH2_PORTS` (switch 2, `api/src/routes/CLAUDE.md`) ; zoom optique des RLC-811A dans `CAMERA_ZOOMS` (l'API lit aussi `CAMERA7_*` ; tant qu'une caméra est zoomée, et 20 s après le retour au grand angle, l'API met en pause ses analyses dans `motion`).
-- **Salon** (`salon`) : une neuvième caméra, une carte ESP32 sans enregistreur (direct, photos, mouvement ; pour l'instant tout le temps) : `camera-salon/CLAUDE.md`, `sync/src/CLAUDE.md`. Hors `CAMERAS`.
+- **Salon** (`salon`) : une neuvième caméra, une carte ESP32 sans enregistreur (direct, photos, mouvement ; seulement quand l'interrupteur « Détection d'intrusion » est activé) : `camera-salon/CLAUDE.md`, `sync/src/CLAUDE.md`. Hors `CAMERAS`.
 - Plusieurs machines : `RECORDER_URLS` (House Sync) et `GO2RTC_URLS` (API), une unité go2rtc + motion par machine.
 
 **Sur le mini PC, ce dossier s'appelle `~/house/code/phase0`** (ancien nom jamais renommé : `power/` et `remote/` (le compte `claude`) en dépendent). Ce n'est pas un dépôt git, on y envoie les fichiers à la main. Copie lecture seule du dépôt : `~/house-repo`.

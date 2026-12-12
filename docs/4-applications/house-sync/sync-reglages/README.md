@@ -119,6 +119,13 @@ Le bloc « Invité » décide de ce que permet la page [Chez Matou](../../chez-m
 
 Le changement vaut aussitôt : la page invité relit ces interrupteurs à chaque demande. Dessous, l'adresse de la page (`https://chezmatou.local:8080/chezmatou`, sans la clé) et le rappel : « La clé de la page (LAN_KEY) reste dans le .env du mini PC : elle n'est jamais affichée ici. » Le lien complet avec la clé est dans le QR code de l'onglet [Invité](../../webapp/webapp-invite/README.md) de la WebApp.
 
+## Alerte d'intrusion
+
+Après une intrusion (le bouton rouge de Home, ou la détection d'intrusion du salon), **le fond de la WebApp et celui de House Sync passent au rouge** et le restent jusqu'à ce que tu les remettes à zéro ici.
+
+- Une ligne dit « Intrusion le … : le fond est rouge. » ou « Aucune intrusion : le fond est normal. ».
+- Le bouton **Remettre le fond à zéro** (grisé quand il n'y a rien à remettre) rend aux deux pages leur fond normal, au plus 15 secondes plus tard sur celle qui est ouverte.
+
 ## Allumage au coucher du soleil
 
 - « Allumer les lampes au coucher du soleil » : Activé (au départ) / Coupé. Aide : « Chaque jour, le salon, la cuisine et l'entrée s'allument à pleine puissance. House Sync calcule l'heure du coucher (le pont Hue n'a pas de position). »

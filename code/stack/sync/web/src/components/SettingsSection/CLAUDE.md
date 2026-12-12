@@ -1,6 +1,6 @@
 # SettingsSection – l'onglet Réglages
 
-**Tous** les réglages de House Sync, en blocs repliables, **tous fermés à l'ouverture** : un bloc par caméra (titre = son nom), **Page invité** (`LanAccess`, `../LanAccess/CLAUDE.md`), **Allumage au coucher du soleil** (`../SunsetLights/CLAUDE.md`), **Volets** (`../ServosSettings/CLAUDE.md`). Chaque clic ou curseur relâché est enregistré tout de suite (seulement si la valeur a changé) ; un échec s'affiche. Effet côté service et valeurs : `../../../../src/CLAUDE.md`.
+**Tous** les réglages de House Sync, en blocs repliables, **tous fermés à l'ouverture** : un bloc par caméra (titre = son nom), **Page invité** (`LanAccess`, `../LanAccess/CLAUDE.md`), **Alerte d'intrusion** (`IntrusionAlert` : depuis quand le fond est rouge et le bouton « Remettre le fond à zéro » ; l'état et la remise à zéro viennent de `useIntrusionAlert` dans `App`, `POST /api/intrusion-alert/reset`), **Allumage au coucher du soleil** (`../SunsetLights/CLAUDE.md`), **Volets** (`../ServosSettings/CLAUDE.md`). Chaque clic ou curseur relâché est enregistré tout de suite (seulement si la valeur a changé) ; un échec s'affiche. Effet côté service et valeurs : `../../../../src/CLAUDE.md`.
 
 ## Un bloc par caméra
 

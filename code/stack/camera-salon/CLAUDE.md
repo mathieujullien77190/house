@@ -7,7 +7,7 @@ Programme PlatformIO de la carte (caméra seule, dans la maison). Hors Docker : 
 ## Routes HTTP
 
 - **Port 80** (`WebServer`, mono-tâche) : `/` une image qui se rafraîchit, `/capture` une image JPEG (qualité 80), `/diff?px=<1-255>` la part de l'image (0 à 1) **qui a changé depuis l'appel précédent** : image réduite à 80 x 60 en niveaux de gris (un point sur quatre, RGB565 octet de poids fort en premier), un point compte au-delà de `px` (25 pour House Sync) ; le premier appel rend 0, un capteur JPEG répond 501. Bruit à vide mesuré : sous 0,001.
-- **Port 81** : `/stream`, le flux MJPEG, **dans sa propre tâche** (`streamTask`, un client à la fois : go2rtc, qui n'ouvre qu'une connexion). Le port 80 reste libre pendant le flux. Une même exclusion (`cameraLock`) protège la caméra entre le flux, `/capture` et `/diff`. Environ 3 à 5 images/s en 320 x 240.
+- **Port 81** : `/stream`, le flux MJPEG (qualité JPEG 60 ; elle était à 12, trop basse : le direct était bien moins net que les photos de `/capture`, à 80), **dans sa propre tâche** (`streamTask`, un client à la fois : go2rtc, qui n'ouvre qu'une connexion). Le port 80 reste libre pendant le flux. Une même exclusion (`cameraLock`) protège la caméra entre le flux, `/capture` et `/diff`. Environ 3 à 5 images/s en 320 x 240.
 
 ## Commandes
 

@@ -66,6 +66,14 @@ House Sync calcule lui-même le coucher du soleil et fait allumer **à pleine pu
 - Un redémarrage ne répète pas l'allumage du jour.
 - Il s'active ou se coupe dans les réglages de House Sync (bloc « Allumage au coucher du soleil », qui montre la prochaine heure prévue) : voir [Réglages de House Sync](../../4-applications/house-sync/sync-reglages/README.md).
 
+### La lampe de la perruche suit le soleil
+
+- **Le matin**, 30 minutes avant le lever du soleil, la lampe de la cage s'allume à sa luminosité minimale puis **monte progressivement jusqu'à la pleine luminosité en 30 minutes**.
+- **Le soir**, 30 minutes après le coucher du soleil, elle **descend progressivement jusqu'à l'extinction en 30 minutes**.
+- C'est le pont qui fait chaque transition : elle se termine même si House s'arrête entre-temps. Une fois par jour ; si House était arrêté à l'heure prévue, il rattrape jusqu'à 10 minutes après, jamais plus tard. Une lampe déjà dans l'état voulu n'est pas touchée.
+- **Le détecteur de mouvement de la cage** (la règle « Capteur perruche », qui rallume la lampe quand quelque chose bouge) n'est **activé que lorsque la lampe est effectivement éteinte** : de la fin de la descente du soir jusqu'au début de la montée du matin. Le reste du temps il est coupé, pour qu'un mouvement ne rallume pas la lampe pendant la descente.
+- C'est la seule automatisation qui commande la lampe de la volière (les autres ne la touchent jamais). Elle n'a pas d'interrupteur pour l'instant. Elle remplace les règles à heure fixe du pont « Allume perruche 8h » et « Eteind perruche 18h », qui sont coupées.
+
 ### L'extinction en douceur de la perruche
 
 Depuis l'onglet Lumière, la lampe de la cage peut s'éteindre progressivement en 15 minutes (bouton « Éteindre la lumière en 15 min »). C'est le pont qui fait la transition et l'extinction : elle a lieu même si House s'arrête entre-temps. Annuler rend la luminosité d'avant.
