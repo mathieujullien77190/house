@@ -43,6 +43,7 @@ Un « – » veut dire « inconnu ». Si la box ne répond pas : **La box ne ré
 En bas du bloc WiFi, sous un trait, **WiFi invité** : « Le réseau pour les invités de la box. Le mot de passe n'est lu qu'à ta demande. »
 
 - **Afficher le mot de passe** : lit sur la box le **Nom du réseau**, le **Mot de passe** et, si la box limite le nombre d'appareils, **Appareils** (par exemple « 2 / 10 »). Pendant la lecture : « Lecture du mot de passe… ».
+- **QR code** : affiché avec le mot de passe. L'appareil photo du téléphone le scanne et rejoint le WiFi invité sans rien taper. Il n'apparaît pas si la box ne donne pas le nom du réseau.
 - **Copier** : copie le mot de passe ; le bouton dit **Copié** ensuite.
 - **Masquer** : efface le mot de passe de l'écran ; il n'est gardé nulle part et ne se relit jamais tout seul.
 - **La box n'a pas de WiFi invité.** : aucun réseau invité n'est créé sur la box.

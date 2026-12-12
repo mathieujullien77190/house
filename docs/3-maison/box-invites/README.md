@@ -18,7 +18,7 @@ Dans [l'onglet Box](../../4-applications/webapp/webapp-box/README.md) :
 - la ligne : état, adresse IP publique, débits descendant et montant ;
 - l'**interrupteur du Wi-Fi** : le couper demande une confirmation (on perd aussitôt les appareils en Wi-Fi, téléphone compris s'il n'est pas sur la 4G) ;
 - les **appareils du réseau** (ceux de la maison et les baux statiques) avec leur état, leur adresse, leur type et la **force du signal Wi-Fi** (3 barres vertes dès −60 dBm, 2 orange jusqu'à −72 dBm, 1 rouge en dessous) ;
-- le **Wi-Fi invité** de la box : nom et mot de passe, lus à la demande pour les copier.
+- le **Wi-Fi invité** de la box : nom et mot de passe, lus à la demande pour les copier, avec un **QR code** à scanner pour s'y connecter.
 
 Si l'application House n'a pas le droit de lire les stations Wi-Fi, une ligne le dit et les signaux restent vides. Box muette : « La box ne répond pas. ».
 

@@ -5,6 +5,12 @@ export const HIDE_LABEL = 'Masquer'
 export const COPY_LABEL = 'Copier'
 export const COPIED_TEXT = 'Copié'
 export const LOADING_TEXT = 'Lecture du mot de passe…'
+export const QR_LABEL = 'QR code du WiFi invité'
+export const QR_HINT = 'Scanne avec l’appareil photo du téléphone pour rejoindre le WiFi invité.'
+/** Modules noirs sur fond blanc, avec marge : lisible en clair comme en sombre. */
+export const QR_BOX_CLASS = 'self-center rounded-lg bg-white p-3'
+export const QR_SIZE = 200
+export const QR_MARGIN = 2
 export const NONE_TEXT = 'La box n’a pas de WiFi invité.'
 export const ERROR_TEXT = 'La box ne répond pas ou refuse de donner le mot de passe.'
 export const LABELS = { ssid: 'Nom du réseau', password: 'Mot de passe', usage: 'Appareils' } as const

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Button, SpecList } from '@house/ui'
 import { ApiError, fetchGuestWifi } from '@/lib/api'
 import type { GuestWifi as GuestWifiData } from '@/types'
@@ -15,10 +16,16 @@ import {
   LOADING_TEXT,
   NONE_TEXT,
   NOTE_CLASS,
+  QR_BOX_CLASS,
+  QR_HINT,
+  QR_LABEL,
+  QR_MARGIN,
+  QR_SIZE,
   SHOW_LABEL,
   TITLE,
   TITLE_CLASS,
 } from './constants'
+import { wifiQrValue } from './helpers'
 import type { GuestWifiProps } from './types'
 
 type Phase = 'hidden' | 'loading' | 'shown' | 'none' | 'error'
@@ -70,6 +77,14 @@ const GuestWifi = ({ apiKey }: GuestWifiProps) => {
                 ]),
           ]}
         />
+      ) : null}
+      {guest?.ssid ? (
+        <>
+          <div className={QR_BOX_CLASS}>
+            <QRCodeSVG value={wifiQrValue(guest.ssid, guest.password)} size={QR_SIZE} level="M" marginSize={QR_MARGIN} bgColor="#ffffff" fgColor="#000000" title={QR_LABEL} />
+          </div>
+          <span className={NOTE_CLASS}>{QR_HINT}</span>
+        </>
       ) : null}
       {phase === 'loading' ? <span className={NOTE_CLASS}>{LOADING_TEXT}</span> : null}
       {phase === 'none' ? <span className={NOTE_CLASS}>{NONE_TEXT}</span> : null}

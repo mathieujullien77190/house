@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { GuestWifi as GuestWifiData } from '@/types'
 import GuestWifi from './GuestWifi'
-import { COPIED_TEXT, COPY_LABEL, ERROR_TEXT, HIDE_LABEL, LOADING_TEXT, NONE_TEXT, SHOW_LABEL } from './constants'
+import { COPIED_TEXT, COPY_LABEL, ERROR_TEXT, HIDE_LABEL, LOADING_TEXT, NONE_TEXT, QR_HINT, QR_LABEL, SHOW_LABEL } from './constants'
+import { wifiQrValue } from './helpers'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -37,12 +38,29 @@ describe('GuestWifi', () => {
     expect(screen.getByRole('button', { name: SHOW_LABEL })).toBeTruthy()
   })
 
+  it('un QR code avec le mot de passe, effacé quand on le masque', async () => {
+    vi.mocked(api.fetchGuestWifi).mockResolvedValue(wifi())
+    render(<GuestWifi apiKey="k" />)
+    expect(screen.queryByTitle(QR_LABEL)).toBeNull()
+    await show()
+    expect(screen.getByTitle(QR_LABEL)).toBeTruthy()
+    expect(screen.getByText(QR_HINT)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: HIDE_LABEL }))
+    expect(screen.queryByTitle(QR_LABEL)).toBeNull()
+  })
+
+  it('wifiQrValue : le format WIFI, avec les caractères réservés échappés', () => {
+    expect(wifiQrValue('Invites', 'secret')).toBe('WIFI:T:WPA;S:Invites;P:secret;;')
+    expect(wifiQrValue('a;b,c', 'd:e"f\\g')).toBe('WIFI:T:WPA;S:a\\;b\\,c;P:d\\:e\\"f\\\\g;;')
+  })
+
   it('sans nom ni limite : un tiret, et pas de ligne d’usage', async () => {
     vi.mocked(api.fetchGuestWifi).mockResolvedValue(wifi({ ssid: null, maxUses: null }))
     render(<GuestWifi apiKey="k" />)
     await show()
     expect(screen.getByText('–')).toBeTruthy()
     expect(screen.queryByText('Appareils')).toBeNull()
+    expect(screen.queryByTitle(QR_LABEL)).toBeNull()
   })
 
   it('copie le mot de passe ; le presse-papiers refusé ne dit pas « Copié »', async () => {
