@@ -1,7 +1,7 @@
 // Le bouton « Intrusion » de Home : `PUT /intrusion {active}`, `GET /intrusion`. Activé, il fait sonner l'alarme d'intrusion sur l'enceinte Google Home (son 5, en boucle) et **allume à fond**
 // toutes les lampes du pont Hue sauf celles de la volière (une lampe ou une pièce dont le nom contient « perruche » ou « volière ») : les lampes en couleur en **rouge**, les autres en blanc « Lumineux ».
 // Pas de clignotement (le pont ne tient pas la cadence : voir `routes/CLAUDE.md`). **L'alarme et les lampes partent indépendamment** : une enceinte débranchée met du temps à répondre, elle ne retarde jamais les lampes.
-// Les lampes injoignables sont ignorées. Un geste manuel, jamais lancé par une automatisation.
+// Les lampes injoignables sont ignorées. Un geste manuel, sauf la détection de mouvement du salon (`motionIntrusionService.ts`). L'état d'avant des lampes et des projecteurs est gardé dans le document `intrusion-alert` pendant l'intrusion : `recover()` les remet au démarrage si l'API a redémarré en pleine intrusion.
 // Coupé (second appui, ou au bout de `MAX_MS`), il arrête l'alarme et remet chaque lampe comme elle était (allumée ou éteinte, luminosité, couleur ou blanc).
 // L'état est en mémoire : un redémarrage de l'API laisse les lampes allumées (il ne peut pas les remettre), l'alarme s'arrête à la fin de son son ou de son délai maximal.
 import { isAviary } from '../lib/aviary.ts'
@@ -72,6 +72,17 @@ export const createIntrusion = ({ hue, alarms, spotlights = null, store = null, 
 
   const get = (): IntrusionState => ({ active: since !== null, since })
 
+  /** Ce qu'il faut remettre (état d'avant des lampes, projecteurs allumés), gardé avec le fond rouge pour survivre à un redémarrage ; sans `restore` : plus rien à remettre. */
+  const persist = (restore: boolean): void => {
+    try {
+      const doc: { since: number | null; restore?: { lights: { id: string; before: HueLight['state'] }[]; spotlights: string[] } } = { since: since ?? alert() }
+      if (restore) doc.restore = { lights: targets.map((target) => ({ id: target.id, before: target.before })), spotlights: [...lit] }
+      store?.write(JSON.stringify(doc))
+    } catch {
+      // Rien : l'alarme passe avant.
+    }
+  }
+
   /** Le moment (secondes) de la dernière intrusion non remise à zéro, ou null. */
   const alert = (): number | null => {
     try {
@@ -89,11 +100,7 @@ export const createIntrusion = ({ hue, alarms, spotlights = null, store = null, 
     since = Math.floor(now() / 1000)
     alarm = null
     // Le fond rouge des pages : gardé jusqu'à sa remise à zéro (une écriture ratée ne gêne jamais l'alarme).
-    try {
-      store?.write(JSON.stringify({ since }))
-    } catch {
-      // Rien : l'alarme passe avant.
-    }
+    persist(false)
     log('intrusion : alarme et lampes allumées')
     // L'alarme part de son côté : une enceinte débranchée met longtemps à répondre, les lampes n'attendent jamais.
     if (alarms) void alarms.ring(INTRUSION_SOUND).then(() => (alarm = since !== null ? true : alarm), () => (alarm = false))
@@ -104,6 +111,7 @@ export const createIntrusion = ({ hue, alarms, spotlights = null, store = null, 
       try {
         const states = await spotlights.list()
         lit = states.filter((state) => INTRUSION_SPOTLIGHTS.includes(state.camera) && state.on === false).map((state) => state.camera)
+        persist(true)
         await Promise.all(lit.map((camera) => spotlights.set(camera, true).catch(() => undefined)))
         // Un arrêt demandé pendant ce temps : le projecteur qui vient de s'allumer est éteint tout de suite.
         if (since === null) await Promise.all(lit.splice(0).map((camera) => spotlights.set(camera, false).catch(() => undefined)))
@@ -125,6 +133,7 @@ export const createIntrusion = ({ hue, alarms, spotlights = null, store = null, 
     }
     // Un arrêt demandé pendant la préparation : rien ne s'allume.
     if (since !== null) {
+      persist(true)
       // Un ordre par lampe, tous ensemble ; une lampe muette ne gêne pas les autres.
       await Promise.all(
         targets.map((target) => hue?.setLight(target.id, target.color ? { on: true, bri: 254, hue: RED, sat: 254, transition: 0 } : { on: true, bri: 254, ct: BRIGHT_CT, transition: 0 }).catch(() => undefined)),
@@ -154,12 +163,31 @@ export const createIntrusion = ({ hue, alarms, spotlights = null, store = null, 
         ...restored.map((target) => hue?.setLight(target.id, restoreOf(target.before)).catch(() => undefined)),
         ...unlit.map((camera) => spotlights?.set(camera, false).catch(() => undefined)),
       ])
+      persist(false)
       log('intrusion : arrêtée, lampes remises')
     })()
     return { ...get(), lights: restored.length, alarm: false }
   }
 
-  return { get, alert, start, stop }
+  /** Au démarrage de l'API : une intrusion interrompue par un redémarrage (état gardé dans `intrusion-alert`) : remet les lampes et les projecteurs comme avant. Sans effet sinon. */
+  const recover = async (): Promise<boolean> => {
+    let restore: { lights?: { id: string; before: HueLight['state'] }[]; spotlights?: string[] } | undefined
+    try {
+      restore = (JSON.parse(store?.read() ?? 'null') as { restore?: typeof restore } | null)?.restore
+    } catch {
+      return false
+    }
+    if (!restore || since !== null) return false
+    await Promise.all([
+      ...(restore.lights ?? []).map((light) => hue?.setLight(light.id, restoreOf(light.before)).catch(() => undefined)),
+      ...(restore.spotlights ?? []).map((camera) => spotlights?.set(camera, false).catch(() => undefined)),
+    ])
+    persist(false)
+    log('intrusion : interrompue par un redémarrage, lampes remises')
+    return true
+  }
+
+  return { get, alert, start, stop, recover }
 }
 
 export type Intrusion = ReturnType<typeof createIntrusion>

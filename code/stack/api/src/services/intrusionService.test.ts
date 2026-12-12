@@ -206,7 +206,7 @@ test('le fond rouge : le départ écrit since, une écriture qui échoue ne gên
   const intrusion = createIntrusion({ hue: null, alarms: null, store, now: () => 7_000, log: () => undefined })
   assert.equal(intrusion.alert(), null)
   await intrusion.start()
-  assert.deepEqual(JSON.parse(store.text() ?? ''), { since: 7 })
+  assert.deepEqual(JSON.parse(store.text() ?? ''), { since: 7, restore: { lights: [], spotlights: [] } })
   assert.equal(intrusion.alert(), 7)
   store.write('pas du json')
   assert.equal(intrusion.alert(), null)
@@ -307,4 +307,103 @@ test('arrêt pendant l’allumage : une extinction refusée ne gêne pas', async
   await starting
   await new Promise((resolve) => setTimeout(resolve, 5))
   assert.deepEqual(sets, ['pommier true', 'pommier false'])
+})
+
+const recoverSetup = (doc: string | null, over: { hue?: boolean; spotlights?: boolean; failSet?: boolean } = {}) => {
+  const sent: Array<[string, HueState]> = []
+  const sets: string[] = []
+  const store = memoryDoc(doc)
+  const logs: string[] = []
+  const intrusion = createIntrusion({
+    store,
+    log: (message) => logs.push(message),
+    alarms: null,
+    hue:
+      over.hue === false
+        ? null
+        : {
+            lights: async () => LIGHTS,
+            groups: async () => GROUPS,
+            setLight: async (id, state) => {
+              sent.push([id, state])
+              if (over.failSet) throw new Error('refus')
+            },
+          },
+    spotlights:
+      over.spotlights === false
+        ? null
+        : {
+            list: async () => [{ camera: 'pommier', on: false }],
+            set: async (camera, on) => {
+              sets.push(`${camera} ${on}`)
+              if (over.failSet) throw new Error('refus')
+            },
+          },
+  })
+  return { intrusion, sent, sets, store, logs }
+}
+
+test('l’état d’avant est gardé pendant l’intrusion et effacé après l’arrêt', async () => {
+  const { intrusion, store } = recoverSetup(null)
+  await intrusion.start()
+  const kept = JSON.parse(store.text() ?? '') as { since: number; restore: { lights: { id: string; before: HueLight['state'] }[]; spotlights: string[] } }
+  assert.deepEqual(kept.restore.lights.map((entry) => entry.id), ['1', '2', '6'])
+  assert.deepEqual(kept.restore.lights[0].before, LIGHTS['1'].state)
+  assert.deepEqual(kept.restore.spotlights, ['pommier'])
+  await intrusion.stop()
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.deepEqual(JSON.parse(store.text() ?? ''), { since: kept.since })
+})
+
+test('recover : rien à remettre (pas de document, pas de restore, document illisible)', async () => {
+  assert.equal(await recoverSetup(null).intrusion.recover(), false)
+  assert.equal(await recoverSetup('{"since":3}').intrusion.recover(), false)
+  assert.equal(await recoverSetup('pas du json').intrusion.recover(), false)
+  assert.equal(await createIntrusion({ hue: null, alarms: null, log: () => undefined }).recover(), false)
+})
+
+test('recover : remet les lampes et éteint les projecteurs, puis efface restore', async () => {
+  const doc = JSON.stringify({ since: 3, restore: { lights: [{ id: '1', before: LIGHTS['1'].state }, { id: '2', before: { on: false, reachable: true } }], spotlights: ['pommier'] } })
+  const { intrusion, sent, sets, store, logs } = recoverSetup(doc)
+  assert.equal(await intrusion.recover(), true)
+  assert.deepEqual(sent.map(([id]) => id), ['1', '2'])
+  assert.deepEqual(sent[1][1], { on: false, transition: 4 })
+  assert.deepEqual(sets, ['pommier false'])
+  assert.deepEqual(JSON.parse(store.text() ?? ''), { since: 3 })
+  assert.match(logs.at(-1) ?? '', /redémarrage/)
+  assert.equal(await intrusion.recover(), false)
+})
+
+test('recover : sans pont ni projecteurs, ou un restore incomplet, rien ne plante ; les refus sont ignorés', async () => {
+  const doc = JSON.stringify({ since: 3, restore: { lights: [{ id: '1', before: LIGHTS['1'].state }], spotlights: ['pommier'] } })
+  const none = recoverSetup(doc, { hue: false, spotlights: false })
+  assert.equal(await none.intrusion.recover(), true)
+  assert.deepEqual(none.sent, [])
+  const empty = recoverSetup('{"since":3,"restore":{}}')
+  assert.equal(await empty.intrusion.recover(), true)
+  assert.deepEqual(empty.sent, [])
+  const refused = recoverSetup(doc, { failSet: true })
+  assert.equal(await refused.intrusion.recover(), true)
+})
+
+test('recover : une intrusion déjà en cours n’est pas touchée ; une écriture qui jette est ignorée', async () => {
+  const doc = JSON.stringify({ since: 3, restore: { lights: [{ id: '1', before: LIGHTS['1'].state }], spotlights: [] } })
+  const running = recoverSetup(doc)
+  await running.intrusion.start()
+  running.sent.length = 0
+  assert.equal(await running.intrusion.recover(), false)
+  assert.deepEqual(running.sent, [])
+  await running.intrusion.stop()
+  const broken = createIntrusion({
+    hue: null,
+    alarms: null,
+    store: {
+      read: () => doc,
+      write: () => {
+        throw new Error('disque plein')
+      },
+    },
+    log: () => undefined,
+  })
+  assert.equal(await broken.recover(), true)
 })

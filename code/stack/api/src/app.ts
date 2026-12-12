@@ -188,6 +188,8 @@ export const createApp = (config: Config): Express => {
   const intrusion = createIntrusion({ hue: hueClient, alarms, spotlights: spotlight, store: createDocStore(db, 'intrusion-alert') })
   // Interrupteur « détection d'intrusion » : un mouvement vu par la caméra du salon lance l'intrusion (alarme et lampes, comme le bouton de Home).
   const motionIntrusion = createMotionIntrusion({ db, store: createDocStore(db, 'motion-intrusion'), intrusion })
+  // Une intrusion interrompue par un redémarrage : les lampes et projecteurs repris comme avant.
+  void intrusion.recover()
   motionIntrusion.start()
   // La lampe Perruche suit le soleil (montée avant le lever, descente après le coucher) et le détecteur de la cage n'est activé que lampe éteinte.
   createPerrucheLamp({
