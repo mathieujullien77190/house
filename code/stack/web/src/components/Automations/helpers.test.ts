@@ -12,6 +12,11 @@ const shutters: ShuttersState = {
   ],
 }
 const sources: AutomationSources = {
+  carAbsence: null,
+  absence: null,
+  fridge: null,
+  antiTheft: { enabled: false },
+  vacation: { enabled: false, since: null },
   hue: [{ id: 'r1', name: 'Soir', enabled: true, kind: 'horaire', lines: ['18:00', 'salon'] }],
   ac: { enabled: true, units: ['chambre-invite'], on: '08:00', off: '10:30' },
   acOutdoor: { enabled: true, step: 'mild', outsideTemp: 7.5 },
@@ -19,7 +24,7 @@ const sources: AutomationSources = {
   shutters,
   claude: { recaps: true, alerts: false, emptyClips: true, scan: true },
 }
-const empty: AutomationSources = { hue: null, ac: null, acOutdoor: null, heating: null, shutters: null, claude: null }
+const empty: AutomationSources = { carAbsence: null, absence: null, fridge: null, antiTheft: null, vacation: null, hue: null, ac: null, acOutdoor: null, heating: null, shutters: null, claude: null }
 
 describe('unitName, hourText', () => {
   it('un nom lisible et une heure courte', () => {
@@ -40,7 +45,7 @@ describe('outdoorStatus', () => {
 
 describe('groupsOf', () => {
   it('la règle du dehors : ses quatre paliers, aucun mis en avant quand elle est coupée ; seule, le groupe Clim reste', () => {
-    const row = groupsOf(sources)[1].rows[1]
+    const row = groupsOf(sources)[2].rows[1]
     expect(row.steps?.map((step) => step.active)).toEqual([false, false, true, false])
     const off = groupsOf({ ...empty, acOutdoor: { enabled: false, step: 'mild', outsideTemp: 7 } })
     expect(off.map((group) => group.id)).toEqual(['ac'])
@@ -48,7 +53,7 @@ describe('groupsOf', () => {
   })
 
   it('les groupes dans l’ordre, Claude avec ses quatre interrupteurs (dont le scan et les clips vides)', () => {
-    const groups = groupsOf(sources)
+    const groups = groupsOf(sources).filter((group) => group.id !== 'vacation')
     expect(groups.map((group) => group.id)).toEqual(['lights', 'ac', 'heating', 'shutters', 'claude'])
     expect(groups[1].rows[0].detail).toBe('Allumées à 8 h, éteintes à 10 h 30, avec leur dernier réglage.')
     expect(groups[2].rows[0].detail).toContain('3,5 °C')
@@ -60,6 +65,28 @@ describe('groupsOf', () => {
       ['claude:emptyClips', true],
     ])
     expect(groups[4].rows[3].name).toBe(EMPTY_CLIPS_NAME)
+  })
+
+  it('les groupes Absence et Vacances : bouton Je pars / Je reviens, voiture, vacances, anti-voleur, frigo', () => {
+    const home = groupsOf({ ...empty, absence: { away: false, since: null }, carAbsence: { enabled: true, parked: true } })
+    expect(home.map((group) => group.id)).toEqual(['absence'])
+    expect(home[0].rows.map((row) => [row.id, row.on, row.button])).toEqual([
+      ['absence', false, 'Je pars'],
+      ['carAbsence', true, undefined],
+    ])
+    expect(home[0].rows[1].detail).toContain('Voiture dans l’allée.')
+    const away = groupsOf({ ...empty, absence: { away: true, since: 1 }, carAbsence: { enabled: false, parked: false } })
+    expect(away[0].rows[0].button).toBe('Je reviens')
+    expect(away[0].rows[0].detail).toContain('Parti')
+    expect(away[0].rows[1].detail).toContain('absente')
+    expect(groupsOf({ ...empty, carAbsence: { enabled: false, parked: null } })[0].rows[0].detail).toContain('pas encore appris')
+    const vacation = groupsOf({ ...empty, vacation: { enabled: true, since: 1 }, antiTheft: { enabled: true }, fridge: { watts: 0, on: false, rssi: 0 } })
+    expect(vacation.map((group) => group.id)).toEqual(['vacation'])
+    expect(vacation[0].rows.map((row) => [row.id, row.on])).toEqual([
+      ['vacation', true],
+      ['antiTheft', true],
+      ['fridge', false],
+    ])
   })
 
   it('une source muette cache son groupe', () => {
@@ -78,6 +105,26 @@ describe('withToggle', () => {
     expect(next?.[0].auto).toEqual({ open: true, close: true })
     expect(next?.[1].auto).toBeNull()
     expect(withToggle(sources, 'claude:emptyClips', false).claude).toEqual({ recaps: true, alerts: false, emptyClips: false, scan: true })
+  })
+
+  it('absence, voiture, frigo, anti-voleur et vacances changent tout de suite', () => {
+    const base: AutomationSources = {
+      ...empty,
+      absence: { away: false, since: null },
+      carAbsence: { enabled: false, parked: null },
+      fridge: { watts: 0, on: false, rssi: 0 },
+      antiTheft: { enabled: false },
+      vacation: { enabled: false, since: null },
+    }
+    expect(withToggle(base, 'carAbsence', true).carAbsence?.enabled).toBe(true)
+    expect(withToggle(base, 'fridge', true).fridge?.on).toBe(true)
+    expect(withToggle(base, 'antiTheft', true).antiTheft?.enabled).toBe(true)
+    const on = withToggle({ ...base, vacation: { enabled: false, since: 1 } }, 'vacation', true).vacation
+    expect(on).toEqual({ enabled: true, since: 1 })
+    expect(withToggle({ ...base, vacation: { enabled: true, since: 1 } }, 'vacation', false).vacation).toEqual({ enabled: false, since: null })
+    expect(withToggle({ ...base, absence: { away: true, since: 2 } }, 'absence', true).absence).toEqual({ away: true, since: 2 })
+    expect(withToggle({ ...base, absence: { away: true, since: 2 } }, 'absence', false).absence).toEqual({ away: false, since: null })
+    for (const id of ['carAbsence', 'fridge', 'antiTheft', 'vacation', 'absence']) expect(withToggle(empty, id, true)).toEqual(empty)
   })
 
   it('une source absente reste absente', () => {

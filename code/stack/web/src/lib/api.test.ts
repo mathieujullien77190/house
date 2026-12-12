@@ -10,6 +10,16 @@ import {
   checkKey,
   clearStoredKey,
   fetchAutomations,
+  fetchAbsence,
+  setAbsence,
+  fetchCarAbsence,
+  setCarAbsence,
+  fetchAntiTheft,
+  setAntiTheft,
+  fetchVacation,
+  setVacation,
+  setFridge,
+  lightsOffAll,
   fetchAcOutdoorRule,
   fetchAlarms,
   ringAlarm,
@@ -90,6 +100,10 @@ describe('lectures (GET)', () => {
     ['fetchCameraZoom', (k) => fetchCameraZoom(k, 'c 1'), '/cameras/c%201/zoom'],
     ['fetchPlug', (k) => fetchPlug(k), '/plug'],
     ['fetchFridge', (k) => fetchFridge(k), '/fridge'],
+    ['fetchAbsence', (k) => fetchAbsence(k), '/absence'],
+    ['fetchCarAbsence', (k) => fetchCarAbsence(k), '/absence/car'],
+    ['fetchAntiTheft', (k) => fetchAntiTheft(k), '/anti-theft'],
+    ['fetchVacation', (k) => fetchVacation(k), '/vacation'],
     ['fetchHeating', (k) => fetchHeating(k), '/plug/heating'],
     ['fetchShutters', (k) => fetchShutters(k), '/shutters'],
     ['fetchLights', (k) => fetchLights(k), '/hue'],
@@ -188,6 +202,11 @@ describe('écritures', () => {
     ['setAcOutdoorRule', (k) => setAcOutdoorRule(k, false), '/ac/outdoor-rule', 'PUT', { enabled: false }],
     ['saveAlarms', (k) => saveAlarms(k, { '08:00': 2, '08:30': null }), '/alarms', 'PUT', { slots: { '08:00': 2, '08:30': null } }],
     ['setClaudeAutomations', (k) => setClaudeAutomations(k, { alerts: false }), '/ai/automations', 'PUT', { alerts: false }],
+    ['setAbsence', (k) => setAbsence(k, true), '/absence', 'PUT', { away: true }],
+    ['setCarAbsence', (k) => setCarAbsence(k, true), '/absence/car', 'PUT', { enabled: true }],
+    ['setAntiTheft', (k) => setAntiTheft(k, false), '/anti-theft', 'PUT', { enabled: false }],
+    ['setVacation', (k) => setVacation(k, true), '/vacation', 'PUT', { enabled: true }],
+    ['setFridge', (k) => setFridge(k, false), '/fridge', 'PUT', { on: false }],
     ['setSpotlight', (k) => setSpotlight(k, 'c 1', true), '/spotlights/c%201', 'PUT', { on: true }],
   ]
   it.each([
@@ -240,6 +259,14 @@ describe('écritures', () => {
     await expect(saveHeating('k', {})).rejects.toMatchObject({ status: 400, message: '/plug/heating : HTTP 400' })
     stubFetch(() => reply({ error: 3 }, 400))
     await expect(saveHeating('k', {})).rejects.toMatchObject({ message: '/plug/heating : HTTP 400' })
+  })
+  it('lightsOffAll : POST sans corps, rend le compte ; une erreur HTTP est levée', async () => {
+    const spy = stubFetch(() => reply({ off: 2, failed: 1 }))
+    await expect(lightsOffAll('k')).resolves.toEqual({ off: 2, failed: 1 })
+    expect(spy.mock.calls[0][0]).toBe('/hue/lights/off')
+    expect(spy.mock.calls[0][1]?.method).toBe('POST')
+    stubFetch(() => reply({}, 502))
+    await expect(lightsOffAll('k')).rejects.toMatchObject({ status: 502 })
   })
   it('fetchGuestLan rend l’adresse de la page invité', async () => {
     const spy = stubFetch(() => reply({ configured: true, url: 'u' }))

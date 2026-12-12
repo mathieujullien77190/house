@@ -1,0 +1,37 @@
+import { Button } from '@house/ui'
+import {
+  BACK_TEXT,
+  BAR_CLASS,
+  LEAVE_TEXT,
+  LIGHTS_OFF_TEXT,
+  MESSAGE_CLASS,
+  STATE_CLASS,
+  STATE_OFF_CLASS,
+  STATE_ON_CLASS,
+  STATE_AWAY_TEXT,
+  STATE_PRESENT_TEXT,
+  STATE_VACATION_TEXT,
+} from './constants'
+import type { HomeBarUIProps } from './types'
+
+/** La barre au-dessus de la vue 3D : éteindre toutes les lumières (sauf la volière), « Je pars » / « Je reviens », et l'état de la maison (vacances, absent ou présent). */
+const HomeBarUI = ({ absence, vacation, busy, message, onLightsOff, onAbsence }: HomeBarUIProps) => (
+  <div className={BAR_CLASS}>
+    <Button disabled={busy} onClick={onLightsOff}>
+      {LIGHTS_OFF_TEXT}
+    </Button>
+    {absence ? (
+      <Button disabled={busy} variant={absence.away ? 'active' : 'default'} onClick={onAbsence}>
+        {absence.away ? BACK_TEXT : LEAVE_TEXT}
+      </Button>
+    ) : null}
+    {absence || vacation ? (
+      <span className={`${STATE_CLASS} ${vacation?.enabled || absence?.away ? STATE_ON_CLASS : STATE_OFF_CLASS}`} role="status">
+        {vacation?.enabled ? STATE_VACATION_TEXT : absence?.away ? STATE_AWAY_TEXT : STATE_PRESENT_TEXT}
+      </span>
+    ) : null}
+    {message ? <span className={MESSAGE_CLASS}>{message}</span> : null}
+  </div>
+)
+
+export default HomeBarUI

@@ -2,7 +2,7 @@ import type { AcUnit, CameraPower, CameraRow, EventRow, HueAutomation, HueLight,
 import type { DemoRoom, DemoState } from './types'
 
 /** Les services de House API : une requête vers l'un d'eux reçoit une réponse de la démo (404 s'il n'est pas simulé), toute autre est refusée sur place. */
-export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/fridge', '/desk', '/shutters', '/ac', '/ai', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan', '/spotlights']
+export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/fridge', '/desk', '/shutters', '/ac', '/ai', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan', '/spotlights', '/absence', '/anti-theft', '/vacation']
 
 /** Les huit caméras de la maison (noms de la scène 3D) : la volière extérieure en portrait, le pommier inversé droit, les autres en paysage. */
 const CAMERAS: CameraRow[] = [
@@ -133,6 +133,11 @@ export const createDemoState = (now = Date.now() / 1000): DemoState => ({
   plugEnd: null,
   heating: { enabled: true, thresholdC: 8, minutes: 30, cooldownMinutes: 120, motionGuard: false, lastActivationAt: null, nextAllowedAt: null },
   automations: AUTOMATIONS.map((rule) => ({ ...rule, lines: [...rule.lines] })),
+  vacation: { enabled: false, since: null },
+  antiTheft: { enabled: false },
+  absence: { away: false, since: null },
+  carAbsence: { enabled: false, parked: true },
+  fridgeOn: true,
   acSchedule: { enabled: true, units: ['chambre-invite', 'chambre-matou'], on: '08:00', off: '10:00' },
   acOutdoor: { enabled: true, step: 'cold', outsideTemp: 3 },
   claude: { recaps: true, alerts: true, emptyClips: false, scan: true },

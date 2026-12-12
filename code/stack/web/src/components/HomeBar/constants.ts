@@ -1,0 +1,17 @@
+export const POLL_MS = 30_000
+export const LIGHTS_OFF_TEXT = 'Éteindre toutes les lumières'
+export const LEAVE_TEXT = 'Je pars'
+export const BACK_TEXT = 'Je reviens'
+export const STATE_PRESENT_TEXT = 'État : présent'
+export const STATE_AWAY_TEXT = 'État : absent'
+export const STATE_VACATION_TEXT = 'État : vacances'
+export const ERROR_TEXT = 'L’ordre n’a pas pu être envoyé.'
+export const NO_LIGHT_TEXT = 'Aucune lumière allumée (hors volière).'
+/** « 3 lumières éteintes » ; `failed` : celles qui n'ont pas répondu. */
+export const OFF_RESULT_TEXT = (off: number, failed: number): string =>
+  `${off} lumière${off > 1 ? 's' : ''} éteinte${off > 1 ? 's' : ''}${failed > 0 ? `, ${failed} sans réponse` : ''}.`
+export const BAR_CLASS = 'mb-3 flex flex-wrap items-center gap-2'
+export const STATE_CLASS = 'rounded-full border px-3 py-1 text-[0.85rem]'
+export const STATE_ON_CLASS = 'border-accent bg-accent text-white'
+export const STATE_OFF_CLASS = 'border-line bg-card text-muted'
+export const MESSAGE_CLASS = 'text-[0.85rem] text-muted'

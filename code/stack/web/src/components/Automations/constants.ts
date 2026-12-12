@@ -1,11 +1,24 @@
 export const TITLE_TEXT = 'Automatisations'
-export const INTRO_TEXT = 'Ce que la maison fait toute seule. Chaque interrupteur l’active ou le coupe, sans rien changer d’autre à son réglage.'
 export const LOADING_TEXT = 'Lecture des automatisations…'
 export const EMPTY_TEXT = 'Aucune automatisation.'
 export const TOGGLE_ERROR = 'Le changement n’a pas pu être envoyé.'
 export const ON_TEXT = 'ON'
 export const OFF_TEXT = 'OFF'
-export const GROUP_TITLES = { lights: 'Lumières', ac: 'Clim', heating: 'Chauffage', shutters: 'Volets', claude: 'Claude' } as const
+export const ABSENCE_NAME = 'Absence'
+export const ABSENCE_LEAVE_TEXT = 'Je pars'
+export const ABSENCE_BACK_TEXT = 'Je reviens'
+export const ABSENCE_HOME_DETAIL = '« Je pars » garde ce qui est allumé puis éteint les lumières et les clims (jamais la volière). « Je reviens » remet ce qui était allumé au départ.'
+export const ABSENCE_AWAY_DETAIL = 'Parti : lumières et clims éteintes. « Je reviens » les remet comme au départ.'
+export const CAR_NAME = 'Départ et retour en voiture'
+export const CAR_DETAIL = (parked: boolean | null): string =>
+  `La caméra du portail voit la voiture quitter l’allée (Je pars) ou y revenir (Je reviens), par comparaison d’image, sans IA. ${parked === null ? 'État de l’allée pas encore appris.' : parked ? 'Voiture dans l’allée.' : 'Voiture absente de l’allée.'}`
+export const VACATION_NAME = 'Mode vacances'
+export const VACATION_DETAIL = 'Coupe les alarmes de l’enceinte et les automatisations des clims (programmées, selon le dehors), des lumières et des volets (ouverture et fermeture automatiques), sans rien éteindre ni fermer. À la coupure : rallume seulement ce qui était activé avant. La volière n’est jamais touchée.'
+export const ANTI_THEFT_NAME = 'Anti-voleur'
+export const ANTI_THEFT_DETAIL = 'Simule une présence avec des lumières : 1 h après le coucher du soleil, la cuisine 2 h, puis la salle de bain 1 h, puis la chambre Matou 1 h ; le matin, la salle de bain 1 h avant le lever du soleil. Indépendant du mode vacances.'
+export const FRIDGE_NAME = 'Frigo (prise)'
+export const FRIDGE_DETAIL = 'ON : la prise du frigo est alimentée. OFF : elle est coupée et le frigo ne refroidit plus : à ne faire que frigo vidé, pour les vacances. Un geste direct, jamais automatique.'
+export const GROUP_TITLES = { absence: 'Absence', vacation: 'Vacances', lights: 'Lumières', ac: 'Clim', heating: 'Chauffage', shutters: 'Volets', claude: 'Claude' } as const
 export const OUTDOOR_NAME = 'Pompe à chaleur du salon selon le dehors'
 /** Les quatre paliers de la règle (les réglages envoyés sont ceux de `api/src/services/acOutdoorService.ts`). */
 export const OUTDOOR_STEPS = [

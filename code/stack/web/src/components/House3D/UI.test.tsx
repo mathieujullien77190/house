@@ -19,8 +19,6 @@ const props = (over: Partial<House3DUIProps> = {}): House3DUIProps => ({
   matrixOn: false,
   onMatrix: vi.fn(),
   onReset: vi.fn(),
-  lit: 2,
-  lamps: 5,
   hostRef: createRef<HTMLDivElement>(),
   ...over,
 })
@@ -31,14 +29,16 @@ describe('House3DUI', () => {
     expect(screen.getByText(NO_WEBGL_TEXT)).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
-  it('sur bureau : réinitialiser (l’icône de la scène), Vue Matrix / Vue normale, le compte des lampes, la lumière, la scène et les paramètres', () => {
+  it('sur bureau : réinitialiser (l’icône de la scène), Vue Matrix / Vue normale, boutons ronds à icône, ni titre ni compte des lampes', () => {
     const p = props()
     const view = render(<House3DUI {...p} />)
     fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser la vue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Vue Matrix' }))
     expect(p.onReset).toHaveBeenCalledTimes(1)
     expect(p.onMatrix).toHaveBeenCalledTimes(1)
-    expect(document.body.textContent).toContain('2')
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', 'ⓘ', '☀', '↻'])
+    expect(screen.getByRole('button', { name: 'Vue Matrix' })).toHaveAttribute('title', 'Vue Matrix')
+    expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Vue 1' })).toBeNull()
     expect(p.hostRef.current).toBe(screen.getByRole('img'))
     view.rerender(<House3DUI {...props({ matrixOn: true })} />)
@@ -59,12 +59,23 @@ describe('House3DUI', () => {
   it('la lumière se choisit', () => {
     const p = props()
     render(<House3DUI {...p} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Heure actuelle' }))
+    const button = screen.getByRole('button', { name: 'Lumière : Jour' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(button)
     expect(p.onLight).toHaveBeenCalledWith('now')
+  })
+  it('la lumière « Heure actuelle » : bouton enfoncé, le clic revient à « Jour »', () => {
+    const p = props({ light: 'now' })
+    render(<House3DUI {...p} />)
+    const button = screen.getByRole('button', { name: 'Lumière : Heure actuelle' })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    expect(button.textContent).toBe('◐')
+    fireEvent.click(button)
+    expect(p.onLight).toHaveBeenCalledWith('day')
   })
   it('en vue Matrix (l’ouverture d’un téléphone) : le bouton de la vue normale reste là, la légende non, ni onglets d’images', () => {
     render(<House3DUI {...props({ matrixOn: true })} />)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue normale', 'Projets', 'Champ des caméras', '↻'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', '◔', '⇄', '☀', '↻'])
     expect(screen.queryByRole('button', { name: 'Légende' })).toBeNull()
     expect(screen.queryByRole('tab', { name: /^Vue \d$/ })).toBeNull()
     expect(document.querySelector('img')).toBeNull()
@@ -86,15 +97,28 @@ describe('House3DUI', () => {
     expect(fields).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(fields)
     expect(p.onFields).toHaveBeenCalledTimes(1)
-    for (const name of ['Rien', 'Box', 'ESP32', 'Hue', 'TV box']) expect(screen.getByRole('tab', { name })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Rien' })).toHaveAttribute('aria-selected', 'true')
-    fireEvent.click(screen.getByRole('tab', { name: 'Hue' }))
-    expect(p.onLinks).toHaveBeenCalledWith('hue')
+    const links = screen.getByRole('button', { name: 'Liaisons : Rien' })
+    expect(links).toHaveAttribute('aria-pressed', 'false')
+    expect(links.textContent).toBe('⇄')
+    fireEvent.click(links)
+    expect(p.onLinks).toHaveBeenCalledWith('freebox')
+    const q = props({ matrixOn: true, links: 'player' })
+    view.rerender(<House3DUI {...q} />)
+    const last = screen.getByRole('button', { name: 'Liaisons : TV box' })
+    expect(last).toHaveAttribute('aria-pressed', 'true')
+    expect(last.textContent).toBe('⇄TV box')
+    fireEvent.click(last)
+    expect(q.onLinks).toHaveBeenCalledWith('none')
     view.rerender(<House3DUI {...props({ matrixOn: true, fieldsOn: true })} />)
     expect(screen.getByRole('button', { name: 'Champ des caméras' })).toHaveAttribute('aria-pressed', 'true')
     view.rerender(<House3DUI {...props()} />)
     expect(screen.queryByRole('button', { name: 'Champ des caméras' })).toBeNull()
-    expect(screen.queryByRole('tab', { name: 'Box' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Liaisons/ })).toBeNull()
+  })
+  it('un choix inconnu retombe sur le premier (liaisons « Rien », lumière « Jour »)', () => {
+    render(<House3DUI {...props({ matrixOn: true, links: 'x' as never, light: 'x' as never })} />)
+    expect(screen.getByRole('button', { name: 'Liaisons : Rien' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lumière : Jour' })).toBeInTheDocument()
   })
   it('aucun bouton d’édition des câbles', () => {
     render(<House3DUI {...props()} />)

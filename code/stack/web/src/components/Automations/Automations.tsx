@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchAcOutdoorRule, fetchAcSchedule, fetchAutomations, fetchClaudeAutomations, fetchHeating, fetchShutters, saveHeating, setAcOutdoorRule, setAcSchedule, setClaudeAutomations, setHueAutomation, setShutterAuto } from '@/lib/api'
+import { fetchAcOutdoorRule, fetchAcSchedule, fetchAutomations, fetchClaudeAutomations, fetchHeating, fetchShutters, fetchAbsence, fetchCarAbsence, fetchAntiTheft, fetchFridge, fetchVacation, saveHeating, setAcOutdoorRule, setAcSchedule, setClaudeAutomations, setHueAutomation, setAbsence, setCarAbsence, setAntiTheft, setFridge, setShutterAuto, setVacation } from '@/lib/api'
 import { usePageVisible } from '@/lib/usePageVisible'
 import AutomationsUI from './UI'
 import { POLL_MS, TOGGLE_ERROR } from './constants'
@@ -8,7 +8,12 @@ import type { AutomationsProps } from './types'
 
 /** Chaque source lue à part : une source muette (pas de pont, pas de prise…) cache seulement son groupe. */
 const readSources = async (apiKey: string): Promise<AutomationSources> => {
-  const [hue, ac, acOutdoor, heating, shutters, claude] = await Promise.all([
+  const [carAbsence, absence, fridge, antiTheft, vacation, hue, ac, acOutdoor, heating, shutters, claude] = await Promise.all([
+    fetchCarAbsence(apiKey).catch(() => null),
+    fetchAbsence(apiKey).catch(() => null),
+    fetchFridge(apiKey).catch(() => null),
+    fetchAntiTheft(apiKey).catch(() => null),
+    fetchVacation(apiKey).catch(() => null),
     fetchAutomations(apiKey).catch(() => null),
     fetchAcSchedule(apiKey).catch(() => null),
     fetchAcOutdoorRule(apiKey).catch(() => null),
@@ -16,12 +21,17 @@ const readSources = async (apiKey: string): Promise<AutomationSources> => {
     fetchShutters(apiKey).catch(() => null),
     fetchClaudeAutomations(apiKey).catch(() => null),
   ])
-  return { hue, ac, acOutdoor, heating, shutters, claude }
+  return { carAbsence, absence, fridge, antiTheft, vacation, hue, ac, acOutdoor, heating, shutters, claude }
 }
 
 /** L'ordre qui active ou coupe une automatisation, selon son identifiant (`AutomationRow.id`). */
 const send = (apiKey: string, id: string, on: boolean): Promise<unknown> => {
   const [kind, first, second] = id.split(':')
+  if (kind === 'carAbsence') return setCarAbsence(apiKey, on)
+  if (kind === 'absence') return setAbsence(apiKey, on)
+  if (kind === 'fridge') return setFridge(apiKey, on)
+  if (kind === 'antiTheft') return setAntiTheft(apiKey, on)
+  if (kind === 'vacation') return setVacation(apiKey, on)
   if (kind === 'hue') return setHueAutomation(apiKey, first, on)
   if (kind === 'ac') return setAcSchedule(apiKey, on)
   if (kind === 'acOutdoor') return setAcOutdoorRule(apiKey, on)
@@ -62,6 +72,8 @@ const Automations = ({ apiKey }: AutomationsProps) => {
         setSources((current) => current && withToggle(current, id, !on))
         setError(TOGGLE_ERROR)
       })
+      // Le mode vacances change les autres automatisations : on relit tout de suite.
+      .then(() => (id === 'vacation' ? readSources(apiKey).then(setSources) : undefined))
       .finally(() => setBusy((current) => new Set([...current].filter((other) => other !== id))))
   }
 

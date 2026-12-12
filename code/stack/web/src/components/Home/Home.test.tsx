@@ -9,6 +9,10 @@ vi.mock('@/components/House3D', () => ({
   ),
 }))
 
+vi.mock('@/components/HomeBar', () => ({
+  default: (props: { apiKey: string; active?: boolean }) => <p data-testid="homebar">{`${props.apiKey}:${String(props.active)}`}</p>,
+}))
+
 describe('Home', () => {
   it('montre la vue 3D, chargée à part (un texte d’attente d’abord), et lui passe l’ouverture d’une caméra', async () => {
     const onOpenCamera = vi.fn()
@@ -19,5 +23,12 @@ describe('Home', () => {
     fireEvent.click(screen.getByTestId('house3d'))
     // Le clip d'un warning de mouvement suit jusqu'à l'ouverture de la caméra.
     expect(onOpenCamera).toHaveBeenCalledWith('voliere-toit', 'e1')
+  })
+
+  it('monte la barre au-dessus de la 3D, avec la clé et l’état actif', () => {
+    const view = render(<Home apiKey="k" onOpenCamera={vi.fn()} active={false} />)
+    expect(screen.getByTestId('homebar')).toHaveTextContent('k:false')
+    view.rerender(<Home apiKey="k" onOpenCamera={vi.fn()} />)
+    expect(screen.getByTestId('homebar')).toHaveTextContent('k:true')
   })
 })

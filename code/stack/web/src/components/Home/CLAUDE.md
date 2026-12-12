@@ -1,6 +1,6 @@
 # Home – le premier onglet
 
-Onglet d'ouverture (`DEFAULT_TAB` de `App/constants.ts`). Contenu : la maison et le jardin en 3D (`components/House3D`, `../House3D/CLAUDE.md`), rien d'autre.
+Onglet d'ouverture (`DEFAULT_TAB` de `App/constants.ts`). Contenu : la barre `HomeBar` (éteindre toutes les lumières sauf la volière, Je pars / Je reviens, état du mode vacances : `../HomeBar/CLAUDE.md`) puis la maison et le jardin en 3D (`components/House3D`, `../House3D/CLAUDE.md`).
 
 - **Chargée à part** : `React.lazy` dans `Home.tsx` (Three.js n'est pas dans le premier paquet), `LOADING_3D_TEXT` en attendant.
 - Un clic sur une caméra de la scène ouvre l'onglet Caméras sur elle (`onOpenCamera`, câblé par `App/UI.tsx`).

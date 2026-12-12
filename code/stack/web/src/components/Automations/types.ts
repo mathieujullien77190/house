@@ -2,7 +2,7 @@ export interface AutomationsProps {
   apiKey: string
 }
 
-/** Une automatisation de l'onglet : son interrupteur. `id` : `hue:<règle>`, `ac`, `acOutdoor`, `heating`, `shutter:<volet>:open|close`, `claude:scan|recaps|alerts|emptyClips`. */
+/** Une automatisation de l'onglet : son interrupteur. `id` : `vacation`, `hue:<règle>`, `ac`, `acOutdoor`, `heating`, `shutter:<volet>:open|close`, `claude:scan|recaps|alerts|emptyClips`. */
 interface AutomationRow {
   id: string
   name: string
@@ -10,12 +10,14 @@ interface AutomationRow {
   on: boolean
   /** Les paliers d'une règle, un par ligne, celui en cours mis en avant. */
   steps?: { text: string; active: boolean }[]
+  /** Un bouton à la place de l'interrupteur (« Je pars » / « Je reviens ») : son texte ; un clic envoie l'inverse de `on`. */
+  button?: string
   /** Une remarque sous les paliers. */
   note?: string
 }
 
 export interface AutomationGroup {
-  id: 'lights' | 'ac' | 'heating' | 'shutters' | 'claude'
+  id: 'absence' | 'vacation' | 'lights' | 'ac' | 'heating' | 'shutters' | 'claude'
   title: string
   rows: AutomationRow[]
 }

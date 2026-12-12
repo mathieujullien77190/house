@@ -236,6 +236,7 @@ export const ROUTES: Route[] = [
       return reply(spotlight)
     },
   },
+  { method: 'POST', pattern: /^\/hue\/lights\/off$/, handle: () => reply({ off: 0, failed: 0 }) },
   { method: 'GET', pattern: /^\/hue$/, handle: ({ state, now }) => reply(hueRooms(state, now)) },
   { method: 'GET', pattern: /^\/hue\/sensors$/, handle: () => reply(sensors()) },
   { method: 'GET', pattern: /^\/hue\/positions$/, handle: () => reply({}) },
@@ -249,6 +250,46 @@ export const ROUTES: Route[] = [
       if (typeof call.body.enabled !== 'boolean') return refused()
       rule.enabled = call.body.enabled
       return reply(rule)
+    },
+  },
+  { method: 'GET', pattern: /^\/absence\/car$/, handle: ({ state }) => reply(state.carAbsence) },
+  {
+    method: 'PUT',
+    pattern: /^\/absence\/car$/,
+    handle: ({ state, body }) => {
+      if (typeof body.enabled !== 'boolean') return refused()
+      state.carAbsence = { ...state.carAbsence, enabled: body.enabled }
+      return reply(state.carAbsence)
+    },
+  },
+  { method: 'GET', pattern: /^\/absence$/, handle: ({ state }) => reply(state.absence) },
+  {
+    method: 'PUT',
+    pattern: /^\/absence$/,
+    handle: ({ state, body }) => {
+      if (typeof body.away !== 'boolean') return refused()
+      state.absence = { away: body.away, since: body.away ? 1_781_000_000 : null }
+      return reply({ ...state.absence, failed: 0 })
+    },
+  },
+  { method: 'GET', pattern: /^\/anti-theft$/, handle: ({ state }) => reply(state.antiTheft) },
+  {
+    method: 'PUT',
+    pattern: /^\/anti-theft$/,
+    handle: ({ state, body }) => {
+      if (typeof body.enabled !== 'boolean') return refused()
+      state.antiTheft = { enabled: body.enabled }
+      return reply(state.antiTheft)
+    },
+  },
+  { method: 'GET', pattern: /^\/vacation$/, handle: ({ state }) => reply(state.vacation) },
+  {
+    method: 'PUT',
+    pattern: /^\/vacation$/,
+    handle: ({ state, body }) => {
+      if (typeof body.enabled !== 'boolean') return refused()
+      state.vacation = { enabled: body.enabled, since: body.enabled ? 1_781_000_000 : null }
+      return reply({ ...state.vacation, failed: 0 })
     },
   },
   { method: 'GET', pattern: /^\/ac\/schedule$/, handle: ({ state }) => reply(state.acSchedule) },
@@ -368,7 +409,16 @@ export const ROUTES: Route[] = [
     },
   },
   { method: 'GET', pattern: /^\/desk$/, handle: () => reply({ watts: 140, on: true, rssi: -50 }) },
-  { method: 'GET', pattern: /^\/fridge$/, handle: () => reply({ watts: 62, on: true, rssi: -55 }) },
+  { method: 'GET', pattern: /^\/fridge$/, handle: ({ state }) => reply({ watts: state.fridgeOn ? 62 : 0, on: state.fridgeOn, rssi: -55 }) },
+  {
+    method: 'PUT',
+    pattern: /^\/fridge$/,
+    handle: ({ state, body }) => {
+      if (typeof body.on !== 'boolean') return refused()
+      state.fridgeOn = body.on
+      return reply({ watts: state.fridgeOn ? 62 : 0, on: state.fridgeOn, rssi: -55 })
+    },
+  },
   {
     method: 'GET',
     pattern: /^\/plug$/,

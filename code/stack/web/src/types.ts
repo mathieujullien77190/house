@@ -401,6 +401,29 @@ export interface CastState {
   camera: string | null
 }
 
+/** L'automatisation « départ et retour en voiture » : `parked` : la voiture est dans l'allée du portail (null tant que l'état n'est pas appris). */
+export interface CarAbsenceState {
+  enabled: boolean
+  parked: boolean | null
+}
+
+/** L'absence (onglet Automatisations) : `since` en secondes depuis 1970, null si présent. */
+export interface AbsenceState {
+  away: boolean
+  since: number | null
+}
+
+/** L'anti-voleur (onglet Automatisations) : la présence est simulée par des lumières. */
+export interface AntiTheftState {
+  enabled: boolean
+}
+
+/** Le mode vacances (onglet Automatisations) : `since` en secondes depuis 1970, null s'il est coupé. */
+export interface VacationState {
+  enabled: boolean
+  since: number | null
+}
+
 /** Les clims programmées (onglet Automatisations) : heures « HH:MM », heure de Paris. */
 export interface AcSchedule {
   enabled: boolean

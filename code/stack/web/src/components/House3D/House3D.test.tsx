@@ -398,7 +398,8 @@ describe('House3D', () => {
 
   it('crée la scène une fois, la caméra à sa place de départ, et la dessine', () => {
     const view = render(<House3D apiKey="k" />)
-    expect(screen.getByRole('heading')).toHaveTextContent('3D')
+    expect(screen.getByRole('region', { name: 'La maison en 3D' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).toBeNull()
     expect(h.renderers).toHaveLength(1)
     const [renderer] = h.renderers
     expect(host()).toContainElement(renderer.domElement)
@@ -481,7 +482,7 @@ describe('House3D', () => {
   it('les boutons : le retour à la vue de départ (une icône dans la scène) ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
     render(<House3D apiKey="k" />)
     // (Plus de bouton « Vent ».)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Vue Matrix', PROJECTS_LABEL, 'Légende', '↻'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', 'ⓘ', '◐', '↻'])
     expect(h.parts[0].hood.visible).toBe(true)
     frame()
     // Chaque changement de vue est dessiné.
@@ -508,7 +509,6 @@ describe('House3D', () => {
       lamp('plan-chambre', 100, 100),
     ]
     const view = render(<House3D apiKey="k" />)
-    expect(screen.getByText('1 lampe allumée sur 2 dans la pièce')).toBeInTheDocument()
     const lights = lightsOf(h.parts[0])
     expect(lights.map((light) => light.intensity)).toEqual([expect.closeTo((127 / 254) * LAMP_LIGHT.intensity), 0])
     // Une lampe éteinte ne compte pas dans le rendu : sa source est cachée.
@@ -520,7 +520,6 @@ describe('House3D', () => {
     // La lampe du salon s'allume, sans couleur ni luminosité : blanc chaud, pleine puissance.
     h.lamps = [h.lamps[0], lamp('plan-salon', 300, 220), h.lamps[2], h.lamps[3]]
     view.rerender(<House3D apiKey="k" />)
-    expect(screen.getByText('2 lampes allumées sur 2 dans la pièce')).toBeInTheDocument()
     expect(lightsOf(h.parts[0]).map((light) => light.intensity)).toEqual([expect.closeTo((127 / 254) * LAMP_LIGHT.intensity), LAMP_LIGHT.intensity])
     expect(lightsOf(h.parts[0]).map((light) => light.visible)).toEqual([true, true])
     // Le changement est dessiné, une fois ; l'ombre du soleil n'est pas refaite (les lampes n'en portent pas).
@@ -534,7 +533,6 @@ describe('House3D', () => {
     // Une lampe injoignable n'éclaire pas ; une lampe retirée du pont quitte la scène.
     h.lamps = [lamp('plan-cuisine', 300, 70, { reachable: false })]
     view.rerender(<House3D apiKey="k" />)
-    expect(screen.getByText('0 lampe allumée sur 1 dans la pièce')).toBeInTheDocument()
     expect(lightsOf(h.parts[0]).map((light) => light.intensity)).toEqual([0])
     expect(lightsOf(h.parts[0]).map((light) => light.visible)).toEqual([false])
     expect(h.renderers).toHaveLength(1)
@@ -543,7 +541,6 @@ describe('House3D', () => {
   it('une lampe dont le luminaire est nommé dans la scène y est, même hors de l’espace de vie ou sans place sur le plan', () => {
     h.lamps = [lamp('l1', 100, 100, { name: 'Chambre' }), lamp('l2', 300, 70, { name: ' Couloir ', waiting: true }), lamp('l3', 100, 100, { name: 'Garage' })]
     render(<House3D apiKey="k" />)
-    expect(screen.getByText('2 lampes allumées sur 2 dans la pièce')).toBeInTheDocument()
     const [bedroom, corridor] = lightsOf(h.parts[0])
     // La lumière part de leur luminaire, un peu sous l'ampoule.
     const under = (name: string) => worldOf(tagged('fixtureName', name)).add(new THREE.Vector3(0, -0.12, 0))
@@ -1067,8 +1064,8 @@ describe('House3D : l’heure', () => {
 
 describe('House3D : la lumière', () => {
   const sceneOf = () => root().parent as THREE.Scene
-  const selected = (group: string) => screen.getByRole('tablist', { name: group }).querySelector('[aria-selected="true"]')?.textContent
-  const pick = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
+  const selected = (group: string) => screen.getByRole('button', { name: new RegExp(`^${group} : `) }).getAttribute('aria-label')?.replace(`${group} : `, '')
+  const pick = (name: string) => fireEvent.click(screen.getByRole('button', { name: `Lumière : ${name === 'Jour' ? 'Heure actuelle' : 'Jour'}` }))
   const lights = () => {
     const ambient = sceneOf().children.find((child) => (child as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight
     const sun = sceneOf().children.find((child) => (child as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight
@@ -1080,7 +1077,7 @@ describe('House3D : la lumière', () => {
     h.weather = { isDay: false, code: 3 }
     h.shutters = shuttersOf({ 'Volet cuisine': 'down', 'Volet salon': 'down', 'Volet PC': 'down', 'Volet porte': 'down' })
     render(<House3D apiKey="k" />)
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Jour', 'Heure actuelle'])
+    expect(screen.queryByRole('tab')).toBeNull()
     expect(selected('Lumière')).toBe('Jour')
     const { ambient, sun } = lights()
     expect(ambient.intensity).toBeCloseTo(DAYLIGHT.night + DAYLIGHT.day)
@@ -1239,7 +1236,7 @@ describe('House3D : la qualité selon l’appareil', () => {
     expect(QUALITY.desktop.matrixStart).toBe(false)
     // La scène s'ouvre en vue Matrix : fond opaque, arêtes montrées, et le bouton propose la vue normale (pas de légende en Matrix).
     expect(renderer.setClearColor).toHaveBeenLastCalledWith(MATRIX_LIGHT.background, 1)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([MATRIX_LABEL.off, PROJECTS_LABEL, FIELDS_LABEL, '↻'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', '◔', '⇄', '◐', '↻'])
     let edges = 0
     root().traverse((child) => {
       if ((child as THREE.LineSegments).isLineSegments && child.visible) edges += 1
@@ -1768,9 +1765,11 @@ describe('House3D : les câbles de la maison', () => {
     render(<House3D apiKey="k" />)
     await settle()
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Box' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Liaisons : Rien' }))
     expect(group().visible).toBe(true)
-    fireEvent.click(screen.getByRole('tab', { name: 'Rien' }))
+    // Box, puis ESP32, Hue, TV box, et de nouveau Rien.
+    for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: /^Liaisons/ }))
+    expect(screen.getByRole('button', { name: 'Liaisons : Rien' })).toBeInTheDocument()
     expect(group().visible).toBe(false)
   })
 
@@ -1779,11 +1778,11 @@ describe('House3D : les câbles de la maison', () => {
     render(<House3D apiKey="k" />)
     await settle()
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Box' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Liaisons : Rien' }))
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.off }))
     expect(group().visible).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
-    expect(screen.getByRole('tab', { name: 'Rien' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('button', { name: 'Liaisons : Rien' })).toHaveAttribute('aria-pressed', 'false')
   })
 })
 

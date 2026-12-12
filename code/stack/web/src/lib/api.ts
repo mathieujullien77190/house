@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { CarAbsenceState, AbsenceState, AntiTheftState, VacationState, AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -114,6 +114,8 @@ export const fetchDesk = async (key: string): Promise<DeskState> => (await reque
 
 /** La mesure de la prise du frigo (lecture seule ; 503 sans prise configurée, 502 si elle ne répond pas). */
 export const fetchFridge = async (key: string): Promise<FridgeState> => (await request(key, '/fridge')).json()
+/** Allume ou éteint la prise du frigo (bouton « Frigo » du groupe Vacances) : éteinte, le frigo ne refroidit plus. */
+export const setFridge = async (key: string, on: boolean): Promise<FridgeState> => (await putJson(key, '/fridge', { on })).json()
 
 /** Allume (on) ou éteint la prise connectée ; avec `minutes`, l'allume pour ce temps puis elle s'éteint toute seule. */
 export const setPlug = async (key: string, on: boolean, minutes?: number, offOnMotion = false): Promise<PlugState> => {
@@ -420,6 +422,23 @@ const putJson = async (key: string, path: string, body: unknown): Promise<Respon
 export const setHueAutomation = async (key: string, id: string, enabled: boolean): Promise<void> => {
   await putJson(key, `/hue/automations/${encodeURIComponent(id)}`, { enabled })
 }
+/** Éteint toutes les lampes allumées sauf celles de la volière ; rend le nombre éteintes et celles sans réponse. */
+export const lightsOffAll = async (key: string): Promise<{ off: number; failed: number }> => (await fetch('/hue/lights/off', { method: 'POST', headers: { [KEY_HEADER]: key } }).then((res) => {
+    if (!res.ok) throw new ApiError(res.status, `/hue/lights/off : HTTP ${res.status}`)
+    return res
+  })).json()
+/** L'absence : « Je pars » éteint les lumières et clims allumées, « Je reviens » les remet. */
+export const fetchAbsence = async (key: string): Promise<AbsenceState> => (await request(key, '/absence')).json()
+export const setAbsence = async (key: string, away: boolean): Promise<AbsenceState> => (await putJson(key, '/absence', { away })).json()
+/** Départ et retour en voiture : « Je pars » quand la voiture quitte l'allée de la caméra du portail, « Je reviens » quand elle revient. */
+export const fetchCarAbsence = async (key: string): Promise<CarAbsenceState> => (await request(key, '/absence/car')).json()
+export const setCarAbsence = async (key: string, enabled: boolean): Promise<CarAbsenceState> => (await putJson(key, '/absence/car', { enabled })).json()
+/** L'anti-voleur : présence simulée par des lumières à heures de soleil. */
+export const fetchAntiTheft = async (key: string): Promise<AntiTheftState> => (await request(key, '/anti-theft')).json()
+export const setAntiTheft = async (key: string, enabled: boolean): Promise<AntiTheftState> => (await putJson(key, '/anti-theft', { enabled })).json()
+/** Le mode vacances : éteint clims et lumières, ferme les volets, coupe leurs automatisations (jamais ce qui touche la volière). */
+export const fetchVacation = async (key: string): Promise<VacationState> => (await request(key, '/vacation')).json()
+export const setVacation = async (key: string, enabled: boolean): Promise<VacationState> => (await putJson(key, '/vacation', { enabled })).json()
 /** Les clims programmées (les chambres de 8 h à 10 h par défaut). */
 export const fetchAcSchedule = async (key: string): Promise<AcSchedule> => (await request(key, '/ac/schedule')).json()
 export const setAcSchedule = async (key: string, enabled: boolean): Promise<AcSchedule> => (await putJson(key, '/ac/schedule', { enabled })).json()

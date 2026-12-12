@@ -1,4 +1,4 @@
-import type { AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState } from '@/types'
+import type { CarAbsenceState, AbsenceState, FridgeState, AntiTheftState, AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState, VacationState } from '@/types'
 import {
   ALERTS_DETAIL,
   ALERTS_NAME,
@@ -6,7 +6,20 @@ import {
   SCAN_DETAIL,
   SCAN_NAME,
   EMPTY_CLIPS_NAME,
+  ANTI_THEFT_DETAIL,
+  ANTI_THEFT_NAME,
+  ABSENCE_AWAY_DETAIL,
+  CAR_DETAIL,
+  CAR_NAME,
+  ABSENCE_BACK_TEXT,
+  ABSENCE_HOME_DETAIL,
+  ABSENCE_LEAVE_TEXT,
+  ABSENCE_NAME,
+  FRIDGE_DETAIL,
+  FRIDGE_NAME,
   GROUP_TITLES,
+  VACATION_DETAIL,
+  VACATION_NAME,
   HEATING_NAME,
   OUTDOOR_DISABLED_TEXT,
   OUTDOOR_NAME,
@@ -23,6 +36,11 @@ import type { AutomationGroup } from './types'
 
 /** Ce que l'onglet a lu ; null : la source n'a pas répondu (son groupe n'est pas montré). */
 export interface AutomationSources {
+  vacation: VacationState | null
+  antiTheft: AntiTheftState | null
+  fridge: FridgeState | null
+  absence: AbsenceState | null
+  carAbsence: CarAbsenceState | null
   hue: HueAutomation[] | null
   ac: AcSchedule | null
   acOutdoor: AcOutdoorRule | null
@@ -60,9 +78,36 @@ const outdoorRow = (rule: AcOutdoorRule) => ({
   note: OUTDOOR_NOTE,
 })
 
-/** Les groupes de l'onglet, dans l'ordre : lumières, clim, chauffage, volets, Claude ; un groupe vide ou illisible n'est pas montré. */
+/** Les groupes de l'onglet, dans l'ordre : absence, vacances, lumières, clim, chauffage, volets, Claude ; un groupe vide ou illisible n'est pas montré. */
 export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
   const groups: AutomationGroup[] = [
+    {
+      id: 'absence',
+      title: GROUP_TITLES.absence,
+      rows: [
+        ...(sources.absence
+          ? [
+              {
+                id: 'absence',
+                name: ABSENCE_NAME,
+                detail: sources.absence.away ? ABSENCE_AWAY_DETAIL : ABSENCE_HOME_DETAIL,
+                on: sources.absence.away,
+                button: sources.absence.away ? ABSENCE_BACK_TEXT : ABSENCE_LEAVE_TEXT,
+              },
+            ]
+          : []),
+        ...(sources.carAbsence ? [{ id: 'carAbsence', name: CAR_NAME, detail: CAR_DETAIL(sources.carAbsence.parked), on: sources.carAbsence.enabled }] : []),
+      ],
+    },
+    {
+      id: 'vacation',
+      title: GROUP_TITLES.vacation,
+      rows: [
+        ...(sources.vacation ? [{ id: 'vacation', name: VACATION_NAME, detail: VACATION_DETAIL, on: sources.vacation.enabled }] : []),
+        ...(sources.antiTheft ? [{ id: 'antiTheft', name: ANTI_THEFT_NAME, detail: ANTI_THEFT_DETAIL, on: sources.antiTheft.enabled }] : []),
+        ...(sources.fridge ? [{ id: 'fridge', name: FRIDGE_NAME, detail: FRIDGE_DETAIL, on: sources.fridge.on }] : []),
+      ],
+    },
     {
       id: 'lights',
       title: GROUP_TITLES.lights,
@@ -130,6 +175,11 @@ export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
 /** Les sources avec un interrupteur changé (affiché tout de suite, avant la réponse de l'API). */
 export const withToggle = (sources: AutomationSources, id: string, on: boolean): AutomationSources => {
   const [kind, first, second] = id.split(':')
+  if (kind === 'carAbsence') return { ...sources, carAbsence: sources.carAbsence && { ...sources.carAbsence, enabled: on } }
+  if (kind === 'absence') return { ...sources, absence: sources.absence && { away: on, since: on ? sources.absence.since : null } }
+  if (kind === 'fridge') return { ...sources, fridge: sources.fridge && { ...sources.fridge, on } }
+  if (kind === 'antiTheft') return { ...sources, antiTheft: sources.antiTheft && { enabled: on } }
+  if (kind === 'vacation') return { ...sources, vacation: sources.vacation && { ...sources.vacation, enabled: on, since: on ? sources.vacation.since : null } }
   if (kind === 'hue') return { ...sources, hue: sources.hue?.map((rule) => (rule.id === first ? { ...rule, enabled: on } : rule)) ?? null }
   if (kind === 'ac') return { ...sources, ac: sources.ac && { ...sources.ac, enabled: on } }
   if (kind === 'acOutdoor') return { ...sources, acOutdoor: sources.acOutdoor && { ...sources.acOutdoor, enabled: on } }

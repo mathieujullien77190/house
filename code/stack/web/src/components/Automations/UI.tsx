@@ -1,4 +1,4 @@
-import { SectionTitle, Toggle } from '@house/ui'
+import { Button, SectionTitle, Toggle } from '@house/ui'
 import {
   ACTIVE_STEP_CLASS,
   DETAIL_CLASS,
@@ -6,7 +6,6 @@ import {
   ERROR_CLASS,
   GROUP_CLASS,
   INTRO_CLASS,
-  INTRO_TEXT,
   LIST_CLASS,
   LOADING_TEXT,
   NAME_CLASS,
@@ -26,7 +25,6 @@ const AutomationsUI = ({ groups, busy, error, onToggle }: AutomationsUIProps) =>
   <section className={SECTION_CLASS}>
     <div>
       <SectionTitle text={TITLE_TEXT} />
-      <p className={INTRO_CLASS}>{INTRO_TEXT}</p>
       {error ? <p className={ERROR_CLASS}>{error}</p> : null}
     </div>
     {groups === null ? <p className={INTRO_CLASS}>{LOADING_TEXT}</p> : null}
@@ -52,7 +50,13 @@ const AutomationsUI = ({ groups, busy, error, onToggle }: AutomationsUIProps) =>
                 {row.note ? <span className={DETAIL_CLASS}>{row.note}</span> : null}
               </div>
               <div className={TOGGLE_BOX_CLASS}>
-                <Toggle label={row.name} checked={row.on} disabled={busy.has(row.id)} onText={ON_TEXT} offText={OFF_TEXT} onChange={(on) => onToggle(row.id, on)} small />
+                {row.button ? (
+                  <Button variant={row.on ? 'active' : 'default'} disabled={busy.has(row.id)} onClick={() => onToggle(row.id, !row.on)}>
+                    {row.button}
+                  </Button>
+                ) : (
+                  <Toggle label={row.name} checked={row.on} disabled={busy.has(row.id)} onText={ON_TEXT} offText={OFF_TEXT} onChange={(on) => onToggle(row.id, on)} small />
+                )}
               </div>
             </li>
           ))}

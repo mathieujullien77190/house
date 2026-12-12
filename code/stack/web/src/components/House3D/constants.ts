@@ -5,8 +5,8 @@ import type { LightMode, RunSpec, Vec3 } from './types'
 // Les largeurs de caissons sont estimées sur les photos (plus ou moins 5 cm).
 export const VIEW_HEIGHT = 520
 
+/** Le nom de la vue pour les lecteurs d'écran (plus de titre affiché au-dessus de la scène). */
 export const TITLE = 'La maison en 3D'
-export const HINT = 'Glisse (clic gauche ou clic molette) pour tourner, clic droit pour déplacer, molette (ou pincement) pour zoomer. Clique une ampoule ou la clim pour l’allumer ou l’éteindre, une caméra pour l’ouvrir, une fenêtre pour monter ou descendre son volet.'
 export const ARIA_LABEL =
   'Cuisine en U en 3D : caissons bas bleu nuit, plan de travail en bois, plaque à induction sous une hotte en inox, évier de ferme blanc, lave-vaisselle et parquet : glisser pour tourner, molette pour zoomer'
 /** Les lampes Hue dont le luminaire est dessiné et nommé dans la scène (noms du pont, en minuscules) : elles s'y allument même sans place sur le plan. */
@@ -196,18 +196,21 @@ export const PLAN_HOUSE = { livingWest: 210, east: 540, kitchenSouth: 140, heigh
  * d'une lampe allumée au minimum, la hauteur d'une ampoule sans luminaire, et la distance sous laquelle une lampe prend un luminaire dessiné.
  */
 export const LAMP_LIGHT = { color: '#ffd9a0', intensity: 5, floor: 0.12, height: 2.1, pickRadius: 0.2, hitRadius: 0.07, matchDistance: 2 }
-export const LAMPS_ON_TEXT = (on: number, total: number): string => `${on} lampe${on > 1 ? 's' : ''} allumée${on > 1 ? 's' : ''} sur ${total} dans la pièce`
 
-export const TITLE_CLASS = 'm-0 text-[1.15rem] font-semibold text-fg'
 export const INTRO_CLASS = 'mb-3 mt-0.5 text-[0.9rem] text-muted'
-export const BUTTONS_CLASS = 'mb-2 flex flex-wrap items-center gap-2'
-/** Le bouton « Réinitialiser la vue » : une icône ronde posée dans la scène, en bas à droite. */
-export const RESET_BUTTON_CLASS =
-  'absolute bottom-3 right-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line bg-card text-[1.25rem] text-fg shadow'
-export const RESET_ICON = '↻'
+/** Les boutons de la vue : une colonne d'icônes rondes posée dans la scène, en haut à droite (bureau et téléphone) ; « Réinitialiser la vue » en bas de la colonne. */
+export const TOOLS_CLASS = 'absolute right-2 top-2 z-10 flex flex-col items-end gap-2'
+/** Un bouton icône de la scène (rond, ou en pilule quand il montre son choix) ; actif : même couleur que les boutons actifs. */
+export const TOOL_CLASS =
+  'flex h-10 min-w-10 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[1.25rem] shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+export const TOOL_OFF_CLASS = 'border-line bg-card text-fg'
+export const TOOL_ON_CLASS = 'border-accent bg-accent text-white'
+export const TOOL_TEXT_CLASS = 'text-xs'
+/** Les icônes (caractères, sans bibliothèque) : le texte du bouton est son nom pour les lecteurs d'écran (`aria-label`) et l'infobulle (`title`). */
+export const ICONS = { reset: '↻', matrix: '▦', projects: '⚒', fields: '◔', legend: 'ⓘ', links: '⇄', day: '☀', now: '◐' } as const
+export const RESET_ICON = ICONS.reset
 export const VIEW_WRAP_CLASS = 'relative'
 export const HOST_CLASS = 'relative w-full overflow-hidden rounded-lg border border-line'
-export const HINT_CLASS = 'mb-0 mt-2 text-xs text-muted'
 
 /** La bibliothèque (caisses et livres du projet « order ») : l'écart avec le mur est, l'épaisseur d'un panneau, le bois des caisses et le noir du meuble vitré. */
 /** La bibliothèque : écart et épaisseur des planches, bois des caisses (un marron tirant sur le gris, d'après photo). */

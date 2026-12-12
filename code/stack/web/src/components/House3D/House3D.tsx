@@ -158,7 +158,6 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   const motionKinds = useMotionKinds(apiKey)
   useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, signalsKey, reachKey, cablesKey, sunAt, portsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, motionKinds)
 
-  const lit = sceneLamps.filter((lamp) => lamp.on && lamp.reachable).length
   return (
     <House3DUI
       supported={supported}
@@ -175,8 +174,6 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
       legendOn={legendOn}
       onLegend={toggleLegend}
       onReset={() => sceneRef.current?.resetView()}
-      lit={lit}
-      lamps={sceneLamps.length}
       hostRef={hostRef}
     />
   )
