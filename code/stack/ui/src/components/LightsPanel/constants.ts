@@ -11,8 +11,8 @@ export const COUNT_SUFFIX = ' allumée(s)'
 export const LIST_CLASS = 'mt-3 flex flex-col gap-2'
 /** Le rectangle d'une zone. */
 export const GROUP_CLASS = 'rounded-lg border border-line bg-card px-3 pb-3'
-/** La grille des cases : 3 par ligne sur téléphone, 4 dès `sm:`, 6 dès `lg:`. */
-export const GRID_CLASS = 'mt-2 grid grid-cols-3 gap-2 border-t border-line pt-3 sm:grid-cols-4 lg:grid-cols-6'
+/** La grille des cases : 3 par ligne sur téléphone, 6 dès `lg:`. */
+export const GRID_CLASS = 'mt-2 grid grid-cols-3 gap-2 border-t border-line pt-3 lg:grid-cols-6'
 /** Une case : la lampe et, dessous, ce que le parent ajoute (lampExtra) pour une lampe sans curseur. */
 export const TILE_CLASS = 'flex min-w-0 flex-col gap-1'
 /** Le bloc d'une lampe : le cadre (bordure arrondie, fond ON / OFF) qui contient le bouton et le curseur de luminosité. */

@@ -8,7 +8,7 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 
 ## Règles
 
-- **N'écrit dans la base que pour une action de l'utilisateur** (`Database.run`, table `house_state` via `lib/docStore.ts`, ajout d'un appareil à la maison) ; jamais le disque backup, jamais une observation (c'est House Sync). Base pas prête : 503. Les ordres de la page « Chez Matou » n'écrivent jamais la base.
+- **N'écrit dans la base que ses propres états, jamais une observation** : une action de l'utilisateur ou l'état d'une automatisation qui tourne seule (`Database.run`, table `house_state` via `lib/docStore.ts`, ajout d'un appareil à la maison) ; jamais le disque backup, jamais une observation (c'est House Sync). Base pas prête : 503. Les ordres de la page « Chez Matou » n'écrivent jamais la base.
 - `config.ts` est le seul endroit qui lit les variables d'environnement.
 - `data/house` (volume `STATE_DIR`) est à créer avec l'utilisateur qui lance Docker : le conteneur écrit en `node` (uid 1000). Il n'est plus écrit : tous les documents sont dans `house_state`.
 - **`server.ts`** : en HTTPS, HTTP/2 (tous les directs MJPEG d'un onglet sur une seule connexion). Express ne répond pas aux requêtes HTTP/2 de Node : un relais, dans le même processus, les renvoie à Express qui n'écoute que sur `127.0.0.1`. Le relais écrase les `X-Forwarded-*` reçus ; Express ne les croit que de loopback (`trust proxy`, `app.ts`) : `req.ip` (clé, `lanGuard`) est l'adresse du client. Ne pas contourner ce relais.

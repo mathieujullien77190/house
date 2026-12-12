@@ -1,4 +1,4 @@
-// Les alarmes de l'enceinte Google Home (page Alarmes de la WebApp) : document `alarms` de `house_state`, `{slots}` où `slots` associe une heure « HH:MM » (heure de Paris,
+// Les alarmes de l'enceinte Google Home (page Réveil de la WebApp) : document `alarms` de `house_state`, `{slots}` où `slots` associe une heure « HH:MM » (heure de Paris,
 // toutes les 30 min : « 08:00 », « 08:30 »…) au numéro de son (1 à 5) ; un créneau absent est coupé. Un tour toutes les 20 s : à la minute d'un créneau, l'enceinte joue son son
 // (client Cast, lecteur standard : ce n'est pas une alarme native, elle n'apparaît pas dans l'appli Google Home). Un passage manqué (API arrêtée à cette minute) n'est pas rattrapé.
 // Sans `ALARM_HOST` (`client` absent), le planning se règle mais rien ne sonne. Le volume de l'enceinte passe au maximum, le son tourne en boucle jusqu'à l'arrêt (bouton, ou ordre vocal à la Google Home) ou `MAX_RING_MS`. Une seule alarme à la fois : une nouvelle remplace celle en cours.

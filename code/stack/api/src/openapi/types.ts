@@ -3,7 +3,7 @@
 type Method = 'get' | 'post' | 'put' | 'delete'
 
 /** Le tag (le groupe) d'une route dans Swagger UI. */
-export type Group = 'Général' | 'Caméra' | 'Lumière' | 'Volet' | 'Prise' | 'Clim' | 'Alarmes' | 'Box' | 'IA' | 'Page du réseau'
+export type Group = 'Général' | 'Caméra' | 'Lumière' | 'Volet' | 'Prise' | 'Clim' | 'Réveil' | 'Box' | 'IA' | 'Page du réseau'
 
 
 /** Un morceau de JSON Schema, juste ce que le document utilise. */

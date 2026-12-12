@@ -65,7 +65,7 @@ Communes à `code/stack/web`, `sync/web` et `ui` (composants dumb des deux apps,
 - **Un dossier par composant** : `Nom.tsx` (conteneur : état, hooks, handlers), `UI.tsx` (rendu pur), `helpers.ts`, `constants.ts` (valeurs, classes Tailwind), `types.ts`, `index.ts` (export par défaut + types).
 - `UI.tsx` n'a ni état métier ni calcul.
 - Fonctions fléchées partout, jamais `function`. `export default` en fin de fichier de composant.
-- Alias `@/` = `src/` du paquet hors du dossier courant, `./` dedans, jamais `../` (sauf entre composants de `ui`). On importe le dossier d'un composant.
+- Alias `@/` = `src/` du paquet hors du dossier courant, `./` dedans, jamais `../` (sauf entre composants de `ui`, et dans `api/` qui n'a pas d'alias : Node sans compilation). On importe le dossier d'un composant.
 - Tailwind uniquement, couleurs de la maison dans `code/stack/ui/src/tokens.css` (clair et sombre). Une seule classe par propriété sur un élément.
 - TypeScript strict, pas de `any`.
 - Mobile de 360 à 1024 px, puis `lg:` seulement (jamais `sm:` ni `md:`).

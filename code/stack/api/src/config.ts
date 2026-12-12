@@ -15,7 +15,7 @@ export interface Config {
   apiKey: string
   /** Les go2rtc, sur le réseau Docker (ports internes, jamais publiés) : un par enregistreur ; le premier est celui par défaut. */
   go2rtcUrls: string[]
-  /** La carte de la mangeoire (caméra ESP32 sans enregistreur, `FEEDER_URL`) : son état dit si elle répond ; vide : jugée comme les autres caméras. */
+  /** La carte de la caméra du salon (ESP32 sans enregistreur, `FEEDER_URL`) : son état dit si elle répond ; vide : jugée comme les autres caméras. */
   feederUrl: string
   /** Le switch PoE (page web, réseau de la maison) et le port de chaque caméra ; null sans mot de passe : poe répond 503. */
   switchPoe: { url: string; user: string; password: string; ports: Record<string, number> } | null

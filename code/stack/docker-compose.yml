@@ -124,7 +124,7 @@ services:
     environment:
       # Les enregistreurs (un par machine), séparés par des virgules : leur API est interne, sans mot de passe.
       RECORDER_URLS: ${RECORDER_URLS:-http://motion:8080}
-      # La carte de la mangeoire (caméra sans enregistreur : direct, photos, mouvement quand la maison est vide) ; vide : pas de caméra de la mangeoire.
+      # La carte de la caméra du salon (ESP32 sans enregistreur : direct, photos, mouvement quand la détection d'intrusion est activée) ; vide : pas de caméra du salon.
       FEEDER_URL: ${FEEDER_URL:-http://192.168.1.31}
       # Le pont Philips Hue : son adresse (House Sync lit sa fiche publique, sans clé, pour dire s'il est joignable) et la clé
       # d'application, la même que l'API : House Sync écoute le flux d'événements du pont et garde le journal des lampes
@@ -208,7 +208,7 @@ services:
       API_KEY: ${API_KEY}
       # go2rtc : le direct (MJPEG) et l'image à l'instant, relayés par l'API.
       GO2RTC_URLS: ${GO2RTC_URLS:-http://go2rtc:1984}
-      # La carte de la mangeoire : son état (allumée ou non) vient de sa réponse, pas d'un flux permanent.
+      # La carte de la caméra du salon : son état (allumée ou non) vient de sa réponse, pas d'un flux permanent.
       FEEDER_URL: ${FEEDER_URL:-http://192.168.1.31}
       # Le switch PoE : l'API coupe ou rend le PoE du port d'une caméra (page web du switch). Sans mot de passe, le service poe répond 503.
       SWITCH_URL: http://192.168.1.33
