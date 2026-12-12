@@ -38,6 +38,7 @@ const database = () => {
     CREATE TABLE heating_log (id INTEGER PRIMARY KEY, started_at INTEGER NOT NULL, origin TEXT, minutes INTEGER, cost REAL);
     CREATE TABLE shutter_log (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, shutter TEXT, command TEXT);
     CREATE TABLE temperature_log (taken_at INTEGER PRIMARY KEY, meteo REAL);
+    CREATE TABLE feeder_motion (id INTEGER PRIMARY KEY, camera TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER, peak REAL);
     CREATE TABLE box_connections (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, event TEXT, mac TEXT, name TEXT);
     CREATE TABLE camera_energy (camera TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (camera, hour));
     CREATE TABLE lamp_energy (lamp TEXT NOT NULL, hour TEXT NOT NULL, wh_offpeak REAL, wh_peak REAL, cost REAL, PRIMARY KEY (lamp, hour));
@@ -95,6 +96,7 @@ test("une table sans filtre ignore ceux qu'on lui donne ; summarizeTables dit ce
   assert.deepEqual(tables.hue_events, { match: 'name', date: true })
   assert.equal(tables.guest_visits, undefined)
   assert.deepEqual(tables.settings, { match: null, date: false })
+  assert.deepEqual(tables.feeder_motion, { match: 'camera', date: true })
 })
 
 const plain = (sums: Record<string, number> | undefined) => ({ ...sums })

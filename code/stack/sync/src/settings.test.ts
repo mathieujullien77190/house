@@ -219,6 +219,11 @@ test('détection en route : l’état envoyé à l’enregistreur est rangé pou
   assert.equal(motionNow(), 1)
   settings.saveMotionNow('cam', false)
   assert.equal(motionNow(), 0)
+  settings.saveMotionNow('cam', true, true)
+  assert.equal(motionNow(), 2)
+  // une caméra sans ligne de réglages : la ligne est créée
+  settings.saveMotionNow('neuve', true, true)
+  assert.equal(db.prepare('SELECT motion_now FROM settings WHERE camera = ?').get('neuve')?.motion_now, 2)
 })
 
 test('recherche des yeux : réglage de la caméra, éteint par défaut ; la nuit rétrécie ; l’état est rangé pour l’API', () => {

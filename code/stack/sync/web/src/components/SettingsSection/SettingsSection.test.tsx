@@ -350,3 +350,45 @@ describe('page invité', () => {
     await waitFor(() => expect(slider(GUEST_FPS).value).toBe('2'))
   })
 })
+
+describe('la caméra du salon', () => {
+  const salon = (patch: Partial<CameraSetting> = {}) => camera({ camera: 'salon', ...patch })
+
+  it('seulement la sensibilité, la durée minimale et l’orientation : ni clips, ni pluie, ni cadence', async () => {
+    m.fetchSettings.mockResolvedValue([salon()])
+    await loaded()
+    expect(slider('Sensibilité du mouvement · salon')).toBeTruthy()
+    expect(slider('Durée minimale d’un mouvement · salon')).toBeTruthy()
+    expect(tab('Orientation', 'Portrait')).toBeTruthy()
+    expect(screen.queryByRole('tablist', { name: RAIN_GROUP })).toBeNull()
+    expect(screen.queryByLabelText('Direct 4K · PC · salon')).toBeNull()
+  })
+
+  it('la sensibilité et la durée minimale sont envoyées au relâchement, seulement si elles ont changé', async () => {
+    m.fetchSettings.mockResolvedValue([salon()])
+    m.saveSetting.mockImplementation(async (name, patch) => salon({ camera: name, ...patch }))
+    await loaded()
+    const level = slider('Sensibilité du mouvement · salon')
+    fireEvent.change(level, { target: { value: '5' } })
+    expect(screen.getByText('très élevée')).toBeTruthy()
+    fireEvent.pointerUp(level)
+    await waitFor(() => expect(m.saveSetting).toHaveBeenCalledWith('salon', { motion_sensitivity: 5 }))
+    fireEvent.keyUp(level)
+    const seconds = slider('Durée minimale d’un mouvement · salon')
+    fireEvent.change(seconds, { target: { value: '0' } })
+    expect(screen.getByText('aucune')).toBeTruthy()
+    fireEvent.change(seconds, { target: { value: '8' } })
+    fireEvent.pointerUp(seconds)
+    await waitFor(() => expect(m.saveSetting).toHaveBeenCalledWith('salon', { motion_min_seconds: 8 }))
+    fireEvent.keyUp(seconds)
+    expect(m.saveSetting).toHaveBeenCalledTimes(2)
+  })
+
+  it('l’orientation s’enregistre au clic', async () => {
+    m.fetchSettings.mockResolvedValue([salon()])
+    m.saveSetting.mockImplementation(async (name, patch) => salon({ camera: name, ...patch }))
+    await loaded()
+    fireEvent.click(tab('Orientation', 'Portrait'))
+    await waitFor(() => expect(m.saveSetting).toHaveBeenCalledWith('salon', { orientation: 'portrait' }))
+  })
+})

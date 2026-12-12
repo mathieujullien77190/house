@@ -1,5 +1,6 @@
 // Outils des essais (hors couverture) : une base en mémoire prête, un contexte, de fausses requêtes et réponses HTTP, un faux réseau.
 import { createTemperatureTable } from './temperatureLog.ts'
+import { createFeederTable } from './feederCamera.ts'
 import { EventEmitter } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import https, { type RequestOptions } from 'node:https'
@@ -72,6 +73,7 @@ export const testContext = (handler: Handler = () => new Response('', { status: 
     createMachineEnergyTable(db)
     createAcEnergyTable(db)
     createTemperatureTable(db)
+    createFeederTable(db)
   } finally {
     console.log = log
   }

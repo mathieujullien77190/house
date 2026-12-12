@@ -25,6 +25,8 @@ export interface Config {
   /** Le vent (km/h) à partir duquel le mode vent des caméras s'active (WIND_THRESHOLD_KMH, 20 par défaut). */
   windThresholdKmh: number
   go2rtcUrl: string
+  /** La carte de la caméra du salon (sans enregistreur, `FEEDER_URL`, sans « / » final) ; vide : pas de caméra du salon. */
+  feederUrl: string
   /** CLIP_RETENTION_DAYS tel quel (texte) : sert tant que la page n'a rien réglé. */
   retentionDaysEnv: string | undefined
   /** La configuration des servos des volets salon, PC et porte (SERVOS_FILE), que House API relit à chaque ordre. */
@@ -71,6 +73,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv): Config => ({
   housePosition: { latitude: Number(env.HOUSE_LATITUDE ?? 48.52), longitude: Number(env.HOUSE_LONGITUDE ?? 2.64) },
   windThresholdKmh: Number(env.WIND_THRESHOLD_KMH ?? 20) || 20,
   go2rtcUrl: (env.GO2RTC_URL ?? 'http://go2rtc:1984').replace(/\/$/, ''),
+  feederUrl: (env.FEEDER_URL ?? '').replace(/\/$/, ''),
   retentionDaysEnv: env.CLIP_RETENTION_DAYS,
   servosFile: env.SERVOS_FILE ?? '/servos/servos.json',
   lanPageUrl: env.LAN_PAGE_URL ?? 'https://chezmatou.local:8080/chezmatou',

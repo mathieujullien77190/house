@@ -9,6 +9,7 @@ import { messageOf, type Context, type Fetch } from './context.ts'
 import { createControl } from './control.ts'
 import { initDatabase } from './database.ts'
 import { createEvents } from './events.ts'
+import { createFeederCamera, createFeederTable } from './feederCamera.ts'
 import { createHueLog } from './hueLog.ts'
 import { apiTargetOf, createPage, createPageServer } from './page.ts'
 import { createPoller } from './poll.ts'
@@ -73,6 +74,7 @@ export const startApp = async (deps: AppDeps) => {
   createMachineEnergyTable(db)
   createAcEnergyTable(db)
   createTemperatureTable(db)
+  createFeederTable(db)
 
   const rec = createRecorder(ctx)
   const clips = createClips(ctx, rec)
@@ -81,6 +83,10 @@ export const startApp = async (deps: AppDeps) => {
   const apiTarget = (): ApiTarget | null => apiTargetOf(config)
   const control = createControl(ctx)
   const snapshots = createSnapshots(ctx, rec)
+  // La caméra du salon : inscrite à chaque tour de polling (à la suite des caméras de l'enregistreur), mouvement mesuré chaque seconde quand la maison est vide.
+  const feeder = createFeederCamera(ctx)
+  feeder.register()
+  const feederTimer = setInterval(() => void feeder.tick(), 1_000)
   const cameraEnergy = createCameraEnergy(ctx, apiTarget)
   const lampEnergy = createLampEnergy(ctx, apiTarget)
   const machineEnergy = createMachineEnergy(ctx)
@@ -138,6 +144,7 @@ export const startApp = async (deps: AppDeps) => {
     poller.stop()
     clearInterval(timer)
     clearInterval(snapshotTimer)
+    clearInterval(feederTimer)
     clearInterval(weatherTimer)
     clearInterval(boxTimer)
     clearInterval(energyTimer)

@@ -20,12 +20,12 @@ test('une image par caméra toutes les 10 s (SNAPSHOT_INTERVAL_SECONDS)', async 
   const at = sec(ctx.now())
   assert.equal(readFileSync(`${ctx.dir}/snapshots/cam/${at}.jpg`, 'utf8'), 'JPEG')
   assert.equal(ctx.calls[0]?.url, 'http://rec1:8080/api/cam/latest.jpg?h=720')
-  assert.deepEqual(ctx.db.prepare('SELECT camera, taken_at, path, code FROM snapshots').all().map((r) => ({ ...r })), [{ camera: 'cam', taken_at: at, path: `snapshots/cam/${at}.jpg`, code: 'ia' }])
+  assert.deepEqual(ctx.db.prepare('SELECT camera, taken_at, path, code FROM snapshots').all().map((r) => ({ ...r })), [{ camera: 'cam', taken_at: at, path: `snapshots/cam/${at}.jpg`, code: 'ja' }])
   ctx.time.advance(9_000)
   assert.equal(await snapshot(['cam']), 0)
   ctx.time.advance(1_000)
   assert.equal(await snapshot(['cam']), 1)
-  assert.deepEqual(ctx.db.prepare('SELECT code FROM snapshots ORDER BY taken_at').all().map((r) => r.code), ['ia', 'ib'])
+  assert.deepEqual(ctx.db.prepare('SELECT code FROM snapshots ORDER BY taken_at').all().map((r) => r.code), ['ja', 'jb'])
 })
 
 test('une caméra qui ne répond pas ne prive pas les autres de leur image', async () => {

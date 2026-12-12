@@ -71,6 +71,9 @@ export const STREAK_HEIGHT_LABEL = 'Pluie : hauteur minimale d’une zone (en % 
 export const STREAK_HEIGHT_MIN = 1
 export const STREAK_HEIGHT_MAX = 100
 export const streakHeightText = (percent: number): string => `${percent} % de la hauteur`
+/** La caméra du salon (carte ESP32 sans enregistreur) : ni clips, ni pluie, ni cadence ; seulement le mouvement et l'orientation. */
+export const FEEDER_CAMERA = 'salon'
+export const FEEDER_NOTE = 'Carte ESP32 sans enregistrement : le mouvement est noté dans la table feeder_motion (pour l’instant tout le temps, plus tard seulement maison vide ou en vacances).'
 export const SENSITIVITY_LABEL = 'Sensibilité du mouvement'
 export const SENSITIVITY_MIN = 1
 export const SENSITIVITY_MAX = 5

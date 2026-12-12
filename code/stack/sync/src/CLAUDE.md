@@ -14,6 +14,16 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`. Les constantes et durée
 
 **Code permanent des images** (`snapshots.code`, `snapshotCodes.ts`) : lettre de la caméra puis numéro en lettres (`aa`, `bz`). Compteur `snapshot_seq_<caméra>` qui **ne fait que monter** : un code n'est jamais réutilisé. Aucun fichier renommé.
 
+## Caméra du salon (`feederCamera.ts`)
+
+Caméra `salon` : carte ESP32-S3 (`../../camera-salon/`, ancienne carte du projet de mangeoire), **sans enregistreur** : ni segments, ni clips, ni analyse de Claude. `FEEDER_URL` (compose, `http://192.168.1.31` par défaut, vide : désactivée) ; flux `salon_*` dans `go2rtc/go2rtc.yaml`.
+
+- **Inscription** : au démarrage, une ligne dans `last_images` (`/api/frame.jpeg?src=salon_sub` de go2rtc) et `live_streams` : la caméra apparaît dans `/direct`, `/image` et la page de réglages. `poll.ts` et `control.ts` ne la voient pas (ils ne parcourent que les caméras de l'enregistreur) : rien n'est poussé vers `motion`.
+- **Photos** : une `GET <carte>/capture` toutes les 5 s (`SNAPSHOT_SECONDS`, fixe, pas les 10 s des autres caméras) dans `snapshots/salon/` et la table `snapshots` (ménage commun).
+- **Lampes et volets** : un changement de lampe (`hue_events`, ressource `light`) ou un ordre à un volet (`shutter_log`) coupe le comptage du mouvement pendant 10 s (lampe) ou 40 s (volet) : la lumière ou le volet change l'image sans que rien ne bouge (`disturbed`, `LIGHT_PAUSE_SECONDS`, `SHUTTER_PAUSE_SECONDS`). La carte reste interrogée pendant la pause, pour que la comparaison reparte de l'image d'avant. Cela évite aussi qu'une intrusion (lampes allumées puis remises) se relance seule.
+- **Mouvement** : chaque seconde, **tout le temps pour l'instant** (`WATCH_ALWAYS` de `feederCamera.ts` ; à passer à `false` pour ne chercher que si le document `absence` (`away`) ou `vacation` (`enabled`) de `house_state` est vrai), `GET <carte>/diff?px=25` rend la part de l'image changée ; au-dessus du seuil de `motion_sensitivity` de la caméra (`THRESHOLDS` : 1 → 12 %, 2 → 6 %, 3 → 3 %, 4 → 1,5 %, 5 → 0,6 %), un mouvement commence, il finit après 5 s calmes. Une ligne par mouvement dans `feeder_motion` (`camera`, `started_at`, `ended_at`, `peak`) ; carte muette : rien n'est ouvert ni fermé, une ligne de journal par panne ; mouvement en cours fermé quand la maison n'est plus vide.
+- Les réglages de clips, pluie, yeux… de la page ne servent pas pour cette caméra ; seule la sensibilité compte.
+
 ## Réglages par caméra (table `settings`)
 
 `GET`/`PUT /api/settings` `{camera, …}` (champs : `settings.ts`). Interface : `../web/src/components/SettingsSection/CLAUDE.md`. `control.ts` renvoie à l'enregistreur le réglage à chaque changement **et chaque minute** (il l'oublie s'il redémarre) : détection, sensibilité, durée minimale, zone, feuillage, pluie (`streak_*`), yeux.

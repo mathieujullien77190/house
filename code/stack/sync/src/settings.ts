@@ -129,7 +129,8 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
   const setRainNow = db.prepare('UPDATE settings SET rain_now = ? WHERE camera = ?')
   const setWind = db.prepare('UPDATE settings SET wind_mode = ? WHERE camera = ?')
   const setFog = db.prepare('UPDATE settings SET fog_mode = ? WHERE camera = ?')
-  const setMotionNow = db.prepare('UPDATE settings SET motion_now = ? WHERE camera = ?')
+  // Une caméra sans ligne de réglages (le salon, jamais réglé) en reçoit une ici : sans elle, l'état n'irait nulle part.
+  const setMotionNow = db.prepare('INSERT INTO settings (camera, motion_now) VALUES (?, ?) ON CONFLICT(camera) DO UPDATE SET motion_now = excluded.motion_now')
   const setEyesNow = db.prepare('UPDATE settings SET eyes_now = ? WHERE camera = ?')
   const setEyes = db.prepare('UPDATE settings SET eyes_mode = ? WHERE camera = ?')
   const setRetentionDays = db.prepare('UPDATE settings SET retention_days = ? WHERE camera = ?')
@@ -256,7 +257,8 @@ export const createSettings = (db: DatabaseSync, config: Config, now: () => numb
     /** Range pour l'API si la recherche des yeux tourne sur la caméra. */
     saveEyesNow: (camera: string, running: boolean): void => void setEyesNow.run(running ? 1 : 0, camera),
     /** Range pour l'API si la détection de mouvement tourne sur la caméra (ce que `control.ts` a envoyé à l'enregistreur). */
-    saveMotionNow: (camera: string, running: boolean): void => void setMotionNow.run(running ? 1 : 0, camera),
+    /** `moving` (la caméra du salon, seulement) : un mouvement est en cours maintenant, gardé en 2 (la détection tourne : 1). */
+    saveMotionNow: (camera: string, running: boolean, moving = false): void => void setMotionNow.run(camera, running ? (moving ? 2 : 1) : 0),
     /** L'allumage au coucher du soleil (sunsetLights.ts) : allumé tant que l'utilisateur ne l'a pas coupé. */
     sunsetLightsEnabled: (): boolean => (sunsetEnabledRow.get() as { value: string } | undefined)?.value !== '0',
     saveSunsetLightsEnabled: (enabled: boolean): void => void saveSunsetEnabled.run(enabled ? '1' : '0'),

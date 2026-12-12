@@ -48,6 +48,8 @@ import {
   MIN_SECONDS_MAX,
   MIN_SECONDS_MIN,
   minSecondsText,
+  FEEDER_CAMERA,
+  FEEDER_NOTE,
   SENSITIVITY_LABEL,
   SENSITIVITY_MAX,
   SENSITIVITY_MIN,
@@ -125,6 +127,67 @@ const SettingsSection = () => {
         const minSeconds = draft[`${setting.camera}:minseconds`] ?? setting.motion_min_seconds
         // Le petit icône du mode pluie : seulement quand la caméra est vraiment en mode pluie (il pleut et le mode s'applique) ; rien sinon, même si le mode est allumé.
         const cloud = setting.rain_now && setting.rain_now !== 'off' ? setting.rain_now : null
+        // Le salon : seulement la sensibilité, la durée minimale et l'orientation (pas de clips, de pluie ni de cadence).
+        if (setting.camera === FEEDER_CAMERA) {
+          return (
+            <Collapsible key={setting.camera} title={setting.camera} defaultOpen={false}>
+              <div className={ROW_CLASS}>
+                <span className={NAME_CLASS}>{SECTION_DETECTION}</span>
+                <div className={SLIDERS_CLASS}>
+                  <span className={LABEL_CLASS}>{FEEDER_NOTE}</span>
+                  <div className={SLIDER_GROUP_CLASS}>
+                    <div className={SLIDER_HEAD_CLASS}>
+                      <span className={LABEL_CLASS}>{SENSITIVITY_LABEL}</span>
+                      <span className={VALUE_CLASS}>{SENSITIVITY_TEXTS[level]}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={SENSITIVITY_MIN}
+                      max={SENSITIVITY_MAX}
+                      value={level}
+                      aria-label={`${SENSITIVITY_LABEL} · ${setting.camera}`}
+                      className={SLIDER_CLASS}
+                      onChange={(event) => setDraft((current) => ({ ...current, [`${setting.camera}:motion`]: Number(event.target.value) }))}
+                      onPointerUp={(event) => commit(setting, 'motion_sensitivity', Number(event.currentTarget.value), `${setting.camera}:motion`)}
+                      onKeyUp={(event) => commit(setting, 'motion_sensitivity', Number(event.currentTarget.value), `${setting.camera}:motion`)}
+                    />
+                  </div>
+                  <div className={SLIDER_GROUP_CLASS}>
+                    <div className={SLIDER_HEAD_CLASS}>
+                      <span className={LABEL_CLASS}>{MIN_SECONDS_LABEL}</span>
+                      <span className={VALUE_CLASS}>{minSecondsText(minSeconds)}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={MIN_SECONDS_MIN}
+                      max={MIN_SECONDS_MAX}
+                      value={minSeconds}
+                      aria-label={`${MIN_SECONDS_LABEL} · ${setting.camera}`}
+                      className={SLIDER_CLASS}
+                      onChange={(event) => setDraft((current) => ({ ...current, [`${setting.camera}:minseconds`]: Number(event.target.value) }))}
+                      onPointerUp={(event) => commit(setting, 'motion_min_seconds', Number(event.currentTarget.value), `${setting.camera}:minseconds`)}
+                      onKeyUp={(event) => commit(setting, 'motion_min_seconds', Number(event.currentTarget.value), `${setting.camera}:minseconds`)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className={ROW_CLASS}>
+                <span className={NAME_CLASS}>{SECTION_RECORDING}</span>
+                <div className={CHOICES_CLASS}>
+                  <div className={GROUP_CLASS}>
+                    <span className={LABEL_CLASS}>{ORIENTATION_LABEL}</span>
+                    <Tabs
+                      label={ORIENTATION_LABEL}
+                      options={[...ORIENTATION_OPTIONS]}
+                      value={setting.orientation}
+                      onChange={(id) => change(setting.camera, { orientation: id })}
+                    />
+                  </div>
+                </div>
+              </div>
+            </Collapsible>
+          )
+        }
         return (
           <Collapsible
             key={setting.camera}

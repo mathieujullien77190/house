@@ -3,7 +3,7 @@ import { readdir, stat, statfs } from 'node:fs/promises'
 import type { DatabaseSync } from 'node:sqlite'
 import { cameraOrderSql, compareCameras } from './cameraOrder.ts'
 
-const TABLES = ['claude_scans', 'events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'heating_log', 'shutter_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'ac_energy', 'temperature_log']
+const TABLES = ['claude_scans', 'events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'heating_log', 'shutter_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'ac_energy', 'temperature_log', 'feeder_motion']
 const MAX_PAGE_SIZE = 100
 
 export interface BackupFile {
@@ -37,6 +37,7 @@ const TABLE_FILTERS: Record<string, TableFilterConfig> = {
   heating_log: { match: null, date: 'started_at' },
   shutter_log: { match: null, date: 'happened_at' },
   temperature_log: { match: null, date: 'taken_at' },
+  feeder_motion: { match: 'camera', date: 'started_at' },
   box_connections: { match: 'name', date: 'happened_at' },
 }
 
