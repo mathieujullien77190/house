@@ -172,7 +172,7 @@ static void streamTask(void *) {
     while (client.connected()) {
       uint8_t *jpg = nullptr;
       size_t len = 0;
-      if (!grabJpeg(&jpg, &len, 12)) {
+      if (!grabJpeg(&jpg, &len, 60)) {
         vTaskDelay(pdMS_TO_TICKS(100));
         continue;
       }
