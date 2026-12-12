@@ -2,7 +2,7 @@ import type { AcUnit, CameraPower, CameraRow, EventRow, HueAutomation, HueLight,
 import type { DemoRoom, DemoState } from './types'
 
 /** Les services de House API : une requête vers l'un d'eux reçoit une réponse de la démo (404 s'il n'est pas simulé), toute autre est refusée sur place. */
-export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/fridge', '/desk', '/shutters', '/ac', '/ai', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan', '/spotlights', '/absence', '/anti-theft', '/vacation']
+export const API_PREFIXES = ['/auth', '/logout', '/direct', '/image', '/events', '/clips', '/snapshots', '/snapshot', '/stream', '/frame', '/audio', '/poe', '/hue', '/welcome', '/fridge', '/desk', '/shutters', '/ac', '/ai', '/plug', '/markers', '/zones', '/box', '/cameras', '/record', '/guest-lan', '/spotlights', '/absence', '/anti-theft', '/intrusion', '/vacation']
 
 /** Les huit caméras de la maison (noms de la scène 3D) : la volière extérieure en portrait, le pommier inversé droit, les autres en paysage. */
 const CAMERAS: CameraRow[] = [
@@ -53,8 +53,8 @@ export const CLIP_NAMES = ['chat noir et blanc', 'corneille', 'hérisson', 'pers
 const ROOMS: DemoRoom[] = [
   { id: '1', name: 'Volière', lightIds: ['26'] },
   { id: '2', name: 'Salon', lightIds: ['18', '22', '11', '16'] },
-  { id: '3', name: 'Cuisine', lightIds: ['3', '5', '13', '14'] },
-  { id: '4', name: 'Entrée', lightIds: ['27'] },
+  { id: '3', name: 'Cuisine', lightIds: ['3', '5', '13', '27'] },
+  { id: '4', name: 'Entrée', lightIds: ['14'] },
   { id: '5', name: 'Chambre', lightIds: ['2'] },
   { id: '6', name: 'SdB', lightIds: ['9', '10', '19', '28'] },
   { id: '7', name: 'Couloir', lightIds: ['7'] },
@@ -135,8 +135,10 @@ export const createDemoState = (now = Date.now() / 1000): DemoState => ({
   automations: AUTOMATIONS.map((rule) => ({ ...rule, lines: [...rule.lines] })),
   vacation: { enabled: false, since: null },
   antiTheft: { enabled: false },
+  motionIntrusion: { enabled: false },
   absence: { away: false, since: null },
   carAbsence: { enabled: false, parked: true },
+  intrusion: { active: false, since: null },
   fridgeOn: true,
   acSchedule: { enabled: true, units: ['chambre-invite', 'chambre-matou'], on: '08:00', off: '10:00' },
   acOutdoor: { enabled: true, step: 'cold', outsideTemp: 3 },

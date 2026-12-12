@@ -114,10 +114,22 @@ describe('CameraMosaic : caméras prévues', () => {
     const right = wrapper('salon-de-jardin').parentElement as HTMLElement
     expect(right.className).toContain('lg:col-start-3')
     expect(within(right).getByText('potager')).toBeInTheDocument()
-    expect(planned('portail').className).toContain('lg:col-start-1')
+    const bottom = planned('portail').parentElement as HTMLElement
+    expect(bottom.className).toContain('lg:col-start-1')
+    expect(bottom.className).toContain('lg:row-start-2')
     expect(planned('pommier-inverse').className).toContain('lg:row-start-2')
     expect(planned('pommier-inverse').className).toContain('lg:col-start-2')
     expect(planned('pommier').className).toContain('lg:col-start-3')
+  })
+  it('le salon est empilé sous le portail dans la colonne 1 de la seconde rangée ; seul, il a sa colonne', () => {
+    mount({ cameras: [camera('portail'), camera('salon')] })
+    const bottom = wrapper('portail').parentElement as HTMLElement
+    expect(wrapper('salon').parentElement).toBe(bottom)
+    expect(bottom.className).toContain('lg:col-start-1')
+    expect(bottom.className).toContain('lg:row-start-2')
+    expect(order().indexOf('tile-portail')).toBeLessThan(order().indexOf('tile-salon'))
+    mount({ cameras: [camera('salon')] })
+    expect(screen.getAllByTestId('tile-salon')).toHaveLength(2)
   })
   it('le portail rehausse son cadre noir quand l’extérieur est en portrait, pas sinon ; les autres jamais', () => {
     const { unmount } = mount({ cameras: [camera('voliere-exterieur', 'portrait')] })

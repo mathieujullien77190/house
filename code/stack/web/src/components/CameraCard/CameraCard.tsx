@@ -40,6 +40,7 @@ import {
   HIDDEN_PLAYER_CLASS,
   LIVE_OFF_OPTION,
   POWER_ERROR_TEXT,
+  LIGHT_ONLY_CAMERAS,
   LIVE_QUALITY_LABEL,
   OPTICAL_ZOOM_LABEL,
   OPTICAL_ZOOM_OPTIONS,
@@ -113,7 +114,9 @@ const CameraCard = ({
   const [resumeAt, setResumeAt] = useState(0)
   // La résolution réelle du direct, lue dans l'image du navigateur à la première image reçue.
   // Le direct en 4K par défaut (le 4K est recodé en MJPEG par le mini PC : lourd) ; « Léger » reste au choix.
-  const [liveQuality, setLiveQuality] = useState<LiveQuality>('hd')
+  // La caméra du salon (carte ESP32) : direct léger seulement, ni 4K, ni zone, ni clip, ni télé, ni passage à une autre caméra.
+  const lightOnly = LIGHT_ONLY_CAMERAS.includes(camera.name)
+  const [liveQuality, setLiveQuality] = useState<LiveQuality>(lightOnly ? 'light' : 'hd')
   // Le 4K est lourd à démarrer : on montre d'abord le flux léger, le 4K se charge caché derrière et le remplace dès que sa première image est là (au lieu d'un « chargement »).
   const [hdReady, setHdReady] = useState(false)
   // Le clip dont la vidéo est téléchargée : tant que ce n'est pas celui de l'événement choisi, on garde l'image.
@@ -174,6 +177,7 @@ const CameraCard = ({
         rain={camera.rain}
         eyes={camera.eyes}
         motion={camera.motion}
+        moving={camera.moving}
       />
     ) : undefined
   const off = power !== null && !power.on
@@ -358,7 +362,7 @@ const CameraCard = ({
 
   // Le choix « L / 4K » du direct (pas pendant un clip ni sur une image d'un instant passé) : un petit carré de 32 px posé sur la vidéo, sur téléphone comme sur grand écran.
   const liveQualityTabs =
-    selected || cursor !== null ? null : (
+    selected || cursor !== null || lightOnly ? null : (
       <Tabs
         label={LIVE_QUALITY_LABEL}
         options={power ? [...LIVE_QUALITY_OPTIONS_SHORT, LIVE_OFF_OPTION] : [...LIVE_QUALITY_OPTIONS_SHORT]}
@@ -420,11 +424,11 @@ const CameraCard = ({
         tiny
       />
     ) : null
-  const previousTab = mobile ? null : cameraTab(previous, 'previous', PREVIOUS_TITLE, PREVIOUS_ICON_PATH)
-  const nextTab = cameraTab(next, 'next', NEXT_TITLE, NEXT_ICON_PATH)
+  const previousTab = mobile || lightOnly ? null : cameraTab(previous, 'previous', PREVIOUS_TITLE, PREVIOUS_ICON_PATH)
+  const nextTab = lightOnly ? null : cameraTab(next, 'next', NEXT_TITLE, NEXT_ICON_PATH)
   // La zone de surveillance (grand écran, direct) : une icône en bas à droite, allumée tant qu'on modifie la zone.
   const zoneTab =
-    mobile || selected || cursor !== null || placeholder ? null : (
+    mobile || lightOnly || selected || cursor !== null || placeholder ? null : (
       <Tabs<'zone' | 'none'>
         label={ZONE_BUTTON_LABEL}
         options={[{ id: 'zone', label: '', title: ZONE_BUTTON_LABEL, icon: <FiCrop className={ZONE_ICON_CLASS} aria-hidden /> }]}
@@ -473,10 +477,10 @@ const CameraCard = ({
       topLeft={
         <div className={TOP_LEFT_CLASS}>
           <CleanToggle visible={shown} onToggle={() => setShown((on) => !on)} />
-          {shown && isLive && !placeholder ? (
+          {shown && !lightOnly && isLive && !placeholder ? (
             <RecordButton recording={recorder.recording} busy={recorder.busy} seconds={recorder.seconds} onToggle={() => void recorder.toggle()} />
           ) : null}
-          {shown && cast.available && (cast.casting || (isLive && !placeholder)) ? (
+          {shown && !lightOnly && cast.available && (cast.casting || (isLive && !placeholder)) ? (
             <CastButton casting={cast.casting} busy={cast.busy} onToggle={cast.toggle} />
           ) : null}
           {shown && zoneEditing && zone.reduced ? <Button onClick={zone.reset}>{ZONE_RESET_LABEL}</Button> : null}
@@ -519,7 +523,7 @@ const CameraCard = ({
       clock={bigView.big && shown ? <ValueChips values={[formatStamp(shownTime, true)]} /> : undefined}
       // En bas à droite de la vidéo : l'icône du son (à sa gauche, le zoom optique ×1 à ×5 puis la zone de surveillance) (au clic seulement : rien n'est demandé avant).
       sound={
-        shown && isLive && !placeholder ? (
+        shown && isLive && !placeholder && !lightOnly ? (
           <div className="flex items-center gap-2">
             {opticalTabs}
             {zoneTab}

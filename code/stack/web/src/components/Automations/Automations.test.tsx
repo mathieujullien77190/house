@@ -27,6 +27,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   setCarAbsence: vi.fn(),
   fetchAntiTheft: vi.fn(),
   setAntiTheft: vi.fn(),
+  fetchMotionIntrusion: vi.fn(),
+  setMotionIntrusion: vi.fn(),
   fetchFridge: vi.fn(),
   setFridge: vi.fn(),
   fetchVacation: vi.fn(),
@@ -59,8 +61,8 @@ beforeEach(() => {
   vi.mocked(api.fetchHeating).mockResolvedValue(heating)
   vi.mocked(api.fetchShutters).mockResolvedValue(shutters)
   vi.mocked(api.fetchClaudeAutomations).mockResolvedValue(claude)
-  for (const read of [api.fetchAbsence, api.fetchCarAbsence, api.fetchAntiTheft, api.fetchFridge, api.fetchVacation]) vi.mocked(read).mockRejectedValue(new Error('muet'))
-  for (const send of [api.setAbsence, api.setCarAbsence, api.setAntiTheft, api.setFridge, api.setVacation]) vi.mocked(send).mockResolvedValue(undefined as never)
+  for (const read of [api.fetchAbsence, api.fetchCarAbsence, api.fetchAntiTheft, api.fetchMotionIntrusion, api.fetchFridge, api.fetchVacation]) vi.mocked(read).mockRejectedValue(new Error('muet'))
+  for (const send of [api.setAbsence, api.setCarAbsence, api.setAntiTheft, api.setMotionIntrusion, api.setFridge, api.setVacation]) vi.mocked(send).mockResolvedValue(undefined as never)
   for (const send of [api.setHueAutomation, api.setAcSchedule, api.setAcOutdoorRule, api.saveHeating, api.setShutterAuto, api.setClaudeAutomations])
     vi.mocked(send).mockResolvedValue(undefined as never)
 })
@@ -167,6 +169,7 @@ describe('Automations : absence et vacances', () => {
     vi.mocked(api.fetchAbsence).mockResolvedValue({ away: false, since: null })
     vi.mocked(api.fetchCarAbsence).mockResolvedValue({ enabled: false, parked: true })
     vi.mocked(api.fetchAntiTheft).mockResolvedValue({ enabled: false })
+    vi.mocked(api.fetchMotionIntrusion).mockResolvedValue({ enabled: false })
     vi.mocked(api.fetchFridge).mockResolvedValue({ watts: 40, on: true, rssi: -50 })
     vi.mocked(api.fetchVacation).mockResolvedValue({ enabled: vacationOn, since: null })
   }
@@ -192,6 +195,8 @@ describe('Automations : absence et vacances', () => {
     expect(api.setCarAbsence).toHaveBeenCalledWith('k', true)
     flip(toggle('Anti-voleur'))
     expect(api.setAntiTheft).toHaveBeenCalledWith('k', true)
+    flip(toggle('Détection d\'intrusion'))
+    expect(api.setMotionIntrusion).toHaveBeenCalledWith('k', true)
     flip(toggle('Frigo (prise)'))
     expect(api.setFridge).toHaveBeenCalledWith('k', false)
     const reads = vi.mocked(api.fetchVacation).mock.calls.length

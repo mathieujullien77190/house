@@ -29,7 +29,7 @@ import {
   TILE_BULB_CLASS,
   UNREACHABLE_TEXT,
 } from './constants'
-import { BULB_PATH, briOf, countText, groupState, MAX_BRI, orangeShare, percentOf } from './helpers'
+import { BRIGHT_ON, BULB_PATH, briOf, countText, groupState, orangeShare, percentOf } from './helpers'
 import type { LightsLamp, LightsPanelProps, LightsRoom, LightsSensor } from './types'
 
 /** Les lumières : un rectangle par zone, une petite case ON / OFF par lampe (allumer = puissance max) avec **un curseur de luminosité dans le bloc de la lampe** (la petite ampoule en haut à droite dit l'état : sa couleur pâlit quand la luminosité baisse). */
@@ -73,7 +73,7 @@ const LightsPanel = ({ rooms, busy, drafts, onAll, onRoom, onLight, onDraft, lam
               small
               onText={ON_LABEL}
               offText={OFF_LABEL}
-              onChange={(on) => onLight(light.id, on ? { on: true, bri: MAX_BRI } : { on: false })}
+              onChange={(on) => onLight(light.id, on ? BRIGHT_ON : { on: false })}
             />
           </div>
           {light.bri === null ? null : (
@@ -126,7 +126,7 @@ const LightsPanel = ({ rooms, busy, drafts, onAll, onRoom, onLight, onDraft, lam
         ]}
         value={groupState(item.lights)}
         disabled={busy === key}
-        onChange={(id) => onRoom(item.id, id === 'on' ? { on: true, bri: MAX_BRI } : { on: false })}
+        onChange={(id) => onRoom(item.id, id === 'on' ? BRIGHT_ON : { on: false })}
       />
     )
   }

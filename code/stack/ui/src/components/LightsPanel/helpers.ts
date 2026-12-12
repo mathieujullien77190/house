@@ -3,6 +3,10 @@ import type { LightsLamp, LightsRoom } from './types'
 
 /** La puissance max du pont : « allumer » envoie toujours cette luminosité. */
 export const MAX_BRI = 254
+/** Le blanc de la scène « Lumineux » de l'appli Hue (367 mireds, environ 2 700 K). */
+export const BRIGHT_CT = 367
+/** Allumer : à pleine luminosité et en blanc « Lumineux » (une lampe restée en couleur ou en veilleuse revient à un blanc clair). */
+export const BRIGHT_ON = { on: true, bri: MAX_BRI, ct: BRIGHT_CT } as const
 
 /** La luminosité du pont (1 à 254) en pourcentage (1 à 100). */
 export const percentOf = (bri: number): number => Math.max(1, Math.round((bri / MAX_BRI) * 100))

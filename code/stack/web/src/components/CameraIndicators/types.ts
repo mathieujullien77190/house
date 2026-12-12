@@ -23,4 +23,6 @@ export interface CameraIndicatorsProps {
   eyes?: boolean
   /** La détection de mouvement tourne vraiment sur la caméra (champ `motion` de `GET /direct`) : le symbole 🏃 est montré. */
   motion?: boolean
+  /** Un mouvement est en cours maintenant (champ `moving` de `GET /direct`) : la pastille « Mouvement détecté » est montrée. */
+  moving?: boolean
 }

@@ -1,7 +1,7 @@
 // Les lampes du pont Hue prêtes pour la vue 3D de Home : la lecture partagée de `/hue` (`lightsPoll`), demandée toutes les 5 s tant que `enabled`, placées d'après le plan (`items`) ou, à défaut, l'ancien plan des lumières
 // (`useLegacyPositions`), avec de quoi en allumer ou éteindre une : **un clic sur une lampe éteinte ou à 0 % l'allume à 100 %, un clic sur une lampe allumée l'éteint**. Vide sans pont Hue ou avant la première réponse.
 import type { PlanLamp } from '@house/ui'
-import { MAX_BRI } from '@/components/Lights/constants'
+import { BRIGHT_ON } from '@house/ui'
 import { allLights, planLamps } from '@/components/Lights/helpers'
 import { setHue } from '@/lib/api'
 import { lightsPoll } from '@/lib/polls'
@@ -29,7 +29,7 @@ export const useLampPlan = (apiKey: string, items: Record<string, { x: number; y
     if (!light?.reachable) return
     // Éteinte ou à 0 % (luminosité au minimum) : un clic l'allume **à 100 %** ; allumée : un clic l'éteint.
     const dark = !light.on || (light.bri !== null && light.bri <= MIN_BRI)
-    setHue(apiKey, 'lights', id, dark ? { on: true, bri: MAX_BRI } : { on: false })
+    setHue(apiKey, 'lights', id, dark ? BRIGHT_ON : { on: false })
       .then((rooms) => lightsPoll.set(apiKey, () => rooms))
       .catch(() => undefined)
   }

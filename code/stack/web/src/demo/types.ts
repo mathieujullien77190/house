@@ -1,5 +1,5 @@
 import type { ZonePoint } from '@house/ui'
-import type { AcOutdoorRule, AcSchedule, AcUnit, CameraMarker, ClaudeAutomations, CameraPower, CameraRow, EventRow, HueAutomation, HueLight, PlugState, ShutterInfo, Spotlight, VacationState, AntiTheftState, AbsenceState, CarAbsenceState } from '@/types'
+import type { AcOutdoorRule, AcSchedule, AcUnit, CameraMarker, ClaudeAutomations, CameraPower, CameraRow, EventRow, HueAutomation, HueLight, PlugState, ShutterInfo, Spotlight, VacationState, AntiTheftState, MotionIntrusionState, AbsenceState, CarAbsenceState, IntrusionState } from '@/types'
 
 /** Une pièce du pont Hue de la démo : son nom et les identifiants de ses lampes. */
 export interface DemoRoom {
@@ -53,8 +53,10 @@ export interface DemoState {
   acSchedule: AcSchedule
   vacation: VacationState
   antiTheft: AntiTheftState
+  motionIntrusion: MotionIntrusionState
   absence: AbsenceState
   carAbsence: CarAbsenceState
+  intrusion: IntrusionState
   fridgeOn: boolean
   acOutdoor: AcOutdoorRule
   claude: ClaudeAutomations

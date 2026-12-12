@@ -2,6 +2,10 @@ import { Button } from '@house/ui'
 import {
   BACK_TEXT,
   BAR_CLASS,
+  INTRUSION_CANCEL_TEXT,
+  INTRUSION_CONFIRM_TEXT,
+  INTRUSION_STOP_TEXT,
+  INTRUSION_TEXT,
   LEAVE_TEXT,
   LIGHTS_OFF_TEXT,
   MESSAGE_CLASS,
@@ -14,8 +18,8 @@ import {
 } from './constants'
 import type { HomeBarUIProps } from './types'
 
-/** La barre au-dessus de la vue 3D : éteindre toutes les lumières (sauf la volière), « Je pars » / « Je reviens », et l'état de la maison (vacances, absent ou présent). */
-const HomeBarUI = ({ absence, vacation, busy, message, onLightsOff, onAbsence }: HomeBarUIProps) => (
+/** La barre au-dessus de la vue 3D : éteindre toutes les lumières (sauf la volière), « Je pars » / « Je reviens », l'état de la maison (vacances, absent ou présent) et le bouton Intrusion (alarme et lampes allumées, avec confirmation). */
+const HomeBarUI = ({ absence, vacation, intrusion, confirming, busy, message, onLightsOff, onAbsence, onIntrusion, onIntrusionCancel }: HomeBarUIProps) => (
   <div className={BAR_CLASS}>
     <Button disabled={busy} onClick={onLightsOff}>
       {LIGHTS_OFF_TEXT}
@@ -30,6 +34,10 @@ const HomeBarUI = ({ absence, vacation, busy, message, onLightsOff, onAbsence }:
         {vacation?.enabled ? STATE_VACATION_TEXT : absence?.away ? STATE_AWAY_TEXT : STATE_PRESENT_TEXT}
       </span>
     ) : null}
+    <Button disabled={busy} variant="danger" onClick={onIntrusion}>
+      {intrusion?.active ? INTRUSION_STOP_TEXT : confirming ? INTRUSION_CONFIRM_TEXT : INTRUSION_TEXT}
+    </Button>
+    {confirming && !intrusion?.active ? <Button onClick={onIntrusionCancel}>{INTRUSION_CANCEL_TEXT}</Button> : null}
     {message ? <span className={MESSAGE_CLASS}>{message}</span> : null}
   </div>
 )

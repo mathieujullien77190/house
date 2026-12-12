@@ -6,6 +6,8 @@ import {
   GRID_CLASS,
   GRID_PORTRAIT_MIDDLE_CLASS,
   MIDDLE_CAMERA,
+  BOTTOM_STACK_CAMERAS,
+  BOTTOM_STACK_CLASS,
   PLACEMENT,
   PLANNED_FOOTER,
   PLANNED_FOOTER_CLASS,
@@ -66,6 +68,7 @@ const CameraMosaic = ({ apiKey, cameras, events, isRead, onOpen }: CameraMosaicP
   }
   const stacked = ordered.filter((camera) => STACK_CAMERAS.includes(camera.name))
   const stackedRight = ordered.filter((camera) => RIGHT_STACK_CAMERAS.includes(camera.name))
+  const stackedBottom = ordered.filter((camera) => BOTTOM_STACK_CAMERAS.includes(camera.name))
   return (
     <div ref={grid} className={portraitMiddle ? GRID_PORTRAIT_MIDDLE_CLASS : GRID_CLASS}>
       {stacked.length > 0 ? (
@@ -77,7 +80,9 @@ const CameraMosaic = ({ apiKey, cameras, events, isRead, onOpen }: CameraMosaicP
       {ordered.filter((camera) => camera.name === MIDDLE_CAMERA).map(tile)}
       {/* Jamais vide : le potager est toujours là, venu de l'API ou prévu. */}
       <div className={RIGHT_STACK_CLASS}>{stackedRight.map(tile)}</div>
-      {ordered.filter((camera) => !STACK_CAMERAS.includes(camera.name) && !RIGHT_STACK_CAMERAS.includes(camera.name) && camera.name !== MIDDLE_CAMERA).map(tile)}
+      {/* Jamais vide : le portail est toujours là, venu de l'API ou prévu. */}
+      <div className={BOTTOM_STACK_CLASS}>{stackedBottom.map(tile)}</div>
+      {ordered.filter((camera) => !STACK_CAMERAS.includes(camera.name) && !RIGHT_STACK_CAMERAS.includes(camera.name) && !BOTTOM_STACK_CAMERAS.includes(camera.name) && camera.name !== MIDDLE_CAMERA).map(tile)}
     </div>
   )
 }

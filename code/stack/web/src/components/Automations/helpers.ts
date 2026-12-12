@@ -1,4 +1,4 @@
-import type { CarAbsenceState, AbsenceState, FridgeState, AntiTheftState, AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState, VacationState } from '@/types'
+import type { CarAbsenceState, AbsenceState, FridgeState, AntiTheftState, MotionIntrusionState, AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState, VacationState } from '@/types'
 import {
   ALERTS_DETAIL,
   ALERTS_NAME,
@@ -8,6 +8,8 @@ import {
   EMPTY_CLIPS_NAME,
   ANTI_THEFT_DETAIL,
   ANTI_THEFT_NAME,
+  MOTION_INTRUSION_DETAIL,
+  MOTION_INTRUSION_NAME,
   ABSENCE_AWAY_DETAIL,
   CAR_DETAIL,
   CAR_NAME,
@@ -38,6 +40,7 @@ import type { AutomationGroup } from './types'
 export interface AutomationSources {
   vacation: VacationState | null
   antiTheft: AntiTheftState | null
+  motionIntrusion: MotionIntrusionState | null
   fridge: FridgeState | null
   absence: AbsenceState | null
   carAbsence: CarAbsenceState | null
@@ -97,6 +100,7 @@ export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
             ]
           : []),
         ...(sources.carAbsence ? [{ id: 'carAbsence', name: CAR_NAME, detail: CAR_DETAIL(sources.carAbsence.parked), on: sources.carAbsence.enabled }] : []),
+        ...(sources.motionIntrusion ? [{ id: 'motionIntrusion', name: MOTION_INTRUSION_NAME, detail: MOTION_INTRUSION_DETAIL, on: sources.motionIntrusion.enabled }] : []),
       ],
     },
     {
@@ -179,6 +183,7 @@ export const withToggle = (sources: AutomationSources, id: string, on: boolean):
   if (kind === 'absence') return { ...sources, absence: sources.absence && { away: on, since: on ? sources.absence.since : null } }
   if (kind === 'fridge') return { ...sources, fridge: sources.fridge && { ...sources.fridge, on } }
   if (kind === 'antiTheft') return { ...sources, antiTheft: sources.antiTheft && { enabled: on } }
+  if (kind === 'motionIntrusion') return { ...sources, motionIntrusion: sources.motionIntrusion && { enabled: on } }
   if (kind === 'vacation') return { ...sources, vacation: sources.vacation && { ...sources.vacation, enabled: on, since: on ? sources.vacation.since : null } }
   if (kind === 'hue') return { ...sources, hue: sources.hue?.map((rule) => (rule.id === first ? { ...rule, enabled: on } : rule)) ?? null }
   if (kind === 'ac') return { ...sources, ac: sources.ac && { ...sources.ac, enabled: on } }

@@ -30,7 +30,7 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'box', label: 'Box' },
   { id: 'guest', label: 'Invité' },
   { id: 'automations', label: 'Automatisations' },
-  { id: 'alarms', label: 'Alarmes' },
+  { id: 'alarms', label: 'Réveil' },
 ]
 /** Les pages de la démo : celles qui parlent à la maison simulée ; la Box et Invité n'y sont pas. */
 export const DEMO_TABS: TabId[] = ['home', 'cameras', 'lights', 'shutters', 'ac', 'plug', 'automations']

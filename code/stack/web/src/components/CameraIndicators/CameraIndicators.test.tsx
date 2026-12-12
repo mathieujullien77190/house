@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { HueLight, PlugState } from '@/types'
 import CameraIndicators from './CameraIndicators'
 import { lampColor } from './helpers'
-import { SYMBOL_CLASS } from './constants'
+import { MOVING_TEXT, SYMBOL_CLASS } from './constants'
 
 const lamp: HueLight = { id: '26', name: 'P', on: true, bri: 100, reachable: true }
 const plug = { on: true } as PlugState
@@ -85,6 +85,15 @@ describe('CameraIndicators', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Détection de mouvement active')
     rerender(<CameraIndicators temperatures={[]} lamp={null} plug={null} />)
     expect(screen.queryByText('🏃')).toBeNull()
+  })
+})
+
+describe('CameraIndicators : mouvement en cours', () => {
+  it('la pastille rouge « Mouvement détecté » seulement quand un mouvement est en cours', () => {
+    const { rerender } = render(<CameraIndicators temperatures={[]} lamp={null} plug={null} moving />)
+    expect(screen.getByText(MOVING_TEXT)).toBeInTheDocument()
+    rerender(<CameraIndicators temperatures={[]} lamp={null} plug={null} />)
+    expect(screen.queryByText(MOVING_TEXT)).toBeNull()
   })
 })
 

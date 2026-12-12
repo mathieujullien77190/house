@@ -88,13 +88,13 @@ describe('LightsPanel', () => {
     fireEvent.click(tile('Plafonnier', 'OFF'))
     expect(h.onLight).toHaveBeenLastCalledWith('l1', { on: false })
     fireEvent.click(tile('Lampadaire', 'ON'))
-    expect(h.onLight).toHaveBeenLastCalledWith('l2', { on: true, bri: 254 })
+    expect(h.onLight).toHaveBeenLastCalledWith('l2', { on: true, bri: 254, ct: 367 })
   })
 
   it('les boutons ON et OFF de la zone commandent le groupe, ON à puissance max', () => {
     const h = renderPanel()
     fireEvent.click(within(summary()).getByRole('tab', { name: 'ON' }))
-    expect(h.onRoom).toHaveBeenLastCalledWith('g1', { on: true, bri: 254 })
+    expect(h.onRoom).toHaveBeenLastCalledWith('g1', { on: true, bri: 254, ct: 367 })
     fireEvent.click(within(summary()).getByRole('tab', { name: 'OFF' }))
     expect(h.onRoom).toHaveBeenLastCalledWith('g1', { on: false })
   })

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { LightsPanel, Notice } from '@house/ui'
+import { BRIGHT_ON, LightsPanel, Notice } from '@house/ui'
 import { CAMERA_LAMP } from '@/components/CameraCard/constants'
 import CameraSpotlights from '@/components/CameraSpotlights'
 import FadeButton from '@/components/FadeButton'
@@ -13,7 +13,6 @@ import {
   EXCLUDED_FROM_ALL,
   ERROR_TEXT,
   LOADING_TEXT,
-  MAX_BRI,
   NOT_CONFIGURED_TEXT,
   POLL_MS,
 } from './constants'
@@ -106,7 +105,7 @@ const Lights = ({ apiKey }: LightsProps) => {
     run(ALL_KEY, () =>
       eachLight(
         zones.filter((item) => !EXCLUDED_FROM_ALL.includes(item.id)).flatMap((zone) => zone.lights),
-        on ? { on, bri: MAX_BRI } : { on },
+        on ? BRIGHT_ON : { on },
       ),
     )
 

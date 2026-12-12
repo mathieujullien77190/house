@@ -188,16 +188,16 @@ describe('Lights : commandes', () => {
   })
 
   it('une lampe qui échoue dans une zone ne bloque pas les suivantes, l’erreur est rendue à la fin', async () => {
-    vi.mocked(api.fetchLights).mockResolvedValue(rooms(light('13'), light('14'), light('3')))
+    vi.mocked(api.fetchLights).mockResolvedValue(rooms(light('13'), light('27'), light('3')))
     vi.mocked(api.setHue).mockImplementation(async (_k, _kind, id) => {
-      if (id === '14') throw new Error('x')
+      if (id === '27') throw new Error('x')
       return rooms(light(id, { on: true }))
     })
     render(<Lights apiKey="k" />)
     await settle()
     act(() => ui.panel.onRoom('cuisine', { on: true }))
     await settle()
-    expect(vi.mocked(api.setHue).mock.calls.map((c) => c[2])).toEqual(['13', '14', '3'])
+    expect(vi.mocked(api.setHue).mock.calls.map((c) => c[2])).toEqual(['13', '27', '3'])
     expect(screen.getByText(/n’a pas répondu/)).toBeInTheDocument()
   })
 

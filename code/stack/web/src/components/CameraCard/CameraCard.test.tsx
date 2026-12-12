@@ -757,6 +757,24 @@ describe('CameraCard : vue en grand, caméra tournée', () => {
   })
 })
 
+describe('CameraCard : la caméra du salon (direct léger seulement)', () => {
+  it('grand écran : le flux léger, ni L / 4K, ni caméra précédente ou suivante', () => {
+    mount({ camera: camera({ name: 'salon' }), next: 'b', previous: 'c', onOpenCamera: vi.fn() })
+    expect(document.querySelector('img')).toHaveAttribute('src', '/stream?camera=salon')
+    expect(screen.queryByRole('tab', { name: 'L' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: '4K' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: NEXT_TITLE })).toBeNull()
+    expect(screen.queryByRole('tab', { name: PREVIOUS_TITLE })).toBeNull()
+  })
+  it('téléphone : le flux léger, ni L / 4K, ni caméra suivante', () => {
+    h.s.mobile = true
+    mount({ camera: camera({ name: 'salon' }), next: 'b', onOpenCamera: vi.fn() })
+    expect(document.querySelector('img')?.getAttribute('src')).toContain('/stream?camera=salon')
+    expect(screen.queryByRole('tab', { name: '4K' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: NEXT_TITLE })).toBeNull()
+  })
+})
+
 describe('CameraCard : la caméra suivante et la précédente', () => {
   const next = () => screen.getByRole('tab', { name: NEXT_TITLE })
   it('dans les actions, elle ouvre la caméra suivante au même instant : direct, image passée, clip', () => {

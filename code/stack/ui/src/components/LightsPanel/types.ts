@@ -39,10 +39,11 @@ export interface LightsRoom {
   sensors?: LightsSensor[]
 }
 
-/** Un changement demandé : allumer ou éteindre (on), régler la luminosité (bri, 1 à 254). */
+/** Un changement demandé : allumer ou éteindre (on), régler la luminosité (bri, 1 à 254), régler le blanc (ct, 153 à 500 mireds). */
 export interface LightsChange {
   on?: boolean
   bri?: number
+  ct?: number
 }
 
 export interface LightsPanelProps {

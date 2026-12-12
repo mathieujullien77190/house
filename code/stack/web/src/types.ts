@@ -26,6 +26,8 @@ export interface CameraRow {
   eyes?: number
   /** Vrai quand la détection de mouvement tourne vraiment sur la caméra (réglages de House Sync, ni pluie, ni brouillard, ni vent, pas de pause pour le zoom). */
   motion?: boolean
+  /** Un mouvement est en cours maintenant (la caméra du salon seulement) : la vidéo montre « Mouvement détecté ». */
+  moving?: boolean
 }
 
 /** La catégorie de ce que Claude a vu : humain, oiseau, chat, autre animal, autre (inhabituel). Un ancien « animal » est déjà relu chat ou oiseau par House API. */
@@ -340,10 +342,11 @@ export interface HueSensor {
   reachable: boolean
 }
 
-/** Un changement : allumer ou éteindre (on), régler la luminosité (bri, 1 à 254). */
+/** Un changement : allumer ou éteindre (on), régler la luminosité (bri, 1 à 254), régler le blanc (ct, 153 à 500 mireds). */
 export interface HueState {
   on?: boolean
   bri?: number
+  ct?: number
 }
 
 /** Une caméra avec tout ce que la page sait d'elle. */
@@ -357,6 +360,8 @@ export interface Camera {
   eyes?: boolean
   /** La détection de mouvement tourne vraiment sur la caméra : la vidéo montre 🏃. */
   motion?: boolean
+  /** Un mouvement est en cours maintenant (la caméra du salon seulement) : la vidéo montre « Mouvement détecté ». */
+  moving?: boolean
 }
 
 /** Un message de l'onglet IA : une question, une réponse de Claude, ou le début d'une nouvelle conversation. */
@@ -401,6 +406,12 @@ export interface CastState {
   camera: string | null
 }
 
+/** Le bouton « Intrusion » de Home : l'alarme sonne et les lampes s'allument ; `since` en secondes depuis 1970. */
+export interface IntrusionState {
+  active: boolean
+  since: number | null
+}
+
 /** L'automatisation « départ et retour en voiture » : `parked` : la voiture est dans l'allée du portail (null tant que l'état n'est pas appris). */
 export interface CarAbsenceState {
   enabled: boolean
@@ -415,6 +426,11 @@ export interface AbsenceState {
 
 /** L'anti-voleur (onglet Automatisations) : la présence est simulée par des lumières. */
 export interface AntiTheftState {
+  enabled: boolean
+}
+
+/** La détection d'intrusion (onglet Automatisations) : un mouvement de la caméra du salon lance l'intrusion. */
+export interface MotionIntrusionState {
   enabled: boolean
 }
 

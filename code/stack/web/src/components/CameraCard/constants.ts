@@ -20,6 +20,8 @@ export const SAVE_OPTIONS = [
   { id: 'yes', label: 'Sauvegardé' },
 ] as const
 export const LIVE_QUALITY_LABEL = 'Qualité du direct'
+/** Les caméras qui n'ont qu'un flux léger (la carte ESP32 du salon : pas de 4K) : pas de choix L / 4K / Off, le direct reste léger. */
+export const LIGHT_ONLY_CAMERAS = ['salon']
 /** « Léger » s'écrit « L » : le sélecteur, posé sur la vidéo, prend peu de place (téléphone et grand écran). */
 export const LIVE_QUALITY_OPTIONS_SHORT = [
   { id: 'light', label: 'L' },

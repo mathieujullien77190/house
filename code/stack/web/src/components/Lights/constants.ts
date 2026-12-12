@@ -23,8 +23,8 @@ export const ZONES: { id: string; name: string; lights: string[]; sensors?: stri
   // Les deux détecteurs de mouvement de la cage à perruches (identifiants du pont) : mouvement, température et luminosité.
   { id: 'voliere', name: 'Volière', lights: ['26'], sensors: ['54', '57'] },
   { id: 'salon', name: 'Salon', lights: ['11', '16', '18', '22'] },
-  { id: 'cuisine', name: 'Cuisine', lights: ['13', '14', '3', '5'] },
-  { id: 'entree', name: 'Entrée', lights: ['27'] },
+  { id: 'cuisine', name: 'Cuisine', lights: ['13', '27', '3', '5'] },
+  { id: 'entree', name: 'Entrée', lights: ['14'] },
   { id: 'chambre-1', name: 'Chambre 1', lights: ['15'] },
   { id: 'chambre-matou', name: 'Chambre Matou', lights: ['2'] },
   // Les lampes du pont qui ne sont dans aucune zone (« SdB 2 », la lampe 1, par exemple) ne sont pas dans l'application.
@@ -55,14 +55,14 @@ export const LAMP_POSITIONS: Positions = {
   '10': { x: 163, y: 117 },
   '11': { x: 263, y: 237 },
   '13': { x: 263, y: 68 },
-  '14': { x: 289, y: 140 },
+  '14': { x: 404, y: 162 },
   '15': { x: 65, y: 75 },
   '16': { x: 455, y: 236 },
   '18': { x: 527, y: 263 },
   '19': { x: 162, y: 64 },
   '22': { x: 526, y: 211 },
   '26': { x: 559, y: -22 },
-  '27': { x: 404, y: 162 },
+  '27': { x: 289, y: 140 },
   '28': { x: 204, y: 115 },
 }
 
@@ -103,12 +103,12 @@ export const LAMP_PLACES: Record<string, { x: number; y: number }> = {
   '9': { x: 192.89, y: 20.05 },
   '10': { x: 192.94, y: 119.88 },
   '13': { x: 305.02, y: 63.27 },
-  '14': { x: 354.95, y: 136.8 },
+  '14': { x: 479.88, y: 164.02 },
   '18': { x: 568.94, y: 291.86 },
   '19': { x: 191.96, y: 69.78 },
   '22': { x: 570.92, y: 219.86 },
   '26': { x: 728.03, y: -160.73 },
-  '27': { x: 479.88, y: 164.02 },
+  '27': { x: 354.95, y: 136.8 },
   '28': { x: 236.17, y: 120.16 },
 }
 /**

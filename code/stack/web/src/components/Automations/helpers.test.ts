@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HeatingStatus, ShuttersState } from '@/types'
-import { EMPTY_CLIPS_NAME, OUTDOOR_PENDING_TEXT, OUTDOOR_UNKNOWN_TEXT } from './constants'
+import { EMPTY_CLIPS_NAME, MOTION_INTRUSION_NAME, OUTDOOR_PENDING_TEXT, OUTDOOR_UNKNOWN_TEXT } from './constants'
 import { groupsOf, hourText, outdoorStatus, unitName, withToggle, type AutomationSources } from './helpers'
 
 const heating = { enabled: true, thresholdC: 3.5, minutes: 5, cooldownMinutes: 20 } as HeatingStatus
@@ -16,6 +16,7 @@ const sources: AutomationSources = {
   absence: null,
   fridge: null,
   antiTheft: { enabled: false },
+  motionIntrusion: { enabled: false },
   vacation: { enabled: false, since: null },
   hue: [{ id: 'r1', name: 'Soir', enabled: true, kind: 'horaire', lines: ['18:00', 'salon'] }],
   ac: { enabled: true, units: ['chambre-invite'], on: '08:00', off: '10:30' },
@@ -24,7 +25,7 @@ const sources: AutomationSources = {
   shutters,
   claude: { recaps: true, alerts: false, emptyClips: true, scan: true },
 }
-const empty: AutomationSources = { carAbsence: null, absence: null, fridge: null, antiTheft: null, vacation: null, hue: null, ac: null, acOutdoor: null, heating: null, shutters: null, claude: null }
+const empty: AutomationSources = { carAbsence: null, absence: null, fridge: null, antiTheft: null, motionIntrusion: null, vacation: null, hue: null, ac: null, acOutdoor: null, heating: null, shutters: null, claude: null }
 
 describe('unitName, hourText', () => {
   it('un nom lisible et une heure courte', () => {
@@ -45,7 +46,7 @@ describe('outdoorStatus', () => {
 
 describe('groupsOf', () => {
   it('la règle du dehors : ses quatre paliers, aucun mis en avant quand elle est coupée ; seule, le groupe Clim reste', () => {
-    const row = groupsOf(sources)[2].rows[1]
+    const row = groupsOf(sources)[3].rows[1]
     expect(row.steps?.map((step) => step.active)).toEqual([false, false, true, false])
     const off = groupsOf({ ...empty, acOutdoor: { enabled: false, step: 'mild', outsideTemp: 7 } })
     expect(off.map((group) => group.id)).toEqual(['ac'])
@@ -53,7 +54,7 @@ describe('groupsOf', () => {
   })
 
   it('les groupes dans l’ordre, Claude avec ses quatre interrupteurs (dont le scan et les clips vides)', () => {
-    const groups = groupsOf(sources).filter((group) => group.id !== 'vacation')
+    const groups = groupsOf(sources).filter((group) => group.id !== 'vacation' && group.id !== 'absence')
     expect(groups.map((group) => group.id)).toEqual(['lights', 'ac', 'heating', 'shutters', 'claude'])
     expect(groups[1].rows[0].detail).toBe('Allumées à 8 h, éteintes à 10 h 30, avec leur dernier réglage.')
     expect(groups[2].rows[0].detail).toContain('3,5 °C')
@@ -87,6 +88,14 @@ describe('groupsOf', () => {
       ['antiTheft', true],
       ['fridge', false],
     ])
+  })
+
+  it('la détection d’intrusion : une ligne du groupe Absence, qui se règle tout de suite', () => {
+    const group = groupsOf({ ...empty, motionIntrusion: { enabled: true } })
+    expect(group.map((one) => one.id)).toEqual(['absence'])
+    expect(group[0].rows.map((row) => [row.id, row.name, row.on])).toEqual([['motionIntrusion', MOTION_INTRUSION_NAME, true]])
+    expect(withToggle(sources, 'motionIntrusion', true).motionIntrusion).toEqual({ enabled: true })
+    expect(withToggle(empty, 'motionIntrusion', true).motionIntrusion).toBeNull()
   })
 
   it('une source muette cache son groupe', () => {

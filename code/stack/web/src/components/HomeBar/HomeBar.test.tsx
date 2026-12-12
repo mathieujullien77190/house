@@ -2,12 +2,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { flush } from '@/test/fetch'
 import { usePageVisible } from '@/lib/usePageVisible'
 import HomeBar from './HomeBar'
-import { ERROR_TEXT, NO_LIGHT_TEXT, POLL_MS } from './constants'
+import { ERROR_TEXT, INTRUSION_RESULT_TEXT, NO_LIGHT_TEXT, POLL_MS } from './constants'
 
 vi.mock('@/lib/usePageVisible', () => ({ usePageVisible: vi.fn(() => true) }))
 vi.mock('@/lib/api', () => ({
   fetchAbsence: vi.fn(),
   fetchVacation: vi.fn(),
+  fetchIntrusion: vi.fn(),
+  setIntrusion: vi.fn(),
   setAbsence: vi.fn(),
   lightsOffAll: vi.fn(),
 }))
@@ -25,6 +27,7 @@ beforeEach(() => {
   vi.mocked(usePageVisible).mockReturnValue(true)
   vi.mocked(api.fetchAbsence).mockResolvedValue({ away: false, since: null })
   vi.mocked(api.fetchVacation).mockResolvedValue({ enabled: false, since: null })
+  vi.mocked(api.fetchIntrusion).mockResolvedValue({ active: false, since: null })
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -49,6 +52,7 @@ describe('HomeBar : lecture', () => {
   it('sans lecture : seul le bouton des lumières, pas d’état ; vacances seules : l’état sans bouton d’absence', async () => {
     vi.mocked(api.fetchAbsence).mockRejectedValue(new Error('muet'))
     vi.mocked(api.fetchVacation).mockRejectedValue(new Error('muet'))
+    vi.mocked(api.fetchIntrusion).mockRejectedValue(new Error('muet'))
     const view = render(<HomeBar apiKey="k" />)
     await settle()
     expect(screen.queryByRole('status')).toBeNull()
@@ -121,5 +125,57 @@ describe('HomeBar : ordres', () => {
     await settle()
     expect(api.setAbsence).toHaveBeenLastCalledWith('k', false)
     expect(screen.getByRole('status')).toHaveTextContent('État : présent')
+  })
+})
+
+describe('HomeBar : intrusion', () => {
+  it('le résultat du lancement, selon l’alarme : en route, muette, en cours de lancement ; une ou plusieurs lampes', () => {
+    expect(INTRUSION_RESULT_TEXT(1, true)).toBe('Alarme en route, 1 lampe allumée.')
+    expect(INTRUSION_RESULT_TEXT(4, false)).toBe('Alarme muette (enceinte injoignable), 4 lampes allumées.')
+    expect(INTRUSION_RESULT_TEXT(0, null)).toBe('Alarme en cours de lancement, 0 lampe allumée.')
+  })
+
+  it('un clic demande confirmation (annulable), le second lance, un clic en cours arrête', async () => {
+    vi.mocked(api.setIntrusion).mockResolvedValueOnce({ active: true, since: 5, lights: 3, alarm: true } as never).mockResolvedValueOnce({ active: false, since: null } as never)
+    render(<HomeBar apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Intrusion' }))
+    expect(api.setIntrusion).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(screen.getByRole('button', { name: 'Intrusion' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Intrusion' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer : alarme et lumières ?' }))
+    await settle()
+    expect(api.setIntrusion).toHaveBeenLastCalledWith('k', true)
+    expect(screen.getByText('Alarme en route, 3 lampes allumées.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’intrusion' }))
+    await settle()
+    expect(api.setIntrusion).toHaveBeenLastCalledWith('k', false)
+    expect(screen.getByRole('button', { name: 'Intrusion' })).toBeInTheDocument()
+  })
+
+  it('une réponse sans détail : alarme en cours de lancement, 0 lampe ; l’état lu en route montre « Arrêter »', async () => {
+    vi.mocked(api.setIntrusion).mockResolvedValueOnce({ active: true, since: 5 } as never)
+    render(<HomeBar apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Intrusion' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer : alarme et lumières ?' }))
+    await settle()
+    expect(screen.getByText('Alarme en cours de lancement, 0 lampe allumée.')).toBeInTheDocument()
+    vi.mocked(api.fetchIntrusion).mockResolvedValue({ active: true, since: 5 })
+    render(<HomeBar apiKey="k" />)
+    await settle()
+    expect(screen.getAllByRole('button', { name: 'Arrêter l’intrusion' }).length).toBeGreaterThan(0)
+  })
+
+  it('un refus de l’API : un message', async () => {
+    vi.mocked(api.setIntrusion).mockRejectedValue(new Error('refus'))
+    render(<HomeBar apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Intrusion' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer : alarme et lumières ?' }))
+    await settle()
+    expect(screen.getByText(ERROR_TEXT)).toBeInTheDocument()
   })
 })

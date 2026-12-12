@@ -324,7 +324,7 @@ describe('App : onglets', () => {
 
   it('l’onglet Alarmes', () => {
     render(<App />)
-    tab('Alarmes')
+    tab('Réveil')
     expect(screen.getByTestId('alarms')).toBeInTheDocument()
   })
 

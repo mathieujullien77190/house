@@ -3,20 +3,22 @@ export const GRID_CLASS = 'mt-4 grid grid-cols-1 items-start gap-3 lg:grid-cols-
 /** La même grille quand la caméra de la colonne 2 (l'extérieur) est en portrait : sa colonne fait exactement la largeur de sa vidéo (298 px), donc l'espace entre les caméras est le même (0,75 rem) en horizontal et en vertical ; **les colonnes 1 et 3 ont la même largeur `--col1`**, donc toutes les vignettes en paysage ont la même taille et deux paysage empilés (colonne 1 ou colonne 3) font la hauteur du portrait ; la colonne 1 a la largeur `--col1` (mesurée, `lib/useStackWidth.ts` ; 399 px tant qu'elle n'est pas mesurée, calculée sur la capture : 2 vidéos de 397 px de large + leur marge ≈ la hauteur du portrait) qui fait que les deux paysage empilés ont la hauteur du portrait. */
 export const GRID_PORTRAIT_MIDDLE_CLASS = 'mt-4 grid grid-cols-1 items-start gap-3 lg:grid-cols-[var(--col1,399px)_298px_var(--col1,399px)] lg:auto-cols-[var(--col1,399px)]'
 /** L'ordre des vignettes (sur téléphone, une colonne, de haut en bas) : l'intérieur de la volière, le toit dessous, puis l'extérieur et le salon de jardin ; une caméra qui n'est pas dans la liste vient après, dans l'ordre de l'API. */
-export const MOSAIC_ORDER = ['voliere-interieur', 'voliere-toit', 'voliere-exterieur', 'salon-de-jardin', 'potager', 'portail', 'pommier-inverse', 'pommier']
+export const MOSAIC_ORDER = ['voliere-interieur', 'voliere-toit', 'voliere-exterieur', 'salon-de-jardin', 'potager', 'portail', 'salon', 'pommier-inverse', 'pommier']
 /** La colonne 1 : l'intérieur de la volière et, collé dessous, le toit (une colonne à part, pour que le toit remonte sous l'intérieur quel que soit le reste de la rangée). */
 export const STACK_CAMERAS = ['voliere-interieur', 'voliere-toit']
 export const STACK_CLASS = 'flex flex-col gap-3 lg:col-start-1 lg:row-start-1'
 /** La colonne 3 : le salon de jardin et, collé dessous, le potager. */
 export const RIGHT_STACK_CAMERAS = ['salon-de-jardin', 'potager']
 export const RIGHT_STACK_CLASS = 'flex flex-col gap-3 lg:col-start-3 lg:row-start-1'
+/** La colonne 1 de la seconde rangée : le portail et, collé dessous, le salon (une colonne à part, pour que le salon reste sous le portail même quand le pommier-inverse, en portrait, rend la rangée haute). */
+export const BOTTOM_STACK_CAMERAS = ['portail', 'salon']
+export const BOTTOM_STACK_CLASS = 'flex flex-col gap-3 lg:col-start-1 lg:row-start-2'
 /** Où les autres caméras se posent dès 1024 px : l'extérieur à droite de la colonne 1 (colonne 2) ; le salon de jardin et le potager sont empilés dans la colonne 3. */
 /** La caméra de la colonne 2. */
 export const MIDDLE_CAMERA = 'voliere-exterieur'
 export const PLACEMENT: Record<string, string> = {
   'voliere-exterieur': 'lg:col-start-2 lg:row-start-1',
   // La seconde rangée : le pommier-inverse, en portrait comme l'extérieur, est sous lui dans la colonne étroite ; le portail à sa gauche, le pommier à sa droite.
-  portail: 'lg:col-start-1 lg:row-start-2',
   'pommier-inverse': 'lg:col-start-2 lg:row-start-2',
   pommier: 'lg:col-start-3 lg:row-start-2',
 }

@@ -42,7 +42,7 @@ Conteneur de `CameraCard` de `@house/ui` (`../../../../ui/src/components/CLAUDE.
 
 ## Alimentation
 
-**« Off » coupe le PoE du port du switch** (`/poe`, `lib/usePower.ts`) ; « L » ou « 4K » le rend. « Off » n'existe que si le switch est configuré ; un ordre en route ignore les autres clics.
+**La caméra du salon** (`LIGHT_ONLY_CAMERAS`, carte ESP32 sans 4K ni PoE) n'a ni ce sélecteur, ni zone de surveillance, ni bouton d'enregistrement, ni Chromecast, ni bouton du son, ni précédent / suivant : direct léger seulement. **« Off » coupe le PoE du port du switch** (`/poe`, `lib/usePower.ts`) ; « L » ou « 4K » le rend. « Off » n'existe que si le switch est configuré ; un ordre en route ignore les autres clics.
 
 ## Zone de surveillance
 

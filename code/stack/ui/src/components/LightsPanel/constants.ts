@@ -24,7 +24,7 @@ export const TILE_OFF_CLASS = 'border-line bg-card text-fg hover:border-accent'
 /** La petite ampoule, en haut à droite du bloc. */
 export const TILE_BULB_CLASS = 'pointer-events-none absolute right-1.5 top-1.5 h-8 w-8'
 /** Le curseur de luminosité dans le bloc de la lampe : fin, de la largeur du bloc. */
-export const TILE_SLIDER_CLASS = 'h-3 w-full accent-accent'
+export const TILE_SLIDER_CLASS = 'my-2 h-3 w-full accent-accent'
 export const TILE_NAME_CLASS = 'w-full truncate text-[0.85rem]'
 /** Les lampes à curseur : une ligne pleine largeur sous la grille. */
 /** Un trait entre les cases et les détecteurs. */

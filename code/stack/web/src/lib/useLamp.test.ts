@@ -70,6 +70,7 @@ describe('useLampControl', () => {
       lights: [
         { id: '26', name: 'P', on: true, bri: 10, reachable: true },
         { id: '27', name: 'Q', on: false, bri: 10, reachable: false },
+        { id: '28', name: 'R', on: false, bri: 10, reachable: true },
       ],
     },
   ]
@@ -84,6 +85,16 @@ describe('useLampControl', () => {
     await tick(0)
     expect(api.setHue).toHaveBeenCalledWith('k', 'lights', '26', { on: false })
     expect(result.current.lamp?.on).toBe(false)
+  })
+
+  it('une lampe éteinte s’allume à fond, en blanc « Lumineux »', async () => {
+    vi.mocked(api.fetchLights).mockResolvedValue(rooms as never)
+    vi.mocked(api.setHue).mockResolvedValueOnce(rooms as never)
+    const { result } = renderHook(() => useLampControl('k', '28', true))
+    await tick(0)
+    act(() => result.current.toggle())
+    await tick(0)
+    expect(api.setHue).toHaveBeenCalledWith('k', 'lights', '28', { on: true, bri: 254, ct: 367 })
   })
 
   it('sans lampe lue ou injoignable, rien ne part ; un refus du pont ne change rien', async () => {

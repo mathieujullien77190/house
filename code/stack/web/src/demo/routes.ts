@@ -252,6 +252,16 @@ export const ROUTES: Route[] = [
       return reply(rule)
     },
   },
+  { method: 'GET', pattern: /^\/intrusion$/, handle: ({ state }) => reply(state.intrusion) },
+  {
+    method: 'PUT',
+    pattern: /^\/intrusion$/,
+    handle: ({ state, body }) => {
+      if (typeof body.active !== 'boolean') return refused()
+      state.intrusion = { active: body.active, since: body.active ? Math.floor(Date.now() / 1000) : null }
+      return reply(state.intrusion)
+    },
+  },
   { method: 'GET', pattern: /^\/absence\/car$/, handle: ({ state }) => reply(state.carAbsence) },
   {
     method: 'PUT',
@@ -280,6 +290,16 @@ export const ROUTES: Route[] = [
       if (typeof body.enabled !== 'boolean') return refused()
       state.antiTheft = { enabled: body.enabled }
       return reply(state.antiTheft)
+    },
+  },
+  { method: 'GET', pattern: /^\/intrusion\/detection$/, handle: ({ state }) => reply(state.motionIntrusion) },
+  {
+    method: 'PUT',
+    pattern: /^\/intrusion\/detection$/,
+    handle: ({ state, body }) => {
+      if (typeof body.enabled !== 'boolean') return refused()
+      state.motionIntrusion = { enabled: body.enabled }
+      return reply(state.motionIntrusion)
     },
   },
   { method: 'GET', pattern: /^\/vacation$/, handle: ({ state }) => reply(state.vacation) },

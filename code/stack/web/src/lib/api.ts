@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { CarAbsenceState, AbsenceState, AntiTheftState, VacationState, AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { IntrusionState, CarAbsenceState, AbsenceState, AntiTheftState, MotionIntrusionState, VacationState, AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -430,11 +430,16 @@ export const lightsOffAll = async (key: string): Promise<{ off: number; failed: 
 /** L'absence : « Je pars » éteint les lumières et clims allumées, « Je reviens » les remet. */
 export const fetchAbsence = async (key: string): Promise<AbsenceState> => (await request(key, '/absence')).json()
 export const setAbsence = async (key: string, away: boolean): Promise<AbsenceState> => (await putJson(key, '/absence', { away })).json()
+/** Le bouton Intrusion : alarme sur l'enceinte et lampes allumées à fond, en rouge pour celles en couleur (sauf la volière) ; false arrête et remet les lampes. */
+export const fetchIntrusion = async (key: string): Promise<IntrusionState> => (await request(key, '/intrusion')).json()
+export const setIntrusion = async (key: string, active: boolean): Promise<IntrusionState> => (await putJson(key, '/intrusion', { active })).json()
 /** Départ et retour en voiture : « Je pars » quand la voiture quitte l'allée de la caméra du portail, « Je reviens » quand elle revient. */
 export const fetchCarAbsence = async (key: string): Promise<CarAbsenceState> => (await request(key, '/absence/car')).json()
 export const setCarAbsence = async (key: string, enabled: boolean): Promise<CarAbsenceState> => (await putJson(key, '/absence/car', { enabled })).json()
 /** L'anti-voleur : présence simulée par des lumières à heures de soleil. */
 export const fetchAntiTheft = async (key: string): Promise<AntiTheftState> => (await request(key, '/anti-theft')).json()
+export const fetchMotionIntrusion = async (key: string): Promise<MotionIntrusionState> => (await request(key, '/intrusion/detection')).json()
+export const setMotionIntrusion = async (key: string, enabled: boolean): Promise<MotionIntrusionState> => (await putJson(key, '/intrusion/detection', { enabled })).json()
 export const setAntiTheft = async (key: string, enabled: boolean): Promise<AntiTheftState> => (await putJson(key, '/anti-theft', { enabled })).json()
 /** Le mode vacances : éteint clims et lumières, ferme les volets, coupe leurs automatisations (jamais ce qui touche la volière). */
 export const fetchVacation = async (key: string): Promise<VacationState> => (await request(key, '/vacation')).json()

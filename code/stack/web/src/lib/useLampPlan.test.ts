@@ -91,7 +91,7 @@ describe('useLampPlan', () => {
     await tick()
     act(() => result.current.toggle('15'))
     await tick()
-    expect(api.setHue).toHaveBeenCalledWith('k', 'lights', '15', { on: true, bri: 254 })
+    expect(api.setHue).toHaveBeenCalledWith('k', 'lights', '15', { on: true, bri: 254, ct: 367 })
     expect(result.current.lamps.find((lamp) => lamp.id === '15')?.on).toBe(true)
     // Une lampe allumée s'éteint.
     act(() => result.current.toggle('26'))
@@ -104,7 +104,7 @@ describe('useLampPlan', () => {
     const { result } = renderHook(() => useLampPlan('k', {}, true))
     await tick()
     act(() => result.current.toggle('15'))
-    expect(api.setHue).toHaveBeenCalledWith('k', 'lights', '15', { on: true, bri: 254 })
+    expect(api.setHue).toHaveBeenCalledWith('k', 'lights', '15', { on: true, bri: 254, ct: 367 })
   })
 
   it('une lampe injoignable ou inconnue ne fait rien', async () => {

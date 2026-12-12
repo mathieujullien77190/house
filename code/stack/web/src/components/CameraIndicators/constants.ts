@@ -13,6 +13,9 @@ export const EYES_HINT = 'Recherche des yeux active : la nuit, la caméra cherch
 /** Le symbole de la détection de mouvement qui tourne vraiment maintenant (réglages de House Sync, ni pluie, ni brouillard, ni vent, pas de pause pour le zoom), comme les yeux : juste le dessin, avec son infobulle. */
 export const MOTION_CHIP = '🏃'
 export const MOTION_HINT = 'Détection de mouvement active'
+/** Un mouvement est en cours maintenant (la caméra du salon, maison vide ou vacances) : une pastille rouge sur la vidéo. */
+export const MOVING_TEXT = 'Mouvement détecté'
+export const MOVING_CLASS = 'rounded-full bg-danger px-2 py-1 text-[0.8rem] font-semibold leading-none text-white'
 export const RAIN_CHIP = { wind: '💨', rain: '🌧️', heavy: '☔', fog: '🌫️' } as const
 /** Ce que dit l'infobulle de la pluie (un clic sur son dessin). */
 export const RAIN_HINT = {

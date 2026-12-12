@@ -67,7 +67,7 @@ const LiveTile = ({ apiKey, camera, lastEvent, read, onOpenClip, onOpen }: LiveT
       dot={<StatusDot state={off ? 'off' : 'on'} label={off ? OFF_TEXT : undefined} />}
       overlay={
         (temperatures.length > 0 || lamp !== null || spotlight !== null || plug !== null || (camera.rain ?? 'off') !== 'off' || camera.eyes || camera.motion) && !placeholder ? (
-          <CameraIndicators temperatures={temperatures.map((item) => item.value)} lamp={lamp} plug={plug} spotlight={spotlight} onSpotlight={toggleSpotlight} onLamp={toggleLamp} onBrightness={setBrightness} onPlug={togglePlug} rain={camera.rain} eyes={camera.eyes} motion={camera.motion} />
+          <CameraIndicators temperatures={temperatures.map((item) => item.value)} lamp={lamp} plug={plug} spotlight={spotlight} onSpotlight={toggleSpotlight} onLamp={toggleLamp} onBrightness={setBrightness} onPlug={togglePlug} rain={camera.rain} eyes={camera.eyes} motion={camera.motion} moving={camera.moving} />
         ) : undefined
       }
       media={
