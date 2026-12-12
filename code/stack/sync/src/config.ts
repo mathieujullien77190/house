@@ -27,6 +27,8 @@ export interface Config {
   go2rtcUrl: string
   /** La carte de la caméra du salon (sans enregistreur, `FEEDER_URL`, sans « / » final) ; vide : pas de caméra du salon. */
   feederUrl: string
+  /** Le jeton d'accès de la carte (`FEEDER_TOKEN`, `?k=` de chaque demande) ; jamais journalisé. */
+  feederToken: string
   /** CLIP_RETENTION_DAYS tel quel (texte) : sert tant que la page n'a rien réglé. */
   retentionDaysEnv: string | undefined
   /** La configuration des servos des volets salon, PC et porte (SERVOS_FILE), que House API relit à chaque ordre. */
@@ -74,6 +76,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv): Config => ({
   windThresholdKmh: Number(env.WIND_THRESHOLD_KMH ?? 20) || 20,
   go2rtcUrl: (env.GO2RTC_URL ?? 'http://go2rtc:1984').replace(/\/$/, ''),
   feederUrl: (env.FEEDER_URL ?? '').replace(/\/$/, ''),
+  feederToken: env.FEEDER_TOKEN ?? '',
   retentionDaysEnv: env.CLIP_RETENTION_DAYS,
   servosFile: env.SERVOS_FILE ?? '/servos/servos.json',
   lanPageUrl: env.LAN_PAGE_URL ?? 'https://chezmatou.local:8080/chezmatou',

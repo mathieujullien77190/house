@@ -36,6 +36,8 @@ services:
       CAMERA3_IP: ${CAMERA3_IP:-}
       CAMERA3_USER: ${CAMERA3_USER:-admin}
       CAMERA3_PASSWORD: ${CAMERA3_PASSWORD:-}
+      # Le jeton d'accès de la carte du salon, lu par go2rtc.yaml.
+      FEEDER_TOKEN: ${FEEDER_TOKEN:-}
       # La quatrième caméra (voliere-toit) : adresse et compte, lus par go2rtc.yaml.
       CAMERA4_IP: ${CAMERA4_IP:-}
       CAMERA4_USER: ${CAMERA4_USER:-admin}
@@ -126,6 +128,8 @@ services:
       RECORDER_URLS: ${RECORDER_URLS:-http://motion:8080}
       # La carte de la caméra du salon (ESP32 sans enregistreur : direct, photos, mouvement quand la détection d'intrusion est activée) ; vide : pas de caméra du salon.
       FEEDER_URL: ${FEEDER_URL:-http://192.168.1.31}
+      # Le jeton d'accès de la carte (le même que dans son firmware, `CAMERA_SALON_TOKEN`) : sans lui, elle refuse tout.
+      FEEDER_TOKEN: ${FEEDER_TOKEN:-}
       # Le pont Philips Hue : son adresse (House Sync lit sa fiche publique, sans clé, pour dire s'il est joignable) et la clé
       # d'application, la même que l'API : House Sync écoute le flux d'événements du pont et garde le journal des lampes
       # (table hue_events, d'où vient chaque changement). Sans clé, le journal reste inactif.
@@ -210,6 +214,8 @@ services:
       GO2RTC_URLS: ${GO2RTC_URLS:-http://go2rtc:1984}
       # La carte de la caméra du salon : son état (allumée ou non) vient de sa réponse, pas d'un flux permanent.
       FEEDER_URL: ${FEEDER_URL:-http://192.168.1.31}
+      # Le jeton d'accès de la carte (le même que dans son firmware, `CAMERA_SALON_TOKEN`) : sans lui, elle refuse tout.
+      FEEDER_TOKEN: ${FEEDER_TOKEN:-}
       # Le switch PoE : l'API coupe ou rend le PoE du port d'une caméra (page web du switch). Sans mot de passe, le service poe répond 503.
       SWITCH_URL: http://192.168.1.33
       SWITCH_USER: ${SWITCH_USER:-admin}

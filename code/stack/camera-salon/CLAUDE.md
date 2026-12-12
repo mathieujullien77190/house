@@ -24,3 +24,7 @@ python -m platformio device monitor     # port série, 115200
 - Rendre le tampon caméra (`esp_camera_fb_return`) **avant** l'envoi, et copier l'image hors PSRAM (dans un `String`) avant l'envoi WiFi : sinon la carte se bloque.
 - Aucun secret dans le code : le mot de passe WiFi est saisi dans le portail WiFiManager (`camera-salon-setup`) et gardé en flash.
 - Pas de tests unitaires, pas de CI pour ce dossier.
+
+## Jeton d'accès
+
+Chaque page et le flux (port 81) exigent `?k=<jeton>` ; sans lui ou avec un mauvais, **401**. Le jeton est mis dans le firmware **à la compilation** par la variable d'environnement `CAMERA_SALON_TOKEN` (`-DACCESS_TOKEN` de `platformio.ini`, la compilation échoue sans lui) et reste hors de git. Le même jeton est `FEEDER_TOKEN` du `.env` du mini PC (compose : `sync`, `api`, `go2rtc`) : House Sync l'ajoute à `/capture` et `/diff`, l'API à son test de présence, `go2rtc.yaml` à l'adresse du flux. Pour flasher : `CAMERA_SALON_TOKEN=<jeton> python -m platformio run -t upload --upload-port COMx`. Changer le jeton : le changer dans le `.env`, redéployer avec `--compose`, reflasher la carte.

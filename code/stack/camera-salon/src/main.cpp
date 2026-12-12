@@ -10,6 +10,24 @@
 static const char *HOSTNAME = "camera-salon";
 
 static WebServer server(80);
+
+// Le jeton d'accès (`?k=<jeton>`), mis dans le firmware à la compilation (variable d'environnement `CAMERA_SALON_TOKEN`, voir platformio.ini) : sans lui, aucune page ni flux n'est servi.
+#ifndef ACCESS_TOKEN
+#error "ACCESS_TOKEN manquant : definir CAMERA_SALON_TOKEN avant de compiler"
+#endif
+static bool tokenOk(const String &given) {
+  const String expected = ACCESS_TOKEN;
+  if (given.length() != expected.length()) return false;
+  uint8_t diff = 0;
+  for (size_t i = 0; i < expected.length(); i++) diff |= given[i] ^ expected[i];
+  return diff == 0;
+}
+/** Refuse (401) une demande sans le bon jeton. */
+static bool authorized() {
+  if (tokenOk(server.arg("k"))) return true;
+  server.send(401, "text/plain", "jeton");
+  return false;
+}
 static WiFiServer streamServer(81);
 static SemaphoreHandle_t cameraLock;
 
@@ -164,10 +182,24 @@ static void streamTask(void *) {
       continue;
     }
     client.setNoDelay(true);
-    // On vide la requête (on ne regarde pas le chemin : le port 81 ne sert que le flux).
+    // On lit la première ligne de la requête (le chemin ne compte pas : le port 81 ne sert que le flux) ; sans le bon jeton, 401.
     unsigned long begin = millis();
     while (client.connected() && millis() - begin < 1000 && client.available() == 0) vTaskDelay(pdMS_TO_TICKS(5));
+    String line = client.readStringUntil('\n');
     while (client.available()) client.read();
+    const int at = line.indexOf("k=");
+    String given = "";
+    if (at >= 0) {
+      const int end = line.indexOf(' ', at);
+      given = line.substring(at + 2, end < 0 ? line.length() : end);
+      const int amp = given.indexOf('&');
+      if (amp >= 0) given = given.substring(0, amp);
+    }
+    if (!tokenOk(given)) {
+      client.print("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n");
+      client.stop();
+      continue;
+    }
     client.print("HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=frame\r\nCache-Control: no-store\r\n\r\n");
     while (client.connected()) {
       uint8_t *jpg = nullptr;
@@ -213,9 +245,15 @@ void setup() {
   Serial.println(WiFi.localIP());
   MDNS.begin(HOSTNAME);
 
-  server.on("/", []() { server.send_P(200, "text/html", PAGE); });
-  server.on("/capture", handleCapture);
-  server.on("/diff", handleDiff);
+  server.on("/", []() {
+    if (authorized()) server.send_P(200, "text/html", PAGE);
+  });
+  server.on("/capture", []() {
+    if (authorized()) handleCapture();
+  });
+  server.on("/diff", []() {
+    if (authorized()) handleDiff();
+  });
   server.begin();
   streamServer.begin();
   xTaskCreate(streamTask, "stream", 8192, nullptr, 1, nullptr);

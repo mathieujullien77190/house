@@ -43,6 +43,7 @@ const baseConfig = (dir: string): Config => ({
   apiKey: KEY,
   go2rtcUrls: ['http://127.0.0.1:1'],
   feederUrl: '',
+  feederToken: '',
   switchPoe: null,
   switchPoe2: null,
   hue: null,

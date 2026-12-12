@@ -80,7 +80,7 @@ streams:
   portail_guest_main_mjpeg: ffmpeg:portail_main#video=mjpeg2
   # La caméra du salon, `salon` (carte ESP32-S3 de la mangeoire, MJPEG seulement, pas d'enregistreur) : adresse réservée sur la box (192.168.1.31), flux MJPEG sur son port 81 (un seul client : go2rtc).
   # `_main` reprend `_sub` (pas de 4K), les flux MJPEG du direct en dérivent comme pour les autres caméras.
-  salon_sub: http://192.168.1.31:81/stream
+  salon_sub: http://192.168.1.31:81/stream?k=${FEEDER_TOKEN}
   salon_main: ffmpeg:salon_sub#video=copy
   salon_sub_mjpeg: rtsp://127.0.0.1:8554/salon_sub
   salon_main_mjpeg: rtsp://127.0.0.1:8554/salon_sub

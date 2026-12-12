@@ -14,6 +14,7 @@ Elle ne commande plus de servos : le programme de la carte a été refait pour n
 - **Lumières et volets** : quand une lampe s'allume ou s'éteint (10 secondes) ou qu'un volet reçoit un ordre (40 secondes), le mouvement n'est pas compté : la lumière ou le volet change l'image sans que personne ne bouge. Cela évite aussi que l'alerte intrusion, qui allume puis remet les lampes, se relance toute seule.
 - **Seulement avec la détection d'intrusion** : la caméra ne marche que quand l'interrupteur **Détection d'intrusion** (onglet Automatisations, groupe Absence) est activé. **Coupé, elle est éteinte** : pas de direct (la vignette affiche « caméra éteinte »), pas de photo, pas de détection. Les boutons **Je pars** et **mode vacances** l'activent tout seuls. Activée, un mouvement s'affiche sur la vidéo par une pastille rouge « Mouvement détecté » et chaque mouvement est noté dans la base.
 - **Pas de fausse alerte, pas de boucle** : l'alarme d'intrusion ne part que si le mouvement dure au moins **3 secondes** (un parasite d'une seconde ne compte pas), et après une intrusion la détection se repose **10 minutes** (un mouvement pendant ce temps ne relance rien). Si l'API redémarre pendant une intrusion, elle remet les lampes comme avant au démarrage.
+- **Protégée par un jeton** : la carte refuse toute demande (page, photo, mouvement, flux) qui n'a pas le jeton secret, que seul le mini PC connaît. Quelqu'un sur ton WiFi qui trouve son adresse ne voit rien.
 - **Rien d'enregistré** : pas de vidéo, pas de clip, pas d'analyse par Claude.
 
 ## Régler la sensibilité

@@ -6,9 +6,10 @@ import { createFeederCamera, createFeederTable, FEEDER_CAMERA, PIXEL_THRESHOLD, 
 import { putState, testContext } from './testing.ts'
 
 const BASE = 'http://esp'
+const TOKEN = 'a b&c'
 
 /** Un contexte avec la carte : `state.changed` est la réponse de /diff, `state.diff` / `state.capture` la changent. */
-const setup = (env: Record<string, string> = { FEEDER_URL: BASE }) => {
+const setup = (env: Record<string, string> = { FEEDER_URL: BASE, FEEDER_TOKEN: TOKEN }) => {
   const state: { changed: unknown; diff: 'ok' | 'http' | 'throw'; capture: 'ok' | 'http' | 'throw' } = { changed: 0, diff: 'ok', capture: 'ok' }
   const ctx = testContext((url) => {
     if (url.startsWith(`${BASE}/diff`)) {
@@ -16,7 +17,7 @@ const setup = (env: Record<string, string> = { FEEDER_URL: BASE }) => {
       if (state.diff === 'http') return new Response('', { status: 500 })
       return Response.json({ changed: state.changed })
     }
-    if (url === `${BASE}/capture`) {
+    if (url === `${BASE}/capture?k=${encodeURIComponent(TOKEN)}`) {
       if (state.capture === 'throw') throw new Error('muette')
       if (state.capture === 'http') return new Response('', { status: 500 })
       return new Response('JPEG')
@@ -104,7 +105,7 @@ test('mouvement : ouvert, pic, fermé après 5 s calmes à son dernier instant ;
   await step(ctx, feeder)
   state.changed = 0.1
   await step(ctx, feeder)
-  assert.equal(calls(ctx, `/diff?px=${PIXEL_THRESHOLD}`), 4)
+  assert.equal(calls(ctx, `/diff?px=${PIXEL_THRESHOLD}&k=${encodeURIComponent(TOKEN)}`), 4)
   state.changed = 0
   await step(ctx, feeder, QUIET_SECONDS - 1)
   assert.equal(rows(ctx)[0].ended_at, start + 2)

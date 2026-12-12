@@ -275,7 +275,7 @@ export const createApp = (config: Config): Express => {
           live.baseOf,
           config.switchPoe2 ? [{ client: createSwitchClient(config.switchPoe2), ports: config.switchPoe2.ports }] : [],
           CAMERA_ORDER,
-          config.feederUrl ? { salon: `${config.feederUrl}/` } : {},
+          config.feederUrl ? { salon: `${config.feederUrl}/?k=${encodeURIComponent(config.feederToken)}` } : {},
           cameraWanted(motionIntrusion),
         )
       : null,

@@ -95,7 +95,7 @@ export const createFeederCamera = (ctx: Context) => {
     snapshotting = true
     lastSnapshotAt = now
     try {
-      const res = await ctx.fetch(`${base}/capture`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+      const res = await ctx.fetch(`${base}/capture?k=${encodeURIComponent(config.feederToken)}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
       if (!res.ok) return
       const image = Buffer.from(await res.arrayBuffer())
       const path = `snapshots/${FEEDER_CAMERA}/${now}.jpg`
@@ -136,7 +136,7 @@ export const createFeederCamera = (ctx: Context) => {
     void snapshot(now)
     let changed: number
     try {
-      const res = await ctx.fetch(`${base}/diff?px=${PIXEL_THRESHOLD}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+      const res = await ctx.fetch(`${base}/diff?px=${PIXEL_THRESHOLD}&k=${encodeURIComponent(config.feederToken)}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       changed = Number(((await res.json()) as { changed?: unknown }).changed)
       if (!Number.isFinite(changed)) throw new Error('réponse illisible')

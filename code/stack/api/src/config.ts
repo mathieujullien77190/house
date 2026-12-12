@@ -17,6 +17,8 @@ export interface Config {
   go2rtcUrls: string[]
   /** La carte de la caméra du salon (ESP32 sans enregistreur, `FEEDER_URL`) : son état dit si elle répond ; vide : jugée comme les autres caméras. */
   feederUrl: string
+  /** Le jeton d'accès de la carte (`FEEDER_TOKEN`) ; jamais journalisé ni rendu. */
+  feederToken: string
   /** Le switch PoE (page web, réseau de la maison) et le port de chaque caméra ; null sans mot de passe : poe répond 503. */
   switchPoe: { url: string; user: string; password: string; ports: Record<string, number> } | null
   /** Le deuxième switch PoE (SWITCH2_*), facultatif : null sans adresse ni mot de passe. Même forme que `switchPoe`. */
@@ -173,6 +175,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
     stateDir: resolve(env.STATE_DIR ?? './state'),
     apiKey,
     feederUrl: (env.FEEDER_URL ?? '').replace(/\/$/, ''),
+    feederToken: env.FEEDER_TOKEN ?? '',
     go2rtcUrls: (env.GO2RTC_URLS ?? env.GO2RTC_URL ?? 'http://go2rtc:1984')
       .split(',')
       .map((url) => url.trim().replace(/\/$/, ''))
