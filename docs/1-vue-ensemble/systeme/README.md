@@ -11,7 +11,7 @@ Le système domotique de la maison surveille la volière et le jardin avec des c
 - **Lumières** : les lampes Philips Hue, par pièce, avec les automatisations du pont. Voir [les lumières](../../3-maison/lumieres/README.md).
 - **Volets** : le volet de la cuisine par radio Somfy RTS, les volets salon, PC et porte par des servos qui appuient sur leur télécommande. Voir [les volets](../../3-maison/volets/README.md).
 - **Climatisations** : les pompes à chaleur Mitsubishi des chambres et du salon. Voir [les clims](../../3-maison/clims/README.md).
-- **Chauffage de la volière** : une prise connectée allume un radiateur la nuit quand il fait froid. Voir [le chauffage](../../3-maison/chauffage/README.md).
+- **Chauffage de la volière** : une prise connectée allume un radiateur quand il fait froid. Voir [le chauffage](../../3-maison/chauffage/README.md).
 - **Box** : les appareils connectés à la Freebox et le WiFi invité. Voir [la box](../../3-maison/box-invites/README.md).
 - **Invités** : la page « Chez Matou », pour qu'un invité de la maison voie les perruches et commande quelques lampes, volets et clims. Voir [Chez Matou](../../4-applications/chez-matou/chez-matou/README.md).
 

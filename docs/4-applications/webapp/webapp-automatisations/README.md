@@ -105,7 +105,7 @@ Commander une clim à la main : [Onglet Clim](../webapp-clim/README.md).
 
 ## Chauffage
 
-Une ligne : **Chauffage de la volière**, par exemple « La nuit, sous 3 °C : 5 min de chauffage, au plus une fois toutes les 20 min. » (le texte suit les réglages).
+Une ligne : **Chauffage de la volière**, par exemple « Sous 3 °C : 5 min de chauffage, au plus une fois toutes les 20 min. » (le texte suit les réglages).
 
 ON / OFF correspond au mode de l'onglet Volière (OFF : « Rien » ; ON : « Règle », ou « Bêta » s'il était choisi), où se règlent le seuil, la durée et le délai : [Onglet Volière](../webapp-prise/README.md). Si la protection au mouvement coupe un chauffage automatique, la règle passe d'elle-même sur OFF. Le fonctionnement : [Chauffage de la volière](../../../3-maison/chauffage/README.md).
 

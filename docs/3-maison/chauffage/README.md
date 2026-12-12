@@ -2,7 +2,7 @@
 
 # Chauffage de la volière
 
-Un radiateur branché sur une prise connectée chauffe la volière des perruches. House l'allume à la main pour une durée fixée, ou tout seul les nuits froides.
+Un radiateur branché sur une prise connectée chauffe la volière des perruches. House l'allume à la main pour une durée fixée, ou tout seul quand il fait froid.
 
 ## Le matériel
 
@@ -25,9 +25,8 @@ Toutes les minutes, House API allume la prise pour une durée fixe quand **tout*
 
 1. la règle est activée ;
 2. la température de la volière est **sous le seuil** ;
-3. il fait **nuit** (du coucher au lever du soleil, calculés pour la maison) ;
-4. la prise est éteinte ;
-5. le **délai avant réactivation** est passé depuis le début du dernier allumage (manuel ou automatique).
+3. la prise est éteinte ;
+4. le **délai avant réactivation** est passé depuis le début du dernier allumage (manuel ou automatique).
 
 | Réglage | Par défaut |
 |---|---|

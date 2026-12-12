@@ -285,7 +285,7 @@ services:
       # Les volets qui ont l'action « ouvrir au lever du soleil, fermer à son coucher » (leurs numéros) : la Vide : tous. Activée ensuite dans la WebApp, volet par volet.
       SHUTTERS_AUTO: ${SHUTTERS_AUTO:-}
       # Le chauffage automatique de la prise (voliere) : la température vient du détecteur Hue nommé ici (par défaut celui de PLUG_MOTION_SENSOR,
-      # « motion interieur »), la nuit se calcule pour la position de la maison (les mêmes valeurs par défaut que House Sync). Les réglages de la règle sont dans le document heating de la table house_state.
+      # « motion interieur »), l'indication jour ou nuit se calcule pour la position de la maison (les mêmes valeurs par défaut que House Sync). Les réglages de la règle sont dans le document heating de la table house_state.
       PLUG_TEMPERATURE_SENSOR: ${PLUG_TEMPERATURE_SENSOR:-}
       HOUSE_LATITUDE: ${HOUSE_LATITUDE:-48.52}
       HOUSE_LONGITUDE: ${HOUSE_LONGITUDE:-2.64}

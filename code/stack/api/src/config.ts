@@ -55,7 +55,7 @@ export interface Config {
   plugMotionSensor: string
   /** Le détecteur Hue dont la température décide du chauffage automatique (PLUG_TEMPERATURE_SENSOR ; par défaut le détecteur du mouvement). */
   plugTemperatureSensor: string
-  /** La position de la maison : le lever et le coucher du soleil (la nuit du chauffage). */
+  /** La position de la maison : le lever et le coucher du soleil (le champ `night` du statut du chauffage). */
   housePosition: { latitude: number; longitude: number }
   /** La télé (Chromecast) : son adresse (CAST_HOST), celle du mini PC qu'elle appelle (CAST_MEDIA_HOST) et le port du serveur HTTP de la vidéo (CAST_PORT, 8083) ; null sans les deux adresses IPv4 : cast répond 503. */
   cast: { host: string; mediaHost: string; mediaPort: number } | null

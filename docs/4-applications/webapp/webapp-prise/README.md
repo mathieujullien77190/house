@@ -57,7 +57,6 @@ Sous la commande à la main, sans titre, la règle automatique. Elle tourne dans
 
 - la règle est activée ;
 - la température de la volière (lue par le détecteur Hue de la cage) est **sous le seuil** ;
-- il fait **nuit** (du coucher au lever du soleil) ;
 - la prise est éteinte ;
 - le délai depuis le **début** du dernier chauffage est passé.
 

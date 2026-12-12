@@ -142,7 +142,7 @@ export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
             {
               id: 'heating',
               name: HEATING_NAME,
-              detail: `La nuit, sous ${String(sources.heating.thresholdC).replace('.', ',')} °C : ${sources.heating.minutes} min de chauffage, au plus une fois toutes les ${sources.heating.cooldownMinutes} min.`,
+              detail: `Sous ${String(sources.heating.thresholdC).replace('.', ',')} °C : ${sources.heating.minutes} min de chauffage, au plus une fois toutes les ${sources.heating.cooldownMinutes} min.`,
               on: sources.heating.enabled,
             },
           ]

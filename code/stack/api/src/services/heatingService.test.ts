@@ -47,7 +47,7 @@ const setup = async (t: TestContext, now = NIGHT, withTemperature = true) => {
   return { state, warnings, log, settings, heating }
 }
 
-test('froid, nuit, prise éteinte : la prise est allumée pour la durée réglée, sans coupure au mouvement, notée « auto » avec la température', async (t) => {
+test('froid, prise éteinte : la prise est allumée pour la durée réglée, sans coupure au mouvement, notée « auto » avec la température', async (t) => {
   const { state, heating, log, settings } = await setup(t)
   settings.set({ ...DEFAULT_SETTINGS, minutes: 7, cooldownMinutes: 30 })
   await heating.tick()
@@ -111,7 +111,7 @@ test('mode bêta : la durée suit l’écart au seuil, une chauffe possible 6 mi
   assert.deepEqual(state.started[1], [1, false, { origin: 'auto', temperature: 2.8, note: null }])
 })
 
-test('rien ne se passe : règle coupée, jour, pas assez froid, ou pas de pont Hue', async (t) => {
+test('de jour aussi la règle chauffe ; rien avec la règle coupée, pas assez froid, ou sans pont Hue', async (t) => {
   const { state, heating, settings } = await setup(t)
   settings.set({ ...DEFAULT_SETTINGS, enabled: false })
   await heating.tick()
@@ -123,7 +123,7 @@ test('rien ne se passe : règle coupée, jour, pas assez froid, ou pas de pont H
   assert.equal(state.started.length, 0)
   const day = await setup(t, DAY)
   await day.heating.tick()
-  assert.equal(day.state.started.length, 0)
+  assert.equal(day.state.started.length, 1)
   const noHue = await setup(t, NIGHT, false)
   assert.equal(noHue.heating.canRule, false)
   await noHue.heating.tick()

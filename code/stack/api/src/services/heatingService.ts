@@ -1,4 +1,4 @@
-// Le chauffage automatique de la volière (la prise) : toutes les 60 s, s'il fait froid la nuit et que la prise est éteinte, on l'allume pour quelques
+// Le chauffage automatique de la volière (la prise) : toutes les 60 s, s'il fait froid (de jour comme de nuit) et que la prise est éteinte, on l'allume pour quelques
 // minutes (le minuteur de la prise l'éteint ensuite : jamais d'allumage sans fin). Chaque activation commandée par notre système est notée dans le journal :
 // la règle (`auto`) ou la WebApp (`manuel`, notée par plugService). Un geste sur la prise elle-même n'est pas observé.
 import { isNight, type Position } from '../lib/sun.ts'
@@ -79,7 +79,6 @@ export const createHeatingService = ({ plug, settings, log, temperature, positio
     const last = log.lastAt()
     // Mode bêta : des chauffes rapprochées (le délai réglé ne compte pas).
     if (last !== null && nowSeconds - last < gapSeconds(rule)) return
-    if (!isNight(nowSeconds, position, 0)) return
     let celsius: number | null
     try {
       celsius = await temperature.read()

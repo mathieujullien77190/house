@@ -124,7 +124,7 @@ export const yearEstimate = (
   if (node.id === YEAR_HEATING_ID) {
     return {
       kwh: YEAR_HEATING_KWH,
-      method: `Estimation saisonnière : ${numberText(YEAR_HEATING_KWH)} kWh par an (entre 200 et 420). Le chauffage ne tourne presque qu'en hiver : on compte les nuits où la volière passe sous 7 °C d'après le climat de la maison (environ 0,7 kWh par degré manquant et par nuit, mesuré sur la nuit du 7 décembre), de octobre à mai.`,
+      method: `Estimation saisonnière : ${numberText(YEAR_HEATING_KWH)} kWh par an (entre 200 et 420). Le chauffage ne tourne presque qu'en hiver : on compte les nuits où la volière passe sous 7 °C d'après le climat de la maison (environ 0,7 kWh par degré manquant et par nuit, mesuré sur la nuit du 7 décembre), de octobre à mai. Les chauffes de jour ne sont pas comptées.`,
     };
   }
   if (node.id === YEAR_AC_ID) {
