@@ -23,6 +23,8 @@ const setup = (env: Record<string, string> = { FEEDER_URL: BASE }) => {
     }
     return new Response('', { status: 404 })
   }, env)
+  // L'interrupteur « Détection d'intrusion » de l'API est activé : sans lui, la caméra reste au repos.
+  putState(ctx.db, 'motion-intrusion', '{"enabled":true}')
   return { ctx, state }
 }
 const rows = (ctx: ReturnType<typeof setup>['ctx']) => ctx.db.prepare('SELECT camera, started_at, ended_at, peak FROM feeder_motion ORDER BY id').all().map((row) => ({ ...row }))
@@ -203,28 +205,24 @@ test('carte muette : rien ne s’ouvre ni ne se ferme, une seule ligne de journa
   assert.equal(motionNow(ctx), 2)
 })
 
-test('maison pleine, pas de recherche : seulement avec « Je pars » ou les vacances ; le mouvement en cours est fermé', async () => {
+test('interrupteur coupé : ni mesure ni photo, le mouvement en cours est fermé ; réactivé, ça repart', async () => {
   const { ctx, state } = setup()
-  const feeder = createFeederCamera(ctx, false)
+  const feeder = createFeederCamera(ctx)
+  putState(ctx.db, 'motion-intrusion', '{"enabled":false}')
   state.changed = 0.5
   await step(ctx, feeder)
   assert.equal(calls(ctx, '/diff'), 0)
+  assert.equal(calls(ctx, '/capture'), 0)
   assert.equal(motionNow(ctx), 0)
-  putState(ctx.db, 'absence', '{"away":true}')
+  putState(ctx.db, 'motion-intrusion', '{"enabled":true}')
   await step(ctx, feeder)
-  assert.equal(calls(ctx, '/diff'), 1)
-  assert.equal(rows(ctx).length, 1)
-  putState(ctx.db, 'absence', '{"away":false}')
-  putState(ctx.db, 'vacation', '{"enabled":true}')
   await step(ctx, feeder)
   assert.equal(calls(ctx, '/diff'), 2)
-  putState(ctx.db, 'vacation', 'pas du json')
+  assert.equal(rows(ctx).length, 1)
+  putState(ctx.db, 'motion-intrusion', 'pas du json')
   await step(ctx, feeder)
   assert.equal(calls(ctx, '/diff'), 2)
   assert.equal(rows(ctx)[0].ended_at, Number(rows(ctx)[0].started_at) + 1)
-  putState(ctx.db, 'vacation', '{"enabled":false}')
-  await step(ctx, feeder)
-  assert.equal(calls(ctx, '/diff'), 2)
 })
 
 test('au démarrage, un mouvement resté ouvert est fermé à son début', () => {

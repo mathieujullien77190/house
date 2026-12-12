@@ -15,6 +15,7 @@ import { clipCameras, clipFilterParams, filterClips, filterParams, groupClips, l
 import { ORIENTATIONS } from './database.ts'
 import { readDocker } from './docker.ts'
 import { mergeLanAccess, readLanAccess, writeLanAccess } from './lanAccess.ts'
+import { clearIntrusionAlert, readIntrusionAlert } from './intrusionAlert.ts'
 import { CATCH_UP_SECONDS } from './sunsetLights.ts'
 import { mergeServos, readServos, SERVO_COMMANDS, writeServos } from './servos.ts'
 import { createServoTester } from './servoTest.ts'
@@ -190,6 +191,7 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list' | '
   // Les services derrière la session : vue d'ensemble, une page d'une table, une page des clips, un fichier.
   const service = async (res: ServerResponse, pathname: string, params: URLSearchParams, rangeHeader: string | undefined) => {
     if (pathname === '/api/servos') return sendJson(res, 200, readServos(db))
+    if (pathname === '/api/intrusion-alert') return sendJson(res, 200, readIntrusionAlert(db))
     if (pathname === '/api/lan-access') return sendJson(res, 200, { ...readLanAccess(db), address: config.lanPageUrl })
     if (pathname === '/api/sunset-lights') return sendJson(res, 200, sunsetBody())
     if (pathname === '/api/settings') return sendJson(res, 200, settings.knownCameras().map((camera) => settings.cameraSettings(camera)))
@@ -374,6 +376,13 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list' | '
       }
       ctx.log(`Page invité du réseau : ${merged.enabled ? 'activée' : 'coupée'} (caméras ${merged.cameras ? 'oui' : 'non'}, volets ${merged.shutters ? 'oui' : 'non'}, lampes ${merged.lights ? 'oui' : 'non'}, clim ${merged.ac ? 'oui' : 'non'})`)
       return sendJson(res, 200, { ...merged, address: config.lanPageUrl })
+    }
+    // POST /api/intrusion-alert/reset : remet à zéro le fond rouge d'une intrusion (le document `intrusion-alert`, relu par la WebApp et par cette page).
+    if (req.method === 'POST' && pathname === '/api/intrusion-alert/reset') {
+      if (!hasSession(sessionOf(req))) return sendJson(res, 401, { error: 'login required' })
+      clearIntrusionAlert(db, Math.floor(ctx.now() / 1000))
+      ctx.log('Intrusion : fond rouge remis à zéro')
+      return sendJson(res, 200, readIntrusionAlert(db))
     }
     // PUT /api/sunset-lights : { enabled } (un booléen) : l'interrupteur de l'allumage au coucher du soleil (sunsetLights.ts), relu à chaque tour.
     if (req.method === 'PUT' && pathname === '/api/sunset-lights') {

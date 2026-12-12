@@ -342,6 +342,20 @@ test('PUT /api/settings : la session, le JSON, la caméra et chaque réglage son
   assert.deepEqual([streakKept.streak_zones, streakKept.streak_height], [8, 25])
 })
 
+test('/api/intrusion-alert : lecture, remise à zéro avec session, refus sans session', async () => {
+  const { ctx, call, login } = setup()
+  assert.equal((await call({ url: '/api/intrusion-alert' })).status, 401)
+  assert.equal((await call({ method: 'POST', url: '/api/intrusion-alert/reset' })).status, 401)
+  const cookie = await login()
+  assert.deepEqual(json(await call({ url: '/api/intrusion-alert', cookie })), { since: null })
+  ctx.db.prepare("INSERT INTO house_state (key, value, updated_at) VALUES ('intrusion-alert', '{\"since\":1700000000}', 1)").run()
+  assert.deepEqual(json(await call({ url: '/api/intrusion-alert', cookie })), { since: 1700000000 })
+  const reset = await call({ method: 'POST', url: '/api/intrusion-alert/reset', cookie })
+  assert.equal(reset.status, 200)
+  assert.deepEqual(json(reset), { since: null })
+  assert.deepEqual(json(await call({ url: '/api/intrusion-alert', cookie })), { since: null })
+})
+
 test('/api/sunset-lights : lecture, interrupteur, refus', async () => {
   const { ctx, call, login, sunset } = setup()
   const put = (body: unknown, cookie?: string) => call({ method: 'PUT', url: '/api/sunset-lights', body, cookie })

@@ -1,12 +1,12 @@
 // La caméra du salon (`salon`, carte ESP32-S3 sans enregistreur, `camera-salon/` à la racine de la pile) : House Sync l'inscrit comme caméra (direct et dernière image par go2rtc, réglages de la page),
-// puis, **seulement quand la maison est vide ou en vacances**, mesure le changement de l'image et le range dans la table `feeder_motion`. Rien n'est enregistré : ni segments, ni clips, ni analyse de Claude.
+// puis, **seulement quand l'interrupteur « Détection d'intrusion » est activé**, mesure le changement de l'image et le range dans la table `feeder_motion`. Rien n'est enregistré : ni segments, ni clips, ni analyse de Claude.
 //  - Inscription : une ligne dans `last_images` et `live_streams` à chaque tour (l'enregistreur ne connaît pas cette caméra), les flux `salon_*` sont dans `go2rtc/go2rtc.yaml`.
 //  - Détection : toutes les secondes, `GET <carte>/diff` rend la part de l'image qui a changé depuis l'appel précédent. Au-dessus du seuil de la **sensibilité** de la caméra (réglage « Sensibilité du
 //    mouvement » de la page, 1 à 5, 3 par défaut), un mouvement commence ; il finit après `QUIET_SECONDS` secondes calmes (sa fin est le dernier instant où l'image a bougé) et n'est gardé que s'il a duré au moins la **durée minimale** du réglage de la page (`motion_min_seconds`, 1 s par défaut, 0 : aucune). Une ligne par mouvement : début, fin, pic (part de l'image changée).
 //  - Images gardées : comme les autres caméras, une photo (`GET <carte>/capture`) toutes les 5 secondes (`SNAPSHOT_SECONDS`, pas les 10 s des autres caméras) dans `snapshots/salon/` et la table `snapshots` (ménage quotidien commun).
 //  - La page : `settings.motion_now` de la caméra vaut 1 quand la détection tourne et 2 quand un mouvement est en cours (la WebApp montre alors « Mouvement détecté »).
 //  - Pas de mouvement compté juste après un changement de lampe (10 s) ou un ordre à un volet (40 s) : la lumière ou le volet change l'image (`disturbed`).
-//  - Actif tout le temps pour l'instant (`WATCH_ALWAYS`) ; sinon seulement si le document `absence` (`away`) ou le document `vacation` (`enabled`) de `house_state` est vrai. Sinon : pas d'appel à la carte, mouvement en cours fermé.
+//  - Actif seulement si le document `motion-intrusion` (`enabled`) de `house_state` est vrai (l'interrupteur « Détection d'intrusion » de l'onglet Automatisations, que « Je pars » et le mode vacances activent : `api/src/app.ts`). Coupé : ni photo, ni mesure, pas d'appel à la carte (et l'API éteint le direct), mouvement en cours fermé.
 import { mkdirSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import type { DatabaseSync } from 'node:sqlite'
@@ -17,8 +17,6 @@ import { insertSnapshot } from './snapshotCodes.ts'
 export const FEEDER_CAMERA = 'salon'
 /** L'écart entre deux photos gardées (s) : 5 s, plus serré que les 10 s des autres caméras (demande de l'utilisateur, le salon est une pièce où l'on passe vite). */
 const SNAPSHOT_SECONDS = 5
-/** Pour l'instant, le mouvement est cherché tout le temps (demande de l'utilisateur) ; à passer à `false` pour ne le chercher que maison vide ou en vacances. */
-const WATCH_ALWAYS = true
 /** Après un changement de lampe (journal `hue_events`) ou un ordre à un volet (`shutter_log`), le mouvement n'est pas compté pendant ces secondes : la lumière ou le volet change l'image sans que rien ne bouge. */
 const LIGHT_PAUSE_SECONDS = 10
 const SHUTTER_PAUSE_SECONDS = 40
@@ -50,8 +48,7 @@ const flagOf = (db: DatabaseSync, key: string, field: string): boolean => {
   }
 }
 
-/** `watchAlways` : chercher le mouvement tout le temps (`WATCH_ALWAYS`) ; faux : seulement maison vide ou en vacances (les essais le règlent). */
-export const createFeederCamera = (ctx: Context, watchAlways = WATCH_ALWAYS) => {
+export const createFeederCamera = (ctx: Context) => {
   const { db, config } = ctx
   const base = config.feederUrl
   const upsertImage = db.prepare('INSERT INTO last_images (camera, url) VALUES (?, ?) ON CONFLICT(camera) DO UPDATE SET url = excluded.url')
@@ -111,8 +108,8 @@ export const createFeederCamera = (ctx: Context, watchAlways = WATCH_ALWAYS) => 
     }
   }
 
-  /** Toujours, pour l'instant (`WATCH_ALWAYS`) ; sinon la maison est vide (« Je pars ») ou en vacances. */
-  const watching = (): boolean => watchAlways || flagOf(db, 'absence', 'away') || flagOf(db, 'vacation', 'enabled')
+  /** L'interrupteur « Détection d'intrusion » est activé (document `motion-intrusion` de l'API). Coupé : la caméra reste au repos, ni photo ni mesure. */
+  const watching = (): boolean => flagOf(db, 'motion-intrusion', 'enabled')
 
   /** Une lampe a changé ou un volet a reçu un ordre il y a peu : l'image change sans mouvement. Les tables manquent (pont ou volets absents) : rien à attendre. */
   const disturbed = (now: number): boolean => {
@@ -130,12 +127,12 @@ export const createFeederCamera = (ctx: Context, watchAlways = WATCH_ALWAYS) => 
   const tick = async (): Promise<void> => {
     if (!base) return
     const now = seconds(ctx)
-    void snapshot(now)
     if (!watching()) {
       finish()
       show(false, false)
       return
     }
+    void snapshot(now)
     let changed: number
     try {
       const res = await ctx.fetch(`${base}/diff?px=${PIXEL_THRESHOLD}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
