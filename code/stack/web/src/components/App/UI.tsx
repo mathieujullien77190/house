@@ -47,7 +47,8 @@ import {
   TABS_LABEL,
   TITLE,
 } from './constants'
-import { eventsOf } from './helpers'
+import { LIGHT_ONLY_CAMERAS } from '@/components/CameraCard/constants'
+import { eventsOf, neighbour } from './helpers'
 import type { AppUIProps } from './types'
 
 const AppUI = ({
@@ -179,8 +180,8 @@ const AppUI = ({
                 onRead={onRead}
                 onOpenCamera={(name, at, rate, sound) => onOpenCamera(name, undefined, at, rate, sound)}
                 onAskAi={onAskAi}
-                next={cameras[(cameras.indexOf(current) + 1) % cameras.length]?.name}
-                previous={cameras[(cameras.indexOf(current) - 1 + cameras.length) % cameras.length]?.name}
+                next={neighbour(cameras, current, 1, LIGHT_ONLY_CAMERAS)}
+                previous={neighbour(cameras, current, -1, LIGHT_ONLY_CAMERAS)}
                 onBack={() => onOpenCamera(null)}
               />
             ) : current ? (
@@ -206,8 +207,8 @@ const AppUI = ({
                   initialRate={openRate}
                   initialSound={openSound}
                   onRead={onRead}
-                  next={cameras[(cameras.indexOf(current) + 1) % cameras.length]?.name}
-                  previous={cameras[(cameras.indexOf(current) - 1 + cameras.length) % cameras.length]?.name}
+                  next={neighbour(cameras, current, 1, LIGHT_ONLY_CAMERAS)}
+                  previous={neighbour(cameras, current, -1, LIGHT_ONLY_CAMERAS)}
                   onOpenCamera={(name, at, rate, sound) => onOpenCamera(name, undefined, at, rate, sound)}
                   onAskAi={onAskAi}
                 />

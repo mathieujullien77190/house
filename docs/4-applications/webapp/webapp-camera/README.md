@@ -47,7 +47,7 @@ Tous les boutons posés sur la vidéo sont de petits carrés de même taille. La
 ### Sur téléphone seulement (rangée de boutons)
 
 - **Le bouton de Claude** (icône orange, « Poser une question à Claude ») : ouvre le chat de Claude, le champ de la question prêt ([Chat de Claude](../webapp-chat/README.md)).
-- **« Caméra précédente »** (un triangle vers la gauche, grand écran) et **« Caméra suivante »** (un triangle vers la droite) : ouvrent la caméra voisine dans l'ordre de la mosaïque (la première après la dernière, et inversement), **au même instant** (la même image ou le même moment du clip) et avec le son s'il était ouvert. Sur téléphone, seul « Caméra suivante » est là.
+- **« Caméra précédente »** (un triangle vers la gauche, grand écran) et **« Caméra suivante »** (un triangle vers la droite) : ouvrent la caméra voisine dans l'ordre de la mosaïque (la première après la dernière, et inversement ; **la caméra du salon est sautée**), **au même instant** (la même image ou le même moment du clip) et avec le son s'il était ouvert. Sur téléphone, seul « Caméra suivante » est là.
 - **Le partage** (trois points reliés, « Partager ») pendant un clip : télécharge la vidéo légère puis ouvre le menu de partage du téléphone (sans partage possible, le fichier est téléchargé). « Préparation… » pendant le téléchargement ; si c'était trop long, le bouton affiche « Prêt : touche pour partager » et un second toucher ouvre le menu. Échec : « Partage impossible. » Il faut le certificat de la maison installé.
 
 ### En bas à gauche
