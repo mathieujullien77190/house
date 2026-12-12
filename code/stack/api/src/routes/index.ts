@@ -13,7 +13,7 @@ import type { EventsService } from '../services/eventsService.ts'
 import type { HeatingService } from '../services/heatingService.ts'
 import type { HueService } from '../services/hueService.ts'
 import type { PlugService } from '../services/plugService.ts'
-import type { TapoClient } from '../lib/tapoClient.ts'
+import type { TapoClient, TapoSwitchClient } from '../lib/tapoClient.ts'
 import type { AcService } from '../services/acService.ts'
 import type { ZoomService } from '../services/zoomService.ts'
 import type { SpotlightService } from '../services/spotlightService.ts'
@@ -56,6 +56,10 @@ import { aiRouter } from './ai.ts'
 import { automationsRouter } from './automations.ts'
 import type { AcScheduleService } from '../services/acScheduleService.ts'
 import type { AcOutdoorService } from '../services/acOutdoorService.ts'
+import type { CarAbsence } from '../services/carAbsenceService.ts'
+import type { Absence } from '../services/absenceService.ts'
+import type { AntiTheft } from '../services/antiTheftService.ts'
+import type { Vacation } from '../services/vacationService.ts'
 import type { ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
 import { alertOf } from '../lib/aiAlerts.ts'
 import { recapsRouter } from './recaps.ts'
@@ -80,8 +84,8 @@ export interface Services {
   plugHost?: string
   /** La prise Tapo de la baie réseau (mesure seule) ; null ou absente sans TAPO_*. */
   rack?: TapoClient | null
-  /** La prise Tapo du frigo (mesure seule) ; null ou absente sans FRIDGE_HOST. */
-  fridge?: TapoClient | null
+  /** La prise Tapo du frigo (mesure, et allumer / éteindre) ; null ou absente sans FRIDGE_HOST. */
+  fridge?: TapoSwitchClient | null
   /** La prise Tapo du bureau (mesure seule) ; null ou absente sans DESK_HOST. */
   desk?: TapoClient | null
   /** La prise Tapo de la machine à laver (mesure seule) ; null ou absente sans WASHER_HOST. */
@@ -127,6 +131,10 @@ export interface Services {
   acSchedule?: AcScheduleService | null
   /** La règle de la clim du salon selon le dehors (`ac-outdoor`) ; absente : `/ac/outdoor-rule` répond 503. */
   acOutdoor?: AcOutdoorService | null
+  vacation?: Vacation | null
+  antiTheft?: AntiTheft | null
+  absence?: Absence | null
+  carAbsence?: CarAbsence | null
   /** Les interrupteurs des récaps et des alertes de Claude (`claude-automations`). */
   claudeAutomations?: ClaudeAutomationsStore | null
 }
@@ -155,6 +163,9 @@ export const SECURED_PATHS = [
   '/washer',
   '/shutters',
   '/ac',
+  '/vacation',
+  '/anti-theft',
+  '/absence',
   '/box',
   '/hue',
   '/zones',
@@ -217,7 +228,7 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(fridgeRouter(services.fridge ?? null))
   router.use(deskRouter(services.desk ?? null))
   router.use(washerRouter(services.washer ?? null))
-  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null))
+  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null, services.vacation ?? null, services.antiTheft ?? null, services.absence ?? null, services.carAbsence ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))
   router.use(boxRouter(services.box, services.boxRepository, services.plug && services.plugHost ? { host: services.plugHost, get: services.plug.get } : null))

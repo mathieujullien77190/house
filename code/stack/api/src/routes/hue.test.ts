@@ -45,6 +45,7 @@ test('sans pont Hue, tout répond 503', async () => {
       ['GET', '/hue/lights/1/fade'],
       ['PUT', '/hue/rooms/1', { on: true }],
       ['PUT', '/hue/lights/1', { on: true }],
+      ['POST', '/hue/lights/off'],
     ] as [string, string, unknown?][]) {
       assert.equal((await call(`${url}${path}`, method, body)).status, 503, `${method} ${path}`)
     }
@@ -133,5 +134,35 @@ test('l’extinction en douceur : état, démarrage, annulation', async () => {
     assert.deepEqual((await call(`${url}/hue/lights/1/fade`)).body, { error: 'unknown id' })
     state.error = new FadeImpossible()
     assert.equal((await call(`${url}/hue/lights/1/fade`, 'POST', {})).status, 409)
+  })
+})
+
+test('POST /hue/lights/off : éteint les lampes allumées sauf la volière, compte les ordres sans réponse', async () => {
+  const sent: string[] = []
+  const state = { listError: null as Error | null }
+  const hue = {
+    list: async () => {
+      if (state.listError) throw state.listError
+      return [
+        { id: '1', name: 'Salon', lights: [{ id: '10', name: 'Lampe', on: true }, { id: '11', name: 'Plafond', on: false }, { id: '12', name: 'Lampe perruche', on: true }] },
+        { id: '2', name: 'Volière', lights: [{ id: '20', name: 'Spot', on: true }] },
+        { id: '3', name: 'Chambre', lights: [{ id: '30', name: 'Chevet', on: true }] },
+      ]
+    },
+    setLight: async (id: string, bodyState: unknown) => {
+      if (id === '30') throw new Error('muette')
+      sent.push(`${id} ${JSON.stringify(bodyState)}`)
+    },
+  } as unknown as HueService
+  await withServer(routerApp(hueRouter(hue)), async (url) => {
+    assert.deepEqual((await call(`${url}/hue/lights/off`, 'POST')).body, { off: 1, failed: 1 })
+    assert.deepEqual(sent, ['10 {"on":false}'])
+    state.listError = new Error('pont muet')
+    const log = mock.method(console, 'error', () => undefined)
+    try {
+      assert.equal((await call(`${url}/hue/lights/off`, 'POST')).status, 500)
+    } finally {
+      log.mock.restore()
+    }
   })
 })

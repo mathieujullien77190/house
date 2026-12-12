@@ -2,14 +2,78 @@
 // volets : PUT /shutters/<id>/auto ; règles du pont Hue : PUT /hue/automations/<id>).
 // GET / PUT /ac/schedule {"enabled"} : les clims programmées (`services/acScheduleService.ts`) ; 503 sans clims.
 // GET / PUT /ac/outdoor-rule {"enabled"} : la clim du salon selon le dehors (`services/acOutdoorService.ts`) ; GET ajoute le palier et `outsideTemp` ; 503 sans clim « salon ».
+// GET / PUT /vacation {"enabled"} : le mode vacances (`services/vacationService.ts`) : coupe les alarmes de l'enceinte et les automatisations des clims, des lumières et des volets (et les rallume à la sortie), sans commander d'appareil ; PUT rend aussi `failed` (règles du pont sans réponse).
+// GET / PUT /absence {"away"} : « Je pars » (éteint lumières et clims allumées, après les avoir gardées) / « Je reviens » (les remet) (`services/absenceService.ts`) ; PUT rend aussi `failed`.
+// GET / PUT /absence/car {"enabled"} : l'automatisation « départ et retour en voiture » (`services/carAbsenceService.ts`) : active « Je pars » quand la voiture quitte l'allée de la caméra du portail, « Je reviens » quand elle revient ; GET rend aussi `parked`.
+// GET / PUT /anti-theft {"enabled"} : l'anti-voleur (`services/antiTheftService.ts`) : présence simulée par des lumières à heures de soleil.
 // GET / PUT /ai/automations {"recaps"?, "alerts"?, "emptyClips"?, "scan"?} : le scan des clips, les récaps, les alertes et la suppression des clips vides de Claude (`lib/claudeAutomations.ts`) ; GET aussi avec la clé de Claude.
 import express, { Router } from 'express'
 import type { ClaudeAutomations, ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
 import type { AcOutdoorService } from '../services/acOutdoorService.ts'
 import type { AcScheduleService } from '../services/acScheduleService.ts'
+import type { CarAbsence } from '../services/carAbsenceService.ts'
+import type { Absence } from '../services/absenceService.ts'
+import type { AntiTheft } from '../services/antiTheftService.ts'
+import type { Vacation } from '../services/vacationService.ts'
 
-export const automationsRouter = (schedule: AcScheduleService | null, claude: ClaudeAutomationsStore | null, outdoor: AcOutdoorService | null = null): Router => {
+export const automationsRouter = (schedule: AcScheduleService | null, claude: ClaudeAutomationsStore | null, outdoor: AcOutdoorService | null = null, vacation: Vacation | null = null, antiTheft: AntiTheft | null = null, absence: Absence | null = null, carAbsence: CarAbsence | null = null): Router => {
   const router = Router()
+  router.get('/absence/car', (_req, res) => {
+    if (!carAbsence) return void res.status(503).json({ error: 'not configured' })
+    res.json(carAbsence.get())
+  })
+  router.put('/absence/car', express.json({ limit: '1kb' }), (req, res, next) => {
+    if (!carAbsence) return void res.status(503).json({ error: 'not configured' })
+    const enabled = (req.body as { enabled?: unknown } | undefined)?.enabled
+    if (typeof enabled !== 'boolean') return void res.status(400).json({ error: 'body must be {"enabled": bool}' })
+    try {
+      res.json(carAbsence.setEnabled(enabled))
+    } catch (error) {
+      next(error)
+    }
+  })
+  router.get('/absence', (_req, res) => {
+    if (!absence) return void res.status(503).json({ error: 'not configured' })
+    res.json(absence.get())
+  })
+  router.put('/absence', express.json({ limit: '1kb' }), async (req, res, next) => {
+    if (!absence) return void res.status(503).json({ error: 'not configured' })
+    const away = (req.body as { away?: unknown } | undefined)?.away
+    if (typeof away !== 'boolean') return void res.status(400).json({ error: 'body must be {"away": bool}' })
+    try {
+      res.json(await absence.set(away))
+    } catch (error) {
+      next(error)
+    }
+  })
+  router.get('/anti-theft', (_req, res) => {
+    if (!antiTheft) return void res.status(503).json({ error: 'not configured' })
+    res.json(antiTheft.get())
+  })
+  router.put('/anti-theft', express.json({ limit: '1kb' }), (req, res, next) => {
+    if (!antiTheft) return void res.status(503).json({ error: 'not configured' })
+    const enabled = (req.body as { enabled?: unknown } | undefined)?.enabled
+    if (typeof enabled !== 'boolean') return void res.status(400).json({ error: 'body must be {"enabled": bool}' })
+    try {
+      res.json(antiTheft.setEnabled(enabled))
+    } catch (error) {
+      next(error)
+    }
+  })
+  router.get('/vacation', (_req, res) => {
+    if (!vacation) return void res.status(503).json({ error: 'not configured' })
+    res.json(vacation.get())
+  })
+  router.put('/vacation', express.json({ limit: '1kb' }), async (req, res, next) => {
+    if (!vacation) return void res.status(503).json({ error: 'not configured' })
+    const enabled = (req.body as { enabled?: unknown } | undefined)?.enabled
+    if (typeof enabled !== 'boolean') return void res.status(400).json({ error: 'body must be {"enabled": bool}' })
+    try {
+      res.json(await vacation.set(enabled))
+    } catch (error) {
+      next(error)
+    }
+  })
   router.get('/ac/outdoor-rule', async (_req, res) => {
     if (!outdoor) return void res.status(503).json({ error: 'ac not configured' })
     res.json(await outdoor.status())

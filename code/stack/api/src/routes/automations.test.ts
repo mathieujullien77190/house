@@ -4,6 +4,10 @@ import { mock, test } from 'node:test'
 import { createClaudeAutomations } from '../lib/claudeAutomations.ts'
 import type { AcOutdoorService } from '../services/acOutdoorService.ts'
 import type { AcScheduleService } from '../services/acScheduleService.ts'
+import type { Absence } from '../services/absenceService.ts'
+import type { AntiTheft } from '../services/antiTheftService.ts'
+import type { CarAbsence } from '../services/carAbsenceService.ts'
+import type { Vacation } from '../services/vacationService.ts'
 import { call, memoryDoc, routerApp, withServer } from '../testing/helpers.ts'
 import { automationsRouter } from './automations.ts'
 
@@ -100,4 +104,60 @@ test('PUT /ai/automations avec la clé de Claude : 403', async () => {
     assert.equal((await call(`${url}/ai/automations`)).status, 200)
     assert.equal((await call(`${url}/ai/automations`, 'PUT', { recaps: false })).status, 403)
   })
+})
+
+test('sans les services, absence, voiture, anti-voleur et vacances répondent 503', async () => {
+  await withServer(routerApp(automationsRouter(null, null)), async (url) => {
+    for (const path of ['/absence', '/absence/car', '/anti-theft', '/vacation']) {
+      assert.equal((await call(`${url}${path}`)).status, 503, path)
+      assert.equal((await call(`${url}${path}`, 'PUT', { enabled: true, away: true })).status, 503, path)
+    }
+  })
+})
+
+/** Un service à un interrupteur : `read` le lit, `write` le règle (et peut échouer). */
+const toggle = (key: 'enabled' | 'away') => {
+  const state = { value: false, fail: false }
+  return {
+    state,
+    read: () => ({ [key]: state.value }),
+    write: (value: boolean) => {
+      if (state.fail) throw new Error('illisible')
+      state.value = value
+      return { [key]: value }
+    },
+  }
+}
+
+const checkToggle = async (path: string, key: 'enabled' | 'away', build: (service: ReturnType<typeof toggle>) => Router) => {
+  const service = toggle(key)
+  await withServer(routerApp(build(service)), async (url) => {
+    assert.deepEqual((await call(`${url}${path}`)).body, { [key]: false })
+    assert.deepEqual((await call(`${url}${path}`, 'PUT', { [key]: true })).body, { [key]: true })
+    assert.equal((await call(`${url}${path}`, 'PUT', { [key]: 'oui' })).status, 400)
+    assert.equal((await call(`${url}${path}`, 'PUT')).status, 400)
+    service.state.fail = true
+    const log = mock.method(console, 'error', () => undefined)
+    try {
+      assert.equal((await call(`${url}${path}`, 'PUT', { [key]: false })).status, 500)
+    } finally {
+      log.mock.restore()
+    }
+  })
+}
+
+test('départ et retour en voiture : lire, activer, corps faux 400, erreur 500', async () => {
+  await checkToggle('/absence/car', 'enabled', (service) => automationsRouter(null, null, null, null, null, null, { get: service.read, setEnabled: service.write } as unknown as CarAbsence))
+})
+
+test('l’anti-voleur : lire, activer, corps faux 400, erreur 500', async () => {
+  await checkToggle('/anti-theft', 'enabled', (service) => automationsRouter(null, null, null, null, { get: service.read, setEnabled: service.write } as unknown as AntiTheft))
+})
+
+test('le mode vacances : lire, activer, corps faux 400, erreur 500', async () => {
+  await checkToggle('/vacation', 'enabled', (service) => automationsRouter(null, null, null, { get: service.read, set: async (value: boolean) => service.write(value) } as unknown as Vacation))
+})
+
+test('l’absence : lire, partir, corps faux 400, erreur 500', async () => {
+  await checkToggle('/absence', 'away', (service) => automationsRouter(null, null, null, null, null, { get: service.read, set: async (value: boolean) => service.write(value) } as unknown as Absence))
 })

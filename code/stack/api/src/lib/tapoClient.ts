@@ -129,10 +129,8 @@ const createTapoSession = (config: TapoConfig, post: TapoPost, random: (size: nu
   return { run }
 }
 
-/** La prise de la baie réseau : sa mesure, rien d'autre. */
-export const createTapoClient = (config: TapoConfig, post: TapoPost = httpPost(config.host), random: (size: number) => Buffer = randomBytes): TapoClient => {
-  const session = createTapoSession(config, post, random)
-  const read = (): Promise<TapoReading> =>
+/** La mesure d'une prise, lue dans une session. */
+const readerOf = (session: ReturnType<typeof createTapoSession>) => (): Promise<TapoReading> =>
     session.run(async (request) => {
       const energy = await request('get_energy_usage')
       const info = await request('get_device_info')
@@ -147,7 +145,24 @@ export const createTapoClient = (config: TapoConfig, post: TapoPost = httpPost(c
         model: typeof info.model === 'string' ? info.model : null,
       }
     })
-  return { read }
+
+/** La prise de la baie réseau : sa mesure, rien d'autre. */
+export const createTapoClient = (config: TapoConfig, post: TapoPost = httpPost(config.host), random: (size: number) => Buffer = randomBytes): TapoClient => ({ read: readerOf(createTapoSession(config, post, random)) })
+
+/** Une prise mesurée qu'on peut aussi allumer et éteindre (la prise du frigo, depuis le mode vacances : l'utilisateur l'a demandé le 12 décembre 2026). */
+export interface TapoSwitchClient extends TapoClient {
+  set: (on: boolean) => Promise<void>
+}
+
+export const createTapoSwitchClient = (config: TapoConfig, post: TapoPost = httpPost(config.host), random: (size: number) => Buffer = randomBytes): TapoSwitchClient => {
+  const session = createTapoSession(config, post, random)
+  return {
+    read: readerOf(session),
+    set: (on) =>
+      session.run(async (request) => {
+        await request('set_device_info', { device_on: on })
+      }),
+  }
 }
 
 /** Ce que la prise du chauffage dit d'elle : comme la Kasa, plus la puissance mesurée (W). */

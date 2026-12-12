@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { join } from 'node:path'
 import { mock, test } from 'node:test'
-import { createApp, createMotionSource, createTemperatureSource } from './app.ts'
+import { createApp, createMotionSource, createPortalFrame, createTemperatureSource } from './app.ts'
 import type { Config } from './config.ts'
 import type { Database } from './db/database.ts'
 import type { HueClient, HueSensor } from './lib/hueClient.ts'
@@ -459,4 +459,21 @@ test('un seul switch PoE configuré : la liste des caméras éteintes ne dépend
   } finally {
     log.mock.restore()
   }
+})
+
+test('l’image du portail : la caméra répond (octets rendus), répond mal ou se tait (null)', async () => {
+  const seen: string[] = []
+  const answer = (upstream: unknown) => ({
+    frame: async (camera: string, signal: AbortSignal) => {
+      seen.push(camera)
+      assert.ok(signal instanceof AbortSignal)
+      return upstream
+    },
+  })
+  const body = new Response('jpeg').body
+  assert.equal((await createPortalFrame(answer({ status: 200, body }) as never)())?.toString(), 'jpeg')
+  assert.equal(await createPortalFrame(answer({ status: 502, body: new Response('x').body }) as never)(), null)
+  assert.equal(await createPortalFrame(answer({ status: 200, body: null }) as never)(), null)
+  assert.equal(await createPortalFrame(answer(null) as never)(), null)
+  assert.deepEqual(seen, ['portail', 'portail', 'portail', 'portail'])
 })

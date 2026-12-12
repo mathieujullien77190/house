@@ -2,6 +2,7 @@
 // Sans pont configuré (HUE_APP_KEY absente), le service répond 503.
 import express, { Router } from 'express'
 import type { HueService } from '../services/hueService.ts'
+import { isAviary } from '../lib/aviary.ts'
 import { parsePositions } from '../lib/positionsStore.ts'
 import { FadeImpossible, parseState, UnknownHueId } from '../services/hueService.ts'
 
@@ -54,6 +55,24 @@ export const hueRouter = (hue: HueService | null): Router => {
     if (!changes) return void res.status(400).json({ error: 'body must be {"<lamp id>": {"x": number, "y": number}}' })
     try {
       res.json(hue.setPositions(changes))
+    } catch (error) {
+      next(error)
+    }
+  })
+  // POST /hue/lights/off : éteint toutes les lampes allumées SAUF celles de la volière (pièce ou lampe dont le nom contient « perruche » ou « volière ») ; rend {off, failed} (lampes éteintes, ordres sans réponse).
+  router.post('/hue/lights/off', async (_req, res, next) => {
+    if (!hue) return void res.status(503).json({ error: 'hue bridge not configured' })
+    try {
+      const ids = (await hue.list()).filter((room) => !isAviary(room.name)).flatMap((room) => room.lights.filter((light) => light.on && !isAviary(light.name)).map((light) => light.id))
+      let failed = 0
+      for (const id of ids) {
+        try {
+          await hue.setLight(id, { on: false })
+        } catch {
+          failed++
+        }
+      }
+      res.json({ off: ids.length - failed, failed })
     } catch (error) {
       next(error)
     }

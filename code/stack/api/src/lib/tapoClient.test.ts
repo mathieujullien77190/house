@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import http from 'node:http'
 import { test } from 'node:test'
 import { listen } from '../testing/helpers.ts'
-import { createTapoClient, createTapoPlugClient, type TapoConfig, type TapoPost, type TapoResponse } from './tapoClient.ts'
+import { createTapoClient, createTapoPlugClient, createTapoSwitchClient, type TapoConfig, type TapoPost, type TapoResponse } from './tapoClient.ts'
 
 const CONFIG: TapoConfig = { host: '127.0.0.1', email: 'moi@exemple.fr', password: 'secret' }
 const COOKIE = 'TP_SESSIONID=abc'
@@ -294,4 +294,15 @@ test('l’envoi réel : une réponse sans code HTTP vaut 0, la poignée de main 
     return request
   })
   await assert.rejects(createTapoClient(CONFIG).read(), /tapo handshake1: status 0/)
+})
+
+test('la prise commandée : sa mesure se lit, elle s’allume et s’éteint', async () => {
+  const plug = fakePlug()
+  const client = createTapoSwitchClient(CONFIG, plug.post, random)
+  assert.deepEqual(await client.read(), { watts: 61.5, todayWh: 1200, monthWh: 9000, on: false, rssi: -51, model: 'P110' })
+  await client.set(false)
+  assert.equal(plug.state.device.device_on, false)
+  await client.set(true)
+  assert.equal(plug.state.device.device_on, true)
+  assert.ok(plug.state.received.includes('set_device_info {"device_on":false}'))
 })

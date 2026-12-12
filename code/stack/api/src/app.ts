@@ -34,6 +34,11 @@ import { createClaudeScanLog } from './lib/claudeScanLog.ts'
 import { createAiChatStore } from './lib/aiChatStore.ts'
 import { createRecapStore } from './lib/recapStore.ts'
 import { createClaudeAutomations } from './lib/claudeAutomations.ts'
+import { createCarAbsence } from './services/carAbsenceService.ts'
+import { createAbsence } from './services/absenceService.ts'
+import { createAntiTheft } from './services/antiTheftService.ts'
+import { createVacation } from './services/vacationService.ts'
+import { createVacationLights } from './services/vacationLightsService.ts'
 import { createAcSchedule } from './services/acScheduleService.ts'
 import { createAcOutdoor, OUTDOOR_UNIT } from './services/acOutdoorService.ts'
 import { createSavedClipsStore } from './lib/savedClipsStore.ts'
@@ -46,7 +51,7 @@ import { createDocStore } from './lib/docStore.ts'
 import { createJournalPost } from './lib/journalClient.ts'
 import { createHeatingSettings } from './lib/heatingSettings.ts'
 import { createPlugService, type MotionSource } from './services/plugService.ts'
-import { createTapoClient, createTapoPlugClient } from './lib/tapoClient.ts'
+import { createTapoClient, createTapoPlugClient, createTapoSwitchClient } from './lib/tapoClient.ts'
 import { createEspSomfyDriver, createMockDriver } from './lib/shutterDriver.ts'
 import { createRoutingDriver, createServoDriver } from './lib/servoDriver.ts'
 import { readServoConfig } from './lib/servoConfig.ts'
@@ -67,7 +72,7 @@ import { createBoxRepository } from './repositories/boxRepository.ts'
 import { createFreeboxClient } from './lib/freebox.ts'
 import { createPoeService } from './services/poeService.ts'
 import { CAMERA_ORDER } from './lib/cameraOrder.ts'
-import { createLiveService } from './services/liveService.ts'
+import { createLiveService, type LiveService } from './services/liveService.ts'
 import { createSnapshotsService } from './services/snapshotsService.ts'
 
 /** Le détecteur qui éteint la prise : son état de mouvement, lu chez le pont (null si le détecteur manque). */
@@ -77,6 +82,14 @@ export const createMotionSource = (hueClient: HueClient, sensorName: string): Mo
     return found?.state.presence ?? null
   },
 })
+
+/** Une image JPEG de la caméra du portail (l'allée) ; null si la caméra ne répond pas. */
+export const createPortalFrame =
+  (live: Pick<LiveService, 'frame'>, timeoutMs = 10_000) =>
+  async (): Promise<Buffer | null> => {
+    const upstream = await live.frame('portail', AbortSignal.timeout(timeoutMs))
+    return upstream?.status === 200 && upstream.body ? Buffer.from(await new Response(upstream.body).arrayBuffer()) : null
+  }
 
 /** La température du détecteur de la volière, lue chez le pont (null si le détecteur manque ou ne la donne pas). */
 export const createTemperatureSource = (hueClient: HueClient, sensorName: string): TemperatureSource => ({
@@ -163,6 +176,21 @@ export const createApp = (config: Config): Express => {
     mediaUrl: config.alarm ? `http://${config.alarm.mediaHost}:${config.alarm.mediaPort}` : '',
   })
   alarms.start()
+  const hueService = hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions')), createPausedRulesStore(createDocStore(db, 'hue-paused-rules')), (target) => journalPost('lights', { target })) : null
+  // L'absence : « Je pars » éteint les lumières et clims allumées (jamais la volière), « Je reviens » les remet.
+  const absence = createAbsence({ store: createDocStore(db, 'absence'), ac, hue: hueService })
+  // « Départ et retour en voiture » : la caméra du portail voit la voiture quitter ou rejoindre l'allée (comparaison d'image, sans IA) ; active « Je pars » / « Je reviens ».
+  const carAbsence = createCarAbsence({
+    store: createDocStore(db, 'car-absence'),
+    absence,
+    frame: createPortalFrame(live),
+  })
+  carAbsence.start()
+  const antiTheft = createAntiTheft(createDocStore(db, 'anti-theft'))
+  // Le mode vacances : règle les automatisations des clims, des lumières et des volets (jamais ce qui touche la volière), sans commander d'appareil.
+  const vacation = createVacation({ store: createDocStore(db, 'vacation'), alarms, acSchedule, acOutdoor, hue: hueService, shuttersAuto })
+  // La présence simulée de l'anti-voleur (un interrupteur de l'onglet Automatisations, indépendant du mode vacances) : cuisine, salle de bain et chambre Matou s'allument à heures de soleil.
+  createVacationLights({ hue: hueService, position: config.housePosition, antiTheft }).start()
   const services = {
     cast,
     alarms,
@@ -182,13 +210,17 @@ export const createApp = (config: Config): Express => {
     acSchedule,
     acOutdoor,
     claudeAutomations: createClaudeAutomations(createDocStore(db, 'claude-automations')),
-    hue: hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions')), createPausedRulesStore(createDocStore(db, 'hue-paused-rules')), (target) => journalPost('lights', { target })) : null,
+    hue: hueService,
+    vacation,
+    antiTheft,
+    absence,
+    carAbsence,
     plug,
     plugHost: config.plug?.host,
     // La prise Tapo de la baie réseau : mesure seule ; sans TAPO_*, /rack répond 503.
     rack: config.rackPlug ? createTapoClient(config.rackPlug) : null,
-    // La prise Tapo du frigo : mesure seule ; sans FRIDGE_HOST, /fridge répond 503.
-    fridge: config.fridgePlug ? createTapoClient(config.fridgePlug) : null,
+    // La prise Tapo du frigo : mesure, et allumer / éteindre (bouton du groupe Vacances) ; sans FRIDGE_HOST, /fridge répond 503.
+    fridge: config.fridgePlug ? createTapoSwitchClient(config.fridgePlug) : null,
     // La prise Tapo du bureau (PC fixe, écrans, ESP32) : mesure seule ; sans DESK_HOST, /desk répond 503.
     desk: config.deskPlug ? createTapoClient(config.deskPlug) : null,
     // La prise Tapo de la machine à laver : mesure seule ; sans WASHER_HOST, /washer répond 503.
