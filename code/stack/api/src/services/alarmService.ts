@@ -1,5 +1,5 @@
 // Les alarmes de l'enceinte Google Home (page Alarmes de la WebApp) : document `alarms` de `house_state`, `{slots}` où `slots` associe une heure « HH:MM » (heure de Paris,
-// toutes les 30 min : « 08:00 », « 08:30 »…) au numéro de son (1 à 4) ; un créneau absent est coupé. Un tour toutes les 20 s : à la minute d'un créneau, l'enceinte joue son son
+// toutes les 30 min : « 08:00 », « 08:30 »…) au numéro de son (1 à 5) ; un créneau absent est coupé. Un tour toutes les 20 s : à la minute d'un créneau, l'enceinte joue son son
 // (client Cast, lecteur standard : ce n'est pas une alarme native, elle n'apparaît pas dans l'appli Google Home). Un passage manqué (API arrêtée à cette minute) n'est pas rattrapé.
 // Sans `ALARM_HOST` (`client` absent), le planning se règle mais rien ne sonne. Le volume de l'enceinte passe au maximum, le son tourne en boucle jusqu'à l'arrêt (bouton, ou ordre vocal à la Google Home) ou `MAX_RING_MS`. Une seule alarme à la fois : une nouvelle remplace celle en cours.
 import { ALARM_SOUNDS, isSoundId, type AlarmSound } from '../lib/alarmSounds.ts'
@@ -114,7 +114,7 @@ export const createAlarms = ({ client, store, mediaUrl, now = () => new Date(), 
     tick,
     state,
     /**
-     * Change des créneaux : `patch` associe une heure à un son (1 à 4) pour l'activer ou le changer, ou à null pour le couper. Un créneau ou un son
+     * Change des créneaux : `patch` associe une heure à un son (1 à 5) pour l'activer ou le changer, ou à null pour le couper. Un créneau ou un son
      * inconnu, ou un corps qui n'est pas un objet : `BadAlarmPatch`, rien n'est écrit.
      */
     update: (patch: unknown): AlarmsState => {
@@ -132,11 +132,11 @@ export const createAlarms = ({ client, store, mediaUrl, now = () => new Date(), 
       if (!isSoundId(sound)) throw new BadAlarmPatch()
       return ring(sound)
     },
-    stop: () =>
-      queued(async () => {
-        if (ringing) end(ringing)
-        return state()
-      }),
+    // Pas dans la file : un lancement lent (enceinte débranchée) ferait attendre l'arrêt ; `ring` coupe sa session s'il n'est plus en cours une fois lancé.
+    stop: async () => {
+      if (ringing) end(ringing)
+      return state()
+    },
     start: () => {
       const timer = setInterval(() => void tick(), TICK_MS)
       timer.unref()

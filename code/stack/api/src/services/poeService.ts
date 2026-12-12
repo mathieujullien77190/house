@@ -52,6 +52,17 @@ const createStreamWatch = (go2rtcFor: (camera: string) => string) => {
   }
 }
 
+/** La carte répond-elle à `url` (en 2 s) ? */
+const answers = async (url: string): Promise<boolean> => {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(2000) })
+    void res.body?.cancel()
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
 /** Un switch PoE et les caméras qui y sont branchées (caméra → numéro de port). */
 export interface PoeSwitch {
   client: SwitchClient
@@ -59,7 +70,7 @@ export interface PoeSwitch {
 }
 
 /** Le premier switch, plus d'autres facultatifs : une caméra est pilotée par le switch où elle est branchée. */
-export const createPoeService = (client: SwitchClient, firstPorts: Record<string, number>, go2rtcFor: (camera: string) => string, others: PoeSwitch[] = [], known: string[] = []) => {
+export const createPoeService = (client: SwitchClient, firstPorts: Record<string, number>, go2rtcFor: (camera: string) => string, others: PoeSwitch[] = [], known: string[] = [], probes: Record<string, string> = {}) => {
   const switches: PoeSwitch[] = [{ client, ports: firstPorts }, ...others]
   let cache: { at: number; value: CameraPower[] } | null = null
   const isStreaming = createStreamWatch(go2rtcFor)
@@ -78,7 +89,8 @@ export const createPoeService = (client: SwitchClient, firstPorts: Record<string
       )
       const blind = await Promise.all(
         unmeasured.map(async (camera): Promise<CameraPower> => {
-          const streaming = await isStreaming(camera)
+          // Une caméra sans enregistreur (le salon) n'a pas de flux permanent chez go2rtc : on demande à la carte elle-même si elle répond.
+          const streaming = probes[camera] ? await answers(probes[camera]) : await isStreaming(camera)
           return { camera, port: 0, on: streaming, powered: streaming, watts: 0, streaming }
         }),
       )

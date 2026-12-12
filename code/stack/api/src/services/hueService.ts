@@ -32,6 +32,9 @@ export interface RoomDto {
 export class UnknownHueId extends Error {}
 
 const ID = /^\d+$/
+/** Le blanc d'une lampe Hue, en mireds : de 153 (6 500 K) à 500 (2 000 K). */
+const MIN_CT = 153
+const MAX_CT = 500
 /** Le minuteur du pont éteint la lampe un peu après la fin de la transition (la lampe est alors au minimum). */
 const FADE_END_MARGIN_SECONDS = 5
 /** Le nom du minuteur de l'extinction en douceur d'une lampe, dans le pont. */
@@ -65,10 +68,10 @@ const fadeInfo = (schedule: { localtime?: string; starttime?: string; descriptio
 const MIN_BRI = 1
 const MAX_BRI = 254
 
-/** Un état valide : on (booléen) et/ou bri (entier de 1 à 254) ; null sinon. */
+/** Un état valide : on (booléen), bri (entier de 1 à 254) et/ou ct (blanc, entier de 153 à 500 mireds) ; null sinon. */
 export const parseState = (body: unknown): HueState | null => {
   if (typeof body !== 'object' || body === null) return null
-  const { on, bri } = body as { on?: unknown; bri?: unknown }
+  const { on, bri, ct } = body as { on?: unknown; bri?: unknown; ct?: unknown }
   const state: HueState = {}
   if (on !== undefined) {
     if (typeof on !== 'boolean') return null
@@ -78,7 +81,11 @@ export const parseState = (body: unknown): HueState | null => {
     if (typeof bri !== 'number' || !Number.isInteger(bri) || bri < MIN_BRI || bri > MAX_BRI) return null
     state.bri = bri
   }
-  return state.on === undefined && state.bri === undefined ? null : state
+  if (ct !== undefined) {
+    if (typeof ct !== 'number' || !Number.isInteger(ct) || ct < MIN_CT || ct > MAX_CT) return null
+    state.ct = ct
+  }
+  return state.on === undefined && state.bri === undefined && state.ct === undefined ? null : state
 }
 
 /** Un détecteur de mouvement Hue avec sa température et sa luminosité. */

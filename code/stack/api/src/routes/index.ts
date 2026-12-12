@@ -56,6 +56,9 @@ import { aiRouter } from './ai.ts'
 import { automationsRouter } from './automations.ts'
 import type { AcScheduleService } from '../services/acScheduleService.ts'
 import type { AcOutdoorService } from '../services/acOutdoorService.ts'
+import type { Intrusion } from '../services/intrusionService.ts'
+import type { MotionIntrusion } from '../services/motionIntrusionService.ts'
+import { motionIntrusionRouter } from './motionIntrusion.ts'
 import type { CarAbsence } from '../services/carAbsenceService.ts'
 import type { Absence } from '../services/absenceService.ts'
 import type { AntiTheft } from '../services/antiTheftService.ts'
@@ -135,6 +138,8 @@ export interface Services {
   antiTheft?: AntiTheft | null
   absence?: Absence | null
   carAbsence?: CarAbsence | null
+  intrusion?: Intrusion | null
+  motionIntrusion?: MotionIntrusion | null
   /** Les interrupteurs des récaps et des alertes de Claude (`claude-automations`). */
   claudeAutomations?: ClaudeAutomationsStore | null
 }
@@ -166,6 +171,7 @@ export const SECURED_PATHS = [
   '/vacation',
   '/anti-theft',
   '/absence',
+  '/intrusion',
   '/box',
   '/hue',
   '/zones',
@@ -228,7 +234,8 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(fridgeRouter(services.fridge ?? null))
   router.use(deskRouter(services.desk ?? null))
   router.use(washerRouter(services.washer ?? null))
-  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null, services.vacation ?? null, services.antiTheft ?? null, services.absence ?? null, services.carAbsence ?? null))
+  router.use(motionIntrusionRouter(services.motionIntrusion ?? null))
+  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null, services.vacation ?? null, services.antiTheft ?? null, services.absence ?? null, services.carAbsence ?? null, services.intrusion ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))
   router.use(boxRouter(services.box, services.boxRepository, services.plug && services.plugHost ? { host: services.plugHost, get: services.plug.get } : null))

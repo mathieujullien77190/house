@@ -101,7 +101,7 @@ export const hueRouter = (hue: HueService | null): Router => {
     router.put(`/hue/${kind}/:id`, express.json({ limit: '1kb' }), async (req, res, next) => {
       if (!hue) return void res.status(503).json({ error: 'hue bridge not configured' })
       const state = parseState(req.body)
-      if (!state) return void res.status(400).json({ error: 'body must be {"on": true|false} and/or {"bri": 1..254}' })
+      if (!state) return void res.status(400).json({ error: 'body must be {"on": true|false} and/or {"bri": 1..254} and/or {"ct": 153..500}' })
       try {
         const id = String(req.params.id)
         res.json(await (kind === 'rooms' ? hue.setRoom(id, state) : hue.setLight(id, state)))

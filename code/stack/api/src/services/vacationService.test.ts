@@ -112,3 +112,12 @@ test('l’heure et le journal par défaut', async () => {
     log.mock.restore()
   }
 })
+
+test('onChange est appelé à chaque activation et coupure, pas quand rien ne change', async () => {
+  const changes: number[] = []
+  const vacation = createVacation({ store: memoryDoc(), alarms: null, acSchedule: null, acOutdoor: null, hue: null, shuttersAuto: null, log: () => undefined, onChange: () => changes.push(1) })
+  await vacation.set(true)
+  await vacation.set(true)
+  await vacation.set(false)
+  assert.equal(changes.length, 2)
+})

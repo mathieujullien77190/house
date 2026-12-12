@@ -2,13 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ALARM_SOUNDS, isSoundId, SAMPLE_RATE, soundOf } from './alarmSounds.ts'
 
-test('quatre sons nommés, reconnus par isSoundId', () => {
+test('cinq sons nommés, reconnus par isSoundId', () => {
   assert.deepEqual(
     ALARM_SOUNDS.map((sound) => sound.id),
-    [1, 2, 3, 4],
+    [1, 2, 3, 4, 5],
   )
   assert.ok(ALARM_SOUNDS.every((sound) => sound.name.length > 0))
-  assert.deepEqual([1, 4, 0, 5, '1', null].map(isSoundId), [true, true, false, false, false, false])
+  assert.deepEqual([1, 5, 0, 6, '1', null].map(isSoundId), [true, true, false, false, false, false])
 })
 
 test('chaque son est un WAV 16 bits mono de quelques secondes, gardé après le premier calcul', () => {

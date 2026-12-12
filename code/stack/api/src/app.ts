@@ -34,9 +34,11 @@ import { createClaudeScanLog } from './lib/claudeScanLog.ts'
 import { createAiChatStore } from './lib/aiChatStore.ts'
 import { createRecapStore } from './lib/recapStore.ts'
 import { createClaudeAutomations } from './lib/claudeAutomations.ts'
+import { createIntrusion } from './services/intrusionService.ts'
 import { createCarAbsence } from './services/carAbsenceService.ts'
 import { createAbsence } from './services/absenceService.ts'
 import { createAntiTheft } from './services/antiTheftService.ts'
+import { createMotionIntrusion } from './services/motionIntrusionService.ts'
 import { createVacation } from './services/vacationService.ts'
 import { createVacationLights } from './services/vacationLightsService.ts'
 import { createAcSchedule } from './services/acScheduleService.ts'
@@ -177,8 +179,15 @@ export const createApp = (config: Config): Express => {
   })
   alarms.start()
   const hueService = hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions')), createPausedRulesStore(createDocStore(db, 'hue-paused-rules')), (target) => journalPost('lights', { target })) : null
+  // Le bouton « Intrusion » de Home : alarme sur l'enceinte et lampes allumées à fond (jamais la volière).
+  const intrusion = createIntrusion({ hue: hueClient, alarms })
+  // Interrupteur « détection d'intrusion » : un mouvement vu par la caméra du salon lance l'intrusion (alarme et lampes, comme le bouton de Home).
+  const motionIntrusion = createMotionIntrusion({ db, store: createDocStore(db, 'motion-intrusion'), intrusion })
+  motionIntrusion.start()
+  // La détection suit la maison : activée quand « Je pars » ou le mode vacances est actif, coupée quand les deux sont coupés.
+  const syncDetection = (): void => void motionIntrusion.setEnabled(absence.get().away || vacation.get().enabled)
   // L'absence : « Je pars » éteint les lumières et clims allumées (jamais la volière), « Je reviens » les remet.
-  const absence = createAbsence({ store: createDocStore(db, 'absence'), ac, hue: hueService })
+  const absence = createAbsence({ store: createDocStore(db, 'absence'), ac, hue: hueService, onChange: () => syncDetection() })
   // « Départ et retour en voiture » : la caméra du portail voit la voiture quitter ou rejoindre l'allée (comparaison d'image, sans IA) ; active « Je pars » / « Je reviens ».
   const carAbsence = createCarAbsence({
     store: createDocStore(db, 'car-absence'),
@@ -188,7 +197,7 @@ export const createApp = (config: Config): Express => {
   carAbsence.start()
   const antiTheft = createAntiTheft(createDocStore(db, 'anti-theft'))
   // Le mode vacances : règle les automatisations des clims, des lumières et des volets (jamais ce qui touche la volière), sans commander d'appareil.
-  const vacation = createVacation({ store: createDocStore(db, 'vacation'), alarms, acSchedule, acOutdoor, hue: hueService, shuttersAuto })
+  const vacation = createVacation({ store: createDocStore(db, 'vacation'), alarms, acSchedule, acOutdoor, hue: hueService, shuttersAuto, onChange: () => syncDetection() })
   // La présence simulée de l'anti-voleur (un interrupteur de l'onglet Automatisations, indépendant du mode vacances) : cuisine, salle de bain et chambre Matou s'allument à heures de soleil.
   createVacationLights({ hue: hueService, position: config.housePosition, antiTheft }).start()
   const services = {
@@ -215,6 +224,8 @@ export const createApp = (config: Config): Express => {
     antiTheft,
     absence,
     carAbsence,
+    intrusion,
+    motionIntrusion,
     plug,
     plugHost: config.plug?.host,
     // La prise Tapo de la baie réseau : mesure seule ; sans TAPO_*, /rack répond 503.
@@ -250,6 +261,7 @@ export const createApp = (config: Config): Express => {
           live.baseOf,
           config.switchPoe2 ? [{ client: createSwitchClient(config.switchPoe2), ports: config.switchPoe2.ports }] : [],
           CAMERA_ORDER,
+          config.feederUrl ? { salon: `${config.feederUrl}/` } : {},
         )
       : null,
   }

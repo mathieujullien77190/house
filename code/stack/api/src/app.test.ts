@@ -42,6 +42,7 @@ const baseConfig = (dir: string): Config => ({
   stateDir: join(dir, 'state'),
   apiKey: KEY,
   go2rtcUrls: ['http://127.0.0.1:1'],
+  feederUrl: '',
   switchPoe: null,
   switchPoe2: null,
   hue: null,
@@ -134,6 +135,25 @@ test('les alarmes : le planning se règle sans enceinte (rien ne sonne, essai en
     assert.equal(typeof on.locals.castMedia, 'function')
     await withServer(on, async (url) => assert.equal(((await call(`${url}/alarms`, 'GET', undefined, key)).body as { configured: boolean }).configured, true))
     ;(on.locals.database as Database).close()
+  })
+})
+
+test('la détection d’intrusion suit « Je pars » et le mode vacances', async () => {
+  await withTempDir(async (dir) => {
+    const key = { 'X-House-Key': KEY }
+    const app = createApp(prepare(dir))
+    const enabled = async (url: string) => ((await call(`${url}/intrusion/detection`, 'GET', undefined, key)).body as { enabled: boolean }).enabled
+    await withServer(app, async (url) => {
+      assert.equal(await enabled(url), false)
+      await call(`${url}/absence`, 'PUT', { away: true }, key)
+      assert.equal(await enabled(url), true)
+      await call(`${url}/vacation`, 'PUT', { enabled: true }, key)
+      await call(`${url}/absence`, 'PUT', { away: false }, key)
+      assert.equal(await enabled(url), true)
+      await call(`${url}/vacation`, 'PUT', { enabled: false }, key)
+      assert.equal(await enabled(url), false)
+    })
+    ;(app.locals.database as Database).close()
   })
 })
 
@@ -451,7 +471,7 @@ test('un seul switch PoE configuré : la liste des caméras éteintes ne dépend
   const log = mock.method(console, 'error', () => undefined)
   try {
     await withTempDir(async (dir) => {
-      const config: Config = { ...prepare(dir), switchPoe: { url: 'http://127.0.0.1:1', user: 'a', password: 'b', ports: { cam: 1 } } }
+      const config: Config = { ...prepare(dir), switchPoe: { url: 'http://127.0.0.1:1', user: 'a', password: 'b', ports: { cam: 1 } }, feederUrl: 'http://127.0.0.1:1' }
       await serveApp(config, async (url) => {
         assert.equal((await call(`${url}/poe`, 'GET', undefined, { 'X-House-Key': KEY })).status, 500)
       })

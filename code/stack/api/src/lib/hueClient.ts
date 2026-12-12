@@ -10,6 +10,8 @@ export interface HueConfig {
 
 export interface HueLight {
   name: string
+  /** Le type chez le pont : « Extended color light » pour une lampe qui fait de la couleur, « Color temperature light » pour un blanc seulement. */
+  type?: string
   /** Le modèle de la lampe chez le pont (par exemple LTG002) : sert à estimer sa consommation. */
   modelid?: string
   state: { on: boolean; bri?: number; reachable: boolean; colormode?: string; xy?: [number, number]; ct?: number; hue?: number; sat?: number }
@@ -36,6 +38,11 @@ export interface HueState {
   on?: boolean
   /** Luminosité, de 1 à 254. */
   bri?: number
+  /** Teinte (0 à 65535, 0 rouge, ~10000 jaune) et saturation (0 à 254) d'une lampe en couleur ; blanc réglable (153 à 500) pour `ct`. */
+  hue?: number
+  sat?: number
+  ct?: number
+  xy?: [number, number]
   /** La durée de la transition, en dixièmes de seconde (jusqu'à 65535, soit 1 h 49) : le pont la fait tout seul. */
   transition?: number
 }

@@ -146,3 +146,30 @@ test('une caméra connue sur aucun port est listée sans mesure : son flux seul 
     await server.close()
   }
 })
+
+test('une caméra sans enregistreur : sa page répond (ou non) en 2 s', async () => {
+  const { server, reply } = await fakeGo2rtc()
+  try {
+    const { client } = fakeSwitch()
+    const alive = await listen((_req, res) => res.end('ok'))
+    const broken = await listen((_req, res) => {
+      res.statusCode = 500
+      res.end('non')
+    })
+    try {
+      const probes = { salon: `${alive.url}/`, panne: `${broken.url}/`, absente: 'http://127.0.0.1:1/' }
+      const poe = createPoeService(client, {}, () => server.url, [], ['salon', 'panne', 'absente'], probes)
+      assert.deepEqual(await poe.list(), [
+        { camera: 'salon', port: 0, on: true, powered: true, watts: 0, streaming: true },
+        { camera: 'panne', port: 0, on: false, powered: false, watts: 0, streaming: false },
+        { camera: 'absente', port: 0, on: false, powered: false, watts: 0, streaming: false },
+      ])
+      assert.equal(reply.status, 200)
+    } finally {
+      await alive.close()
+      await broken.close()
+    }
+  } finally {
+    await server.close()
+  }
+})

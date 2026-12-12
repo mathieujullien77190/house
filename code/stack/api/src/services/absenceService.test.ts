@@ -103,3 +103,12 @@ test('l’heure et le journal par défaut', async () => {
     log.mock.restore()
   }
 })
+
+test('onChange est appelé à chaque départ et retour, pas quand rien ne change', async () => {
+  const changes: number[] = []
+  const absence = createAbsence({ store: memoryDoc(), hue: null, ac: null, now: () => 1, log: () => undefined, onChange: () => changes.push(1) })
+  await absence.set(true)
+  await absence.set(true)
+  await absence.set(false)
+  assert.equal(changes.length, 2)
+})

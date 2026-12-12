@@ -9,6 +9,8 @@ test('un état valable : on et/ou bri entre 1 et 254', () => {
   assert.deepEqual(parseState({ on: true }), { on: true })
   assert.deepEqual(parseState({ bri: 254, on: false }), { on: false, bri: 254 })
   assert.deepEqual(parseState({ bri: 1 }), { bri: 1 })
+  assert.deepEqual(parseState({ on: true, bri: 254, ct: 367 }), { on: true, bri: 254, ct: 367 })
+  assert.deepEqual(parseState({ ct: 153 }), { ct: 153 })
 })
 
 test('un état mal formé est refusé', () => {
@@ -20,6 +22,10 @@ test('un état mal formé est refusé', () => {
   assert.equal(parseState({ bri: 1.5 }), null)
   assert.equal(parseState({ bri: 0 }), null)
   assert.equal(parseState({ bri: 255 }), null)
+  assert.equal(parseState({ ct: '300' }), null)
+  assert.equal(parseState({ ct: 152 }), null)
+  assert.equal(parseState({ ct: 501 }), null)
+  assert.equal(parseState({ ct: 300.5 }), null)
 })
 
 const sensor = (type: string, uniqueid: string | undefined, state: HueSensor['state'], config: HueSensor['config'] = {}): HueSensor => ({

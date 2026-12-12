@@ -1,5 +1,5 @@
 // alarms : les alarmes de l'enceinte Google Home (`services/alarmService.ts`).
-// GET /alarms : {configured, slots, sounds, ringing} (`slots` : « HH:MM » toutes les 30 min → son 1 à 4 ; un créneau absent est coupé).
+// GET /alarms : {configured, slots, sounds, ringing} (`slots` : « HH:MM » toutes les 30 min → son 1 à 5 ; un créneau absent est coupé).
 // PUT /alarms {"slots": {"08:00": 2, "08:30": null}} : change ces créneaux (un son l'active ou le change, null le coupe) ; 400 pour un créneau ou un son inconnu.
 // POST /alarms/ring {"sound": 1} : fait sonner l'enceinte tout de suite (essai) ; 503 sans ALARM_HOST, 502 si elle ne répond pas (texte fixe). DELETE /alarms/ring l'arrête.
 import express, { Router } from 'express'

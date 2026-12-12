@@ -13,7 +13,7 @@ export const createCamerasRepository = (db: Database) => ({
       .all<LiveStreamRow>(
         `SELECT l.camera, l.url, CASE s.orientation WHEN 'portrait' THEN 'portrait' WHEN 'upright' THEN 'upright' ELSE 'landscape' END AS orientation, CASE s.rain_now WHEN 'rain' THEN 'rain' WHEN 'heavy' THEN 'heavy' WHEN 'fog' THEN 'fog' WHEN 'wind' THEN 'wind' ELSE 'off' END AS rain, COALESCE(s.eyes_now, 0) AS eyes, COALESCE(s.motion_now, 0) AS motion_now FROM live_streams l LEFT JOIN settings s ON s.camera = l.camera ORDER BY ${cameraOrderSql('l.camera')}`,
       )
-      .map(({ motion_now, ...row }) => ({ ...row, motion: motion_now === 1 && row.rain === 'off' })),
+      .map(({ motion_now, ...row }) => ({ ...row, motion: (motion_now === 1 || motion_now === 2) && row.rain === 'off', moving: motion_now === 2 })),
   lastImages: (): CameraRow[] => db.all<CameraRow>(`SELECT camera, url FROM last_images ORDER BY ${cameraOrderSql()}`),
 })
 

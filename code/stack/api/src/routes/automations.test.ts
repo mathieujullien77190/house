@@ -7,6 +7,7 @@ import type { AcScheduleService } from '../services/acScheduleService.ts'
 import type { Absence } from '../services/absenceService.ts'
 import type { AntiTheft } from '../services/antiTheftService.ts'
 import type { CarAbsence } from '../services/carAbsenceService.ts'
+import type { Intrusion } from '../services/intrusionService.ts'
 import type { Vacation } from '../services/vacationService.ts'
 import { call, memoryDoc, routerApp, withServer } from '../testing/helpers.ts'
 import { automationsRouter } from './automations.ts'
@@ -108,9 +109,9 @@ test('PUT /ai/automations avec la clé de Claude : 403', async () => {
 
 test('sans les services, absence, voiture, anti-voleur et vacances répondent 503', async () => {
   await withServer(routerApp(automationsRouter(null, null)), async (url) => {
-    for (const path of ['/absence', '/absence/car', '/anti-theft', '/vacation']) {
+    for (const path of ['/absence', '/absence/car', '/anti-theft', '/vacation', '/intrusion']) {
       assert.equal((await call(`${url}${path}`)).status, 503, path)
-      assert.equal((await call(`${url}${path}`, 'PUT', { enabled: true, away: true })).status, 503, path)
+      assert.equal((await call(`${url}${path}`, 'PUT', { enabled: true, away: true, active: true })).status, 503, path)
     }
   })
 })
@@ -160,4 +161,28 @@ test('le mode vacances : lire, activer, corps faux 400, erreur 500', async () =>
 
 test('l’absence : lire, partir, corps faux 400, erreur 500', async () => {
   await checkToggle('/absence', 'away', (service) => automationsRouter(null, null, null, null, null, { get: service.read, set: async (value: boolean) => service.write(value) } as unknown as Absence))
+})
+
+test('le bouton Intrusion : lire, lancer, arrêter, corps faux 400, erreur 500', async () => {
+  const state = { active: false, fail: false }
+  const intrusion = {
+    get: () => ({ active: state.active, since: null }),
+    start: async () => {
+      if (state.fail) throw new Error('pont')
+      state.active = true
+      return { active: true, since: 1, lights: 2, alarm: null }
+    },
+    stop: async () => {
+      state.active = false
+      return { active: false, since: null, lights: 2, alarm: false }
+    },
+  } as unknown as Intrusion
+  await withServer(routerApp(automationsRouter(null, null, null, null, null, null, null, intrusion)), async (url) => {
+    assert.deepEqual((await call(`${url}/intrusion`)).body, { active: false, since: null })
+    assert.equal(((await call(`${url}/intrusion`, 'PUT', { active: true })).body as { lights: number }).lights, 2)
+    assert.equal(((await call(`${url}/intrusion`, 'PUT', { active: false })).body as { active: boolean }).active, false)
+    assert.equal((await call(`${url}/intrusion`, 'PUT', { active: 'oui' })).status, 400)
+    state.fail = true
+    assert.equal((await call(`${url}/intrusion`, 'PUT', { active: true })).status, 500)
+  })
 })

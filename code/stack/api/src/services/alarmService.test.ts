@@ -35,12 +35,12 @@ test('readAlarmSlots : vide sans document, illisible ou abîmé ; un créneau ou
   assert.deepEqual(readAlarmSlots(memoryDoc(JSON.stringify({ slots: { '08:00': 2, '08:15': 1, '25:00': 1, '09:00': 7, '09:30': 'a' } }))), { '08:00': 2 })
 })
 
-test('state : sans enceinte configured est faux ; les quatre sons sont donnés', () => {
+test('state : sans enceinte configured est faux ; les cinq sons sont donnés', () => {
   const { alarms } = make()
   const state = alarms.state()
   assert.equal(state.configured, false)
   assert.equal(state.ringing, null)
-  assert.equal(state.sounds.length, 4)
+  assert.equal(state.sounds.length, 5)
   assert.equal(make({ client: fakeSpeaker().client }).alarms.state().configured, true)
 })
 
@@ -57,7 +57,7 @@ test('update : un corps faux ne change rien', () => {
   alarms.update({ '08:00': 1 })
   const before = doc.read()
   const toomany = Object.fromEntries(Array.from({ length: 49 }, (_, index) => [`${String(index % 24).padStart(2, '0')}:${index < 24 ? '00' : '30'}x`, 1]))
-  for (const bad of [null, undefined, 'x', [1], { '08:15': 1 }, { '24:00': 1 }, { '08:00': 5 }, { '08:00': 0 }, { '08:00': '1' }, { '08:00': 1, '09:00': 9 }, toomany]) {
+  for (const bad of [null, undefined, 'x', [1], { '08:15': 1 }, { '24:00': 1 }, { '08:00': 6 }, { '08:00': 0 }, { '08:00': '1' }, { '08:00': 1, '09:00': 9 }, toomany]) {
     assert.throws(() => alarms.update(bad), BadAlarmPatch)
   }
   assert.equal(doc.read(), before)

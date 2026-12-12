@@ -37,6 +37,8 @@ export interface CameraRow {
   eyes?: number
   /** Vrai quand la détection de mouvement tourne vraiment sur la caméra : clips gardés maintenant selon ses réglages (House Sync), ni pluie, ni brouillard, ni vent, et pas de pause pour le zoom optique. */
   motion?: boolean
+  /** Vrai quand un mouvement est en cours maintenant (la caméra du salon seulement : House Sync range 2 dans `settings.motion_now`). */
+  moving?: boolean
 }
 
 /** Un événement tel que l'API le renvoie : le chemin du clip devient une adresse de service. */

@@ -1,4 +1,4 @@
-// Les quatre sons des alarmes de l'enceinte, fabriqués ici (WAV 16 bits mono) : aucun fichier à héberger, l'enceinte les lit depuis le serveur de la vidéo (`castMedia.ts`, `/alarm/<n>.wav`).
+// Les cinq sons des alarmes de l'enceinte, fabriqués ici (WAV 16 bits mono) : aucun fichier à héberger, l'enceinte les lit depuis le serveur de la vidéo (`castMedia.ts`, `/alarm/<n>.wav`).
 // Chaque son est calculé à la première demande puis gardé (une demi-seconde de calcul au plus, environ 700 Ko).
 export const SAMPLE_RATE = 44_100
 /** Le niveau du son (0 à 1) : le volume réel est celui de l'enceinte. */
@@ -40,6 +40,11 @@ const VOICES: Record<number, { name: string; voice: Voice }> = {
   },
   // « Coucou » : deux notes descendantes, trois fois.
   4: { name: 'Coucou', voice: notes([783.99, 622.25, 0, 783.99, 622.25, 0, 783.99, 622.25], 0.6, 0.5) },
+  // « Intrusion » : le trille d'une alarme de cambriolage, mesuré sur deux enregistrements (12 décembre 2026, même résultat) : une fréquence qui monte et redescend en triangle entre 2 400 et 3 450 Hz, environ cinq fois par seconde (0,195 s par aller-retour), six secondes.
+  5: {
+    name: 'Intrusion',
+    voice: (t) => (t < 6 ? { hz: 2400 + 1050 * (1 - Math.abs(2 * ((t / 0.195) % 1) - 1)), gain: Math.min(1, t / 0.02, (6 - t) / 0.02) } : null),
+  },
 }
 
 export const ALARM_SOUNDS: AlarmSound[] = Object.entries(VOICES).map(([id, { name }]) => ({ id: Number(id), name }))

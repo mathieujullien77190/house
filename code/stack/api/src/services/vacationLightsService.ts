@@ -3,7 +3,7 @@
 //   Matin : la salle de bain 1 h, jusqu'au lever du soleil (de 1 h avant le lever à l'heure du lever).
 // Un tour par minute : on calcule l'état voulu de chaque pièce (allumée ou non) et on n'envoie un ordre qu'au CHANGEMENT (jamais de rafale, un redémarrage de l'API ne rallume rien tout seul
 // d'une pièce qu'on n'avait pas allumée). À la coupure de l'anti-voleur, les pièces que cette simulation avait allumées sont éteintes au tour suivant. Un ordre raté est retenté au tour suivant.
-// Les pièces sont trouvées par leur nom dans le pont Hue (cuisine, salle de bain, chambre Matou) ; une pièce introuvable est ignorée. Jamais la volière.
+// Les pièces sont trouvées par leur nom dans le pont Hue (Cuisine, SdB ou salle de bain, Chambre Matou) ; une pièce introuvable est ignorée. Jamais la volière.
 import { sunTimes, type Position } from '../lib/sun.ts'
 import type { HueState } from '../lib/hueClient.ts'
 import type { RoomDto } from './hueService.ts'
@@ -13,7 +13,7 @@ const DAY = 86400
 const TICK_MS = 60_000
 
 /** Les pièces de la simulation et le motif de leur nom dans le pont. */
-export const PRESENCE_ROOMS = { kitchen: /^cuisine$/i, bathroom: /salle de bain/i, matou: /chambre matou/i } as const
+export const PRESENCE_ROOMS = { kitchen: /^cuisine$/i, bathroom: /salle de bain|^sdb$/i, matou: /chambre matou/i } as const
 type PresenceRoom = keyof typeof PRESENCE_ROOMS
 
 /** Les créneaux : `from` le coucher (`set`) ou le lever (`rise`) du soleil, début et fin en secondes après cet instant. */

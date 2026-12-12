@@ -4,6 +4,7 @@
 // GET / PUT /ac/outdoor-rule {"enabled"} : la clim du salon selon le dehors (`services/acOutdoorService.ts`) ; GET ajoute le palier et `outsideTemp` ; 503 sans clim « salon ».
 // GET / PUT /vacation {"enabled"} : le mode vacances (`services/vacationService.ts`) : coupe les alarmes de l'enceinte et les automatisations des clims, des lumières et des volets (et les rallume à la sortie), sans commander d'appareil ; PUT rend aussi `failed` (règles du pont sans réponse).
 // GET / PUT /absence {"away"} : « Je pars » (éteint lumières et clims allumées, après les avoir gardées) / « Je reviens » (les remet) (`services/absenceService.ts`) ; PUT rend aussi `failed`.
+// GET / PUT /intrusion {"active"} : le bouton « Intrusion » de Home (`services/intrusionService.ts`) : alarme sur l'enceinte et lampes qui clignotent (sauf la volière), remises à l'arrêt.
 // GET / PUT /absence/car {"enabled"} : l'automatisation « départ et retour en voiture » (`services/carAbsenceService.ts`) : active « Je pars » quand la voiture quitte l'allée de la caméra du portail, « Je reviens » quand elle revient ; GET rend aussi `parked`.
 // GET / PUT /anti-theft {"enabled"} : l'anti-voleur (`services/antiTheftService.ts`) : présence simulée par des lumières à heures de soleil.
 // GET / PUT /ai/automations {"recaps"?, "alerts"?, "emptyClips"?, "scan"?} : le scan des clips, les récaps, les alertes et la suppression des clips vides de Claude (`lib/claudeAutomations.ts`) ; GET aussi avec la clé de Claude.
@@ -11,13 +12,28 @@ import express, { Router } from 'express'
 import type { ClaudeAutomations, ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
 import type { AcOutdoorService } from '../services/acOutdoorService.ts'
 import type { AcScheduleService } from '../services/acScheduleService.ts'
+import type { Intrusion } from '../services/intrusionService.ts'
 import type { CarAbsence } from '../services/carAbsenceService.ts'
 import type { Absence } from '../services/absenceService.ts'
 import type { AntiTheft } from '../services/antiTheftService.ts'
 import type { Vacation } from '../services/vacationService.ts'
 
-export const automationsRouter = (schedule: AcScheduleService | null, claude: ClaudeAutomationsStore | null, outdoor: AcOutdoorService | null = null, vacation: Vacation | null = null, antiTheft: AntiTheft | null = null, absence: Absence | null = null, carAbsence: CarAbsence | null = null): Router => {
+export const automationsRouter = (schedule: AcScheduleService | null, claude: ClaudeAutomationsStore | null, outdoor: AcOutdoorService | null = null, vacation: Vacation | null = null, antiTheft: AntiTheft | null = null, absence: Absence | null = null, carAbsence: CarAbsence | null = null, intrusion: Intrusion | null = null): Router => {
   const router = Router()
+  router.get('/intrusion', (_req, res) => {
+    if (!intrusion) return void res.status(503).json({ error: 'not configured' })
+    res.json(intrusion.get())
+  })
+  router.put('/intrusion', express.json({ limit: '1kb' }), async (req, res, next) => {
+    if (!intrusion) return void res.status(503).json({ error: 'not configured' })
+    const active = (req.body as { active?: unknown } | undefined)?.active
+    if (typeof active !== 'boolean') return void res.status(400).json({ error: 'body must be {"active": bool}' })
+    try {
+      res.json(active ? await intrusion.start() : await intrusion.stop())
+    } catch (error) {
+      next(error)
+    }
+  })
   router.get('/absence/car', (_req, res) => {
     if (!carAbsence) return void res.status(503).json({ error: 'not configured' })
     res.json(carAbsence.get())

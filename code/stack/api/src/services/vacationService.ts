@@ -41,13 +41,15 @@ interface Options {
   alarms: { state: () => { slots: Record<string, number> }; update: (patch: unknown) => unknown } | null
   hue: { automations: () => Promise<{ id: string; name: string; enabled: boolean; lines: string[] }[]>; setAutomation: (id: string, enabled: boolean) => Promise<void> } | null
   shuttersAuto: { ids: string[]; state: () => Record<string, { open: boolean; close: boolean }>; setOptions: (id: string, patch: { open?: boolean; close?: boolean }) => boolean } | null
+  /** Appelé une fois le mode activé ou coupé (l'interrupteur de la détection d'intrusion s'y règle : `app.ts`). */
+  onChange?: () => void
   now?: () => number
   log?: (message: string) => void
 }
 
 export { isAviary }
 
-export const createVacation = ({ store, alarms, acSchedule, acOutdoor, hue, shuttersAuto, now = () => Math.floor(Date.now() / 1000), log = (message) => console.log(message) }: Options) => {
+export const createVacation = ({ store, alarms, acSchedule, acOutdoor, hue, shuttersAuto, onChange, now = () => Math.floor(Date.now() / 1000), log = (message) => console.log(message) }: Options) => {
   const read = (): Stored => {
     try {
       const parsed = JSON.parse(store.read()) as Partial<Stored>
@@ -107,6 +109,7 @@ export const createVacation = ({ store, alarms, acSchedule, acOutdoor, hue, shut
       if (current.enabled === enabled) return { enabled, since: current.since, failed: 0 }
       const failed = enabled ? await enable() : await disable(current.saved)
       const { since } = read()
+      onChange?.()
       log(`mode vacances : ${enabled ? 'activé' : 'coupé'}${failed > 0 ? ` (${failed} règles du pont sans réponse)` : ''}`)
       return { enabled, since, failed }
     },

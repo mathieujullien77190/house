@@ -34,11 +34,13 @@ interface Options {
   store: DocStore
   ac: { state: () => Promise<AcUnitInfo[]>; update: (id: string, patch: { power: boolean }) => Promise<unknown> } | null
   hue: { list: () => Promise<RoomDto[]>; setLight: (id: string, state: HueState) => Promise<unknown> } | null
+  /** Appelé une fois « Je pars » ou « Je reviens » fait (l'interrupteur de la détection d'intrusion s'y règle : `app.ts`). */
+  onChange?: () => void
   now?: () => number
   log?: (message: string) => void
 }
 
-export const createAbsence = ({ store, ac, hue, now = () => Math.floor(Date.now() / 1000), log = (message) => console.log(message) }: Options) => {
+export const createAbsence = ({ store, ac, hue, onChange, now = () => Math.floor(Date.now() / 1000), log = (message) => console.log(message) }: Options) => {
   const read = (): Stored => {
     try {
       const parsed = JSON.parse(store.read()) as Partial<Stored>
@@ -89,6 +91,7 @@ export const createAbsence = ({ store, ac, hue, now = () => Math.floor(Date.now(
       const current = read()
       if (current.away === away) return { away, since: current.since, failed: 0 }
       const failed = away ? await leave() : await back(current.saved)
+      onChange?.()
       log(`absence : ${away ? 'départ' : 'retour'}${failed > 0 ? ` (${failed} ordres sans réponse)` : ''}`)
       return { away, since: read().since, failed }
     },
