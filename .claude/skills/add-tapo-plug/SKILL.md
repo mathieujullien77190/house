@@ -19,7 +19,7 @@ La prise doit déjà être dans l'appli Tapo (même compte, « compatibilité ti
 ssh mathieu@192.168.1.139 'for i in $(seq 1 254); do ping -c1 -W1 192.168.1.$i >/dev/null 2>&1 & done; wait; ip -4 neigh show | grep -i 60:15:6f'
 ```
 
-Mieux : balayer aussi le `handshake1` (200 = Tapo prête, 403 = Tapo à qui il manque la manip du 5 bis) : `for i in $(seq 2 254); do (curl -s -m 1 -o /dev/null -w "%{http_code} 192.168.1.$i\n" -X POST http://192.168.1.$i/app/handshake1 --data-binary 0123456789abcdef | grep -v ^000) & done; wait`. Écarter les adresses déjà connues (`.114` baie, `.101` frigo, `.7` bureau, `.136` machine à laver, `.200` chauffage). Une seule nouvelle : c'est elle ; sinon demander. **Piège** : une prise derrière le répéteur WiFi (`wifi-extender`) apparaît avec la MAC du répéteur ; ne jamais réserver un bail avec elle. Demander la vraie MAC (appli Tapo) ou rapprocher la prise de la box.
+Mieux : balayer aussi le `handshake1` (200 = Tapo prête, 403 = Tapo à qui il manque la manip du 5 bis) : `for i in $(seq 2 254); do (curl -s -m 1 -o /dev/null -w "%{http_code} 192.168.1.$i\n" -X POST http://192.168.1.$i/app/handshake1 --data-binary 0123456789abcdef | grep -v ^000) & done; wait`. Écarter les adresses déjà connues (`.114` baie, `.101` frigo, `.7` bureau, `.136` machine à laver, `.200` chauffage). Une seule nouvelle : c'est elle ; sinon demander. **Piège** : une prise derrière le répéteur WiFi (`repeteur-relais-chauffage`) apparaît avec la MAC du répéteur ; ne jamais réserver un bail avec elle. Demander la vraie MAC (appli Tapo) ou rapprocher la prise de la box.
 
 ## 2. Bail DHCP (Freebox)
 

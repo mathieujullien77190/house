@@ -148,11 +148,11 @@ describe('signalsOf', () => {
 
 describe('signalsOf et reachOf : le répéteur WiFi', () => {
   const box = (devices: Partial<BoxDevice>[]): BoxState => ({ devices }) as unknown as BoxState
-  it('l’appareil de la box nommé `wifi-extender` : son signal (null sans mesure) et joignable quand il est actif', () => {
-    const seen = box([{ name: 'WiFi-Extender', signal: -52, active: true }])
+  it('l’appareil de la box nommé `repeteur-relais-chauffage` : son signal (null sans mesure) et joignable quand il est actif', () => {
+    const seen = box([{ name: 'Repeteur-Relais-Chauffage', signal: -52, active: true }])
     expect(signalsOf([], null, seen)).toEqual({ plug: null, extender: -52 })
     expect(reachOf(null, null, seen).extender).toBe('on')
-    const idle = box([{ name: 'wifi-extender', active: false }])
+    const idle = box([{ name: 'repeteur-relais-chauffage', active: false }])
     expect(signalsOf([], null, idle)).toEqual({ plug: null, extender: null })
     expect(reachOf(null, null, idle).extender).toBe('down')
   })

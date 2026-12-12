@@ -1657,7 +1657,7 @@ describe('House3D : la vue Matrix suit la maison', () => {
     // Les clims et le radiateur : leurs barres ; le Player, les deux cartes et le répéteur, pas encore lus, n'en ont pas.
     expect(signalSprites().filter((sprite) => sprite.visible)).toHaveLength(4)
     await act(async () => {
-      answer({ devices: [{ name: 'Freebox Player Pop', signal: -55 }, { name: 'esp32-volet', signal: -60 }, { name: 'esp32-57C22C' }, { name: 'wifi-extender', signal: -48 }] } as unknown as BoxState)
+      answer({ devices: [{ name: 'Freebox Player Pop', signal: -55 }, { name: 'esp32-volet', signal: -60 }, { name: 'esp32-57C22C' }, { name: 'repeteur-relais-chauffage', signal: -48 }] } as unknown as BoxState)
       await Promise.resolve()
     })
     expect(h.box).toHaveBeenCalledWith('k-signal')
