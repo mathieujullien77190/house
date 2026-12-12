@@ -28,3 +28,19 @@ test('lire, régler (400 pour un corps faux, 500 si l’écriture échoue)', asy
     assert.equal((await call(`${url}/intrusion/detection`, 'PUT', { enabled: true })).status, 500)
   })
 })
+
+test('siren : transmis au service (« muet »), 400 s’il n’est pas un booléen', async () => {
+  const seen: unknown[] = []
+  const detection = {
+    setEnabled: (enabled: boolean, siren?: boolean) => {
+      seen.push([enabled, siren])
+      return { enabled, siren: siren ?? true }
+    },
+  } as unknown as MotionIntrusion
+  await withServer(routerApp(motionIntrusionRouter(detection)), async (url) => {
+    assert.deepEqual((await call(`${url}/intrusion/detection`, 'PUT', { enabled: true, siren: false })).body, { enabled: true, siren: false })
+    assert.equal((await call(`${url}/intrusion/detection`, 'PUT', { enabled: true, siren: 'non' })).status, 400)
+    assert.equal((await call(`${url}/intrusion/detection`, 'PUT')).status, 400)
+    assert.deepEqual(seen, [[true, false]])
+  })
+})

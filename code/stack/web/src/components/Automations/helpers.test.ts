@@ -12,11 +12,12 @@ const shutters: ShuttersState = {
   ],
 }
 const sources: AutomationSources = {
+  wifiGuard: null,
   carAbsence: null,
   absence: null,
   fridge: null,
   antiTheft: { enabled: false },
-  motionIntrusion: { enabled: false },
+  motionIntrusion: { enabled: false, siren: true },
   vacation: { enabled: false, since: null },
   hue: [{ id: 'r1', name: 'Soir', enabled: true, kind: 'horaire', lines: ['18:00', 'salon'] }],
   ac: { enabled: true, units: ['chambre-invite'], on: '08:00', off: '10:30' },
@@ -25,7 +26,7 @@ const sources: AutomationSources = {
   shutters,
   claude: { recaps: true, alerts: false, emptyClips: true, scan: true },
 }
-const empty: AutomationSources = { carAbsence: null, absence: null, fridge: null, antiTheft: null, motionIntrusion: null, vacation: null, hue: null, ac: null, acOutdoor: null, heating: null, shutters: null, claude: null }
+const empty: AutomationSources = { wifiGuard: null, carAbsence: null, absence: null, fridge: null, antiTheft: null, motionIntrusion: null, vacation: null, hue: null, ac: null, acOutdoor: null, heating: null, shutters: null, claude: null }
 
 describe('unitName, hourText', () => {
   it('un nom lisible et une heure courte', () => {
@@ -91,10 +92,10 @@ describe('groupsOf', () => {
   })
 
   it('la détection d’intrusion : une ligne du groupe Absence, qui se règle tout de suite', () => {
-    const group = groupsOf({ ...empty, motionIntrusion: { enabled: true } })
+    const group = groupsOf({ ...empty, motionIntrusion: { enabled: true, siren: true } })
     expect(group.map((one) => one.id)).toEqual(['absence'])
     expect(group[0].rows.map((row) => [row.id, row.name, row.on])).toEqual([['motionIntrusion', MOTION_INTRUSION_NAME, true]])
-    expect(withToggle(sources, 'motionIntrusion', true).motionIntrusion).toEqual({ enabled: true })
+    expect(withToggle(sources, 'motionIntrusion', true).motionIntrusion).toEqual({ enabled: true, siren: true })
     expect(withToggle(empty, 'motionIntrusion', true).motionIntrusion).toBeNull()
   })
 

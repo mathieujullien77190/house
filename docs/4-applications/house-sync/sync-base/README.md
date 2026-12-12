@@ -58,7 +58,7 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 | `lamp_energy` | la même chose pour chaque lampe Hue |
 | `machine_energy` | la même chose pour le processeur du mini PC (appareil `mini-pc`) et pour les quatre prises qui mesurent : la baie réseau (appareil `baie`), le frigo (appareil `frigo`), le bureau (appareil `bureau`), la machine à laver (appareil `lave-linge`) et le chauffage de la volière (appareil `chauffage`) |
 | `ac_energy` | la même chose pour chaque pompe à chaleur (la ligne `chambre-matou` porte le groupe extérieur entier) ; `cost` est le coût brut, `cost_estimated` le coût estimé (le brut ramené à ce que voit le compteur Linky, calculé à l'affichage) |
-| `feeder_motion` | chaque mouvement vu par la caméra du salon (seulement quand l'interrupteur « Détection d'intrusion » est activé) : caméra, début, fin et part maximale de l'image changée |
+| `feeder_motion` | chaque mouvement vu par la caméra du salon (seulement quand la « Détection d'intrusion » est activée) : caméra, début, fin et part maximale de l'image changée |
 | `temperature_log` | une ligne par heure : météo, chaque clim, le dehors mesuré par le groupe extérieur de la pompe à chaleur (`clim_exterieur`), chaque détecteur Hue |
 
 ### Le journal des analyses de Claude

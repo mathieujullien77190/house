@@ -62,6 +62,7 @@ import { motionIntrusionRouter } from './motionIntrusion.ts'
 import type { CarAbsence } from '../services/carAbsenceService.ts'
 import type { Absence } from '../services/absenceService.ts'
 import type { AntiTheft } from '../services/antiTheftService.ts'
+import type { WifiGuard } from '../services/wifiGuardService.ts'
 import type { Vacation } from '../services/vacationService.ts'
 import type { ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
 import { alertOf } from '../lib/aiAlerts.ts'
@@ -136,6 +137,7 @@ export interface Services {
   acOutdoor?: AcOutdoorService | null
   vacation?: Vacation | null
   antiTheft?: AntiTheft | null
+  wifiGuard?: WifiGuard | null
   absence?: Absence | null
   carAbsence?: CarAbsence | null
   intrusion?: Intrusion | null
@@ -235,10 +237,10 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(deskRouter(services.desk ?? null))
   router.use(washerRouter(services.washer ?? null))
   router.use(motionIntrusionRouter(services.motionIntrusion ?? null))
-  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null, services.vacation ?? null, services.antiTheft ?? null, services.absence ?? null, services.carAbsence ?? null, services.intrusion ?? null))
+  router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null, services.vacation ?? null, services.antiTheft ?? null, services.absence ?? null, services.carAbsence ?? null, services.intrusion ?? null, services.wifiGuard ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))
-  router.use(boxRouter(services.box, services.boxRepository, services.plug && services.plugHost ? { host: services.plugHost, get: services.plug.get } : null))
+  router.use(boxRouter(services.box, services.boxRepository, services.plug && services.plugHost ? { host: services.plugHost, get: services.plug.get } : null, services.wifiGuard ?? null))
   router.use(hueRouter(services.hue))
   router.use(zonesRouter(services.zones))
   router.use(markersRouter(services.markers))

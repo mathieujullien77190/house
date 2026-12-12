@@ -1,13 +1,16 @@
-import type { CarAbsenceState, AbsenceState, FridgeState, AntiTheftState, MotionIntrusionState, AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState, VacationState } from '@/types'
+import type { WifiGuardState, CarAbsenceState, AbsenceState, FridgeState, AntiTheftState, MotionIntrusionState, AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState, VacationState } from '@/types'
 import {
   ALERTS_DETAIL,
   ALERTS_NAME,
+  WIFI_GUARD_DETAIL,
+  WIFI_GUARD_NAME,
   EMPTY_CLIPS_DETAIL,
   SCAN_DETAIL,
   SCAN_NAME,
   EMPTY_CLIPS_NAME,
   ANTI_THEFT_DETAIL,
   ANTI_THEFT_NAME,
+  MOTION_INTRUSION_CHOICES,
   MOTION_INTRUSION_DETAIL,
   MOTION_INTRUSION_NAME,
   ABSENCE_AWAY_DETAIL,
@@ -40,6 +43,7 @@ import type { AutomationGroup } from './types'
 export interface AutomationSources {
   vacation: VacationState | null
   antiTheft: AntiTheftState | null
+  wifiGuard: WifiGuardState | null
   motionIntrusion: MotionIntrusionState | null
   fridge: FridgeState | null
   absence: AbsenceState | null
@@ -84,6 +88,7 @@ const outdoorRow = (rule: AcOutdoorRule) => ({
 /** Les groupes de l'onglet, dans l'ordre : absence, vacances, lumières, clim, chauffage, volets, Claude ; un groupe vide ou illisible n'est pas montré. */
 export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
   const groups: AutomationGroup[] = [
+    { id: 'wifi', title: GROUP_TITLES.wifi, rows: sources.wifiGuard ? [{ id: 'wifiGuard', name: WIFI_GUARD_NAME, detail: WIFI_GUARD_DETAIL, on: sources.wifiGuard.enabled }] : [] },
     {
       id: 'absence',
       title: GROUP_TITLES.absence,
@@ -100,7 +105,7 @@ export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
             ]
           : []),
         ...(sources.carAbsence ? [{ id: 'carAbsence', name: CAR_NAME, detail: CAR_DETAIL(sources.carAbsence.parked), on: sources.carAbsence.enabled }] : []),
-        ...(sources.motionIntrusion ? [{ id: 'motionIntrusion', name: MOTION_INTRUSION_NAME, detail: MOTION_INTRUSION_DETAIL, on: sources.motionIntrusion.enabled }] : []),
+        ...(sources.motionIntrusion ? [{ id: 'motionIntrusion', name: MOTION_INTRUSION_NAME, detail: MOTION_INTRUSION_DETAIL, on: sources.motionIntrusion.enabled, choice: { options: MOTION_INTRUSION_CHOICES, value: !sources.motionIntrusion.enabled ? 'off' : sources.motionIntrusion.siren ? 'siren' : 'silent' } }] : []),
       ],
     },
     {
@@ -177,13 +182,14 @@ export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
 }
 
 /** Les sources avec un interrupteur changé (affiché tout de suite, avant la réponse de l'API). */
-export const withToggle = (sources: AutomationSources, id: string, on: boolean): AutomationSources => {
+export const withToggle = (sources: AutomationSources, id: string, on: boolean, siren?: boolean): AutomationSources => {
   const [kind, first, second] = id.split(':')
   if (kind === 'carAbsence') return { ...sources, carAbsence: sources.carAbsence && { ...sources.carAbsence, enabled: on } }
   if (kind === 'absence') return { ...sources, absence: sources.absence && { away: on, since: on ? sources.absence.since : null } }
   if (kind === 'fridge') return { ...sources, fridge: sources.fridge && { ...sources.fridge, on } }
+  if (kind === 'wifiGuard') return { ...sources, wifiGuard: sources.wifiGuard && { enabled: on } }
   if (kind === 'antiTheft') return { ...sources, antiTheft: sources.antiTheft && { enabled: on } }
-  if (kind === 'motionIntrusion') return { ...sources, motionIntrusion: sources.motionIntrusion && { enabled: on } }
+  if (kind === 'motionIntrusion') return { ...sources, motionIntrusion: sources.motionIntrusion && { enabled: on, siren: siren ?? sources.motionIntrusion.siren } }
   if (kind === 'vacation') return { ...sources, vacation: sources.vacation && { ...sources.vacation, enabled: on, since: on ? sources.vacation.since : null } }
   if (kind === 'hue') return { ...sources, hue: sources.hue?.map((rule) => (rule.id === first ? { ...rule, enabled: on } : rule)) ?? null }
   if (kind === 'ac') return { ...sources, ac: sources.ac && { ...sources.ac, enabled: on } }

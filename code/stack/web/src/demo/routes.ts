@@ -299,7 +299,7 @@ export const ROUTES: Route[] = [
     pattern: /^\/intrusion\/detection$/,
     handle: ({ state, body }) => {
       if (typeof body.enabled !== 'boolean') return refused()
-      state.motionIntrusion = { enabled: body.enabled }
+      state.motionIntrusion = { enabled: body.enabled, siren: typeof body.siren === 'boolean' ? body.siren : state.motionIntrusion.siren }
       return reply(state.motionIntrusion)
     },
   },

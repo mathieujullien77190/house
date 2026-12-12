@@ -239,3 +239,16 @@ test('state : les stations sont gardées 10 s, un refus de droit 5 min', async (
   await service.state()
   assert.equal(reads, 3)
 })
+
+test('stations : les adresses connectées de toutes les antennes, en majuscules ; réponses vides', async () => {
+  const service = createBoxService(
+    routedClient({
+      '/wifi/ap/': [{ id: 0 }, { id: 1 }, { id: 2 }],
+      '/wifi/ap/0/stations/': [{ mac: MAC.toLowerCase() }, {}],
+      '/wifi/ap/1/stations/': [{ mac: 'AA:BB:CC:DD:EE:02' }],
+      '/wifi/ap/2/stations/': undefined,
+    }),
+  )
+  assert.deepEqual(await service.stations(), [MAC, 'AA:BB:CC:DD:EE:02'])
+  assert.deepEqual(await createBoxService(routedClient({})).stations(), [])
+})

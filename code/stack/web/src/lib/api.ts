@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { IntrusionState, CarAbsenceState, AbsenceState, AntiTheftState, MotionIntrusionState, VacationState, AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { WifiGuardState, IntrusionState, CarAbsenceState, AbsenceState, AntiTheftState, MotionIntrusionState, VacationState, AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -441,8 +441,11 @@ export const setCarAbsence = async (key: string, enabled: boolean): Promise<CarA
 /** L'anti-voleur : présence simulée par des lumières à heures de soleil. */
 export const fetchAntiTheft = async (key: string): Promise<AntiTheftState> => (await request(key, '/anti-theft')).json()
 export const fetchMotionIntrusion = async (key: string): Promise<MotionIntrusionState> => (await request(key, '/intrusion/detection')).json()
-export const setMotionIntrusion = async (key: string, enabled: boolean): Promise<MotionIntrusionState> => (await putJson(key, '/intrusion/detection', { enabled })).json()
+export const setMotionIntrusion = async (key: string, enabled: boolean, siren?: boolean): Promise<MotionIntrusionState> => (await putJson(key, '/intrusion/detection', { enabled, siren })).json()
 export const setAntiTheft = async (key: string, enabled: boolean): Promise<AntiTheftState> => (await putJson(key, '/anti-theft', { enabled })).json()
+/** « Bloquer les nouveaux appareils » : ils sont exclus du WiFi. */
+export const fetchWifiGuard = async (key: string): Promise<WifiGuardState> => (await request(key, '/box/guest-only')).json()
+export const setWifiGuard = async (key: string, enabled: boolean): Promise<WifiGuardState> => (await putJson(key, '/box/guest-only', { enabled })).json()
 /** Le mode vacances : éteint clims et lumières, ferme les volets, coupe leurs automatisations (jamais ce qui touche la volière). */
 export const fetchVacation = async (key: string): Promise<VacationState> => (await request(key, '/vacation')).json()
 export const setVacation = async (key: string, enabled: boolean): Promise<VacationState> => (await putJson(key, '/vacation', { enabled })).json()

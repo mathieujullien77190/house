@@ -9,6 +9,7 @@ import { normalizeMac, type BoxRepository } from '../repositories/boxRepository.
 import { FreeboxError } from '../lib/freebox.ts'
 import { NOT_CONFIGURED, WhitelistMode, type BoxService } from '../services/boxService.ts'
 import type { PlugState } from '../services/plugService.ts'
+import type { WifiGuard } from '../services/wifiGuardService.ts'
 
 const DEFAULT_LIMIT = 100
 const MAX_LIMIT = 500
@@ -25,7 +26,7 @@ const plugDevice = async (plug: HiddenPlug) => {
   return { name: PLUG_NAME, ip: plug.host, mac: '', active: info !== null, staticLease: null, home: true, type: 'outlet', vendor: 'TP-Link', signal: info?.rssi ?? null, band: null }
 }
 
-export const boxRouter = (box: BoxService | null, repo: BoxRepository | null = null, plug: HiddenPlug | null = null): Router => {
+export const boxRouter = (box: BoxService | null, repo: BoxRepository | null = null, plug: HiddenPlug | null = null, guard: WifiGuard | null = null): Router => {
   const router = Router()
   router.get('/box', async (_req, res) => {
     if (!box) return void res.json(NOT_CONFIGURED)
@@ -70,6 +71,8 @@ export const boxRouter = (box: BoxService | null, repo: BoxRepository | null = n
     if (repo.homeList().some((device) => device.mac === mac)) return void res.status(400).json({ error: 'device belongs to the house' })
     if (!repo.guestList().some((guest) => guest.mac === mac)) return void res.status(404).json({ error: 'unknown guest' })
     try {
+      // L'autorisation d'abord : « Bloquer les nouveaux appareils » ne doit pas reprendre un appareil qu'on réadmet.
+      guard?.allow(mac, !excluded)
       res.json(await box.setExcluded(mac, excluded))
     } catch (error) {
       if (error instanceof WhitelistMode) return void res.status(409).json({ error: 'la box est en liste blanche' })

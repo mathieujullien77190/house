@@ -9,6 +9,7 @@ import type { AntiTheft } from '../services/antiTheftService.ts'
 import type { CarAbsence } from '../services/carAbsenceService.ts'
 import type { Intrusion } from '../services/intrusionService.ts'
 import type { Vacation } from '../services/vacationService.ts'
+import type { WifiGuard } from '../services/wifiGuardService.ts'
 import { call, memoryDoc, routerApp, withServer } from '../testing/helpers.ts'
 import { automationsRouter } from './automations.ts'
 
@@ -150,6 +151,14 @@ const checkToggle = async (path: string, key: 'enabled' | 'away', build: (servic
 
 test('départ et retour en voiture : lire, activer, corps faux 400, erreur 500', async () => {
   await checkToggle('/absence/car', 'enabled', (service) => automationsRouter(null, null, null, null, null, null, { get: service.read, setEnabled: service.write } as unknown as CarAbsence))
+})
+
+test('bloquer les nouveaux appareils : lire, activer, corps faux 400, erreur 500 ; sans box 503', async () => {
+  await withServer(routerApp(automationsRouter(null, null)), async (url) => {
+    assert.equal((await call(`${url}/box/guest-only`)).status, 503)
+    assert.equal((await call(`${url}/box/guest-only`, 'PUT', { enabled: true })).status, 503)
+  })
+  await checkToggle('/box/guest-only', 'enabled', (service) => automationsRouter(null, null, null, null, null, null, null, null, { get: service.read, setEnabled: service.write } as unknown as WifiGuard))
 })
 
 test('l’anti-voleur : lire, activer, corps faux 400, erreur 500', async () => {

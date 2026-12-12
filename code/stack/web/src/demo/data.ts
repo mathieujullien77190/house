@@ -135,7 +135,7 @@ export const createDemoState = (now = Date.now() / 1000): DemoState => ({
   automations: AUTOMATIONS.map((rule) => ({ ...rule, lines: [...rule.lines] })),
   vacation: { enabled: false, since: null },
   antiTheft: { enabled: false },
-  motionIntrusion: { enabled: false },
+  motionIntrusion: { enabled: false, siren: true },
   absence: { away: false, since: null },
   carAbsence: { enabled: false, parked: true },
   intrusion: { active: false, since: null },

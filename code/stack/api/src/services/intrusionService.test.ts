@@ -407,3 +407,12 @@ test('recover : une intrusion déjà en cours n’est pas touchée ; une écritu
   })
   assert.equal(await broken.recover(), true)
 })
+
+test('sans sirène (« muet ») : les lampes s’allument, l’enceinte ne sonne pas', async () => {
+  const { intrusion, sent, calls } = setup()
+  const started = await intrusion.start({ siren: false })
+  assert.deepEqual([started.active, started.lights, started.alarm], [true, 3, false])
+  assert.equal(sent.length, 3)
+  assert.deepEqual(calls, [])
+  await intrusion.stop()
+})

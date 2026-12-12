@@ -1,4 +1,4 @@
-import { Button, SectionTitle, Toggle } from '@house/ui'
+import { Button, SectionTitle, Tabs, Toggle } from '@house/ui'
 import {
   ACTIVE_STEP_CLASS,
   DETAIL_CLASS,
@@ -50,7 +50,19 @@ const AutomationsUI = ({ groups, busy, error, onToggle }: AutomationsUIProps) =>
                 {row.note ? <span className={DETAIL_CLASS}>{row.note}</span> : null}
               </div>
               <div className={TOGGLE_BOX_CLASS}>
-                {row.button ? (
+                {row.choice ? (
+                  <Tabs
+                    block
+                    tiny
+                    label={row.name}
+                    options={row.choice.options}
+                    value={row.choice.value}
+                    disabled={busy.has(row.id)}
+                    onChange={(value) => {
+                      if (value !== row.choice?.value) onToggle(row.id, value !== 'off', value === 'off' ? undefined : value === 'siren')
+                    }}
+                  />
+                ) : row.button ? (
                   <Button variant={row.on ? 'active' : 'default'} disabled={busy.has(row.id)} onClick={() => onToggle(row.id, !row.on)}>
                     {row.button}
                   </Button>

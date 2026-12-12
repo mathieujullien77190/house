@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { flush } from '@/test/fetch'
 import { flip, isDisabled, isOn } from '@/test/toggle'
 import { usePageVisible } from '@/lib/usePageVisible'
@@ -26,6 +26,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchCarAbsence: vi.fn(),
   setCarAbsence: vi.fn(),
   fetchAntiTheft: vi.fn(),
+  fetchWifiGuard: vi.fn().mockRejectedValue(new Error('muet')),
+  setWifiGuard: vi.fn(),
   setAntiTheft: vi.fn(),
   fetchMotionIntrusion: vi.fn(),
   setMotionIntrusion: vi.fn(),
@@ -169,7 +171,7 @@ describe('Automations : absence et vacances', () => {
     vi.mocked(api.fetchAbsence).mockResolvedValue({ away: false, since: null })
     vi.mocked(api.fetchCarAbsence).mockResolvedValue({ enabled: false, parked: true })
     vi.mocked(api.fetchAntiTheft).mockResolvedValue({ enabled: false })
-    vi.mocked(api.fetchMotionIntrusion).mockResolvedValue({ enabled: false })
+    vi.mocked(api.fetchMotionIntrusion).mockResolvedValue({ enabled: false, siren: true })
     vi.mocked(api.fetchFridge).mockResolvedValue({ watts: 40, on: true, rssi: -50 })
     vi.mocked(api.fetchVacation).mockResolvedValue({ enabled: vacationOn, since: null })
   }
@@ -195,8 +197,8 @@ describe('Automations : absence et vacances', () => {
     expect(api.setCarAbsence).toHaveBeenCalledWith('k', true)
     flip(toggle('Anti-voleur'))
     expect(api.setAntiTheft).toHaveBeenCalledWith('k', true)
-    flip(toggle('Détection d\'intrusion'))
-    expect(api.setMotionIntrusion).toHaveBeenCalledWith('k', true)
+    fireEvent.click(screen.getByRole('tab', { name: 'Muet' }))
+    expect(api.setMotionIntrusion).toHaveBeenCalledWith('k', true, false)
     flip(toggle('Frigo (prise)'))
     expect(api.setFridge).toHaveBeenCalledWith('k', false)
     const reads = vi.mocked(api.fetchVacation).mock.calls.length
@@ -204,5 +206,37 @@ describe('Automations : absence et vacances', () => {
     expect(api.setVacation).toHaveBeenCalledWith('k', true)
     await settle()
     expect(vi.mocked(api.fetchVacation).mock.calls.length).toBeGreaterThan(reads)
+  })
+})
+
+describe('Automations : WiFi et détection à trois positions', () => {
+  const selected = (name: string) => screen.getByRole('tab', { name }).getAttribute('aria-selected')
+
+  it('« Bloquer les nouveaux appareils » : son groupe, son interrupteur et son ordre', async () => {
+    vi.mocked(api.fetchWifiGuard).mockResolvedValueOnce({ enabled: false })
+    vi.mocked(api.setWifiGuard).mockResolvedValue({ enabled: true })
+    render(<Automations apiKey="k" />)
+    await settle()
+    expect(screen.getByRole('heading', { name: 'WiFi' })).toBeInTheDocument()
+    flip(toggle('Bloquer les nouveaux appareils'))
+    expect(api.setWifiGuard).toHaveBeenCalledWith('k', true)
+    expect(isOn(toggle('Bloquer les nouveaux appareils'))).toBe(true)
+  })
+
+  it('Sirène, Muet, OFF : le choix actuel ne renvoie rien, un refus remet l’état d’avant, sirène comprise', async () => {
+    vi.mocked(api.fetchMotionIntrusion).mockResolvedValue({ enabled: true, siren: false })
+    vi.mocked(api.setMotionIntrusion).mockRejectedValueOnce(new Error('refus'))
+    render(<Automations apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('tab', { name: 'Muet' }))
+    expect(api.setMotionIntrusion).not.toHaveBeenCalled()
+    fireEvent.click(within(toggle('Détection d\'intrusion')).getByRole('tab', { name: 'OFF' }))
+    expect(api.setMotionIntrusion).toHaveBeenCalledWith('k', false, undefined)
+    await settle()
+    expect(screen.getByText(TOGGLE_ERROR)).toBeInTheDocument()
+    expect(selected('Muet')).toBe('true')
+    fireEvent.click(screen.getByRole('tab', { name: 'Sirène' }))
+    expect(api.setMotionIntrusion).toHaveBeenLastCalledWith('k', true, true)
+    expect(selected('Sirène')).toBe('true')
   })
 })

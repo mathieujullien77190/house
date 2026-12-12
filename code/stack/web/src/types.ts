@@ -429,9 +429,16 @@ export interface AntiTheftState {
   enabled: boolean
 }
 
+/** « Bloquer les nouveaux appareils » (onglet Automatisations). */
+export interface WifiGuardState {
+  enabled: boolean
+}
+
 /** La détection d'intrusion (onglet Automatisations) : un mouvement de la caméra du salon lance l'intrusion. */
 export interface MotionIntrusionState {
   enabled: boolean
+  /** Faux : sans l'alarme sur l'enceinte. */
+  siren: boolean
 }
 
 /** Le mode vacances (onglet Automatisations) : `since` en secondes depuis 1970, null s'il est coupé. */

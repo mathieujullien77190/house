@@ -4,6 +4,7 @@ import { FreeboxError } from '../lib/freebox.ts'
 import { WhitelistMode, type BoxService } from '../services/boxService.ts'
 import type { BoxRepository } from '../repositories/boxRepository.ts'
 import { call, routerApp, withServer } from '../testing/helpers.ts'
+import type { WifiGuard } from '../services/wifiGuardService.ts'
 import { boxRouter, type HiddenPlug } from './box.ts'
 
 const GUEST = 'AA:BB:CC:DD:EE:01'
@@ -225,5 +226,22 @@ test('GET /box : la prise du chauffage, que la box ne voit pas, est ajoutée aux
     // la box la donne elle-même : pas de doublon
     devices = [{ ...tv, ip: plug.host, type: 'outlet' }]
     assert.equal((await listed()).length, 1)
+  })
+})
+
+test('PUT /box/guests/:mac/exclude : l’autorisation du blocage est tenue avant d’écrire la box', async () => {
+  const order: string[] = []
+  const box = boxWith(
+    async (mac, excluded) => {
+      order.push(`box ${mac} ${excluded}`)
+      return { excluded }
+    },
+    { state: 'blacklist', entries: [] },
+  )
+  const guard = { allow: (mac: string, allowed: boolean) => void order.push(`allow ${mac} ${allowed}`) } as unknown as WifiGuard
+  await withServer(routerApp(boxRouter(box, repo, null, guard)), async (url) => {
+    await call(`${url}/box/guests/${GUEST}/exclude`, 'PUT', { excluded: false })
+    await call(`${url}/box/guests/${GUEST}/exclude`, 'PUT', { excluded: true })
+    assert.deepEqual(order, [`allow ${GUEST} true`, `box ${GUEST} false`, `allow ${GUEST} false`, `box ${GUEST} true`])
   })
 })

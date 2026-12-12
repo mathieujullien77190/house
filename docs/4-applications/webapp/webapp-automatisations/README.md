@@ -6,7 +6,7 @@ L'onglet **Automatisations** de la WebApp réunit tout ce que la maison fait tou
 
 ## Ce que montre l'onglet
 
-Sous le titre **Automatisations** (sans phrase d'introduction), un groupe par sorte, dans cet ordre : **Absence**, **Vacances**, **Lumières**, **Clim**, **Chauffage**, **Volets**, **Claude**. Chaque groupe est une liste encadrée, une ligne par automatisation :
+Sous le titre **Automatisations** (sans phrase d'introduction), un groupe par sorte, dans cet ordre : **WiFi**, **Absence**, **Vacances**, **Lumières**, **Clim**, **Chauffage**, **Volets**, **Claude**. Chaque groupe est une liste encadrée, une ligne par automatisation :
 
 - à gauche, **le nom** (texte normal) et, dessous, **ce qu'elle fait** (texte gris) ;
 - à droite, un petit interrupteur **ON / OFF** : la case mise en avant (texte gras, fond plus clair) est l'état actuel.
@@ -14,6 +14,14 @@ Sous le titre **Automatisations** (sans phrase d'introduction), un groupe par so
 L'onglet est relu toutes les **30 secondes** (page visible) : un changement fait ailleurs (appli Hue, onglet Volet, onglet Volière) s'y voit.
 
 > **L'interrupteur n'active ou ne coupe que l'automatisation.** Les heures, seuils et durées ne changent pas ici : ils se règlent là où l'automatisation vit (appli Hue, onglet Volière…), ou restent fixes.
+
+### Bloquer les nouveaux appareils
+
+Dans le groupe **WiFi**, un interrupteur (coupé par défaut). Activé, House exclut du WiFi **tout appareil qui n'est pas de la maison et que tu n'as pas autorisé**, quel que soit le mot de passe utilisé (principal ou invité). Compte jusqu'à 20 secondes après sa connexion.
+
+- Dans l'[onglet Box](../webapp-box/README.md), **Réadmettre** débloque l'appareil et l'autorise pour de bon ; **Exclure** le rebloque.
+- Un appareil branché par câble n'est pas touché.
+- Couper l'interrupteur ne réadmet personne.
 
 ### Absence : « Je pars » / « Je reviens »
 
@@ -36,7 +44,7 @@ Dans le groupe **Absence**, un interrupteur **Départ et retour en voiture** (co
 
 ### Détection d'intrusion
 
-Dans le groupe **Absence**, un interrupteur **Détection d'intrusion** (coupé par défaut, mais **« Je pars » et le mode vacances l'activent tout seuls** ; il se coupe quand « Je reviens » et la fin des vacances l'ont tous deux coupé, et tu peux le changer à la main entre-temps). Activé, un **mouvement vu par la caméra du salon** lance l'alerte intrusion, la même que le bouton rouge de Home : l'alarme sonne sur l'enceinte et les lumières s'allument à fond, en rouge pour les lampes en couleur (jamais la volière), et le projecteur de la caméra du pommier s'allume aussi. Elle s'arrête par le bouton de Home ou au bout de 20 minutes, et une alerte déjà en cours n'est pas relancée. **Coupé, la caméra du salon est éteinte** (pas de direct, de photo ni de détection). Activé chez toi, ton passage déclenche l'alarme : pense à le couper.
+Dans le groupe **Absence**, **Détection d'intrusion** a trois positions : **Sirène**, **Muet** et **OFF**. **Muet** fait tout pareil (lumières, projecteur, fond rouge) mais sans le son sur l'enceinte : utile pour repérer les fausses alertes. Le choix Sirène ou Muet est gardé quand « Je pars » ou le mode vacances activent la détection : repasse sur **Sirène** avant de partir si tu veux le son. Elle est coupée par défaut (mais **« Je pars » et le mode vacances l'activent tout seuls** ; il se coupe quand « Je reviens » et la fin des vacances l'ont tous deux coupé, et tu peux le changer à la main entre-temps). Activé, un **mouvement vu par la caméra du salon** lance l'alerte intrusion, la même que le bouton rouge de Home : l'alarme sonne sur l'enceinte et les lumières s'allument à fond, en rouge pour les lampes en couleur (jamais la volière), et le projecteur de la caméra du pommier s'allume aussi. Elle s'arrête par le bouton de Home ou au bout de 20 minutes, et une alerte déjà en cours n'est pas relancée. **Coupé, la caméra du salon est éteinte** (pas de direct, de photo ni de détection). Activé chez toi, ton passage déclenche l'alarme : pense à le couper.
 
 ### Anti-voleur et mode vacances
 

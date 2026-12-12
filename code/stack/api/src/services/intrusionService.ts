@@ -93,7 +93,8 @@ export const createIntrusion = ({ hue, alarms, spotlights = null, store = null, 
     }
   }
 
-  const start = async (): Promise<IntrusionResult> => {
+  /** `siren: false` : lampes, projecteur et fond rouge, sans l'alarme sur l'enceinte. */
+  const start = async ({ siren = true }: { siren?: boolean } = {}): Promise<IntrusionResult> => {
     if (since !== null) return { ...get(), lights: targets.length, alarm }
     await cleaning
     if (since !== null) return { ...get(), lights: targets.length, alarm }
@@ -103,7 +104,7 @@ export const createIntrusion = ({ hue, alarms, spotlights = null, store = null, 
     persist(false)
     log('intrusion : alarme et lampes allumées')
     // L'alarme part de son côté : une enceinte débranchée met longtemps à répondre, les lampes n'attendent jamais.
-    if (alarms) void alarms.ring(INTRUSION_SOUND).then(() => (alarm = since !== null ? true : alarm), () => (alarm = false))
+    if (alarms && siren) void alarms.ring(INTRUSION_SOUND).then(() => (alarm = since !== null ? true : alarm), () => (alarm = false))
     else alarm = false
     // Le projecteur du pommier, avec les lampes (en même temps qu'elles) : seulement s'il était éteint (un projecteur déjà allumé le reste à l'arrêt).
     const spotlighting = (async (): Promise<void> => {

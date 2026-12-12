@@ -19,8 +19,15 @@ export const ANTI_THEFT_DETAIL = 'Simule une présence avec des lumières : 1 h 
 export const FRIDGE_NAME = 'Frigo (prise)'
 export const FRIDGE_DETAIL = 'ON : la prise du frigo est alimentée. OFF : elle est coupée et le frigo ne refroidit plus : à ne faire que frigo vidé, pour les vacances. Un geste direct, jamais automatique.'
 export const MOTION_INTRUSION_NAME = 'Détection d\'intrusion'
-export const MOTION_INTRUSION_DETAIL = 'Un mouvement vu par la caméra du salon lance l\'alerte intrusion, comme le bouton rouge de Home : l\'alarme sonne sur l\'enceinte et les lumières s\'allument à fond, en rouge pour les lampes en couleur (jamais la volière). Elle s\'arrête par le bouton de Home ou au bout de 20 minutes. La détection du salon tourne en permanence : chez toi, ton passage la déclenche aussi.'
-export const GROUP_TITLES = { absence: 'Absence', vacation: 'Vacances', lights: 'Lumières', ac: 'Clim', heating: 'Chauffage', shutters: 'Volets', claude: 'Claude' } as const
+export const MOTION_INTRUSION_CHOICES = [
+  { id: 'siren', label: 'Sirène' },
+  { id: 'silent', label: 'Muet' },
+  { id: 'off', label: OFF_TEXT },
+]
+export const MOTION_INTRUSION_DETAIL = 'Muet : tout comme avec la sirène, mais sans le son, pour repérer les fausses alertes. Un mouvement vu par la caméra du salon lance l\'alerte intrusion, comme le bouton rouge de Home : l\'alarme sonne sur l\'enceinte et les lumières s\'allument à fond, en rouge pour les lampes en couleur (jamais la volière). Elle s\'arrête par le bouton de Home ou au bout de 20 minutes. La détection du salon tourne en permanence : chez toi, ton passage la déclenche aussi.'
+export const WIFI_GUARD_NAME = 'Bloquer les nouveaux appareils'
+export const WIFI_GUARD_DETAIL = 'Tout appareil WiFi qui n’est pas de la maison est exclu, quel que soit le mot de passe. Dans l’onglet Box, « Réadmettre » l’autorise, « Exclure » le rebloque.'
+export const GROUP_TITLES = { wifi: 'WiFi', absence: 'Absence', vacation: 'Vacances', lights: 'Lumières', ac: 'Clim', heating: 'Chauffage', shutters: 'Volets', claude: 'Claude' } as const
 export const OUTDOOR_NAME = 'Pompe à chaleur du salon selon le dehors'
 /** Les quatre paliers de la règle (les réglages envoyés sont ceux de `api/src/services/acOutdoorService.ts`). */
 export const OUTDOOR_STEPS = [

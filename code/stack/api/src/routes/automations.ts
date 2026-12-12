@@ -7,6 +7,7 @@
 // GET / PUT /intrusion {"active"} : le bouton « Intrusion » de Home (`services/intrusionService.ts`) : alarme sur l'enceinte et lampes qui clignotent (sauf la volière), remises à l'arrêt.
 // GET / PUT /absence/car {"enabled"} : l'automatisation « départ et retour en voiture » (`services/carAbsenceService.ts`) : active « Je pars » quand la voiture quitte l'allée de la caméra du portail, « Je reviens » quand elle revient ; GET rend aussi `parked`.
 // GET / PUT /anti-theft {"enabled"} : l'anti-voleur (`services/antiTheftService.ts`) : présence simulée par des lumières à heures de soleil.
+// GET / PUT /box/guest-only {"enabled"} : « Bloquer les nouveaux appareils » (`services/wifiGuardService.ts`) ; 503 sans box.
 // GET / PUT /ai/automations {"recaps"?, "alerts"?, "emptyClips"?, "scan"?} : le scan des clips, les récaps, les alertes et la suppression des clips vides de Claude (`lib/claudeAutomations.ts`) ; GET aussi avec la clé de Claude.
 import express, { Router } from 'express'
 import type { ClaudeAutomations, ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
@@ -17,8 +18,9 @@ import type { CarAbsence } from '../services/carAbsenceService.ts'
 import type { Absence } from '../services/absenceService.ts'
 import type { AntiTheft } from '../services/antiTheftService.ts'
 import type { Vacation } from '../services/vacationService.ts'
+import type { WifiGuard } from '../services/wifiGuardService.ts'
 
-export const automationsRouter = (schedule: AcScheduleService | null, claude: ClaudeAutomationsStore | null, outdoor: AcOutdoorService | null = null, vacation: Vacation | null = null, antiTheft: AntiTheft | null = null, absence: Absence | null = null, carAbsence: CarAbsence | null = null, intrusion: Intrusion | null = null): Router => {
+export const automationsRouter = (schedule: AcScheduleService | null, claude: ClaudeAutomationsStore | null, outdoor: AcOutdoorService | null = null, vacation: Vacation | null = null, antiTheft: AntiTheft | null = null, absence: Absence | null = null, carAbsence: CarAbsence | null = null, intrusion: Intrusion | null = null, wifiGuard: WifiGuard | null = null): Router => {
   const router = Router()
   router.get('/intrusion', (_req, res) => {
     if (!intrusion) return void res.status(503).json({ error: 'not configured' })
@@ -62,6 +64,20 @@ export const automationsRouter = (schedule: AcScheduleService | null, claude: Cl
     if (typeof away !== 'boolean') return void res.status(400).json({ error: 'body must be {"away": bool}' })
     try {
       res.json(await absence.set(away))
+    } catch (error) {
+      next(error)
+    }
+  })
+  router.get('/box/guest-only', (_req, res) => {
+    if (!wifiGuard) return void res.status(503).json({ error: 'box not configured' })
+    res.json(wifiGuard.get())
+  })
+  router.put('/box/guest-only', express.json({ limit: '1kb' }), (req, res, next) => {
+    if (!wifiGuard) return void res.status(503).json({ error: 'box not configured' })
+    const enabled = (req.body as { enabled?: unknown } | undefined)?.enabled
+    if (typeof enabled !== 'boolean') return void res.status(400).json({ error: 'body must be {"enabled": bool}' })
+    try {
+      res.json(wifiGuard.setEnabled(enabled))
     } catch (error) {
       next(error)
     }

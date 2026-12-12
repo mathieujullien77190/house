@@ -73,6 +73,7 @@ import { createShuttersAuto } from './services/shuttersAutoService.ts'
 import { createBoxService } from './services/boxService.ts'
 import { createBoxRepository } from './repositories/boxRepository.ts'
 import { createFreeboxClient } from './lib/freebox.ts'
+import { createWifiGuard } from './services/wifiGuardService.ts'
 import { createPoeService } from './services/poeService.ts'
 import { CAMERA_ORDER } from './lib/cameraOrder.ts'
 import { createLiveService, type LiveService } from './services/liveService.ts'
@@ -148,6 +149,9 @@ export const createApp = (config: Config): Express => {
   const box = config.freebox ? createBoxService(createFreeboxClient(config.freebox)) : null
   // Les appareils de la box : House Sync les surveille et les range dans la base, l'API les lit (et écrit les ajouts à la maison faits par l'utilisateur).
   const boxRepository = box ? createBoxRepository(db) : null
+  // « Bloquer les nouveaux appareils » (coupé par défaut) : un tour toutes les 5 s.
+  const wifiGuard = box && boxRepository ? createWifiGuard({ box, repo: boxRepository, store: createDocStore(db, 'wifi-guard') }) : null
+  wifiGuard?.start()
   // Le zoom optique : tant qu'une caméra n'est pas au grand angle, l'enregistreur (RECORDER_URL) met ses analyses en pause ; un tour au démarrage puis chaque minute le lui redit.
   const reolink = createReolinkClient()
   const zoomPause =
@@ -268,6 +272,7 @@ export const createApp = (config: Config): Express => {
       : null,
     box,
     boxRepository,
+    wifiGuard,
     poe: config.switchPoe
       ? createPoeService(
           createSwitchClient(config.switchPoe),

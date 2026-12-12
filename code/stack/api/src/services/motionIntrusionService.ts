@@ -20,6 +20,8 @@ export const COOLDOWN_SECONDS = 600
 
 export interface MotionIntrusionState {
   enabled: boolean
+  /** Faux : « muet » : l'intrusion part sans l'alarme sur l'enceinte (pour juger les fausses alertes). */
+  siren: boolean
 }
 
 interface Options {
@@ -55,9 +57,10 @@ export const createMotionIntrusion = ({ db, store, intrusion, now = () => Math.f
 
   const get = (): MotionIntrusionState => {
     try {
-      return { enabled: (JSON.parse(store.read()) as { enabled?: unknown }).enabled === true }
+      const doc = JSON.parse(store.read()) as { enabled?: unknown; siren?: unknown }
+      return { enabled: doc.enabled === true, siren: doc.siren !== false }
     } catch {
-      return { enabled: false }
+      return { enabled: false, siren: true }
     }
   }
 
@@ -70,13 +73,14 @@ export const createMotionIntrusion = ({ db, store, intrusion, now = () => Math.f
     const started = confirmedStart(seen)
     if (started === null) return false
     seen = started
-    if (!get().enabled || active) return false
+    const { enabled, siren } = get()
+    if (!enabled || active) return false
     if (at < restUntil) {
       log('intrusion : mouvement ignoré (repos après la dernière intrusion)')
       return false
     }
-    log('intrusion : mouvement vu par la caméra du salon')
-    await intrusion.start()
+    log(`intrusion : mouvement vu par la caméra du salon${siren ? '' : ' (muet)'}`)
+    await intrusion.start({ siren })
     return true
   }
 
@@ -88,8 +92,8 @@ export const createMotionIntrusion = ({ db, store, intrusion, now = () => Math.f
 
   return {
     get,
-    setEnabled: (enabled: boolean): MotionIntrusionState => {
-      const next = { enabled }
+    setEnabled: (enabled: boolean, siren: boolean = get().siren): MotionIntrusionState => {
+      const next = { enabled, siren }
       store.write(JSON.stringify(next))
       return next
     },

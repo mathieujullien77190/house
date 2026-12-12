@@ -90,7 +90,7 @@ Le dernier bloc, **Appareils invités**, liste les appareils qui ne sont pas de 
 | (bouton) | **Exclure** ou **Réadmettre** |
 
 - **Exclure** (sans confirmation) : met l'appareil sur la liste noire du **WiFi** de la box. Un appareil branché par câble n'est pas touché. L'infobulle le rappelle.
-- **Réadmettre** : le retire de la liste noire.
+- **Réadmettre** : le retire de la liste noire et l'autorise : [Bloquer les nouveaux appareils](../webapp-automatisations/README.md) ne le reprend plus.
 - En cas d'échec, en rouge : « La box est en liste blanche : l'exclusion n'est pas possible. » ou « L'action a échoué : la box ne répond pas ou le droit « Modification des réglages » manque. »
 
 La liste complète des invités et de leurs connexions est dans la base (tables `box_guests` et `box_connections`) : [Onglet Base](../../house-sync/sync-base/README.md).

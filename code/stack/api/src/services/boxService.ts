@@ -68,6 +68,8 @@ export interface BoxService {
   /** Null quand la box n'a aucune clé invité. */
   guestWifi: () => Promise<GuestWifi | null>
   setWifi: (enabled: boolean) => Promise<{ enabled: boolean }>
+  /** Les adresses (en majuscules) des appareils connectés au WiFi en ce moment. */
+  stations: () => Promise<string[]>
   /** Lecture (GET) du filtrage MAC du WiFi. */
   macFilter: () => Promise<MacFilter>
   /** Exclut (liste noire du WiFi) ou réadmet un appareil par sa MAC. Seule écriture de la box en dehors du WiFi ; lève `WhitelistMode` si la box est en liste blanche. */
@@ -248,6 +250,11 @@ const sortDevices = (devices: BoxDevice[]): BoxDevice[] =>
         maxUses: key.params.max_use_count ?? null,
         users: key.users?.length ?? 0,
       }
+    },
+    stations: async () => {
+      const aps = (await client.get<RawAp[] | undefined>('/wifi/ap/')) ?? []
+      const lists = await Promise.all(aps.map((ap) => client.get<RawStation[] | undefined>(`/wifi/ap/${ap.id}/stations/`)))
+      return lists.flatMap((list) => (list ?? []).flatMap((station) => (station.mac ? [station.mac.toUpperCase()] : [])))
     },
     macFilter: async () => {
       const [config, entries] = await Promise.all([client.get<{ mac_filter_state?: string }>('/wifi/config/'), client.get<RawMacFilter[]>('/wifi/mac_filter/')])

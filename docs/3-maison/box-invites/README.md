@@ -32,7 +32,7 @@ House Sync lit la box **toutes les 15 secondes** et range ce qu'il voit dans sa 
 
 Dans le bloc « Appareils invités » de l'onglet Box, chaque invité a :
 
-- **Exclure** : la box bloque l'appareil par son filtrage d'adresse MAC **du Wi-Fi** (un appareil branché par câble n'est pas touché). Si la box est en mode « liste blanche », l'exclusion est refusée sans rien changer.
+- **Exclure** : la box bloque l'appareil par son filtrage d'adresse MAC **du Wi-Fi** (un appareil branché par câble n'est pas touché). Si la box est en mode « liste blanche », l'exclusion est refusée sans rien changer. [Bloquer les nouveaux appareils](../../4-applications/webapp/webapp-automatisations/README.md) le fait tout seul.
 - **Réadmettre** : retire le blocage.
 - L'ajout à la maison (il quitte la liste des invités, son historique de connexions est effacé).
 

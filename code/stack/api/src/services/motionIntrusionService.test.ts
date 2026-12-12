@@ -26,14 +26,17 @@ test('l’interrupteur : coupé par défaut, document illisible ou faux coupé, 
     try {
       const store = memoryDoc()
       const detection = createMotionIntrusion({ db, store, intrusion: { get: () => ({ active: false, since: null }), start: async () => ({ active: true, since: 1, lights: 0, alarm: null }) } })
-      assert.deepEqual(detection.get(), { enabled: false })
-      assert.deepEqual(detection.setEnabled(true), { enabled: true })
-      assert.deepEqual(JSON.parse(store.text() ?? ''), { enabled: true })
-      assert.deepEqual(detection.get(), { enabled: true })
+      assert.deepEqual(detection.get(), { enabled: false, siren: true })
+      assert.deepEqual(detection.setEnabled(true), { enabled: true, siren: true })
+      assert.deepEqual(JSON.parse(store.text() ?? ''), { enabled: true, siren: true })
+      assert.deepEqual(detection.setEnabled(true, false), { enabled: true, siren: false })
+      assert.deepEqual(detection.setEnabled(true), { enabled: true, siren: false })
+      detection.setEnabled(true, true)
+      assert.deepEqual(detection.get(), { enabled: true, siren: true })
       store.write('pas du json')
-      assert.deepEqual(detection.get(), { enabled: false })
+      assert.deepEqual(detection.get(), { enabled: false, siren: true })
       store.write('{"enabled":"oui"}')
-      assert.deepEqual(detection.get(), { enabled: false })
+      assert.deepEqual(detection.get(), { enabled: false, siren: true })
     } finally {
       db.close()
     }
@@ -198,6 +201,35 @@ test('start : un tour toutes les 2 s, les erreurs sont avalées, et on peut l’
     } finally {
       mock.timers.reset()
       log.mock.restore()
+      db.close()
+    }
+  })
+})
+
+test('muet : l’intrusion part sans la sirène, et le journal le dit', async () => {
+  await withTempDir(async (dir) => {
+    const db = prepare(dir, true)
+    try {
+      const options: unknown[] = []
+      const logs: string[] = []
+      const detection = createMotionIntrusion({
+        db,
+        store: memoryDoc('{"enabled":true,"siren":false}'),
+        now: () => 1000,
+        log: (message) => logs.push(message),
+        intrusion: {
+          get: () => ({ active: false, since: null }),
+          start: async (option) => {
+            options.push(option)
+            return { active: true, since: 1, lights: 0, alarm: false }
+          },
+        },
+      })
+      add(dir, CAMERA, 1000, 1000 + CONFIRM_SECONDS)
+      assert.equal(await detection.tick(), true)
+      assert.deepEqual(options, [{ siren: false }])
+      assert.deepEqual(logs, ['intrusion : mouvement vu par la caméra du salon (muet)'])
+    } finally {
       db.close()
     }
   })
