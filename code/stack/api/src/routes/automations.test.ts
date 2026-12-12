@@ -113,6 +113,7 @@ test('sans les services, absence, voiture, anti-voleur et vacances répondent 50
       assert.equal((await call(`${url}${path}`)).status, 503, path)
       assert.equal((await call(`${url}${path}`, 'PUT', { enabled: true, away: true, active: true })).status, 503, path)
     }
+    assert.equal((await call(`${url}/intrusion/alert`)).status, 503)
   })
 })
 
@@ -167,6 +168,7 @@ test('le bouton Intrusion : lire, lancer, arrêter, corps faux 400, erreur 500',
   const state = { active: false, fail: false }
   const intrusion = {
     get: () => ({ active: state.active, since: null }),
+    alert: () => 42,
     start: async () => {
       if (state.fail) throw new Error('pont')
       state.active = true
@@ -179,6 +181,7 @@ test('le bouton Intrusion : lire, lancer, arrêter, corps faux 400, erreur 500',
   } as unknown as Intrusion
   await withServer(routerApp(automationsRouter(null, null, null, null, null, null, null, intrusion)), async (url) => {
     assert.deepEqual((await call(`${url}/intrusion`)).body, { active: false, since: null })
+    assert.deepEqual((await call(`${url}/intrusion/alert`)).body, { since: 42 })
     assert.equal(((await call(`${url}/intrusion`, 'PUT', { active: true })).body as { lights: number }).lights, 2)
     assert.equal(((await call(`${url}/intrusion`, 'PUT', { active: false })).body as { active: boolean }).active, false)
     assert.equal((await call(`${url}/intrusion`, 'PUT', { active: 'oui' })).status, 400)

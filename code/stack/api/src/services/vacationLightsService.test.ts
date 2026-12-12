@@ -98,12 +98,15 @@ test('sans pont : rien ; le tour par minute démarre sans bloquer le processus',
 
 test('l’heure et le journal par défaut', async () => {
   const log = mock.method(console, 'log', () => undefined)
+  // L'heure par défaut est figée à midi : sans créneau de présence, quelle que soit l'heure où le test tourne.
+  const clock = mock.method(Date, 'now', () => (day + 12 * 3600) * 1000)
   try {
     const hue = { list: async () => rooms as never, setRoom: async () => undefined }
     await createVacationLights({ hue, position: PARIS, antiTheft: { get: () => ({ enabled: true }) } }).tick()
     await createVacationLights({ hue, position: PARIS, antiTheft: { get: () => ({ enabled: true }) }, now: () => sun.set + 3600 + 5 }).tick()
     assert.equal(log.mock.callCount(), 1)
   } finally {
+    clock.mock.restore()
     log.mock.restore()
   }
 })

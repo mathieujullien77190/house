@@ -70,7 +70,7 @@ export interface PoeSwitch {
 }
 
 /** Le premier switch, plus d'autres facultatifs : une caméra est pilotée par le switch où elle est branchée. */
-export const createPoeService = (client: SwitchClient, firstPorts: Record<string, number>, go2rtcFor: (camera: string) => string, others: PoeSwitch[] = [], known: string[] = [], probes: Record<string, string> = {}) => {
+export const createPoeService = (client: SwitchClient, firstPorts: Record<string, number>, go2rtcFor: (camera: string) => string, others: PoeSwitch[] = [], known: string[] = [], probes: Record<string, string> = {}, wanted: Record<string, () => boolean> = {}) => {
   const switches: PoeSwitch[] = [{ client, ports: firstPorts }, ...others]
   let cache: { at: number; value: CameraPower[] } | null = null
   const isStreaming = createStreamWatch(go2rtcFor)
@@ -90,7 +90,8 @@ export const createPoeService = (client: SwitchClient, firstPorts: Record<string
       const blind = await Promise.all(
         unmeasured.map(async (camera): Promise<CameraPower> => {
           // Une caméra sans enregistreur (le salon) n'a pas de flux permanent chez go2rtc : on demande à la carte elle-même si elle répond.
-          const streaming = probes[camera] ? await answers(probes[camera]) : await isStreaming(camera)
+          // `wanted` : une caméra que l'utilisateur a coupée (le salon quand la détection d'intrusion est coupée) est éteinte, sans interroger la carte.
+          const streaming = wanted[camera]?.() === false ? false : probes[camera] ? await answers(probes[camera]) : await isStreaming(camera)
           return { camera, port: 0, on: streaming, powered: streaming, watts: 0, streaming }
         }),
       )

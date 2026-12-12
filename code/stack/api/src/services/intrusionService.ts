@@ -5,12 +5,15 @@
 // Coupé (second appui, ou au bout de `MAX_MS`), il arrête l'alarme et remet chaque lampe comme elle était (allumée ou éteinte, luminosité, couleur ou blanc).
 // L'état est en mémoire : un redémarrage de l'API laisse les lampes allumées (il ne peut pas les remettre), l'alarme s'arrête à la fin de son son ou de son délai maximal.
 import { isAviary } from '../lib/aviary.ts'
+import type { DocStore } from '../lib/docStore.ts'
 import type { HueClient, HueLight, HueState } from '../lib/hueClient.ts'
 
 /** L'alarme d'intrusion : le son 5 de `lib/alarmSounds.ts`. */
 export const INTRUSION_SOUND = 5
 /** Au plus 20 minutes, puis tout s'arrête et les lampes sont remises. */
 export const MAX_MS = 20 * 60_000
+/** Les projecteurs de caméras allumés avec les lampes (demande de l'utilisateur : seulement celui du pommier). */
+export const INTRUSION_SPOTLIGHTS = ['pommier']
 /** Le blanc « Lumineux » de l'appli Hue (mireds). */
 const BRIGHT_CT = 367
 /** Le rouge des lampes en couleur (teinte du pont). */
@@ -38,6 +41,10 @@ interface Target {
 interface Options {
   hue: Pick<HueClient, 'lights' | 'groups' | 'setLight'> | null
   alarms: { ring: (sound: number) => Promise<unknown>; stop: () => Promise<unknown> } | null
+  /** Le document `intrusion-alert` `{since}` : le moment de la dernière intrusion, qui colore le fond des deux pages en rouge jusqu'à sa remise à zéro (réglage de House Sync). Absent : rien n'est gardé. */
+  store?: DocStore | null
+  /** Les projecteurs des caméras (`services/spotlightService.ts`) ; absents : aucun n'est allumé. */
+  spotlights?: { list: () => Promise<{ camera: string; on: boolean | null }[]>; set: (camera: string, on: boolean) => Promise<unknown> } | null
   now?: () => number
   log?: (message: string) => void
 }
@@ -52,9 +59,11 @@ export const restoreOf = (before: HueLight['state']): HueState => {
   return state
 }
 
-export const createIntrusion = ({ hue, alarms, now = Date.now, log = (message) => console.log(message) }: Options) => {
+export const createIntrusion = ({ hue, alarms, spotlights = null, store = null, now = Date.now, log = (message) => console.log(message) }: Options) => {
   let since: number | null = null
   let targets: Target[] = []
+  /** Les projecteurs que l'intrusion a allumés (ils étaient éteints) : éteints à l'arrêt. */
+  let lit: string[] = []
   let stopper: ReturnType<typeof setTimeout> | null = null
   /** Vrai : l'enceinte joue ; faux : elle n'a pas répondu ; null : pas encore de réponse (une enceinte débranchée met longtemps à répondre). */
   let alarm: boolean | null = null
@@ -63,16 +72,45 @@ export const createIntrusion = ({ hue, alarms, now = Date.now, log = (message) =
 
   const get = (): IntrusionState => ({ active: since !== null, since })
 
+  /** Le moment (secondes) de la dernière intrusion non remise à zéro, ou null. */
+  const alert = (): number | null => {
+    try {
+      const value = (JSON.parse(store?.read() ?? 'null') as { since?: unknown } | null)?.since
+      return typeof value === 'number' ? value : null
+    } catch {
+      return null
+    }
+  }
+
   const start = async (): Promise<IntrusionResult> => {
     if (since !== null) return { ...get(), lights: targets.length, alarm }
     await cleaning
     if (since !== null) return { ...get(), lights: targets.length, alarm }
     since = Math.floor(now() / 1000)
     alarm = null
+    // Le fond rouge des pages : gardé jusqu'à sa remise à zéro (une écriture ratée ne gêne jamais l'alarme).
+    try {
+      store?.write(JSON.stringify({ since }))
+    } catch {
+      // Rien : l'alarme passe avant.
+    }
     log('intrusion : alarme et lampes allumées')
     // L'alarme part de son côté : une enceinte débranchée met longtemps à répondre, les lampes n'attendent jamais.
     if (alarms) void alarms.ring(INTRUSION_SOUND).then(() => (alarm = since !== null ? true : alarm), () => (alarm = false))
     else alarm = false
+    // Le projecteur du pommier, avec les lampes (en même temps qu'elles) : seulement s'il était éteint (un projecteur déjà allumé le reste à l'arrêt).
+    const spotlighting = (async (): Promise<void> => {
+      if (!spotlights) return
+      try {
+        const states = await spotlights.list()
+        lit = states.filter((state) => INTRUSION_SPOTLIGHTS.includes(state.camera) && state.on === false).map((state) => state.camera)
+        await Promise.all(lit.map((camera) => spotlights.set(camera, true).catch(() => undefined)))
+        // Un arrêt demandé pendant ce temps : le projecteur qui vient de s'allumer est éteint tout de suite.
+        if (since === null) await Promise.all(lit.splice(0).map((camera) => spotlights.set(camera, false).catch(() => undefined)))
+      } catch {
+        lit = []
+      }
+    })()
     if (hue) {
       try {
         const [lights, rooms] = await Promise.all([hue.lights(), hue.groups()])
@@ -91,6 +129,7 @@ export const createIntrusion = ({ hue, alarms, now = Date.now, log = (message) =
       await Promise.all(
         targets.map((target) => hue?.setLight(target.id, target.color ? { on: true, bri: 254, hue: RED, sat: 254, transition: 0 } : { on: true, bri: 254, ct: BRIGHT_CT, transition: 0 }).catch(() => undefined)),
       )
+      await spotlighting
       stopper = setTimeout(() => void stop(), MAX_MS)
       stopper.unref()
     }
@@ -103,19 +142,24 @@ export const createIntrusion = ({ hue, alarms, now = Date.now, log = (message) =
     if (stopper) clearTimeout(stopper)
     stopper = null
     const restored = targets
+    const unlit = lit
     targets = []
+    lit = []
     alarm = false
     // L'arrêt de l'alarme n'est pas attendu : une enceinte muette ne retarde pas le bouton.
     void alarms?.stop().catch(() => undefined)
     // La remise des lampes se fait en tâche de fond (le bouton ne l'attend pas), toutes ensemble.
     cleaning = (async () => {
-      await Promise.all(restored.map((target) => hue?.setLight(target.id, restoreOf(target.before)).catch(() => undefined)))
+      await Promise.all([
+        ...restored.map((target) => hue?.setLight(target.id, restoreOf(target.before)).catch(() => undefined)),
+        ...unlit.map((camera) => spotlights?.set(camera, false).catch(() => undefined)),
+      ])
       log('intrusion : arrêtée, lampes remises')
     })()
     return { ...get(), lights: restored.length, alarm: false }
   }
 
-  return { get, start, stop }
+  return { get, alert, start, stop }
 }
 
 export type Intrusion = ReturnType<typeof createIntrusion>

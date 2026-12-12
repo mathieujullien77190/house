@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import type { HueGroup, HueLight, HueState } from '../lib/hueClient.ts'
-import { createIntrusion, INTRUSION_SOUND, MAX_MS, restoreOf } from './intrusionService.ts'
+import { memoryDoc } from '../testing/helpers.ts'
+import { createIntrusion, INTRUSION_SOUND, INTRUSION_SPOTLIGHTS, MAX_MS, restoreOf } from './intrusionService.ts'
 
 const light = (name: string, over: Partial<HueLight> = {}, state: Partial<HueLight['state']> = {}): HueLight => ({
   name,
@@ -198,4 +199,112 @@ test('le journal et l’heure par défaut', async () => {
   } finally {
     log.mock.restore()
   }
+})
+
+test('le fond rouge : le départ écrit since, une écriture qui échoue ne gêne pas, alert lit (valeur, absent, illisible, autre type)', async () => {
+  const store = memoryDoc()
+  const intrusion = createIntrusion({ hue: null, alarms: null, store, now: () => 7_000, log: () => undefined })
+  assert.equal(intrusion.alert(), null)
+  await intrusion.start()
+  assert.deepEqual(JSON.parse(store.text() ?? ''), { since: 7 })
+  assert.equal(intrusion.alert(), 7)
+  store.write('pas du json')
+  assert.equal(intrusion.alert(), null)
+  store.write('{"since":"hier"}')
+  assert.equal(intrusion.alert(), null)
+  store.write('null')
+  assert.equal(intrusion.alert(), null)
+  const broken = createIntrusion({
+    hue: null,
+    alarms: null,
+    store: {
+      read: () => '{}',
+      write: () => {
+        throw new Error('disque plein')
+      },
+    },
+    log: () => undefined,
+  })
+  assert.equal((await broken.start()).active, true)
+  assert.equal(createIntrusion({ hue: null, alarms: null, log: () => undefined }).alert(), null)
+})
+
+const spotSetup = (states: { camera: string; on: boolean | null }[] | Error, over: { failSet?: boolean; failOff?: boolean; gate?: Promise<void>; hue?: boolean } = {}) => {
+  const sets: string[] = []
+  const intrusion = createIntrusion({
+    log: () => undefined,
+    hue: over.hue === false ? null : { lights: async () => ({}), groups: async () => ({}), setLight: async () => undefined },
+    alarms: null,
+    spotlights: {
+      list: async () => {
+        await over.gate
+        if (states instanceof Error) throw states
+        return states
+      },
+      set: async (camera, on) => {
+        sets.push(`${camera} ${on}`)
+        if (over.failSet || (over.failOff && !on)) throw new Error('refus')
+      },
+    },
+  })
+  return { intrusion, sets }
+}
+
+test('le projecteur du pommier : éteint, il s’allume avec les lampes et s’éteint à l’arrêt', async () => {
+  assert.deepEqual(INTRUSION_SPOTLIGHTS, ['pommier'])
+  const { intrusion, sets } = spotSetup([
+    { camera: 'pommier', on: false },
+    { camera: 'portail', on: false },
+    { camera: 'autre', on: null },
+  ])
+  await intrusion.start()
+  assert.deepEqual(sets, ['pommier true'])
+  await intrusion.stop()
+  await intrusion.start()
+  assert.deepEqual(sets, ['pommier true', 'pommier false', 'pommier true'])
+  await intrusion.stop()
+})
+
+test('le projecteur déjà allumé le reste ; une erreur du projecteur ne gêne pas l’alarme', async () => {
+  const on = spotSetup([{ camera: 'pommier', on: true }])
+  await on.intrusion.start()
+  await on.intrusion.stop()
+  assert.deepEqual(on.sets, [])
+  const failingList = spotSetup(new Error('muet'))
+  assert.equal((await failingList.intrusion.start()).active, true)
+  await failingList.intrusion.stop()
+  const failingSet = spotSetup([{ camera: 'pommier', on: false }], { failSet: true })
+  assert.equal((await failingSet.intrusion.start()).active, true)
+  await failingSet.intrusion.stop()
+  assert.deepEqual(failingSet.sets, ['pommier true', 'pommier false'])
+})
+
+test('arrêt pendant l’allumage : le projecteur qui vient de s’allumer est éteint tout de suite', async () => {
+  let release: () => void = () => undefined
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const { intrusion, sets } = spotSetup([{ camera: 'pommier', on: false }], { gate, hue: false })
+  const starting = intrusion.start()
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  await intrusion.stop()
+  release()
+  await starting
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.deepEqual(sets, ['pommier true', 'pommier false'])
+})
+
+test('arrêt pendant l’allumage : une extinction refusée ne gêne pas', async () => {
+  let release: () => void = () => undefined
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const { intrusion, sets } = spotSetup([{ camera: 'pommier', on: false }], { gate, hue: false, failOff: true })
+  const starting = intrusion.start()
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  await intrusion.stop()
+  release()
+  await starting
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.deepEqual(sets, ['pommier true', 'pommier false'])
 })

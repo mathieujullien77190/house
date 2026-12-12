@@ -165,6 +165,13 @@ test('une caméra sans enregistreur : sa page répond (ou non) en 2 s', async ()
         { camera: 'absente', port: 0, on: false, powered: false, watts: 0, streaming: false },
       ])
       assert.equal(reply.status, 200)
+      // Une caméra coupée par l'utilisateur (`wanted` faux) est éteinte sans interroger sa page ; voulue, elle répond comme avant.
+      let on = false
+      const gated = createPoeService(client, {}, () => server.url, [], ['salon'], { salon: `${alive.url}/` }, { salon: () => on })
+      assert.equal((await gated.list())[0].on, false)
+      on = true
+      const again = createPoeService(client, {}, () => server.url, [], ['salon'], { salon: `${alive.url}/` }, { salon: () => on })
+      assert.equal((await again.list())[0].on, true)
     } finally {
       await alive.close()
       await broken.close()

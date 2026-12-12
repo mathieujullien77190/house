@@ -39,6 +39,7 @@ import { createCarAbsence } from './services/carAbsenceService.ts'
 import { createAbsence } from './services/absenceService.ts'
 import { createAntiTheft } from './services/antiTheftService.ts'
 import { createMotionIntrusion } from './services/motionIntrusionService.ts'
+import { createPerrucheLamp } from './services/perrucheLampService.ts'
 import { createVacation } from './services/vacationService.ts'
 import { createVacationLights } from './services/vacationLightsService.ts'
 import { createAcSchedule } from './services/acScheduleService.ts'
@@ -76,6 +77,9 @@ import { createPoeService } from './services/poeService.ts'
 import { CAMERA_ORDER } from './lib/cameraOrder.ts'
 import { createLiveService, type LiveService } from './services/liveService.ts'
 import { createSnapshotsService } from './services/snapshotsService.ts'
+
+/** Les caméras que l'utilisateur peut couper : le salon n'est allumé que si l'interrupteur « Détection d'intrusion » l'est (`services/poeService.ts`, `wanted`). */
+export const cameraWanted = (detection: { get: () => { enabled: boolean } }): Record<string, () => boolean> => ({ salon: () => detection.get().enabled })
 
 /** Le détecteur qui éteint la prise : son état de mouvement, lu chez le pont (null si le détecteur manque). */
 export const createMotionSource = (hueClient: HueClient, sensorName: string): MotionSource => ({
@@ -180,10 +184,18 @@ export const createApp = (config: Config): Express => {
   alarms.start()
   const hueService = hueClient ? createHueService(hueClient, createPositionsStore(createDocStore(db, 'lights-positions')), createPausedRulesStore(createDocStore(db, 'hue-paused-rules')), (target) => journalPost('lights', { target })) : null
   // Le bouton « Intrusion » de Home : alarme sur l'enceinte et lampes allumées à fond (jamais la volière).
-  const intrusion = createIntrusion({ hue: hueClient, alarms })
+  const spotlight = config.cameraSpotlights.length > 0 ? createSpotlightService({ cameras: config.cameraSpotlights, client: reolink }) : null
+  const intrusion = createIntrusion({ hue: hueClient, alarms, spotlights: spotlight, store: createDocStore(db, 'intrusion-alert') })
   // Interrupteur « détection d'intrusion » : un mouvement vu par la caméra du salon lance l'intrusion (alarme et lampes, comme le bouton de Home).
   const motionIntrusion = createMotionIntrusion({ db, store: createDocStore(db, 'motion-intrusion'), intrusion })
   motionIntrusion.start()
+  // La lampe Perruche suit le soleil (montée avant le lever, descente après le coucher) et le détecteur de la cage n'est activé que lampe éteinte.
+  createPerrucheLamp({
+    hue: hueClient,
+    automations: hueService,
+    store: createDocStore(db, 'perruche-lamp'),
+    position: config.housePosition,
+  }).start()
   // La détection suit la maison : activée quand « Je pars » ou le mode vacances est actif, coupée quand les deux sont coupés.
   const syncDetection = (): void => void motionIntrusion.setEnabled(absence.get().away || vacation.get().enabled)
   // L'absence : « Je pars » éteint les lumières et clims allumées (jamais la volière), « Je reviens » les remet.
@@ -240,7 +252,7 @@ export const createApp = (config: Config): Express => {
     // Le zoom optique des caméras qui en ont un (CAMERA_ZOOMS) ; aucune : /cameras/<nom>/zoom répond 404.
     zoom,
     // Le projecteur des caméras qui en ont un (CAMERA_SPOTLIGHTS), commandé depuis l'onglet Lumière.
-    spotlight: config.cameraSpotlights.length > 0 ? createSpotlightService({ cameras: config.cameraSpotlights, client: reolink }) : null,
+    spotlight,
     shutters,
     shuttersAuto,
     heating: plug
@@ -262,6 +274,7 @@ export const createApp = (config: Config): Express => {
           config.switchPoe2 ? [{ client: createSwitchClient(config.switchPoe2), ports: config.switchPoe2.ports }] : [],
           CAMERA_ORDER,
           config.feederUrl ? { salon: `${config.feederUrl}/` } : {},
+          cameraWanted(motionIntrusion),
         )
       : null,
   }

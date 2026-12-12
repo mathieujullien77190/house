@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { join } from 'node:path'
 import { mock, test } from 'node:test'
-import { createApp, createMotionSource, createPortalFrame, createTemperatureSource } from './app.ts'
+import { cameraWanted, createApp, createMotionSource, createPortalFrame, createTemperatureSource } from './app.ts'
 import type { Config } from './config.ts'
 import type { Database } from './db/database.ts'
 import type { HueClient, HueSensor } from './lib/hueClient.ts'
@@ -496,4 +496,12 @@ test('l’image du portail : la caméra répond (octets rendus), répond mal ou 
   assert.equal(await createPortalFrame(answer({ status: 200, body: null }) as never)(), null)
   assert.equal(await createPortalFrame(answer(null) as never)(), null)
   assert.deepEqual(seen, ['portail', 'portail', 'portail', 'portail'])
+})
+
+test('la caméra du salon est voulue seulement quand la détection d’intrusion est activée', () => {
+  const state = { enabled: false }
+  const wanted = cameraWanted({ get: () => state })
+  assert.equal(wanted.salon(), false)
+  state.enabled = true
+  assert.equal(wanted.salon(), true)
 })

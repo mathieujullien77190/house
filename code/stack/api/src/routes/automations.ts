@@ -24,6 +24,10 @@ export const automationsRouter = (schedule: AcScheduleService | null, claude: Cl
     if (!intrusion) return void res.status(503).json({ error: 'not configured' })
     res.json(intrusion.get())
   })
+  router.get('/intrusion/alert', (_req, res) => {
+    if (!intrusion) return void res.status(503).json({ error: 'not configured' })
+    res.json({ since: intrusion.alert() })
+  })
   router.put('/intrusion', express.json({ limit: '1kb' }), async (req, res, next) => {
     if (!intrusion) return void res.status(503).json({ error: 'not configured' })
     const active = (req.body as { active?: unknown } | undefined)?.active
