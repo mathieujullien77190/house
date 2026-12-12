@@ -53,8 +53,9 @@ export const createFeederCamera = (ctx: Context) => {
   const base = config.feederUrl
   const upsertImage = db.prepare('INSERT INTO last_images (camera, url) VALUES (?, ?) ON CONFLICT(camera) DO UPDATE SET url = excluded.url')
   const upsertLive = db.prepare('INSERT INTO live_streams (camera, url) VALUES (?, ?) ON CONFLICT(camera) DO UPDATE SET url = excluded.url')
-  const open = db.prepare(`INSERT INTO ${FEEDER_TABLE} (camera, started_at, peak) VALUES (?, ?, ?)`)
-  const peakUp = db.prepare(`UPDATE ${FEEDER_TABLE} SET peak = MAX(peak, ?) WHERE id = ?`)
+  // `ended_at` suit le mouvement seconde après seconde (il vaut le début à l'ouverture) : House API s'en sert pour ne réagir qu'à un mouvement qui dure (`services/motionIntrusionService.ts`).
+  const open = db.prepare(`INSERT INTO ${FEEDER_TABLE} (camera, started_at, ended_at, peak) VALUES (?, ?, ?, ?)`)
+  const peakUp = db.prepare(`UPDATE ${FEEDER_TABLE} SET peak = MAX(peak, ?), ended_at = ? WHERE id = ?`)
   const close = db.prepare(`UPDATE ${FEEDER_TABLE} SET ended_at = ? WHERE id = ?`)
   const drop = db.prepare(`DELETE FROM ${FEEDER_TABLE} WHERE id = ?`)
   let current: { id: number; startedAt: number; lastMotion: number } | null = null
@@ -152,9 +153,9 @@ export const createFeederCamera = (ctx: Context) => {
     if (changed >= threshold && !disturbed(now)) {
       if (current) {
         current.lastMotion = now
-        peakUp.run(changed, current.id)
+        peakUp.run(changed, now, current.id)
       } else {
-        const row = open.run(FEEDER_CAMERA, now, changed)
+        const row = open.run(FEEDER_CAMERA, now, now, changed)
         current = { id: Number(row.lastInsertRowid), startedAt: now, lastMotion: now }
         ctx.log(`Salon : mouvement (${(changed * 100).toFixed(1)} % de l'image)`)
       }

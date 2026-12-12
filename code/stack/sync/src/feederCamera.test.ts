@@ -107,7 +107,7 @@ test('mouvement : ouvert, pic, fermé après 5 s calmes à son dernier instant ;
   assert.equal(calls(ctx, `/diff?px=${PIXEL_THRESHOLD}`), 4)
   state.changed = 0
   await step(ctx, feeder, QUIET_SECONDS - 1)
-  assert.equal(rows(ctx)[0].ended_at, null)
+  assert.equal(rows(ctx)[0].ended_at, start + 2)
   assert.equal(motionNow(ctx), 2)
   await step(ctx, feeder)
   assert.deepEqual(rows(ctx), [{ camera: FEEDER_CAMERA, started_at: start, ended_at: start + 2, peak: 0.5 }])
@@ -187,7 +187,7 @@ test('carte muette : rien ne s’ouvre ni ne se ferme, une seule ligne de journa
   state.diff = 'throw'
   await step(ctx, feeder, 3)
   assert.equal(rows(ctx).length, 1)
-  assert.equal(rows(ctx)[0].ended_at, null)
+  assert.equal(rows(ctx)[0].ended_at, rows(ctx)[0].started_at)
   assert.equal(motionNow(ctx), 0)
   assert.equal(ctx.logs.filter((line) => line.includes('muette')).length, 1)
   state.diff = 'ok'

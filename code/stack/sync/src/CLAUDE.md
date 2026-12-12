@@ -14,6 +14,8 @@ Vue d'ensemble, page, découpe, tests : `../CLAUDE.md`. Les constantes et durée
 
 **Code permanent des images** (`snapshots.code`, `snapshotCodes.ts`) : lettre de la caméra puis numéro en lettres (`aa`, `bz`). Compteur `snapshot_seq_<caméra>` qui **ne fait que monter** : un code n'est jamais réutilisé. Aucun fichier renommé.
 
+Le mouvement du salon : `ended_at` suit le mouvement chaque seconde (il vaut `started_at` à l'ouverture) ; l'API ne réagit qu'à un mouvement d'au moins 3 s.
+
 ## Fond rouge d'une intrusion (`intrusionAlert.ts`)
 
 Le document `intrusion-alert` `{since}` de `house_state` : **House API l'écrit** au départ d'une intrusion (`api/src/services/intrusionService.ts`), **House Sync le lit** pour sa page (`GET /api/intrusion-alert`) et **le remet à zéro** (`POST /api/intrusion-alert/reset`, bouton des réglages : action de l'utilisateur). La WebApp le relit par `GET /intrusion/alert`. Les deux pages posent l'attribut `data-intrusion` sur `<html>` tant que `since` n'est pas null : `ui/src/tokens.css` passe alors `--bg` au rouge.
