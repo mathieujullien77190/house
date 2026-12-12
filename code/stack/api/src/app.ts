@@ -36,7 +36,7 @@ import { createRecapStore } from './lib/recapStore.ts'
 import { createClaudeAutomations } from './lib/claudeAutomations.ts'
 import { createIntrusion } from './services/intrusionService.ts'
 import { createCarAbsence } from './services/carAbsenceService.ts'
-import { createAbsence } from './services/absenceService.ts'
+import { absenceMessage, createAbsence } from './services/absenceService.ts'
 import { createAntiTheft } from './services/antiTheftService.ts'
 import { createMotionIntrusion } from './services/motionIntrusionService.ts'
 import { createPerrucheLamp } from './services/perrucheLampService.ts'
@@ -205,7 +205,24 @@ export const createApp = (config: Config): Express => {
   // La détection suit la maison : activée quand « Je pars » ou le mode vacances est actif, coupée quand les deux sont coupés.
   const syncDetection = (): void => void motionIntrusion.setEnabled(absence.get().away || vacation.get().enabled)
   // L'absence : « Je pars » éteint les lumières et clims allumées (jamais la volière), « Je reviens » les remet.
-  const absence = createAbsence({ store: createDocStore(db, 'absence'), ac, hue: hueService, onChange: () => syncDetection() })
+  // Chaque départ et retour (bouton ou voiture) laisse aussi un message dans le chat (une conversation illisible ne gêne rien).
+  const aiChat = createAiChatStore(createDocStore(db, 'ai-chat'))
+  const notifyAbsence = (): void => {
+    try {
+      aiChat.notify(absenceMessage(absence.get().away))
+    } catch {
+      // Conversation illisible : pas de message.
+    }
+  }
+  const absence = createAbsence({
+    store: createDocStore(db, 'absence'),
+    ac,
+    hue: hueService,
+    onChange: () => {
+      syncDetection()
+      notifyAbsence()
+    },
+  })
   // « Départ et retour en voiture » : la caméra du portail voit la voiture quitter ou rejoindre l'allée (comparaison d'image, sans IA) ; active « Je pars » / « Je reviens ».
   const carAbsence = createCarAbsence({
     store: createDocStore(db, 'car-absence'),
@@ -232,7 +249,7 @@ export const createApp = (config: Config): Express => {
     cables: createCablesStore(createDocStore(db, 'cables')),
     recorderUrl: config.recorderUrl,
     savedClips,
-    aiChat: createAiChatStore(createDocStore(db, 'ai-chat')),
+    aiChat,
     recaps: createRecapStore(createDocStore(db, 'ai-recaps')),
     acSchedule,
     acOutdoor,

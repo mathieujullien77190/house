@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import { memoryDoc } from '../testing/helpers.ts'
-import { createAbsence } from './absenceService.ts'
+import { absenceMessage, createAbsence } from './absenceService.ts'
 
 const rooms = [
   {
@@ -111,4 +111,11 @@ test('onChange est appelé à chaque départ et retour, pas quand rien ne change
   await absence.set(true)
   await absence.set(false)
   assert.equal(changes.length, 2)
+})
+
+test('le message du chat : départ ou retour, avec la date et l’heure', () => {
+  const at = Date.UTC(2026, 11, 12, 14, 18)
+  assert.equal(absenceMessage(true, at, 'UTC'), '🚪 **Départ** · 12/12/2026 14:18')
+  assert.equal(absenceMessage(false, at), '🏠 **Retour** · 12/12/2026 15:18')
+  assert.match(absenceMessage(true), /^🚪 \*\*Départ\*\* · \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)
 })

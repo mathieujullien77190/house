@@ -24,6 +24,12 @@ export interface AbsenceResult extends AbsenceState {
   failed: number
 }
 
+/** Le message du chat pour un départ ou un retour, avec sa date et son heure. */
+export const absenceMessage = (away: boolean, at: number = Date.now(), timeZone = 'Europe/Paris'): string => {
+  const time = new Date(at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone })
+  return `${away ? '🚪 **Départ**' : '🏠 **Retour**'} · ${time}`
+}
+
 const EMPTY_SAVED: AbsenceSaved = { lights: [], ac: [] }
 
 interface Stored extends AbsenceState {

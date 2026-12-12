@@ -53,6 +53,10 @@ Les liens (soulignés, en bleu) mènent dans la WebApp :
 
 Sur téléphone, un lien ferme la fenêtre pour montrer la page ; sur grand écran, la fenêtre reste ouverte.
 
+## Départs et retours
+
+Chaque **départ** et chaque **retour** (bouton « Je pars » / « Je reviens », ou voiture vue par la caméra du portail) ajoute un message : « 🚪 **Départ** · 12/12/2026 15:18 », « 🏠 **Retour** · 12/12/2026 18:02 ».
+
 ## Les alertes des caméras
 
 Quand le scan des clips voit un **humain** (👤), un **autre animal** (🦊) ou **autre chose d'inhabituel** (❓), Claude écrit un message dans la conversation, avec la catégorie, par exemple :

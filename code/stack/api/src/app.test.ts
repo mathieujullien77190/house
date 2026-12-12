@@ -7,6 +7,7 @@ import { mock, test } from 'node:test'
 import { cameraWanted, createApp, createMotionSource, createPortalFrame, createTemperatureSource } from './app.ts'
 import type { Config } from './config.ts'
 import type { Database } from './db/database.ts'
+import { createDocStore } from './lib/docStore.ts'
 import type { HueClient, HueSensor } from './lib/hueClient.ts'
 import { call, createDatabaseFile, FIXTURE_ROWS, listen, SCHEMA, withServer, withTempDir } from './testing/helpers.ts'
 
@@ -155,6 +156,25 @@ test('la détection d’intrusion suit « Je pars » et le mode vacances', async
       assert.equal(await enabled(url), false)
     })
     ;(app.locals.database as Database).close()
+  })
+})
+
+test('« Je pars » et « Je reviens » laissent un message dans le chat ; une conversation illisible ne gêne rien', async () => {
+  await withTempDir(async (dir) => {
+    const key = { 'X-House-Key': KEY }
+    const app = createApp(prepare(dir))
+    const database = app.locals.database as Database
+    await withServer(app, async (url) => {
+      await call(`${url}/absence`, 'PUT', { away: true }, key)
+      await call(`${url}/absence`, 'PUT', { away: false }, key)
+      const texts = ((await call(`${url}/ai`, 'GET', undefined, key)).body as { messages: { text: string }[] }).messages.map((message) => message.text)
+      assert.equal(texts.length, 2)
+      assert.match(texts[0], /Départ/)
+      assert.match(texts[1], /Retour/)
+      createDocStore(database, 'ai-chat').write('x')
+      assert.equal((await call(`${url}/absence`, 'PUT', { away: true }, key)).status, 200)
+    })
+    database.close()
   })
 })
 
