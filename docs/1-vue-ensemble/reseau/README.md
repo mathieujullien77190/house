@@ -37,7 +37,7 @@ Toutes les adresses du réseau de la maison, et ce qui est ouvert sur chacune.
 | `192.168.1.91` | Clim chambre Matou | 80 |
 | `192.168.1.6` | Clim salon | 80 |
 | `192.168.1.97` | Télé : Chromecast (« chromecast ») | 8009 |
-| `192.168.1.31` | Mangeoire ESP32-S3 CAM (`mangeoire.local`, projet) | 80 |
+| `192.168.1.31` | Caméra du salon, ESP32-S3 (`camera-salon.local`) | 80, 81 |
 
 - Les adresses de `salon-de-jardin`, `potager` et `portail` ne sont pas notées ici : elles sont dans le fichier `.env` du mini PC (variables `CAMERA3_IP`, `CAMERA5_IP`, `CAMERA8_IP`).
 - Les comptes des appareils (caméras, switchs) sont dans le `.env` du mini PC, jamais dans la doc.

@@ -6,7 +6,7 @@ Le système domotique de la maison surveille la volière et le jardin avec des c
 
 ## Ce que fait le système
 
-- **Caméras** : huit caméras Reolink sont déclarées (quatre autour de la volière, quatre au jardin). Le mini PC enregistre leur image en continu, repère les mouvements, fabrique un **clip** vidéo pour chaque mouvement et garde une **image** par caméra à intervalle régulier. Voir [les caméras en direct](../../2-cameras/cameras-direct/README.md) et [l'enregistrement](../../2-cameras/cameras-enregistrement/README.md).
+- **Caméras** : huit caméras Reolink sont déclarées (quatre autour de la volière, quatre au jardin). Le mini PC enregistre leur image en continu, repère les mouvements, fabrique un **clip** vidéo pour chaque mouvement et garde une **image** par caméra à intervalle régulier. Voir [les caméras en direct](../../2-cameras/cameras-direct/README.md) et [l'enregistrement](../../2-cameras/cameras-enregistrement/README.md). Une neuvième caméra, la caméra du **salon** (la carte de la [mangeoire](../../3-maison/camera-salon/README.md), ESP32, sans enregistrement), ne donne que son direct, ses photos et ses mouvements.
 - **Claude regarde les clips** : chaque nouveau clip du jardin est regardé par Claude, qui signale ce qu'il voit : humain, oiseau, chat, autre animal ou autre. Voir [le scan par Claude](../../2-cameras/cameras-claude/README.md).
 - **Lumières** : les lampes Philips Hue, par pièce, avec les automatisations du pont. Voir [les lumières](../../3-maison/lumieres/README.md).
 - **Volets** : le volet de la cuisine par radio Somfy RTS, les volets salon, PC et porte par des servos qui appuient sur leur télécommande. Voir [les volets](../../3-maison/volets/README.md).

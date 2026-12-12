@@ -9,7 +9,7 @@ Les lumières, les volets, les clims, le chauffage, la box avec les invités et 
 - [Clims](clims/README.md) : les trois climatisations Mitsubishi pilotées en local.
 - [Chauffage de la volière](chauffage/README.md) : le radiateur de la volière sur une prise connectée, et son réglage automatique.
 - [Box, appareils et invités](box-invites/README.md) : la Freebox, les appareils connectés et les invités.
-- [Mangeoire](mangeoire/README.md) : le projet de mangeoire automatique de la volière.
+- [Caméra du salon](camera-salon/README.md) : la caméra ESP32 du salon (ancienne carte du projet de mangeoire).
 
 ---
 

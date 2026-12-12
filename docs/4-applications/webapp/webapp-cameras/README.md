@@ -8,9 +8,9 @@ Sans aucune caméra connue, l'onglet dit « Aucune caméra : House Sync n'a enco
 
 ## La mosaïque
 
-Une vignette par caméra, toujours dans le même ordre : `voliere-interieur`, `voliere-toit`, `voliere-exterieur`, `salon-de-jardin`, `potager`, `portail`, `pommier-inverse`, `pommier`, puis toute autre caméra.
+Une vignette par caméra, toujours dans le même ordre : `voliere-interieur`, `voliere-toit`, `voliere-exterieur`, `salon-de-jardin`, `potager`, `portail`, `salon`, `pommier-inverse`, `pommier`, puis toute autre caméra.
 
-- **Grand écran** (1024 px et plus) : trois colonnes. À gauche l'intérieur de la volière avec le toit dessous ; au milieu l'extérieur de la volière, en portrait (la caméra est posée de côté) ; à droite le salon de jardin avec le potager dessous. Deuxième rangée : portail, pommier-inverse (en portrait, sous l'extérieur), pommier.
+- **Grand écran** (1024 px et plus) : trois colonnes. À gauche l'intérieur de la volière avec le toit dessous ; au milieu l'extérieur de la volière, en portrait (la caméra est posée de côté) ; à droite le salon de jardin avec le potager dessous. Deuxième rangée : le portail avec le salon collé dessous, pommier-inverse (en portrait, sous l'extérieur), pommier.
 - **Téléphone** : une seule colonne, dans le même ordre de haut en bas.
 - Le direct des vignettes est le flux léger. Il est coupé quand la page est cachée et quand on ouvre la page d'une caméra.
 

@@ -78,6 +78,16 @@ streams:
   portail_main_mjpeg_m: ffmpeg:portail_main#video=mjpeg
   portail_guest_sub_mjpeg: ffmpeg:portail_sub#video=mjpeg2
   portail_guest_main_mjpeg: ffmpeg:portail_main#video=mjpeg2
+  # La caméra du salon, `salon` (carte ESP32-S3 de la mangeoire, MJPEG seulement, pas d'enregistreur) : adresse réservée sur la box (192.168.1.31), flux MJPEG sur son port 81 (un seul client : go2rtc).
+  # `_main` reprend `_sub` (pas de 4K), les flux MJPEG du direct en dérivent comme pour les autres caméras.
+  salon_sub: http://192.168.1.31:81/stream
+  salon_main: ffmpeg:salon_sub#video=copy
+  salon_sub_mjpeg: rtsp://127.0.0.1:8554/salon_sub
+  salon_main_mjpeg: rtsp://127.0.0.1:8554/salon_sub
+  salon_sub_mjpeg_m: rtsp://127.0.0.1:8554/salon_sub
+  salon_main_mjpeg_m: rtsp://127.0.0.1:8554/salon_sub
+  salon_guest_sub_mjpeg: rtsp://127.0.0.1:8554/salon_sub
+  salon_guest_main_mjpeg: rtsp://127.0.0.1:8554/salon_sub
 
 # Le direct (4K et léger) en MJPEG avec moins d'images par seconde : House Sync change la source de <nom>_main_mjpeg et
 # <nom>_sub_mjpeg en ffmpeg:<nom>_main#video=mjpegN ou ffmpeg:<nom>_sub#video=mjpegN (N de 1 à 24) selon le curseur de sa page. Décoder reste complet, mais l'encodage JPEG et le

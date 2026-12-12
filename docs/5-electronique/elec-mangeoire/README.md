@@ -2,6 +2,8 @@
 
 # Mangeoire : ESP32-S3 CAM + 2 servos
 
+> **Projet mis de côté.** La carte ne sert plus que de caméra (voir [Caméra du salon](../../3-maison/camera-salon/README.md)) : son programme actuel ne commande plus les servos. Ce câblage reste valable si on les rebranche un jour.
+
 Une seule carte fait tout : sa caméra regarde la gamelle des perruches, et deux servos branchés dessus la remplissent et la vident.
 
 ## À quoi ça sert, où ça en est
@@ -12,7 +14,7 @@ Une seule carte fait tout : sa caméra regarde la gamelle des perruches, et deux
 - Les deux servos **ne bougent jamais en même temps**.
 - **État au 25 novembre 2026** : carte reçue et flashée ; la caméra et le servo 1 marchent. Le servo 2 n’est pas encore arrivé (ses angles sont à régler). L’intégration dans la pile (cinquième caméra, boutons « Remplir » et « Vider » dans la WebApp) reste à faire.
 
-Utilisation : [Mangeoire](../../3-maison/mangeoire/README.md).
+Utilisation : [Caméra du salon](../../3-maison/camera-salon/README.md).
 
 ## Les composants
 

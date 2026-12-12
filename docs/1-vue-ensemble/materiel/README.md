@@ -63,7 +63,7 @@ Le principe : les caméras n'ont qu'un câble réseau chacune. Le **switch PoE**
 
 ## Les caméras
 
-Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi leur identifiant partout (adresses, fichiers, flux).
+Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi leur identifiant partout (adresses, fichiers, flux). Une neuvième, la caméra du **salon** (la carte de la [mangeoire](../../3-maison/camera-salon/README.md)), est une petite carte ESP32 en Wi-Fi : direct et photos seulement.
 
 | Caméra | Modèle | Ce qu'elle regarde | Branchement |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi 
 | Prise connectée du bureau | TP-Link Tapo P110 | Mesure la consommation du PC fixe, des deux écrans et des deux cartes ESP32 ; jamais commandée |
 | Prise connectée de la machine à laver | TP-Link Tapo P110 | Mesure la consommation de la machine à laver ; jamais commandée |
 | Répéteur WiFi | TP-Link RE365 | Porte le WiFi jusqu'à la prise |
-| Mangeoire (projet) | Freenove ESP32-S3 WROOM CAM + 2 servos | Remplir et vider la gamelle des perruches, avec une photo |
+| Caméra du salon | Freenove ESP32-S3 WROOM CAM | Neuvième caméra : direct, photos et mouvement quand la maison est vide |
 
 Les schémas de câblage sont dans la rubrique électronique : [volets Somfy](../../5-electronique/elec-volets-somfy/README.md), [servos Nice](../../5-electronique/elec-servos-nice/README.md), [mangeoire](../../5-electronique/elec-mangeoire/README.md), [boîtier volet + clim](../../5-electronique/elec-volet-clim/README.md), [caméras et PoE](../../5-electronique/elec-poe/README.md).
 

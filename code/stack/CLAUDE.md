@@ -2,10 +2,11 @@
 
 Conteneurs Docker (`docker-compose.yml` : `certs`, `go2rtc`, `motion`, `sync` (8081), `api` (8080, avec la WebApp compilée ; 8083, la vidéo pour la télé), `objects` (8082, la galerie des objets 3D, statique)) sur le mini PC (ACEMAGIC K1, Ubuntu Server). Hors Docker, `power/` : deux services systemd (puissance CPU par RAPL, état des conteneurs) lus par House Sync. Les clims des chambres de 8 h à 10 h : programmées par House API (`api/src/routes/CLAUDE.md`).
 
-## Huit caméras prévues, quatre en service, une unité
+## Neuf caméras prévues, quatre en service (plus le salon), une unité
 
 - Un seul `go2rtc` et un seul `motion` pour toutes les caméras (ordre d'affichage : `sync/src/cameraOrder.ts`). Segments et clips partagent les mêmes dossiers (`data/recordings/<caméra>`, `data/clips`).
 - Réglage : `CAMERAS` du compose (défaut : les quatre en service ; le `.env` y ajoute les nouvelles une fois branchées) ; flux dans `go2rtc/go2rtc.yaml` (`go2rtc/CLAUDE.md`) ; adresse et compte dans `.env` (`CAMERA2_*` à `CAMERA8_*`) ; port PoE dans `SWITCH_PORTS` (switch 1) ou `SWITCH2_PORTS` (switch 2, `api/src/routes/CLAUDE.md`) ; zoom optique des RLC-811A dans `CAMERA_ZOOMS` (l'API lit aussi `CAMERA7_*` ; tant qu'une caméra est zoomée, et 20 s après le retour au grand angle, l'API met en pause ses analyses dans `motion`).
+- **Salon** (`salon`) : une neuvième caméra, une carte ESP32 sans enregistreur (direct, photos, mouvement ; pour l'instant tout le temps) : `camera-salon/CLAUDE.md`, `sync/src/CLAUDE.md`. Hors `CAMERAS`.
 - Plusieurs machines : `RECORDER_URLS` (House Sync) et `GO2RTC_URLS` (API), une unité go2rtc + motion par machine.
 
 **Sur le mini PC, ce dossier s'appelle `~/house/code/phase0`** (ancien nom jamais renommé : `power/` et `remote/` (le compte `claude`) en dépendent). Ce n'est pas un dépôt git, on y envoie les fichiers à la main. Copie lecture seule du dépôt : `~/house-repo`.
@@ -18,7 +19,8 @@ Conteneurs Docker (`docker-compose.yml` : `certs`, `go2rtc`, `motion`, `sync` (8
 | Déploiement (`deploy.sh`, retour arrière) | `docs/deploiement.md` |
 | Documentation pour l'utilisateur | `../../docs/README.md`, contrôle : `tools/check-docs.mjs` |
 | Lumières Hue, `hue_events` | `docs/hue.md` |
-| Mangeoire (montage ; firmware PlatformIO hors Docker) | `docs/mangeoire.md`, `mangeoire/CLAUDE.md` |
+| Caméra du salon (firmware PlatformIO hors Docker) | `camera-salon/CLAUDE.md` |
+| Mangeoire de la volière (ancien projet à servos) | `docs/mangeoire.md` |
 | Claude du mini PC (scan, chat, récaps ; lecture seule) | `remote/README.md` (`claude-rules.md` n'est pas un `CLAUDE.md` exprès) |
 | Un service | `CLAUDE.md` de son dossier |
 | Objets 3D partagés (la scène de la WebApp les importe) et leur galerie | `objects/CLAUDE.md` |

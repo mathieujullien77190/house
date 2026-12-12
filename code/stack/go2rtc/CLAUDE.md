@@ -14,6 +14,8 @@ Image `alexxit/go2rtc`, config `go2rtc.yaml`. **Une seule connexion RTSP** par c
 
 ## Règles
 
+- **Caméra du salon** (`salon`, la carte ESP32 de la mangeoire, pas une Reolink) : `salon_sub` est le flux MJPEG de la carte (`http://192.168.1.31:81/stream`, **un seul client** : go2rtc), `salon_main` en reprend la copie, les flux `…_mjpeg` en dérivent (mêmes noms et cadence réglable que les autres). Pas dans `CAMERAS` de l'enregistreur : ni segments ni clips ; House Sync l'inscrit (`sync/src/CLAUDE.md`, « Caméra du salon »).
+
 - **Cadence du direct** : la section `ffmpeg` déclare des modèles `mjpeg1` à `mjpeg24`. House Sync change à chaud la source d'un flux `…_mjpeg` par `PATCH /api/streams` (en mémoire : le fichier est monté en lecture seule). Après un redémarrage, les flux reviennent aux valeurs du fichier jusqu'à ce que House Sync les remette (moins d'une minute).
 - **Secrets** : le mot de passe vient de `REOLINK_PASSWORD` (`.env`), jamais du fichier. Adresse et compte : `CAMERA2_*` à `CAMERA8_*` (`.env`, adresse vide par défaut pour les caméras pas encore branchées ; go2rtc ne se connecte qu'à la demande, une caméra absente ne coûte rien). IP fixée par bail DHCP statique sur la box.
 - **Télé** : le ffmpeg de House API lit `/api/stream.mp4?src=<nom>_sub&video=h264` (H.264, image seule) ; rien à déclarer.

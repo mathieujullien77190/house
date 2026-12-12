@@ -12,11 +12,12 @@ Home est le premier onglet, celui sur lequel la WebApp s'ouvre. Il montre **la m
 
 ## La barre au-dessus de la scène
 
-Trois éléments, juste au-dessus de la vue 3D :
+Quatre éléments, juste au-dessus de la vue 3D :
 
 - **Éteindre toutes les lumières** : éteint toutes les lampes allumées de la maison **sauf celles de la volière** (les perruches ne sont jamais touchées). Un texte dit combien de lumières ont été éteintes (« Aucune lumière allumée » s'il n'y en avait pas).
 - **Je pars / Je reviens** : le même bouton que dans l'onglet Automatisations. « Je pars » éteint les lumières et les clims allumées (sauf la volière) en gardant ce qui était allumé ; « Je reviens » remet l'état d'avant le départ. Une fois parti, le bouton affiche « Je reviens » et se colore.
 - **État : présent / absent / vacances** : une pastille qui dit où en est la maison. « Vacances » si le mode vacances est actif, sinon « absent » après un « Je pars », sinon « présent ». Le mode vacances se règle dans l'onglet Automatisations.
+- **Intrusion** : bouton rouge à **deux clics**. Elle peut aussi partir toute seule sur un mouvement de la caméra du salon (interrupteur **Détection d'intrusion**, groupe Absence de l'onglet Automatisations). Le premier clic demande « Confirmer : alarme et lumières ? » (avec un bouton Annuler), le second lance l'alarme d'intrusion sur la Google Home, en boucle, et **allume à fond toutes les lampes** de la maison **sauf celles de la volière** : les lampes en couleur passent au **rouge**, les autres en blanc clair. Pas de clignotement. Les projecteurs des caméras ne sont pas touchés. L'alarme et les lampes démarrent chacune de leur côté : une Google Home débranchée peut mettre longtemps à répondre, les lampes ne l'attendent pas. Le bouton devient alors « Arrêter l'intrusion » : un clic coupe l'alarme et remet chaque lampe comme elle était. Au bout de 20 minutes, tout s'arrête tout seul.
 
 ## Les boutons dans la scène
 

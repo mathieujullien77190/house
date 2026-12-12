@@ -18,7 +18,7 @@ Le direct montre l'image de chaque caméra en ce moment, dans la mosaïque de l'
 | **4K** | Le flux principal 4K, recodé en JPEG | Choix par défaut sur la page d'une caméra ; lourd pour le mini PC et le réseau |
 | **Off** | Aucun | Coupe le courant de la caméra (PoE). Voir [le PoE](../cameras-poe/README.md) |
 
-Le sélecteur **L / 4K / Off** est en haut à droite de la vidéo. En 4K, l'image légère s'affiche tout de suite, puis la 4K la remplace dès sa première image.
+Le sélecteur **L / 4K / Off** est en haut à droite de la vidéo (la caméra du salon n'en a pas : elle n'a qu'un flux léger, pas de 4K ni de coupure ; elle n'a pas non plus de zone de surveillance, d'enregistrement, de Chromecast, de bouton du son ni de boutons précédent et suivant ; dans la mosaïque elle est posée juste sous le portail). En 4K, l'image légère s'affiche tout de suite, puis la 4K la remplace dès sa première image.
 
 ## La cadence
 

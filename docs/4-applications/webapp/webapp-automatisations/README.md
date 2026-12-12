@@ -34,6 +34,10 @@ Dans le groupe **Absence**, un interrupteur **Départ et retour en voiture** (co
 - Si la caméra ne répond pas ou si l'image est noire, rien ne change.
 - La ligne dit si la voiture est vue dans l'allée ou absente.
 
+### Détection d'intrusion
+
+Dans le groupe **Absence**, un interrupteur **Détection d'intrusion** (coupé par défaut, mais **« Je pars » et le mode vacances l'activent tout seuls** ; il se coupe quand « Je reviens » et la fin des vacances l'ont tous deux coupé, et tu peux le changer à la main entre-temps). Activé, un **mouvement vu par la caméra du salon** lance l'alerte intrusion, la même que le bouton rouge de Home : l'alarme sonne sur l'enceinte et les lumières s'allument à fond, en rouge pour les lampes en couleur (jamais la volière). Elle s'arrête par le bouton de Home ou au bout de 20 minutes, et une alerte déjà en cours n'est pas relancée. La détection du salon tourne en permanence : chez toi, ton passage la déclenche aussi, donc pense à couper l'interrupteur.
+
 ### Anti-voleur et mode vacances
 
 Le groupe **Vacances** a trois interrupteurs indépendants : **Anti-voleur**, **Mode vacances** et **Frigo (prise)**.
@@ -128,4 +132,4 @@ Les récaps : [Récaps de Claude](../webapp-recaps/README.md). Le chat et ses al
 
 ---
 
-Précédente : [Onglet Invité](../webapp-invite/README.md) · Suivante : [Onglet Alarmes](../webapp-alarmes/README.md)
+Précédente : [Onglet Invité](../webapp-invite/README.md) · Suivante : [Onglet Réveil](../webapp-alarmes/README.md)

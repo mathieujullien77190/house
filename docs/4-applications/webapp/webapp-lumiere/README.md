@@ -21,7 +21,7 @@ Il n'y a pas de plan dans cet onglet : les lampes se voient à leur place dans l
 
 | Bouton | Couleur | Ce qu'il fait |
 |---|---|---|
-| **Tout allumer** | fond bleu, texte blanc | allume toutes les lampes des zones, **à pleine puissance** |
+| **Tout allumer** | fond bleu, texte blanc | allume toutes les lampes des zones, **à pleine puissance et en blanc « Lumineux »** (le blanc de la scène du même nom de l'appli Hue) |
 | **Tout éteindre** | fond de carte, texte rouge | éteint toutes les lampes des zones |
 
 - **La Volière n'est jamais touchée** : la lampe des perruches reste comme elle est.
@@ -37,7 +37,7 @@ Chaque zone est un rectangle repliable (ouvert au départ). Un clic sur son titr
   - **ON** est mis en avant (texte gras, fond plus clair, légère ombre) quand toutes les lampes qui répondent sont allumées.
   - **OFF** est mis en avant quand aucune n'est allumée.
   - **Aucun des deux** n'est mis en avant quand la zone est mélangée (certaines allumées, d'autres non) : les deux restent cliquables.
-  - **ON** allume toutes les lampes de la zone à pleine puissance, **OFF** les éteint.
+  - **ON** allume toutes les lampes de la zone à pleine puissance et en blanc « Lumineux » (une lampe restée en couleur ou en veilleuse revient à un blanc clair), **OFF** les éteint.
 - Puis la **grille des lampes** : 3 cases par ligne sur téléphone, 4 sur tablette, 6 sur grand écran.
 
 ## Une lampe
@@ -45,7 +45,7 @@ Chaque zone est un rectangle repliable (ouvert au départ). Un clic sur son titr
 Chaque case contient :
 
 - **le nom** de la lampe (coupé s'il est trop long ; le nom entier s'affiche au survol) ;
-- **un petit interrupteur ON / OFF** juste dessous ;
+- **un petit interrupteur ON / OFF** juste dessous (ON allume à pleine puissance, en blanc « Lumineux ») ;
 - **un rond avec une ampoule**, en haut à droite (le même dessin que dans la vue 3D) ;
 - **un curseur de luminosité**, seulement pour une lampe qui varie.
 

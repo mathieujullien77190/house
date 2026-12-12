@@ -32,7 +32,8 @@ Téléphone, hors de la maison
 | Composants partagés et Storybook | `code/stack/ui/CLAUDE.md` |
 | Objets 3D partagés et leur galerie (.glb) | `code/stack/objects/CLAUDE.md` |
 | Lumières Hue | `code/stack/docs/hue.md` |
-| Mangeoire de la volière (projet : montage, broches) | `code/stack/docs/mangeoire.md` |
+| Mangeoire de la volière (ancien projet à servos : montage, broches) | `code/stack/docs/mangeoire.md` |
+| Caméra du salon (carte ESP32, firmware PlatformIO) | `code/stack/camera-salon/CLAUDE.md` |
 | Démo en ligne de la WebApp (GitHub Pages, données fictives) | `code/stack/web/CLAUDE.md` (« Démo »), `.github/workflows/pages.yml` |
 | Claude du mini PC (scan, chat, récaps) | `code/stack/remote/README.md` |
 | Boîtier volet + clim (ESP32, Somfy RTS + infrarouge, pour un proche) | `code/volet-clim/CLAUDE.md` |

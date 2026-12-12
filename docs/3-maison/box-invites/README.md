@@ -46,4 +46,4 @@ Pour un invité présent dans la maison, une page à part montre les caméras de
 
 ---
 
-Précédente : [Chauffage de la volière](../chauffage/README.md) · Suivante : [Mangeoire](../mangeoire/README.md)
+Précédente : [Chauffage de la volière](../chauffage/README.md) · Suivante : [Caméra du salon](../camera-salon/README.md)

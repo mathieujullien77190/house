@@ -87,4 +87,4 @@ Les alertes se coupent dans l'onglet Automatisations, groupe « Claude », ligne
 
 ---
 
-Précédente : [Onglet Alarmes](../webapp-alarmes/README.md) · Suivante : [Les récaps de Claude](../webapp-recaps/README.md)
+Précédente : [Onglet Réveil](../webapp-alarmes/README.md) · Suivante : [Les récaps de Claude](../webapp-recaps/README.md)

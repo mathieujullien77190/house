@@ -1,6 +1,8 @@
 # Mangeoire de la volière – caméra et deux servos sur une seule carte
 
-**État au 25 novembre 2026 : carte reçue et flashée, caméra et les deux servos sont branchés.** Le programme est dans `mangeoire/` (routes, broches, commandes, pièges : `mangeoire/CLAUDE.md`). Ce fichier garde le montage choisi et ce qui reste à faire. Le code fait foi.
+> **12 déc 2026 : projet servos mis de côté.** Le programme de la carte (`camera-salon/`) ne fait plus que la **caméra** (direct, `/diff` pour le mouvement), et la carte est devenue la caméra `salon` de la pile (`go2rtc/go2rtc.yaml`, `sync/src/feederCamera.ts`, `sync/src/CLAUDE.md`). Le reste de ce fichier décrit le montage à servos d'origine, gardé au cas où.
+
+**État au 25 novembre 2026 : carte reçue et flashée, caméra et les deux servos sont branchés.** Le programme est dans `camera-salon/` (ancien dossier `mangeoire/`) (routes, broches, commandes, pièges : `mangeoire/CLAUDE.md`). Ce fichier garde le montage choisi et ce qui reste à faire. Le code fait foi.
 
 ## Le besoin
 
@@ -76,7 +78,7 @@ Le courant des servos vient du chargeur par la broche 5V : l'ESP32 ne l'alimente
 
 ## Le programme de la carte
 
-Écrit et flashé (`mangeoire/`, détail dans `mangeoire/CLAUDE.md`) : photo (`/capture`), page de commande, servo 1 (trémie) réglé. Reste à faire :
+Écrit et flashé (`camera-salon/`, détail dans `camera-salon/CLAUDE.md`) : photo (`/capture`), page de commande, servo 1 (trémie) réglé. Reste à faire :
 
 - Servo 2 (vider) : branché sur GPIO 2 le 2 déc 2026, réglé en pas du signal (le plus petit réglage possible) depuis la page de commande. Reste à relever les deux positions (gamelle en place, gamelle basculée), en pas.
 - Mise à jour sans fil (OTA) : aujourd'hui, flash en USB seulement.

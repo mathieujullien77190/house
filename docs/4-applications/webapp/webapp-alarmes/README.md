@@ -1,8 +1,8 @@
 [← Documentation](../../../README.md) · [↑ Applications](../../README.md)
 
-# Onglet Alarmes
+# Onglet Réveil
 
-L'onglet **Alarmes** fait sonner l'enceinte **Google Home** à des heures choisies. On règle des **créneaux toutes les 30 minutes** sur la journée (8 h 00, 8 h 30… 18 h 00) et on active ou coupe chacun d'un clic. À l'heure d'un créneau activé, l'enceinte joue un son d'alarme, **en boucle, jusqu'à ce qu'on l'arrête**.
+L'onglet **Réveil** fait sonner l'enceinte **Google Home** à des heures choisies. On règle des **créneaux toutes les 30 minutes** sur la journée (8 h 00, 8 h 30… 18 h 00) et on active ou coupe chacun d'un clic. À l'heure d'un créneau activé, l'enceinte joue un son d'alarme, **en boucle, jusqu'à ce qu'on l'arrête**.
 
 ## Ce que ce n'est pas
 
@@ -34,7 +34,7 @@ En haut, deux boutons :
 
 Dessous, la liste **Alarmes** : le nombre de créneaux activés, puis une ligne par demi-heure de la journée (de 00:00 à 23:30), avec son interrupteur **ON / OFF**.
 
-Le son est choisi **tout seul** : les quatre sons (un bip, un carillon, une sirène, un « coucou ») se suivent d'un créneau à l'autre. Le planning est le même **tous les jours**.
+Le son est choisi **tout seul** : les quatre sons (un bip, un carillon, une sirène, un « coucou ») se suivent d'un créneau à l'autre. Un cinquième son, l'alarme d'intrusion (un trille aigu qui monte et descend cinq fois par seconde), existe pour les essais seulement : il n'est jamais choisi pour un créneau. Le planning est le même **tous les jours**.
 
 Chaque changement part tout de suite ; si la maison ne répond pas, la ligne revient comme avant avec un message. La page se met à jour toute seule toutes les 30 secondes.
 

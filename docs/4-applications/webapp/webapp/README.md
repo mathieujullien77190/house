@@ -122,7 +122,7 @@ La WebApp s'ouvre toujours sur **Home**. Dix onglets, dans cet ordre :
 | Box | la Freebox, ses appareils, le WiFi | [Box](../webapp-box/README.md) |
 | Invité | le QR code et l'aperçu de la page « Chez Matou » | [Invité](../webapp-invite/README.md) |
 | Automatisations | les règles automatiques, chacune avec son ON / OFF | [Automatisations](../webapp-automatisations/README.md) |
-| Alarmes | faire sonner l'enceinte Google Home à des heures choisies | [Alarmes](../webapp-alarmes/README.md) |
+| Réveil | faire sonner l'enceinte Google Home à des heures choisies | [Réveil](../webapp-alarmes/README.md) |
 
 Le chat de Claude n'est pas un onglet : c'est une fenêtre, ouverte par le bouton de Claude ([Chat de Claude](../webapp-chat/README.md)). Les récaps de la nuit et de la journée arrivent dedans ([Récaps de Claude](../webapp-recaps/README.md)).
 
@@ -142,4 +142,4 @@ La même WebApp peut tourner avec des **données fictives**, choisies au chargem
 
 ---
 
-Précédente : [Mangeoire](../../../3-maison/mangeoire/README.md) · Suivante : [Home et la vue 3D](../webapp-home/README.md)
+Précédente : [Caméra du salon](../../../3-maison/camera-salon/README.md) · Suivante : [Home et la vue 3D](../webapp-home/README.md)

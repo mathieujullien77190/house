@@ -16,7 +16,7 @@ Un écran par page : la WebApp, House Sync, la page Chez Matou et la galerie des
   - [Onglet Box](webapp/webapp-box/README.md) : la Freebox et ses appareils.
   - [Onglet Invité](webapp/webapp-invite/README.md) : donner la page Chez Matou à quelqu’un qui est à la maison.
   - [Onglet Automatisations](webapp/webapp-automatisations/README.md) : tout ce que la maison fait toute seule, avec un interrupteur par automatisation.
-  - [Onglet Alarmes](webapp/webapp-alarmes/README.md) : faire sonner l'enceinte Google Home à des heures choisies.
+  - [Onglet Réveil](webapp/webapp-alarmes/README.md) : faire sonner l'enceinte Google Home à des heures choisies.
   - [Le chat de Claude](webapp/webapp-chat/README.md) : la conversation avec le Claude du mini PC.
   - [Les récaps de Claude](webapp/webapp-recaps/README.md) : les récaps écrits deux fois par jour par Claude.
 - **House Sync**
