@@ -25,7 +25,7 @@ L'état en direct n'existe que pour les réglages de caméra (clips, sensibilit�
 | House Sync (conteneur sync) | copie des événements et des clips, détection selon les clips, réglages de détection renvoyés chaque minute, yeux la nuit, cadence des directs, images toutes les 10 s, modes pluie, brouillard et vent, suppression des clips vides (scan de Claude), ménage quotidien de 04:00, allumage au coucher du soleil, surveillance de la box (15 s), consommation, températures, journal Hue, journaux du chauffage et des volets |
 | Enregistreur (conteneur motion) | segments continus de 10 s, détection (5 images/s), fabrication des clips, étiquettes feuillage et pluie (1 min après la fin), ménage des 6 heures, fin d'un enregistrement manuel après 3 min, son des clips |
 | House API (conteneur api) | chauffage automatique de la volière, minuteur de la prise, coupure du chauffage au mouvement, volets automatiques au lever et au coucher, pause des analyses pendant le zoom, retour du zoom à ×1 |
-| Pont Hue | les règles de l'appli Hue : « Eteind tout » à 10:00, « Allume perruche 8h », « Eteind perruche 18h », capteur de la volière, capteur salle de bain et WC |
+| Pont Hue | les règles de l'appli Hue : « Allume perruche 8h », « Eteind perruche 18h », capteur de la volière, capteur salle de bain et WC |
 | Mini PC (services systemd) | `house-power` (puissance du processeur), `house-docker` (état des conteneurs), `house-claude-live` (le [scan des clips](../../../2-cameras/cameras-claude/README.md)), `house-ai` et `house-recap` ([Claude sur le mini PC](../../../6-exploitation/claude-mini-pc/README.md)) |
 | Docker | redémarrage des conteneurs, contrôles de santé toutes les 30 s, certificats |
 

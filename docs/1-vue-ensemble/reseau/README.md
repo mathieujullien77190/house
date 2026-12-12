@@ -29,7 +29,7 @@ Toutes les adresses du réseau de la maison, et ce qui est ouvert sur chacune.
 | `192.168.1.144` | ESP32 des volets Somfy (ESPSomfy-RTS), volet cuisine | 80 (page de réglage) |
 | `192.168.1.115` | ESP32 des servos des volets Nice (`servo-page.local`) | 80 (page de réglage) |
 | `192.168.1.200` | Prise TP-Link Tapo P110 « chauffage perruche » (chauffage de la volière) | 80 |
-| `192.168.1.101` | Prise TP-Link Tapo P110 du frigo (mesure de la consommation, jamais commandée) | 80 |
+| `192.168.1.101` | Prise TP-Link Tapo P110 du frigo (mesure de la consommation ; ne se coupe qu'à la main, par le bouton « Frigo » des Automatisations) | 80 |
 | `192.168.1.7` | Prise TP-Link Tapo P110 du bureau : PC fixe, deux écrans, deux cartes ESP32 (mesure de la consommation, jamais commandée) | 80 |
 | `192.168.1.136` | Prise TP-Link Tapo P110 de la machine à laver (mesure de la consommation, jamais commandée) | 80 |
 | `192.168.1.114` | Prise TP-Link Tapo P110 de la baie réseau (mesure de la consommation, jamais commandée) | 80 |

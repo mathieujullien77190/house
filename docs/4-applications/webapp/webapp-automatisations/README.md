@@ -6,9 +6,7 @@ L'onglet **Automatisations** de la WebApp réunit tout ce que la maison fait tou
 
 ## Ce que montre l'onglet
 
-Sous le titre **Automatisations** : « Ce que la maison fait toute seule. Chaque interrupteur l'active ou le coupe, sans rien changer d'autre à son réglage. »
-
-Puis un groupe par sorte, dans cet ordre : **Lumières**, **Clim**, **Chauffage**, **Volets**, **Claude**. Chaque groupe est une liste encadrée, une ligne par automatisation :
+Sous le titre **Automatisations** (sans phrase d'introduction), un groupe par sorte, dans cet ordre : **Absence**, **Vacances**, **Lumières**, **Clim**, **Chauffage**, **Volets**, **Claude**. Chaque groupe est une liste encadrée, une ligne par automatisation :
 
 - à gauche, **le nom** (texte normal) et, dessous, **ce qu'elle fait** (texte gris) ;
 - à droite, un petit interrupteur **ON / OFF** : la case mise en avant (texte gras, fond plus clair) est l'état actuel.
@@ -16,6 +14,40 @@ Puis un groupe par sorte, dans cet ordre : **Lumières**, **Clim**, **Chauffage*
 L'onglet est relu toutes les **30 secondes** (page visible) : un changement fait ailleurs (appli Hue, onglet Volet, onglet Volière) s'y voit.
 
 > **L'interrupteur n'active ou ne coupe que l'automatisation.** Les heures, seuils et durées ne changent pas ici : ils se règlent là où l'automatisation vit (appli Hue, onglet Volière…), ou restent fixes.
+
+### Absence : « Je pars » / « Je reviens »
+
+Le groupe **Absence** n'a pas d'interrupteur mais **un bouton** qui change de nom : **Je pars**, puis **Je reviens**.
+
+- **Je pars** : House garde d'abord la liste des lumières et des clims allumées, puis les éteint. Le bouton devient **Je reviens** (en couleur) et la ligne dit « Parti ».
+- **Je reviens** : House remet ce qui était allumé au départ (les lumières et les clims). Rien d'autre n'est allumé, rien n'est rouvert.
+- Les lumières de la volière ne sont jamais éteintes ni rallumées. Aucune automatisation n'est réglée ici : c'est le rôle du mode vacances, que tu peux combiner avec l'absence.
+- Un appareil qui ne répond pas n'empêche pas les autres.
+
+### Départ et retour en voiture
+
+Dans le groupe **Absence**, un interrupteur **Départ et retour en voiture** (coupé par défaut) active tout seul « Je pars » et « Je reviens » :
+
+- La **caméra du portail** regarde l'allée où ta voiture est garée. Quand la voiture **quitte l'allée**, House active « Je pars » ; quand elle **revient**, « Je reviens ».
+- Ce n'est pas une IA : House compare chaque 20 secondes la zone pavée de l'image à des images de référence de l'allée vide et de la voiture garée. Une voiture qui passe dans la rue ne déclenche rien, car la rue n'est pas dans la zone regardée.
+- Un changement doit tenir environ une minute avant d'être pris en compte. Le départ n'agit que si tu es « présent », le retour que si tu es « parti ». À l'activation, House apprend d'abord si la voiture est là, sans rien commander.
+- Si la caméra ne répond pas ou si l'image est noire, rien ne change.
+- La ligne dit si la voiture est vue dans l'allée ou absente.
+
+### Anti-voleur et mode vacances
+
+Le groupe **Vacances** a trois interrupteurs indépendants : **Anti-voleur**, **Mode vacances** et **Frigo (prise)**.
+
+**Frigo (prise)** : ON, la prise du frigo est alimentée ; OFF, elle est coupée et **le frigo ne refroidit plus** : à ne faire que frigo vidé, pour les vacances. C'est un geste direct : le mode vacances ne le touche pas.
+
+**Anti-voleur** : simule une présence avec des lumières. Une heure après le coucher du soleil, la cuisine s'allume 2 heures, puis la salle de bain 1 heure, puis la chambre Matou 1 heure. Le matin, la salle de bain s'allume 1 heure, de 1 heure avant le lever du soleil jusqu'au lever. Chaque lumière ne reçoit un ordre qu'au moment de changer d'état. Quand tu le coupes, les lumières qu'il avait allumées s'éteignent dans la minute. Il n'a pas de lien avec le mode vacances : tu peux l'activer sans lui, et le mode vacances ne l'active pas. Il ne touche jamais à la volière.
+
+**Mode vacances** :
+
+- **ON** : coupe les **alarmes** de l'enceinte Google Home (tous les créneaux actifs, mémorisés) et les automatisations des clims (clims programmées, clim du salon selon le dehors), des lumières (règles du pont Hue, horaires et détecteurs) et des volets (ouverture et fermeture automatiques). **Rien n'est éteint ni fermé** : le mode ne fait que régler les autres interrupteurs, que l'onglet relit tout de suite et montre sur OFF.
+- **OFF** : seules les automatisations et les alarmes qui étaient activées avant le mode sont rallumées. Rien n'est rallumé ni rouvert : les lumières, les clims et les volets restent comme ils sont.
+- **La volière n'est jamais touchée** : ses lumières, ses règles Hue (celles qui citent la volière ou les perruches), son chauffage. Les automatismes de Claude non plus.
+- Une règle du pont Hue qui ne répond pas n'empêche pas les autres d'être réglées. Les ordres directs (lumières, clims, volets) restent possibles pendant le mode.
 
 ### Les gestes
 

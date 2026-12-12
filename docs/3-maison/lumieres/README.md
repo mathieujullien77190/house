@@ -48,13 +48,12 @@ Deux sortes : les **règles du pont** (réglées dans l'appli Hue, House les lit
 
 | Règle | Ce qu'elle fait |
 |---|---|
-| « Eteind tout » | tous les jours à 10:00, éteint toutes les pièces sauf la volière |
 | « Allume perruche 8h » | tous les jours à 08:00, allume la scène « Lumineux » de la Volière |
 | « Eteind perruche 18h » | tous les jours à 18:00, éteint la lampe de la cage d'un coup, sans transition |
 | « Capteur perruche milieu » (motion interieur) | de 18:00 à 08:00 seulement : un mouvement allume la scène « Lumineux » de la Volière, 20 min sans mouvement l'éteignent ; de 08:00 à 18:00 il ne fait rien |
 | « Capteur sdb et wc » (motion sdb) | à toute heure, un mouvement allume « Lumineux » dans la salle de bain et le WC ; sans mouvement pendant 10 min, tout s'éteint |
 
-- « Eteind tout » ne vise que des pièces du pont : une lampe qui n'est dans aucune pièce du pont n'est pas éteinte par elle.
+- La règle « Eteind tout » (extinction de toutes les pièces à 10:00) a été supprimée le 12 décembre 2026, à ta demande : plus aucune extinction automatique à 10 h pour les pièces de la maison.
 - Le pont n'accepte **qu'une règle par détecteur**, et une scène ne couvre qu'une pièce ou une zone : c'est pourquoi la salle de bain et le WC forment une zone « SdB et WC » dans le pont.
 
 > **Heures fixes.** Le détecteur de la cage ne prend la main qu'après l'extinction du soir (**18:00**) et jusqu'à l'allumage du matin (**08:00**). En journée la lampe reste allumée, avec ou sans mouvement. Ces heures sont à changer en même temps que celles des règles d'allumage et d'extinction.

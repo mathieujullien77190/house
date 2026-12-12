@@ -10,24 +10,29 @@ Home est le premier onglet, celui sur lequel la WebApp s'ouvre. Il montre **la m
 - Un navigateur sans WebGL affiche « La vue 3D demande WebGL, que ce navigateur ne propose pas. »
 - Home reste chargée quand on va sur un autre onglet (cachée, sans rien relire) : en revenant, la scène et le point de vue sont restés les mêmes. Sur téléphone, la page d'une caméra et la télécommande de la TV remplacent tout l'écran ; en revenant de la télécommande, la scène est reconstruite.
 
-## Le bouton dans la scène
+## La barre au-dessus de la scène
 
-En bas à droite de la scène, une petite **icône ronde ↻** (« Réinitialiser la vue ») revient à la vue d'arrivée (de biais, depuis le jardin). Il n'y a plus de bouton « Vue du dessus ».
+Trois éléments, juste au-dessus de la vue 3D :
 
-## Les boutons au-dessus de la scène
+- **Éteindre toutes les lumières** : éteint toutes les lampes allumées de la maison **sauf celles de la volière** (les perruches ne sont jamais touchées). Un texte dit combien de lumières ont été éteintes (« Aucune lumière allumée » s'il n'y en avait pas).
+- **Je pars / Je reviens** : le même bouton que dans l'onglet Automatisations. « Je pars » éteint les lumières et les clims allumées (sauf la volière) en gardant ce qui était allumé ; « Je reviens » remet l'état d'avant le départ. Une fois parti, le bouton affiche « Je reviens » et se colore.
+- **État : présent / absent / vacances** : une pastille qui dit où en est la maison. « Vacances » si le mode vacances est actif, sinon « absent » après un « Je pars », sinon « présent ». Le mode vacances se règle dans l'onglet Automatisations.
 
-Sous le titre « La maison en 3D » :
+## Les boutons dans la scène
 
-| Bouton | Ce qu'il fait |
+Tous les boutons de la vue sont des **icônes rondes posées dans la scène, en colonne en haut à droite**, sur ordinateur comme sur téléphone. Passe le doigt ou la souris dessus (ou un appui long) pour lire leur nom. Une icône est **en couleur** quand son réglage est actif. Il n'y a plus de bouton « Vue du dessus ».
+
+| Icône | Ce qu'elle fait |
 |---|---|
-| Vue Matrix / Vue normale | passe en vue « fil de fer » (Matrix) puis revient à la vue normale ; sur téléphone, la scène s'ouvre en vue Matrix, sur ordinateur en vue normale |
-| Projets | montre ou cache ce qui est en projet et n'existe pas encore : la pergola et sa glycine, la terrasse en bois avec le salon de jardin et sa moustiquaire, et le mobilier de la chambre de Matou (lit, table de chevet, bureau, chaise, rideau). Bleu (montrés) à l'ouverture ; dans les deux vues. |
-| Champ des caméras | vue Matrix seulement : montre ou cache, devant chaque caméra, une pyramide bleue translucide qui dessine ce qu'elle voit (son angle de vue), arrêtée au sol, à la hauteur de la maison et aux limites du terrain (le côté intérieur des haies), avec un trait à chaque endroit où elle est coupée ; certaines s'arrêtent aussi à ce qui leur cache la vue : le portail devant les récupérateurs d'eau (et lui descend jusqu'au sol du portail, en contrebas), le salon de jardin à la maison et au cerisier, le pommier à la maison, le toit de la volière à la maison et au bout de la cage (pour elle, le champ va jusqu'à la limite de propriété à droite, par-dessus la haie), le pommier inversé au gros buisson ; les deux caméras de la volière n'en ont pas ; pratique pour voir ce qui est couvert et où deux caméras se recoupent. Elle traverse les murs et ne suit pas le zoom. Bleu quand il est montré ; éteint en revenant à la vue normale |
-| Légende | montre ou cache le nom des plantes du jardin ; vue normale seulement ; bleu quand elle est montrée |
+| ▦ Vue Matrix / Vue normale | passe en vue « fil de fer » (Matrix) puis revient à la vue normale ; sur téléphone, la scène s'ouvre en vue Matrix, sur ordinateur en vue normale |
+| ⚒ Projets | montre ou cache ce qui est en projet et n'existe pas encore : la pergola et sa glycine, la terrasse en bois avec le salon de jardin et sa moustiquaire, et le mobilier de la chambre de Matou (lit, table de chevet, bureau, chaise, rideau). Bleu (montrés) à l'ouverture ; dans les deux vues. |
+| ◔ Champ des caméras | vue Matrix seulement : montre ou cache, devant chaque caméra, une pyramide bleue translucide qui dessine ce qu'elle voit (son angle de vue), arrêtée au sol, à la hauteur de la maison et aux limites du terrain (le côté intérieur des haies), avec un trait à chaque endroit où elle est coupée ; certaines s'arrêtent aussi à ce qui leur cache la vue : le portail devant les récupérateurs d'eau (et lui descend jusqu'au sol du portail, en contrebas), le salon de jardin à la maison et au cerisier, le pommier à la maison, le toit de la volière à la maison et au bout de la cage (pour elle, le champ va jusqu'à la limite de propriété à droite, par-dessus la haie), le pommier inversé au gros buisson ; les deux caméras de la volière n'en ont pas ; pratique pour voir ce qui est couvert et où deux caméras se recoupent. Elle traverse les murs et ne suit pas le zoom. Bleu quand il est montré ; éteint en revenant à la vue normale |
+| ⓘ Légende | montre ou cache le nom des plantes du jardin ; vue normale seulement ; en couleur quand elle est montrée |
+| ⇄ Liaisons | vue Matrix seulement : chaque appui passe au groupe de traits suivant (rien, box, ESP32, Hue, box de la télé) ; le groupe montré s'écrit à côté de l'icône |
+| ☀ / ◐ Lumière | chaque appui passe de **Jour** (☀) à **Heure actuelle** (◐, en couleur) et inversement |
+| ↻ Réinitialiser la vue | revient à la vue d'arrivée (de biais, depuis le jardin) |
 
-À côté, un compte : « 3 lampes allumées sur 12 dans la pièce » (les lampes allumées et joignables, sur celles de la scène).
-
-Dessous, le choix **« Lumière »** :
+Le choix **« Lumière »** :
 
 - **Jour** (par défaut) : plein jour forcé, quels que soient l'heure, la météo et les volets ;
 - **Heure actuelle** : le jour qui entre vraiment par les vitres, d'après l'heure, le ciel et la part de vitre découverte par les volets ; la nuit, seules les lampes allumées éclairent. Le **soleil est à sa vraie place** pour la date et l’heure de l’ouverture de la page : les ombres dehors suivent donc la saison et l’heure (longues et basses en hiver, courtes et hautes en été). La position est prise **une seule fois, à l’ouverture** : les ombres n’évoluent pas avec l’heure, il faut recharger la page pour les remettre à jour. Avec « Jour », le soleil reste fixe.
@@ -40,8 +45,7 @@ La vue 3D montre les **câbles réseau de la maison** : d’un **rose tirant sur
 
 ## Se déplacer dans la scène
 
-Le rappel sous la scène dit : « Glisse (clic gauche ou clic molette) pour tourner, clic droit pour déplacer, molette (ou pincement) pour zoomer. »
-
+Il n'y a plus de titre, de compte des lampes ni de rappel de gestes autour de la scène : seulement la scène et ses icônes. Les gestes : glisser (clic gauche ou clic molette) pour tourner, clic droit pour déplacer, molette (ou pincement) pour zoomer, cliquer une ampoule ou la clim pour l'allumer ou l'éteindre, une caméra pour l'ouvrir, une fenêtre pour monter ou descendre son volet.
 - Souris : glisser avec le clic gauche (ou la molette enfoncée) pour tourner, clic droit pour déplacer, molette pour avancer vers le pointeur : d'un pas proportionnel à la distance de ce qui est sous lui (quelques crans pour traverser le jardin, un pas fin de près). Un clic sur le décor (ni lampe, ni appareil, ni fenêtre) en fait le centre de rotation : la vue glisse vers le point touché et tourne ensuite autour.
 - Doigts : glisser pour tourner, pincer pour zoomer. Au début du geste, la vue tourne et zoome autour de ce qui est au centre de l'écran : on peut s'approcher aussi près qu'on veut, sans butée.
 - Un appui qui glisse de plus de quelques pixels compte comme un déplacement, pas comme un clic.

@@ -7,7 +7,7 @@ description: Ajouter une prise Tapo P110 (mesure seule) à la maison. Trouve son
 
 Modèle : la prise du **bureau** (`DESK_HOST`, `/desk`, appareil `bureau`, source `desk`), copie de celle du **frigo** (`FRIDGE_HOST`, `/fridge`, `frigo`, `fridge`). Pour retrouver tous les points à toucher : `git show d2b63bb 1234ae1 b7dd144 90a3099` (frigo) et `grep -rn -i "desk" code/stack --include=*.ts --include=*.tsx --include=*.yml -l` (bureau).
 
-**Toujours en lecture seule** : jamais d'ordre marche / arrêt (couper une prise de mesure peut tout couper). Une prise commandée (comme celle du chauffage) est un autre travail.
+**Toujours en lecture seule** (seule exception, voulue par l'utilisateur le 12 déc 2026 : la prise du frigo a un `PUT /fridge {on}`, bouton « Frigo » du groupe Vacances) : jamais d'ordre marche / arrêt (couper une prise de mesure peut tout couper). Une prise commandée (comme celle du chauffage) est un autre travail.
 
 Demander à l'utilisateur seulement ce qu'on ne peut pas trouver : ce que la prise alimente (nom court et liste de ce qui est branché).
 

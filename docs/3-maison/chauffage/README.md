@@ -78,7 +78,7 @@ Rien n'est encore en place :
 | Module TIC pour le Linky | la puissance de toute la maison en direct, sans toucher au tableau |
 | Compteur d'eau | module radio chiffré : piste de l'index jour par jour du compte Veolia |
 
-> Jamais de coupure automatique prévue sur le frigo, le mini PC, le switch et la box : seulement la mesure et une alerte (par exemple un frigo resté à 0 W trop longtemps).
+> Jamais de coupure automatique prévue sur le frigo (son bouton « Frigo », dans les Automatisations, ne se commande qu'à la main), le mini PC, le switch et la box : seulement la mesure et une alerte (par exemple un frigo resté à 0 W trop longtemps).
 
 ---
 
