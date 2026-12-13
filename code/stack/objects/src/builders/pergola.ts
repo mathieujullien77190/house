@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { woodOf } from './branches'
 import { faceted } from './materials'
@@ -52,7 +53,7 @@ export const PERGOLA = pergolaSpec()
 export const PERGOLA_FRONT = PERGOLA.deep - PERGOLA.posts.rows[0]
 
 /** La pergola : six poteaux sur pieds d'acier, leurs chapeaux, les traverses par paires, les chevrons, les jambes de force et les fils. */
-export const buildPergola = ({ color = 0xc9a273, ...size }: PergolaSize & { color?: number } = {}): THREE.Group => {
+export const buildPergola = lib(({ color = 0xc9a273, ...size }: PergolaSize & { color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const wood = standard(woodTexture(color, 163), 0.8)
   const steel = standard(0x3a3d42, 0.5, 0.6)
@@ -86,14 +87,14 @@ export const buildPergola = ({ color = 0xc9a273, ...size }: PergolaSize & { colo
   // Aucun perchoir marqué : les oiseaux ne se posent pas sur la pergola (un projet, qu'on peut cacher).
   for (const x of wires.along) group.add(box(0.006, 0.006, wires.long, steel, x, top + 0.005, wires.at))
   return group
-}
+})
 
 /**
  * La glycine de la pergola, dans le repère de celle-ci : un seul pied, au poteau d'angle de devant, du côté des marches ; son tronc
  * s'enroule autour du poteau, puis ses sarments partent sur le dessus, chacun à sa longueur : elle gagne à peu près la moitié de la
  * pergola, mais par avancées inégales, pas en nappe. Les feuilles suivent les sarments, et dessous pendent des grappes de fleurs mauves.
  */
-export const wisteria = (seed: number, { spec = PERGOLA, amount = 1 }: { spec?: PergolaSpec; amount?: number } = {}): THREE.Group => {
+export const wisteria = lib((seed: number, { spec = PERGOLA, amount = 1 }: { spec?: PergolaSpec; amount?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x7a6f62, 0.95))
@@ -157,7 +158,7 @@ export const wisteria = (seed: number, { spec = PERGOLA, amount = 1 }: { spec?: 
   wood.grow(group)
   group.add(leaves, noShadow(clusters))
   return group
-}
+})
 
 /** La graine de la glycine de la maison. */
 const WISTERIA_SEED = 83
@@ -166,7 +167,7 @@ const WISTERIA_SEED = 83
  * La pergola et sa glycine. `wisteriaOn` faux : la pergola nue ; `amount` : la quantité de sarments (1 : ceux de la maison). `dress` habille la glycine avant qu'elle
  * soit posée sur la pergola (la scène y ajoute son nom de légende et son genre).
  */
-export const pergolaWithWisteria = ({
+export const pergolaWithWisteria = lib(({
   seed = WISTERIA_SEED,
   amount = 1,
   wisteriaOn = true,
@@ -176,4 +177,4 @@ export const pergolaWithWisteria = ({
   const pergola = buildPergola(options)
   if (wisteriaOn) pergola.add(dress(wisteria(seed, { spec: pergolaSpec(options), amount })))
   return pergola
-}
+})

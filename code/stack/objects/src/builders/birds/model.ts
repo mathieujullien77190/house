@@ -238,5 +238,7 @@ export const buildAnimated = (kind: AnimatedKind): AnimatedModel => {
     }
   }
   apply({ from: { clip: 'idle', t: 0 }, to: { clip: 'idle', t: 0 }, mix: 1, rest: 0 })
+  // La marque de la bibliothèque (`tag.ts`) : la vue 3D peut cacher les animaux avec les autres objets.
+  bird.traverse((child) => (child.userData.lib = true))
   return { bird, length, apply }
 }

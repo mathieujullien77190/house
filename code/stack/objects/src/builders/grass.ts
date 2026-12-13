@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { noShadow, seeded } from './primitives'
 
@@ -38,7 +39,7 @@ export const grassMaterial = (): THREE.MeshStandardMaterial => new THREE.MeshSta
 export const grassTint = (tint: THREE.Color, rand: () => number): THREE.Color => tint.setHSL(0.25 + rand() * 0.06, 0.4 + rand() * 0.2, 0.3 + rand() * 0.14)
 
 /** Des bouquets d'herbe en anneau autour d'un point (au pied de la souche) : `count` bouquets, de `from` à `to` m du point, `size` fois la taille d'un bouquet de la pelouse. */
-export const tuftsAround = (center: THREE.Vector3, count: number, from: number, to: number, size: number, seed: number): THREE.InstancedMesh => {
+export const tuftsAround = lib((center: THREE.Vector3, count: number, from: number, to: number, size: number, seed: number): THREE.InstancedMesh => {
   const rand = seeded(seed)
   const tufts = new THREE.InstancedMesh(tuftGeometry(), grassMaterial(), count)
   const [dummy, tint] = [new THREE.Object3D(), new THREE.Color()]
@@ -53,10 +54,10 @@ export const tuftsAround = (center: THREE.Vector3, count: number, from: number, 
     tufts.setColorAt(index, grassTint(tint, rand))
   }
   return noShadow(tufts)
-}
+})
 
 /** Des pâquerettes aux places données : une collerette blanche à plat et un cœur jaune (deux maillages). */
-export const daisies = (places: THREE.Vector3[], rand: () => number): THREE.InstancedMesh[] => {
+export const daisies = lib((places: THREE.Vector3[], rand: () => number): THREE.InstancedMesh[] => {
   const dummy = new THREE.Object3D()
   const petals = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.004, 8), new THREE.MeshStandardMaterial({ color: 0xfbfbf6, roughness: 0.8 }), places.length)
   const hearts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.008, 6, 4), new THREE.MeshStandardMaterial({ color: 0xf2c531, roughness: 0.7 }), places.length)
@@ -72,10 +73,10 @@ export const daisies = (places: THREE.Vector3[], rand: () => number): THREE.Inst
     hearts.setMatrixAt(index, dummy.matrix)
   })
   return [noShadow(petals), noShadow(hearts)]
-}
+})
 
 /** De petites fleurs de couleur (jaunes, violettes, roses, bleues) aux places données, un peu plus hautes que les pâquerettes. */
-export const wildBlooms = (places: THREE.Vector3[], rand: () => number): THREE.InstancedMesh => {
+export const wildBlooms = lib((places: THREE.Vector3[], rand: () => number): THREE.InstancedMesh => {
   const dummy = new THREE.Object3D()
   const blooms = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.017, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true }), places.length)
   const tints = [0xf0cf3a, 0x8f6fd6, 0xe58fb4, 0x6f9be0, 0xf0cf3a]
@@ -90,10 +91,10 @@ export const wildBlooms = (places: THREE.Vector3[], rand: () => number): THREE.I
     blooms.setColorAt(index, tint.setHex(tints[Math.floor(rand() * tints.length)]))
   })
   return noShadow(blooms)
-}
+})
 
 /** Un carré de pelouse de `side` m : des bouquets d'herbe semés au hasard et ses fleurs. */
-export const lawnPatch = ({ side = 1.5, tufts = 70, flowers = 24, seed = 97 }: { side?: number; tufts?: number; flowers?: number; seed?: number } = {}): THREE.Group => {
+export const lawnPatch = lib(({ side = 1.5, tufts = 70, flowers = 24, seed = 97 }: { side?: number; tufts?: number; flowers?: number; seed?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const at = (): THREE.Vector3 => new THREE.Vector3((rand() - 0.5) * side, 0, (rand() - 0.5) * side)
@@ -111,4 +112,15 @@ export const lawnPatch = ({ side = 1.5, tufts = 70, flowers = 24, seed = 97 }: {
   const spots = (count: number): THREE.Vector3[] => Array.from({ length: count }, at)
   group.add(noShadow(grass), ...daisies(spots(flowers), rand), wildBlooms(spots(Math.round(flowers / 2)), rand))
   return group
-}
+})
+
+/** Les bouquets d'herbe d'une pelouse, en un seul maillage, aux places données (position, orientation, taille), chacun de son vert. */
+export const grassField = lib((places: THREE.Matrix4[], rand: () => number): THREE.InstancedMesh => {
+  const tufts = new THREE.InstancedMesh(tuftGeometry(), grassMaterial(), places.length)
+  const tint = new THREE.Color()
+  places.forEach((matrix, index) => {
+    tufts.setMatrixAt(index, matrix)
+    tufts.setColorAt(index, grassTint(tint, rand))
+  })
+  return tufts
+})

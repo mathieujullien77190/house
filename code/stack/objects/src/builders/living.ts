@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { decorMaterials, type DecorMaterials } from './materials'
 import { box, cylinder } from './primitives'
@@ -5,7 +6,7 @@ import { box, cylinder } from './primitives'
 // Les meubles des pièces de vie, au-delà de `furniture.ts`. Origine au sol, au milieu du meuble.
 
 /** La table ronde (1,20 m) en vieux bois épais sur son pied de trois poutres croisées, serrées dans un nœud d'acier noir. */
-export const roundTable = (m: Pick<DecorMaterials, 'tableTop' | 'tableBeam' | 'black'> = decorMaterials()): THREE.Group => {
+export const roundTable = lib((m: Pick<DecorMaterials, 'tableTop' | 'tableBeam' | 'black'> = decorMaterials()): THREE.Group => {
   const group = new THREE.Group()
   group.add(cylinder(0.6, 0.6, 0.06, m.tableTop, 0, 0.745, 0, 48), cylinder(0.585, 0.57, 0.02, m.tableTop, 0, 0.705, 0, 48))
   const tilt = 0.72
@@ -25,7 +26,7 @@ export const roundTable = (m: Pick<DecorMaterials, 'tableTop' | 'tableBeam' | 'b
   knot.position.set(0, 0.35, 0)
   group.add(knot)
   return group
-}
+})
 
 export interface SideboardSize {
   width?: number
@@ -34,7 +35,7 @@ export interface SideboardSize {
 }
 
 /** Le buffet : une carcasse de métal noir sur quatre pieds, un plateau de vieux bois, trois portes à panneau de bois et deux carreaux de verre. La façade vers +x. */
-export const sideboard = (m: Pick<DecorMaterials, 'metal' | 'woodOld' | 'woodDark' | 'glass'> = decorMaterials(), { width = 1.4, depth = 0.4, height = 0.9 }: SideboardSize = {}): THREE.Group => {
+export const sideboard = lib((m: Pick<DecorMaterials, 'metal' | 'woodOld' | 'woodDark' | 'glass'> = decorMaterials(), { width = 1.4, depth = 0.4, height = 0.9 }: SideboardSize = {}): THREE.Group => {
   const group = new THREE.Group()
   group.add(box(depth, height - 0.1, width, m.metal, 0, 0.08 + (height - 0.1) / 2, 0))
   // Le plateau est fait en travers puis tourné d'un quart de tour : les veines du vieux bois suivent sa longueur.
@@ -50,10 +51,10 @@ export const sideboard = (m: Pick<DecorMaterials, 'metal' | 'woodOld' | 'woodDar
     for (const pane of [-1, 1]) group.add(box(0.01, 0.2, (door - 0.12) / 2, m.glass, front + 0.005, 0.73, doorZ + ((door - 0.1) / 4) * pane))
   }
   return group
-}
+})
 
 /** Le plateau de bois du bureau sur ses deux tréteaux : chacun de deux cadres en A reliés par un chapeau et deux tablettes. */
-export const trestleDesk = (m: Pick<DecorMaterials, 'woodLight' | 'woodDark'> = decorMaterials()): THREE.Group => {
+export const trestleDesk = lib((m: Pick<DecorMaterials, 'woodLight' | 'woodDark'> = decorMaterials()): THREE.Group => {
   const group = new THREE.Group()
   group.add(box(1.7, 0.04, 0.68, m.woodLight, 0, 0.75, 0))
   const legTall = 0.71
@@ -77,4 +78,4 @@ export const trestleDesk = (m: Pick<DecorMaterials, 'woodLight' | 'woodDark'> = 
     group.add(trestle)
   }
   return group
-}
+})

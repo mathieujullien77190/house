@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { box, noShadow, standard, woodTexture } from './primitives'
 
@@ -60,7 +61,7 @@ const plankWood = (color: number): THREE.MeshStandardMaterial => standard(woodTe
 const earth = (): THREE.MeshStandardMaterial => standard(0x3b2a20, 1)
 
 /** Le bac ordinaire du potager, coiffé de bois grisé par le temps. */
-export const raisedBed = ({
+export const raisedBed = lib(({
   alongX = 1.8,
   alongZ = 1,
   tall = 0.45,
@@ -69,7 +70,7 @@ export const raisedBed = ({
   wood = plankWood(color),
   top = standard(woodTexture(0xd9d4c8, 229), 0.9),
   soil = earth(),
-}: BedOptions = {}): THREE.Group => bed(false, { alongX, alongZ, tall, dark, wood, top, soil })
+}: BedOptions = {}): THREE.Group => bed(false, { alongX, alongZ, tall, dark, wood, top, soil }))
 
 /** Le grand bac à treille : sa taille, et sa treille (m, depuis le fond du bac). */
 export const TRELLIS_BED = {
@@ -87,7 +88,7 @@ export const TRELLIS_BED = {
  * Le grand bac à treille (la maison en a deux, identiques) : le grand bac, deux poteaux plantés aux coins du côté +x, chacun avec deux bras (une paire de lames qui
  * le prend en sandwich) qui avancent au-dessus du bac, soutenus par des jambes de force, et des fers à béton gris d'un bras à l'autre.
  */
-export const trellisBed = ({
+export const trellisBed = lib(({
   color = 0xc9a273,
   wood = plankWood(color),
   soil = earth(),
@@ -110,18 +111,18 @@ export const trellisBed = ({
   }
   for (const y of levels) for (const out of outs) group.add(noShadow(box(0.012, 0.012, zB - zA + 0.1, rebar, postX - out, y + 0.011, (zA + zB) / 2)))
   return group
-}
+})
 
 /** Un panneau de grillage : des fils en long et en travers, debout dans le plan y-z, son bas à l'origine du groupe rendu (on le penche ensuite). */
-export const wirePanel = (long: number, tall: number, pitchLong: number, pitchTall: number, thick: number, material: THREE.Material): THREE.Group => {
+export const wirePanel = lib((long: number, tall: number, pitchLong: number, pitchTall: number, thick: number, material: THREE.Material): THREE.Group => {
   const panel = new THREE.Group()
   for (let y = 0; y <= tall + 0.001; y += pitchTall) panel.add(box(thick, thick, long, material, 0, y, 0))
   for (let z = -long / 2; z <= long / 2 + 0.001; z += pitchLong) panel.add(box(thick, tall, thick, material, 0, tall / 2, z))
   return panel
-}
+})
 
 /** Le treillis en chapelle : deux panneaux de fers rouillés penchés l'un vers l'autre, au-dessus d'un long bac. L'origine est le dessus du bac. */
-export const rebarTunnel = ({ long = 2.4, tall = 1.3, color = 0x7a4a32 }: { long?: number; tall?: number; color?: number } = {}): THREE.Group => {
+export const rebarTunnel = lib(({ long = 2.4, tall = 1.3, color = 0x7a4a32 }: { long?: number; tall?: number; color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const rust = standard(color, 0.8, 0.3)
   for (const side of [-1, 1]) {
@@ -131,4 +132,4 @@ export const rebarTunnel = ({ long = 2.4, tall = 1.3, color = 0x7a4a32 }: { long
     group.add(panel)
   }
   return group
-}
+})

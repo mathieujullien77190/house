@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { Mesh, MeshBasicMaterial, Object3D } from 'three'
 import { stubCanvasContext } from '@/test/canvas'
 import * as glb from '@/gallery/scene/exportGlb'
 import { createViewer } from '@/gallery/scene/viewer'
@@ -29,7 +30,7 @@ beforeEach(async () => {
 describe('la galerie', () => {
   it('liste les objets par rayon, les animaux en premier et dépliés, et montre le premier, avec sa taille', () => {
     const { unmount } = render(<App />)
-    const categories = ['Animaux', 'Cuisine', 'Salon', 'Chambres', 'Luminaires', 'Décoration', 'Maison', 'Jardin', 'Plantes']
+    const categories = ['Animaux', 'Cuisine', 'Domotique', 'Salon', 'Chambres', 'Luminaires', 'Décoration', 'Maison', 'Jardin', 'Potager', 'Plantes']
     const headers = screen.getAllByRole('button').filter((item) => item.hasAttribute('aria-expanded'))
     expect(headers.map((item) => item.textContent?.slice(0, -1))).toEqual(categories)
     expect(headers.map((item) => item.getAttribute('aria-expanded'))).toEqual(['true', ...categories.slice(1).map(() => 'false')])
@@ -44,15 +45,15 @@ describe('la galerie', () => {
 
   it('un rayon se déplie et se replie', () => {
     render(<App />)
-    unfold('Maison')
+    unfold('Domotique')
     expect(button('Caméra Reolink')).toBeInTheDocument()
-    unfold('Maison')
+    unfold('Domotique')
     expect(screen.queryByRole('button', { name: 'Caméra Reolink' })).not.toBeInTheDocument()
   })
 
   it('un réglage reconstruit l’objet sans déplacer la vue ; « Réinitialiser » revient au départ', () => {
     render(<App />)
-    pick('Maison', 'Caméra Reolink')
+    pick('Domotique', 'Caméra Reolink')
     fireEvent.change(control('Couleur'), { target: { value: '#112233' } })
     expect(control('Couleur')).toHaveValue('#112233')
     expect(viewer.show.mock.calls.at(-1)?.[1]).toBe(false)
@@ -72,8 +73,28 @@ describe('la galerie', () => {
     fireEvent.change(control('Modèle'), { target: { value: 'double' } })
     expect(control('Modèle')).toHaveValue('double')
     // Un objet sans réglage n'a rien à réinitialiser.
-    pick('Cuisine', 'Répéteur WiFi')
+    pick('Domotique', 'Répéteur WiFi')
     expect(screen.queryByRole('button', { name: 'Réinitialiser' })).not.toBeInTheDocument()
+  })
+
+  it('en Matrix, le fond est noir et un appareil connecté est en blanc plein, pas les autres objets', () => {
+    render(<App />)
+    const host = vi.mocked(createViewer).mock.calls[0][0]
+    const fill = () => {
+      const colors: number[] = []
+      ;(viewer.show.mock.calls.at(-1)![0] as Object3D).traverse((child) => {
+        if ((child as Mesh).isMesh) colors.push(((child as Mesh).material as MeshBasicMaterial).color.getHex())
+      })
+      return [...new Set(colors)]
+    }
+    fireEvent.change(control('Affichage'), { target: { value: 'matrix' } })
+    expect(host.style.background).toBe('rgb(5, 7, 10)')
+    pick('Domotique', 'Pont Hue')
+    expect(fill()).toEqual([0xffffff])
+    pick('Salon', 'Pouf')
+    expect(fill()).toEqual([0x05070a])
+    fireEvent.change(control('Affichage'), { target: { value: 'textured' } })
+    expect(host.style.background).toBe('')
   })
 
   it('un animal se met en pause et change de vitesse', () => {

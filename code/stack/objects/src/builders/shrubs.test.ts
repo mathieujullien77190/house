@@ -36,8 +36,8 @@ describe('fern', () => {
       expect(min.y).toBeGreaterThan(-0.01)
       expect(max.y).toBeLessThan(0.5)
     }
-    // Aucune marque : ses lames sont fondues avec le reste de la scène.
-    expect(plant.userData).toEqual({})
+    // Aucune marque hors celle de la bibliothèque : ses lames sont fondues avec le reste de la scène.
+    expect(plant.userData).toEqual({ lib: true })
   })
 
   it('la même graine donne la même fougère, une autre une fougère différente', () => {

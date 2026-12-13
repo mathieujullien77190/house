@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { box, fused, seeded, standard, woodTexture } from './primitives'
 
@@ -8,7 +9,7 @@ export const chromeMaterial = (): THREE.MeshStandardMaterial => standard(0xd5d8d
 export const darkPlastic = (): THREE.MeshStandardMaterial => standard(0x17181b, 0.5)
 
 /** Le four à micro-ondes : porte vitrée sombre et bandeau de commandes. */
-export const microwave = ({ color = 0xf1f1ee }: { color?: number } = {}): THREE.Group => {
+export const microwave = lib(({ color = 0xf1f1ee }: { color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const ovenWhite = standard(color, 0.45)
   group.add(box(0.36, 0.28, 0.48, ovenWhite, 0, 0.15, 0))
@@ -16,13 +17,13 @@ export const microwave = ({ color = 0xf1f1ee }: { color?: number } = {}): THREE.
   group.add(box(0.006, 0.03, 0.07, standard(0x2a2d31, 0.4), -0.183, 0.23, 0.17))
   group.add(box(0.012, 0.05, 0.05, standard(0xc9cbcc, 0.4, 0.3), -0.186, 0.1, 0.17))
   return group
-}
+})
 
 /**
  * Le répéteur WiFi TP-Link : un petit boîtier blanc, ses deux antennes et un voyant vert. Marqué `userData.wifiExtender` (la box y tire un trait WiFi en vue Matrix)
  * et `userData.solid` (blanc plein en vue Matrix). L'origine est le dessous du boîtier.
  */
-export const wifiExtender = (): THREE.Group => {
+export const wifiExtender = lib((): THREE.Group => {
   const extender = new THREE.Group()
   extender.userData.wifiExtender = true
   extender.userData.solid = true
@@ -33,10 +34,10 @@ export const wifiExtender = (): THREE.Group => {
   extender.add(body)
   extender.add(box(0.003, 0.006, 0.02, new THREE.MeshBasicMaterial({ color: 0x35d06a }), -0.032, 0.08, 0))
   return extender
-}
+})
 
 /** Le grille-pain chromé : deux fentes, sa grille relevée. `color` : la teinte de sa carrosserie (au lieu du chrome donné). */
-export const toaster = ({ color, chrome = chromeMaterial(), dark = darkPlastic() }: { color?: number; chrome?: THREE.Material; dark?: THREE.Material } = {}): THREE.Group => {
+export const toaster = lib(({ color, chrome = chromeMaterial(), dark = darkPlastic() }: { color?: number; chrome?: THREE.Material; dark?: THREE.Material } = {}): THREE.Group => {
   const group = new THREE.Group()
   const shell = color === undefined ? chrome : standard(color, 0.15, 0.9)
   group.add(box(0.26, 0.17, 0.16, shell, 0, 0.095, 0), box(0.24, 0.01, 0.14, dark, 0, 0.005, 0))
@@ -44,10 +45,10 @@ export const toaster = ({ color, chrome = chromeMaterial(), dark = darkPlastic()
   for (const side of [-1, 1]) group.add(box(0.004, 0.07, 0.004, shell, side * 0.09, 0.215, 0))
   group.add(box(0.19, 0.004, 0.09, shell, 0, 0.25, 0), box(0.012, 0.03, 0.03, dark, -0.135, 0.12, 0))
   return group
-}
+})
 
 /** La bouilloire en poire (rouge) sur son socle noir, couvercle chromé, bouton et bec. Son anse est à part (`kettleHandle`). */
-export const kettle = ({ color = 0xa8202b, chrome = chromeMaterial(), dark = darkPlastic() }: { color?: number; chrome?: THREE.Material; dark?: THREE.Material } = {}): THREE.Group => {
+export const kettle = lib(({ color = 0xa8202b, chrome = chromeMaterial(), dark = darkPlastic() }: { color?: number; chrome?: THREE.Material; dark?: THREE.Material } = {}): THREE.Group => {
   const group = new THREE.Group()
   const red = standard(color, 0.3, 0.3)
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.085, 0.17, 24), red)
@@ -62,27 +63,27 @@ export const kettle = ({ color = 0xa8202b, chrome = chromeMaterial(), dark = dar
   spout.rotation.z = 0.5
   group.add(body, base, lid, knob, spout)
   return group
-}
+})
 
 /** L'anse de la bouilloire : un arc noir du haut au bas du corps. */
-export const kettleHandle = ({ dark = darkPlastic() }: { dark?: THREE.Material } = {}): THREE.Group => {
+export const kettleHandle = lib(({ dark = darkPlastic() }: { dark?: THREE.Material } = {}): THREE.Group => {
   const group = new THREE.Group()
   group.add(box(0.012, 0.13, 0.018, dark, -0.115, 0.11, 0), box(0.06, 0.012, 0.018, dark, -0.085, 0.175, 0), box(0.04, 0.012, 0.018, dark, -0.097, 0.045, 0))
   return group
-}
+})
 
 /** La grande planche à découper en bois clair, à rigole. */
-export const cuttingBoard = ({ color = 0xd9b98a }: { color?: number } = {}): THREE.Group => {
+export const cuttingBoard = lib(({ color = 0xd9b98a }: { color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const boardWood = standard(woodTexture(color, 67), 0.75)
   group.add(box(0.46, 0.018, 0.4, boardWood, 0, 0.009, 0))
   const groove = standard(0xb89766, 0.85)
   for (const side of [-1, 1]) group.add(box(0.008, 0.002, 0.33, groove, side * 0.2, 0.0185, 0), box(0.4, 0.002, 0.008, groove, 0, 0.0185, side * 0.165))
   return group
-}
+})
 
 /** Le plateau de bois carré qui porte la lavande dans son pot gris et un panier d'osier aux bananes. `seed` : le tirage des brins de lavande. */
-export const cornerTray = ({ seed = 91 }: { seed?: number } = {}): THREE.Group => {
+export const cornerTray = lib(({ seed = 91 }: { seed?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const trayWood = standard(woodTexture(0xa87040, 83), 0.6)
   const osier = standard(0xc9a56b, 0.9)
@@ -125,13 +126,13 @@ export const cornerTray = ({ seed = 91 }: { seed?: number } = {}): THREE.Group =
     group.add(fruit)
   }
   return group
-}
+})
 
 /**
  * Le coin du plan de travail : le bloc à couteaux en bambou (cinq manches d'inox), le présentoir incliné de douze pots à épices sur son tapis noir, le rouleau
  * d'essuie-tout debout dans son plateau vert, et le pot carré en bambou des ustensiles (fouet, spatule grise, écumoire). L'origine est le coin des deux murs.
  */
-export const barCorner = ({ dark = darkPlastic() }: { dark?: THREE.Material } = {}): THREE.Group => {
+export const barCorner = lib(({ dark = darkPlastic() }: { dark?: THREE.Material } = {}): THREE.Group => {
   const group = new THREE.Group()
   const bamboo = standard(woodTexture(0xc9995a, 71), 0.6)
   const inox = standard(0xb9bcc0, 0.3, 0.8)
@@ -174,4 +175,4 @@ export const barCorner = ({ dark = darkPlastic() }: { dark?: THREE.Material } = 
   skimmer.rotation.z = -0.6
   group.add(skimmer)
   return group
-}
+})

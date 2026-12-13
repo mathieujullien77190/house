@@ -1,10 +1,11 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { piecesOf, tuftsOf, woodOf } from './branches'
 import { faceted } from './materials'
 import { noShadow, seeded } from './primitives'
 
 /** Une fougère : une touffe de frondes plates qui partent du cœur, montent, s'arquent et retombent tout autour, de plus en plus étroites. */
-export const fern = (seed: number): THREE.Group => {
+export const fern = lib((seed: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   // Les lames d'un même vert font un seul maillage.
@@ -46,10 +47,10 @@ export const fern = (seed: number): THREE.Group => {
   }
   for (const green of greens) green.grow(group)
   return group
-}
+})
 
 /** Un oranger du Mexique, encore petit : une boule basse de feuilles luisantes, vert vif, piquée de quelques fleurs blanches. */
-export const choisya = (seed: number): THREE.Group => {
+export const choisya = lib((seed: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   // Un maillage par vert pour les feuilles, un pour les fleurs.
@@ -69,10 +70,10 @@ export const choisya = (seed: number): THREE.Group => {
   greens.grow(group)
   white.grow(group)
   return group
-}
+})
 
 /** Un petit buis, de la taille d'un jeune oranger du Mexique (40 cm) : une boule taillée, serrée, de toutes petites feuilles vert sombre. */
-export const boxwood = (seed: number): THREE.Group => {
+export const boxwood = lib((seed: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const greens = tuftsOf([0x2f5f2c, 0x3a6e33, 0x284f26].map((color) => faceted(color, 0.7)))
@@ -85,10 +86,10 @@ export const boxwood = (seed: number): THREE.Group => {
   }
   greens.grow(group)
   return group
-}
+})
 
 /** Un hortensia : un buisson rond de feuilles vertes, et dessus de grosses boules de fleurs, roses et bleues. */
-export const hydrangea = (seed: number): THREE.Group => {
+export const hydrangea = lib((seed: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   // Un maillage par vert pour les feuilles, un par teinte pour les boules de fleurs (plus rondes : un caillou plus fin).
@@ -111,14 +112,14 @@ export const hydrangea = (seed: number): THREE.Group => {
   greens.grow(group)
   blooms.grow(group)
   return group
-}
+})
 
 /**
  * Un buisson de cette hauteur, étiré sur cette longueur (le long de z) : une masse allongée de touffes de feuilles, pas très serrées (on
  * voit ses tiges au travers), sur une rangée de tiges ; avec `bloom`, il est piqué de fleurs de cette couleur, surtout en haut.
  * `seed` fixe le hasard.
  */
-export const bush = (seed: number, height: number, long: number, bloom?: number): THREE.Group => {
+export const bush = lib((seed: number, height: number, long: number, bloom?: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   // Un maillage par vert pour les feuilles, un pour les tiges, un pour les fleurs.
@@ -150,14 +151,14 @@ export const bush = (seed: number, height: number, long: number, bloom?: number)
   greens.grow(group)
   flowers?.grow(group)
   return group
-}
+})
 
 /**
  * Un massif de grandes fleurs, au pied d'un arbre : des tiges droites de cette hauteur à peu près, semées dans un rond de ce rayon, chacune
  * avec deux feuilles et, en haut, sa fleur de cette couleur. Trois maillages (tiges, feuilles, fleurs). `seed` fixe le hasard ; `keep` écarte les places où rien ne pousse.
  * Trop fin pour porter une ombre.
  */
-export const flowerPatch = (seed: number, radius: number, height: number, color: number, keep: (x: number, z: number) => boolean = () => true, tries = 45): THREE.Group => {
+export const flowerPatch = lib((seed: number, radius: number, height: number, color: number, keep: (x: number, z: number) => boolean = () => true, tries = 45): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   // Les pieds : tirés dans le rond, sauf là où il ne pousse rien (`keep` : la place est-elle bonne, dans le repère du massif).
@@ -198,14 +199,14 @@ export const flowerPatch = (seed: number, radius: number, height: number, color:
   }
   group.add(noShadow(stems), noShadow(leaves), noShadow(blooms))
   return group
-}
+})
 
 /**
  * Un conifère jamais taillé, pris dans une haie qui court le long de z : un tronc nu jusqu'à 1 m, puis une masse de touffes sombres, à peine
  * plus étroite en haut, étirée le long de la haie ; au-dessus de `over` (m), des branches partent vers −x (par-dessus la cage) avec leurs touffes.
  * `tall` : sa hauteur (m). `mingle` : jusqu'où ses branches s'allongent le long de la haie, vers −z, pour se mêler à l'arbre voisin (m).
  */
-export const wildConifer = (seed: number, tall: number, over: number, mingle: number): THREE.Group => {
+export const wildConifer = lib((seed: number, tall: number, over: number, mingle: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x4a3a2c, 0.95))
@@ -242,10 +243,10 @@ export const wildConifer = (seed: number, tall: number, over: number, mingle: nu
   wood.grow(group)
   greens.grow(group)
   return group
-}
+})
 
 /** Un arbre à feuilles claires pris dans une haie : un tronc nu, quelques branches qui s'écartent, et une couronne haute de touffes vert tendre. `tall` : sa hauteur (m). */
-export const paleTree = (seed: number, tall: number): THREE.Group => {
+export const paleTree = lib((seed: number, tall: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x6a5a48, 0.95))
@@ -269,14 +270,14 @@ export const paleTree = (seed: number, tall: number): THREE.Group => {
   wood.grow(group)
   greens.grow(group)
   return group
-}
+})
 
 /**
  * Un romarin touffu : une touffe qui part de l'intérieur (un cœur dense, au pied) et file vers l'extérieur : une quinzaine de tiges ligneuses
  * rayonnent du centre, montent puis s'arquent vers le dehors, de plus en plus garnies de touffes d'aiguilles sombres vers le bout, où se
  * trouvent de petites fleurs bleu pâle.
  */
-export const rosemary = (seed: number): THREE.Group => {
+export const rosemary = lib((seed: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x5b4a38, 0.95))
@@ -313,4 +314,4 @@ export const rosemary = (seed: number): THREE.Group => {
   greens.grow(group)
   blue.grow(group)
   return group
-}
+})

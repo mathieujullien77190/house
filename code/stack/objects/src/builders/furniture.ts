@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { livingMaterials } from './materials'
 import type { LivingMaterials } from './materials'
@@ -7,7 +8,7 @@ import { box, cylinder, seeded, standard } from './primitives'
 // d'un meuble à l'autre ; `color` change la teinte de l'objet seul.
 
 /** Un canapé d'angle marron : le corps de 2,2 m (dossier, accoudoirs, deux assises), une méridienne, trois coussins de dossier, et trois coussins (deux orange, un rouge). */
-export const sofa = (m: Pick<LivingMaterials, 'sofa' | 'orange' | 'red'> = livingMaterials(), { color }: { color?: number } = {}): THREE.Group => {
+export const sofa = lib((m: Pick<LivingMaterials, 'sofa' | 'orange' | 'red'> = livingMaterials(), { color }: { color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const cover = color === undefined ? m.sofa : standard(color, 0.95)
   const width = 2.2
@@ -48,16 +49,29 @@ export const sofa = (m: Pick<LivingMaterials, 'sofa' | 'orange' | 'red'> = livin
   group.add(box(chaise.width, 0.42, chaise.length, cover, chaiseX, 0.21, chaiseZ))
   group.add(box(chaiseSeat.width, 0.15, chaise.length + 0.52, cover, chaiseSeat.x, 0.495, chaiseZ - 0.19))
   return group
-}
+})
 
 /** La table basse : un plateau de vieux bois dans un cadre d'acier, une étagère en bas, et dessus un ordinateur portable ouvert (l'écran côté +z). */
-export const coffeeTable = (m: Pick<LivingMaterials, 'woodOld' | 'woodDark' | 'metal' | 'black'> = livingMaterials(), { laptopOn = true }: { laptopOn?: boolean } = {}): THREE.Group => {
+export const coffeeTable = lib((m: Pick<LivingMaterials, 'woodOld' | 'woodDark' | 'metal' | 'black'> = livingMaterials(), { laptopOn = true }: { laptopOn?: boolean } = {}): THREE.Group => {
   const group = new THREE.Group()
-  group.add(box(1.3, 0.05, 0.6, m.woodOld, 0, 0.42, 0))
-  group.add(box(1.3, 0.03, 0.04, m.metal, 0, 0.4, 0.3))
-  group.add(box(1.3, 0.03, 0.04, m.metal, 0, 0.4, -0.3))
-  group.add(box(1.14, 0.03, 0.46, m.woodDark, 0, 0.14, 0))
-  for (const x of [-0.6, 0.6]) for (const z of [-0.26, 0.26]) group.add(box(0.04, 0.4, 0.04, m.metal, x, 0.2, z))
+  // Le plateau : six planches de vieux bois dans le sens de la longueur, avec leurs nœuds sombres, serties dans un cadre d'acier.
+  for (let plank = 0; plank < 6; plank += 1) group.add(box(1.24, 0.02, 0.088, m.woodOld, 0, 0.434, -0.225 + plank * 0.09))
+  const knot = seeded(131)
+  for (let spot = 0; spot < 14; spot += 1) {
+    const mark = cylinder(0.008 + knot() * 0.014, 0.008 + knot() * 0.014, 0.001, m.woodDark, (knot() - 0.5) * 1.16, 0.4445, (knot() - 0.5) * 0.5, 9)
+    mark.scale.x = 2 + knot() * 2
+    group.add(mark)
+  }
+  for (const side of [-1, 1]) group.add(box(1.3, 0.04, 0.03, m.metal, 0, 0.427, side * 0.285), box(0.03, 0.04, 0.54, m.metal, side * 0.635, 0.427, 0))
+  // À chaque coin, un pied en fer plat plié en U : la branche du coin, inclinée vers l'intérieur, son talon au sol et la branche droite.
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const slanted = box(0.014, 0.41, 0.06, m.metal, x * 0.62, 0.204, z * 0.27)
+    slanted.rotation.z = -x * 0.07
+    group.add(slanted, box(0.11, 0.014, 0.06, m.metal, x * 0.553, 0.007, z * 0.27), box(0.014, 0.41, 0.06, m.metal, x * 0.5, 0.205, z * 0.27))
+  }
+  // L'étagère du bas : un cadre de cornière et des lattes de bois sombre, à claire-voie.
+  for (const side of [-1, 1]) group.add(box(1.2, 0.028, 0.016, m.metal, 0, 0.15, side * 0.248), box(0.016, 0.028, 0.48, m.metal, side * 0.49, 0.15, 0))
+  for (let slat = 0; slat < 5; slat += 1) group.add(box(0.98, 0.016, 0.078, m.woodDark, 0, 0.154, -0.192 + slat * 0.096))
   if (!laptopOn) return group
   // Le portable ouvert : un socle plat gris (32 × 22 cm, son clavier sombre) et un écran incliné vers l'arrière, la dalle sombre tournée vers +z. Marqué `userData.laptop` (relié à la box par le WiFi) et `userData.solid` (blanc plein en vue Matrix).
   const laptop = new THREE.Group()
@@ -72,13 +86,13 @@ export const coffeeTable = (m: Pick<LivingMaterials, 'woodOld' | 'woodDark' | 'm
   laptop.add(lid)
   group.add(laptop)
   return group
-}
+})
 
 /**
  * Le fauteuil colonial : un châssis bas en bois sombre sur patins, une assise et un dossier incliné en cuir brun patiné
  * (le dossier dans son cadre de bois), et deux accoudoirs cintrés qui partent du dossier et retombent en boucle jusqu'au patin.
  */
-export const armchair = (m: Pick<LivingMaterials, 'leather' | 'woodDark'> = livingMaterials(), { color }: { color?: number } = {}): THREE.Group => {
+export const armchair = lib((m: Pick<LivingMaterials, 'leather' | 'woodDark'> = livingMaterials(), { color }: { color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const leather = color === undefined ? m.leather : standard(color, 0.5)
   // L'assise et son châssis : deux patins, une ceinture basse, le coussin de cuir.
@@ -102,13 +116,13 @@ export const armchair = (m: Pick<LivingMaterials, 'leather' | 'woodDark'> = livi
     group.add(loop)
   }
   return group
-}
+})
 
 /**
  * La chaise paillée de la cuisine, en bois foncé : assise en paille tressée (quatre triangles vers le centre) dans un cadre, pieds avant sabre,
  * montants arrière inclinés, traverse haute chantournée, trois barreaux en éventail, traverse basse et barreaux entre les pieds.
  */
-export const strawChair = (m: Pick<LivingMaterials, 'woodDark'> = livingMaterials(), { color }: { color?: number } = {}): THREE.Group => {
+export const strawChair = lib((m: Pick<LivingMaterials, 'woodDark'> = livingMaterials(), { color }: { color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const wood = color === undefined ? m.woodDark : standard(color, 0.6)
   const seatY = 0.45
@@ -141,10 +155,10 @@ export const strawChair = (m: Pick<LivingMaterials, 'woodDark'> = livingMaterial
     group.add(bar)
   }
   return group
-}
+})
 
 /** Une chaise de salle à manger : coque rembourrée de tissu (assise épaisse, dossier enveloppant incliné), sur un fût et quatre pieds d'acier noir en étoile. `material` : son tissu. */
-export const diningChair = (m: Pick<LivingMaterials, 'chairOrange' | 'black'> = livingMaterials(), { material = m.chairOrange, color }: { material?: THREE.Material; color?: number } = {}): THREE.Group => {
+export const diningChair = lib((m: Pick<LivingMaterials, 'chairOrange' | 'black'> = livingMaterials(), { material = m.chairOrange, color }: { material?: THREE.Material; color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const fabric = color === undefined ? material : standard(color, 0.85)
   group.add(box(0.48, 0.09, 0.46, fabric, 0, 0.47, 0.01))
@@ -168,13 +182,13 @@ export const diningChair = (m: Pick<LivingMaterials, 'chairOrange' | 'black'> = 
     group.add(pivot)
   }
   return group
-}
+})
 
 /**
  * Le frigo noir, sa façade (vers -x) couverte d'aimants colorés. Sur une prise connectée : marqué (`userData.fridge`, blanc en vue Matrix, trait WiFi de la box).
  * `magnets` : leur nombre ; `seed` : leur tirage.
  */
-export const fridge = (m: Pick<LivingMaterials, 'black' | 'metal'> = livingMaterials(), { magnets = 18, seed = 44 }: { magnets?: number; seed?: number } = {}): THREE.Group => {
+export const fridge = lib((m: Pick<LivingMaterials, 'black' | 'metal'> = livingMaterials(), { magnets = 18, seed = 44 }: { magnets?: number; seed?: number } = {}): THREE.Group => {
   const body = new THREE.Group()
   body.userData.fridge = true
   body.userData.solid = true
@@ -186,4 +200,4 @@ export const fridge = (m: Pick<LivingMaterials, 'black' | 'metal'> = livingMater
     body.add(box(0.005, 0.06 + draw() * 0.04, 0.06 + draw() * 0.04, standard(color, 0.7), -0.303, 0.8 + draw() * 0.95, -0.24 + draw() * 0.48))
   }
   return body
-}
+})

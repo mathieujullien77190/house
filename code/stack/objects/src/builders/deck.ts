@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { box, standard } from './primitives'
 
@@ -24,7 +25,7 @@ export interface IpeDeckOptions {
  * La terrasse en ipé : des lattes de 3 m bout à bout aux joints décalés d'une rangée à l'autre, une planche de rive tout autour jusqu'au sol, sur le dessus une planche
  * de 14 cm coupée en onglet aux angles, un coin qui avance, le carré d'un arbre et une marche. Les valeurs par défaut sont celles de la maison (6,34 × 4 m).
  */
-export const ipeDeck = ({
+export const ipeDeck = lib(({
   from = 0,
   to = 6.34,
   far = 0,
@@ -138,4 +139,15 @@ export const ipeDeck = ({
   const stepBoard = (step.tread - 2 * slat.gap) / 3
   for (let line = 0; line < 3; line += 1) group.add(box(stepTo - from, slat.thick, stepBoard, ipeWood, middle, step.top - slat.thick / 2, far - 0.025 - stepBoard / 2 - line * (stepBoard + slat.gap)))
   return group
-}
+})
+
+/** Le bac de l'arbre : quatre planches de bois autour d'un carré et de la terre dedans. Origine au milieu, au pied ; `half` : son demi-côté intérieur. */
+export const treeBox = lib((m: { wood?: THREE.Material; soil?: THREE.Material } = {}, { half = 0.5, tall = 0.6 }: { half?: number; tall?: number } = {}): THREE.Group => {
+  const wood = m.wood ?? standard(0xc9a273, 0.85)
+  const soil = m.soil ?? standard(0x3b2a20, 1)
+  const group = new THREE.Group()
+  for (const side of [-1, 1])
+    group.add(box(half * 2 + 0.06, tall, 0.03, wood, 0, tall / 2, side * (half + 0.015)), box(0.03, tall, half * 2, wood, side * (half + 0.015), tall / 2, 0))
+  group.add(box(half * 2, 0.02, half * 2, soil, 0, tall - 0.03, 0))
+  return group
+})

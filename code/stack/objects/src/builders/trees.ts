@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { faceted } from './materials'
 import { seeded } from './primitives'
@@ -21,7 +22,7 @@ export const cherryTrunk = (seed: number): THREE.Vector3 => {
   return knee.lerp(fork, 0.5)
 }
 
-export const cherryTree = (seed: number, apple = false, prune: (at: THREE.Vector3) => boolean = () => false): THREE.Group => {
+export const cherryTree = lib((seed: number, apple = false, prune: (at: THREE.Vector3) => boolean = () => false): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const greens = [0x4f8a3a, 0x5f9a44, 0x437a34].map((color) => faceted(color, 0.9))
@@ -144,14 +145,14 @@ export const cherryTree = (seed: number, apple = false, prune: (at: THREE.Vector
     group.add(berriesOf(cherries, 0.02, 0xb3122a))
   }
   return group
-}
+})
 
 /**
  * Un prunus à feuillage bordeaux, à facettes : un tronc qui se sépare tôt en deux charpentières bien écartées, chacune avec son bouquet de
  * branches, et rien entre les deux. Un feuillage léger : de petites touffes espacées, chacune sur sa brindille. `seed` fixe le hasard.
  * Il n'a pas de fleurs.
  */
-export const prunusTree = (seed: number): THREE.Group => {
+export const prunusTree = lib((seed: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x3f2c2a, 0.95))
@@ -190,14 +191,14 @@ export const prunusTree = (seed: number): THREE.Group => {
   wood.grow(group)
   crown.grow(group)
   return group
-}
+})
 
 /**
  * L'arbre du coin : il a pris la forme de l'angle où il pousse. Vu de dessus, sa masse est un triangle : deux flancs droits le long des
  * deux murets (l'angle droit à l'origine, un flanc vers −x, l'autre vers +z) et un grand côté en biais ; elle monte droit, touffue dès le
  * bas, et s'arrondit en haut. Des boules de feuilles sombres posées sans régularité, et des branches folles qui en sortent n'importe où.
  */
-export const clippedTree = (seed: number): THREE.Group => {
+export const clippedTree = lib((seed: number): THREE.Group => {
   const clipped = new THREE.Group()
   const dark = [0x23472a, 0x2b5432, 0x1d3d24].map((color) => faceted(color, 0.9))
   const pick = seeded(seed)
@@ -256,13 +257,13 @@ export const clippedTree = (seed: number): THREE.Group => {
   wood.grow(clipped)
   mass.grow(clipped)
   return clipped
-}
+})
 
 /**
  * Un néflier, petit : un tronc court, puis des branches qui partent toutes vers le haut, en vase serré ; de grosses touffes de feuilles
  * sombres au bout et le long, et quelques nèfles orangées. `seed` fixe le hasard.
  */
-export const medlarTree = (seed: number): THREE.Group => {
+export const medlarTree = lib((seed: number): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x4a3b30, 0.95))
@@ -294,13 +295,13 @@ export const medlarTree = (seed: number): THREE.Group => {
   crown.grow(group)
   group.add(fruitsOf(fruits, 0.035, 0xe2a23a))
   return group
-}
+})
 
 /**
  * Un pêcher qui penche : un tronc couché vers +z (il tombe de ce côté), puis trois niveaux de branches (des charpentières, leurs sous-branches, leurs rameaux), qui partent en éventail,
  * surtout du côté où il penche, et retombent de plus en plus vers leur bout ; des touffes de feuilles d'un vert clair au bout des rameaux et le long du bois, et des pêches. `seed` fixe le hasard ; `trunk` : la hauteur de sa fourche (m).
  */
-export const peachTree = (seed: number, trunk = 2.1): THREE.Group => {
+export const peachTree = lib((seed: number, trunk = 2.1): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x5a4336, 0.95))
@@ -344,4 +345,4 @@ export const peachTree = (seed: number, trunk = 2.1): THREE.Group => {
   crown.grow(group)
   group.add(fruitsOf(fruits, 0.04, 0xf0a064))
   return group
-}
+})

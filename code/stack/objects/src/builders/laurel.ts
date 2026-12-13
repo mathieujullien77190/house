@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { faceted } from './materials'
 import { seeded } from './primitives'
@@ -8,7 +9,7 @@ import { sprinkleOf, tuftOf, tuftsOf, woodOf } from './branches'
  * mi-hauteur chaque tronc se sépare en branches, l'une qui monte haut (jusqu'à 5-6 m), les autres plus vers les côtés. Rien ne retombe. Un feuillage persistant sombre, en
  * petites touffes nombreuses mais espacées : on voit le bois et le jour à travers. `seed` fixe le hasard ; `colors` : les verts de son feuillage ; `leaderTall` : la hauteur du tronc du centre, le plus haut (m).
  */
-export const laurelBush = (seed: number, colors = [0x2f5d2c, 0x386b33, 0x274f26], leaderTall = 6.9): THREE.Group => {
+export const laurelBush = lib((seed: number, colors = [0x2f5d2c, 0x386b33, 0x274f26], leaderTall = 6.9): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x77716a, 0.95))
@@ -137,14 +138,14 @@ export const laurelBush = (seed: number, colors = [0x2f5d2c, 0x386b33, 0x274f26]
   wood.grow(group)
   crown.grow(group)
   return group
-}
+})
 
 /**
  * Un grand laurier palme, de forme ronde : une cépée de troncs courts, puis une couronne en ovale (rayon `radius`, hauteur `tall`, du sol ; `colors` : ses verts ; `hollowBase` : peu de touffes serrées contre le tronc, en bas ; `tufts` : le nombre de touffes de feuilles ; `tuftSize` : leur taille, 1 par défaut ; `thick` : l'épaisseur des troncs et des branches, 1 par défaut) qui commence
  * tout en bas, sans tronc nu. Des branches rayonnent vers sa surface, et sa masse de touffes sombres reste dans l'ovale (un peu irrégulière : le contour
  * varie de 15 %, sans boule isolée qui s'en détache).
  */
-export const roundLaurel = (seed: number, radius: number, tall: number, colors = [0x4a8a3c, 0x569a45, 0x3f7d34], hollowBase = false, tufts = 230, tuftSize = 1, thick = 1): THREE.Group => {
+export const roundLaurel = lib((seed: number, radius: number, tall: number, colors = [0x4a8a3c, 0x569a45, 0x3f7d34], hollowBase = false, tufts = 230, tuftSize = 1, thick = 1): THREE.Group => {
   const group = new THREE.Group()
   const rand = seeded(seed)
   const wood = woodOf(faceted(0x77716a, 0.95))
@@ -182,4 +183,4 @@ export const roundLaurel = (seed: number, radius: number, tall: number, colors =
   wood.grow(group)
   crown.grow(group)
   return group
-}
+})

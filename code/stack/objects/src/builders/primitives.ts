@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -113,7 +114,7 @@ export const fused = (meshes: THREE.Mesh[], material: THREE.Material): THREE.Mes
  * matières : à fondre avec d'autres de même matière quand il y en a plusieurs). Le boîtier est réindexé (`mergeVertices`) comme les
  * pavés, pour être fondu avec eux par `mergeStatic`.
  */
-export const hueSensor = (white: THREE.Material, dark: THREE.Material, at: THREE.Vector3, facing: THREE.Vector3): [THREE.Mesh, THREE.Mesh] => {
+export const hueSensor = lib((white: THREE.Material, dark: THREE.Material, at: THREE.Vector3, facing: THREE.Vector3): [THREE.Mesh, THREE.Mesh] => {
   const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), facing.clone().normalize())
   const body = new THREE.Mesh(mergeVertices(new RoundedBoxGeometry(0.055, 0.055, 0.025, 2, 0.008)), white)
   body.position.copy(at)
@@ -122,7 +123,7 @@ export const hueSensor = (white: THREE.Material, dark: THREE.Material, at: THREE
   lens.position.copy(at).add(new THREE.Vector3(0, 0.007, 0.0125).applyQuaternion(turn))
   lens.quaternion.copy(turn)
   return [body, lens]
-}
+})
 
 /** Une ampoule ronde : une boule à sa place. */
 export const bulbBall = (radius: number, x: number, y: number, z: number): THREE.Mesh => {
@@ -141,6 +142,17 @@ export const facing = (group: THREE.Group, dx: number, dz: number): THREE.Group 
 export const BULB_OFF = 0x4a4640
 
 /**
+ * Le culot d'une ampoule Hue au-dessus de son globe (de rayon `radius`, centré à l'origine) : le col blanc et le culot à vis en métal. `up` -1 : en dessous.
+ */
+export const hueBase = (radius: number, up: 1 | -1 = 1): THREE.Mesh[] => {
+  const collar = cylinder(radius * 0.5, radius * 0.87, radius, standard(0xf2f2ee, 0.4), 0, up * radius * 1.15, 0)
+  const screw = cylinder(radius * 0.45, radius * 0.45, radius * 0.85, standard(0xb9bcc0, 0.35, 0.8), 0, up * radius * 2.05, 0)
+  if (up === -1) collar.rotation.x = Math.PI
+  for (const part of [collar, screw]) part.userData.noShadow = true
+  return [collar, screw]
+}
+
+/**
  * Marque un maillage comme l'ampoule d'un luminaire : il reçoit son propre matériau (sa couleur suivra la vraie lampe Hue la plus proche)
  * et ne porte pas d'ombre. `lighting.ts` retrouve ces ampoules dans la scène par `userData.fixture`.
  */
@@ -149,6 +161,12 @@ export const fixtureBulb = (mesh: THREE.Mesh, name?: string): THREE.Mesh => {
   mesh.userData.fixture = true
   // Le nom de la lampe Hue qui l'allume (en minuscules), quand on le connaît : il passe avant la place sur le plan.
   if (name) mesh.userData.fixtureName = name
+  // Un globe rond a la forme d'une ampoule Hue : son culot au-dessus.
+  // Il est alors dans la bibliothèque (`userData.lib`, l'ampoule Hue de la galerie) : la vue de la maison le cache avec elle.
+  if (mesh.geometry instanceof THREE.SphereGeometry) {
+    mesh.userData.lib = true
+    mesh.add(...hueBase(mesh.geometry.parameters.radius))
+  }
   return mesh
 }
 
@@ -174,7 +192,7 @@ const wallPlate = (x: number, y: number, z: number, facing: THREE.Vector3): THRE
 }
 
 /** Une prise de courant (d'après photos) : sa plaque, le puits rond et ses deux trous. */
-export const wallSocket = (x: number, y: number, z: number, facing: THREE.Vector3): THREE.Group => {
+export const wallSocket = lib((x: number, y: number, z: number, facing: THREE.Vector3): THREE.Group => {
   const group = wallPlate(x, y, z, facing)
   const well = cylinder(0.022, 0.022, 0.004, PLATE.plate, 0, 0, 0.012, 16)
   well.rotation.x = Math.PI / 2
@@ -185,12 +203,12 @@ export const wallSocket = (x: number, y: number, z: number, facing: THREE.Vector
     group.add(hole)
   }
   return group
-}
+})
 
 /** Un interrupteur : sa plaque et une ou deux touches. */
-export const wallSwitch = (x: number, y: number, z: number, facing: THREE.Vector3, keys: 1 | 2 = 1): THREE.Group => {
+export const wallSwitch = lib((x: number, y: number, z: number, facing: THREE.Vector3, keys: 1 | 2 = 1): THREE.Group => {
   const group = wallPlate(x, y, z, facing)
   const wide = keys === 2 ? 0.025 : 0.052
   for (let index = 0; index < keys; index += 1) group.add(box(wide, 0.052, 0.006, PLATE.plate, keys === 2 ? (index - 0.5) * 0.027 : 0, 0, 0.013))
   return group
-}
+})

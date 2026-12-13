@@ -37,26 +37,30 @@ describe('le séjour', () => {
     expect(chaise.position.x).toBeCloseTo(1.1 - 0.375)
   })
 
-  it('la table basse : un plateau de vieux bois à 42 cm, une étagère, quatre pieds d’acier, et un portable ouvert dessus (quatre pièces de plus)', () => {
+  it('la table basse : six planches de vieux bois dans un cadre d’acier, quatre pieds en U, une étagère à claire-voie, et un portable ouvert dessus (quatre pièces de plus)', () => {
     const m = livingMaterials()
     const table = coffeeTable(m)
     const meshes = meshesOf(table)
-    expect(meshes).toHaveLength(12)
+    expect(meshes).toHaveLength(49)
     // Le portable : marqué pour la vue Matrix (blanc plein) et pour son trait WiFi, posé sur le plateau (dessus à 44,5 cm), l'écran incliné vers l'arrière.
     const laptop = table.children.find((child) => child.userData.laptop === true) as THREE.Group
     expect(laptop.userData.solid).toBe(true)
     expect(laptop.position.y).toBeCloseTo(0.445)
     expect(laptop.children[laptop.children.length - 1].rotation.x).toBeLessThan(0)
-    expect(meshes[0].material).toBe(m.woodOld)
-    expect(meshes[0].position.y).toBe(0.42)
-    const legs = meshes.filter((mesh) => sizeOf(mesh).height === 0.4)
-    expect(legs.map((leg) => [leg.position.x, leg.position.z])).toEqual([
-      [-0.6, -0.26],
-      [-0.6, 0.26],
-      [0.6, -0.26],
-      [0.6, 0.26],
-    ])
-    for (const leg of legs) expect(leg.material).toBe(m.metal)
+    const planks = meshes.filter((mesh) => mesh.material === m.woodOld)
+    expect(planks).toHaveLength(6)
+    for (const plank of planks) expect([plank.position.y, sizeOf(plank).width]).toEqual([0.434, 1.24])
+    // Les nœuds, à plat juste au-dessus des planches.
+    const knots = meshes.filter((mesh) => mesh.material === m.woodDark && mesh.geometry.type === 'CylinderGeometry')
+    expect(knots).toHaveLength(14)
+    for (const knot of knots) expect([knot.position.y, knot.scale.x > 1]).toEqual([0.4445, true])
+    const legs = meshes.filter((mesh) => mesh.material === m.metal && sizeOf(mesh).height === 0.41)
+    expect(legs).toHaveLength(8)
+    // La branche de coin penche vers l'intérieur, l'autre est droite.
+    const slanted = legs.filter((leg) => leg.rotation.z !== 0)
+    expect(slanted).toHaveLength(4)
+    for (const leg of slanted) expect(Math.sign(leg.rotation.z)).toBe(-Math.sign(leg.position.x))
+    expect(meshes.filter((mesh) => mesh.material === m.woodDark && sizeOf(mesh).depth === 0.078)).toHaveLength(5)
   })
 
   it('le fauteuil colonial : cuir sur bois sombre, dossier incliné, deux accoudoirs en boucle symétriques', () => {
@@ -121,13 +125,13 @@ describe('les réglages des meubles', () => {
   })
 
   it('la table basse sans portable, et la chaise dans un autre tissu', () => {
-    expect(meshesOf(coffeeTable(livingMaterials(), { laptopOn: false }))).toHaveLength(8)
+    expect(meshesOf(coffeeTable(livingMaterials(), { laptopOn: false }))).toHaveLength(45)
     const material = new THREE.MeshStandardMaterial()
     expect(meshesOf(diningChair(livingMaterials(), { material }))[0].material).toBe(material)
   })
 
   it('le frigo : marqué, et autant d’aimants que demandé', () => {
-    expect(fridge().userData).toEqual({ fridge: true, solid: true })
+    expect(fridge().userData).toEqual({ fridge: true, solid: true, lib: true })
     expect(fridge().children).toHaveLength(20)
     expect(fridge(livingMaterials(), { magnets: 3, seed: 7 }).children).toHaveLength(5)
   })

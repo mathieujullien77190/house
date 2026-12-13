@@ -1,4 +1,7 @@
 import * as THREE from 'three'
+import { treeBox } from '../../builders/deck'
+import { seeded } from '../../builders/primitives'
+import { beanPlants, compostHeap, cornerVine, courgettePlant, hollyhock, lettuces, panelVine, raspberryCanes, rustPanel, slatScreen, strawberryPlants, tomatoPlants } from '../../builders/vegetables'
 import { raisedBed, rebarTunnel, trellisBed } from '../../builders/beds'
 import { forkFeeder, gardenTableSet, loungeMaterials, loungeSeat, loungeTable, pallet, stump, waterTank, wheelieBin } from '../../builders/garden'
 import { ipeDeck } from '../../builders/deck'
@@ -12,6 +15,13 @@ import { color, entry, flagOf, hexOf, numberOf, range, seed, select, size, textO
 import type { Entry, Param, Values } from './types'
 
 const garden = entry('Jardin')
+const patch = entry('Potager')
+
+/** Un légume ou une plante du potager, avec son tirage. */
+const veg = (id: string, name: string, first: number, build: (rand: () => number) => THREE.Object3D): Entry => patch(id, name, [seed(first)], (v) => build(seeded(numberOf(v, 'seed'))))
+
+/** Le claustra en équerre des cuves et sa vigne. */
+const vineCorner = (rand: () => number): THREE.Group => new THREE.Group().add(slatScreen([0, -2.2], [0, 0]), slatScreen([-1.2, 0], [0, 0]), cornerVine(rand))
 const plant = entry('Plantes')
 
 /** Un arbre ou une plante qui n'a que son tirage et sa taille. */
@@ -25,6 +35,17 @@ const laurelColors = (tint: string): number[] | undefined => (tint === 'light' ?
 const flowers = (): Param => color('flower', 'Fleurs', 0xf2cf2e)
 
 export const OUTDOOR: Entry[] = [
+  garden('treebox', 'Bac de l’arbre', [range('half', 'Demi-côté (m)', 0.5, 0.2, 1, 0.05), range('tall', 'Hauteur (m)', 0.6, 0.2, 1, 0.05)], (v) => treeBox({}, { half: numberOf(v, 'half'), tall: numberOf(v, 'tall') })),
+  veg('vinecorner', 'Claustra en équerre et vigne', 251, vineCorner),
+  veg('vinepanel', 'Vigne sur treillis', 251, (rand) => new THREE.Group().add(rustPanel(), panelVine(rand))),
+  veg('beans', 'Haricots sur treillis', 271, (rand) => new THREE.Group().add(rebarTunnel(), beanPlants(rand))),
+  veg('courgette', 'Courgette', 271, courgettePlant),
+  veg('tomato', 'Tomates', 271, tomatoPlants),
+  veg('strawberry', 'Fraisiers', 271, strawberryPlants),
+  veg('lettuce', 'Salades', 271, lettuces),
+  veg('raspberry', 'Framboisiers', 263, raspberryCanes),
+  veg('hollyhock', 'Rose trémière', 251, hollyhock),
+  veg('compost', 'Tas de compost', 251, compostHeap),
   garden(
     'pergola',
     'Pergola et glycine',

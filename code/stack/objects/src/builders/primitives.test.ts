@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
-import { BULB_OFF, box, bulbBall, canvasTexture, cylinder, fixtureBulb, noShadow, seeded, standard, wallSocket, wallSwitch, woodTexture } from './primitives'
+import { BULB_OFF, box, bulbBall, canvasTexture, cylinder, fixtureBulb, hueBase, noShadow, seeded, standard, wallSocket, wallSwitch, woodTexture } from './primitives'
 
 describe('seeded', () => {
   it('rend la même suite pour la même graine, entre 0 et 1', () => {
@@ -135,7 +135,30 @@ describe('fixtureBulb', () => {
   })
 
   it('retient le nom de la lampe Hue qui l’allume', () => {
-    expect(fixtureBulb(bulbBall(0.05, 0, 0, 0), 'salon').userData).toEqual({ fixture: true, fixtureName: 'salon' })
+    expect(fixtureBulb(bulbBall(0.05, 0, 0, 0), 'salon').userData).toEqual({ fixture: true, fixtureName: 'salon', lib: true })
+  })
+
+  it('un globe rond reçoit le culot d’une ampoule Hue et passe dans la bibliothèque ; une autre forme non', () => {
+    const ball = fixtureBulb(bulbBall(0.05, 0, 0, 0))
+    expect(ball.userData.lib).toBe(true)
+    expect(ball.children.map((part) => part.position.y)).toEqual([expect.closeTo(0.0575), expect.closeTo(0.1025)])
+    const tube = fixtureBulb(cylinder(0.05, 0.05, 0.1, standard(0xffffff, 1), 0, 0, 0))
+    expect(tube.userData.lib).toBeUndefined()
+    expect(tube.children).toHaveLength(0)
+  })
+})
+
+describe('hueBase', () => {
+  it('le col et le culot à vis au-dessus du globe, ou en dessous, sans ombre', () => {
+    const [collar, screw] = hueBase(0.1)
+    expect((collar.geometry as THREE.CylinderGeometry).parameters).toMatchObject({ radiusTop: 0.05, radiusBottom: expect.closeTo(0.087), height: 0.1 })
+    expect((screw.material as THREE.MeshStandardMaterial).metalness).toBe(0.8)
+    expect(screw.position.y).toBeGreaterThan(collar.position.y)
+    expect(collar.rotation.x).toBe(0)
+    expect([collar, screw].map((part) => part.userData.noShadow)).toEqual([true, true])
+    const [under, low] = hueBase(0.1, -1)
+    expect([under.position.y, low.position.y]).toEqual([expect.closeTo(-0.115), expect.closeTo(-0.205)])
+    expect(under.rotation.x).toBe(Math.PI)
   })
 })
 

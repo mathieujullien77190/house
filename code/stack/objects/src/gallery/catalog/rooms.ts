@@ -1,4 +1,5 @@
 import type * as THREE from 'three'
+import { ceilingBulb, coneShadePendant, domePendant, juteSconce, underLamp, wickerBallLamp, wickerCeilingLamp } from '../../builders/lamps'
 import { boxNightstand, chestWithTv, plainBed, roundNightstand, slattedBed, standingMirror, writingDesk } from '../../builders/bedroom'
 import { potteryShelf, teaShelf } from '../../builders/decor'
 import { barePendant, bedsidePendant, bellPendant, glassPendant, petalLamp, raffiaPendant, redDeskLamp } from '../../builders/lamps'
@@ -55,7 +56,17 @@ export const BEDROOMS: Entry[] = [
   bedroom('writingdesk', 'Bureau avec chaise et lampe', [], () => writingDesk()),
 ]
 
+/** Un luminaire sans réglage. */
+const hung = (id: string, name: string, build: () => THREE.Object3D): Entry => ({ id, name, category: 'Luminaires', params: () => [], build: () => ({ object: build() }) })
+
 export const LAMPS: Entry[] = [
+  hung('dome', 'Suspension demi-globe (cuisine)', domePendant),
+  hung('wickerceiling', 'Plafonnier en osier (couloir)', wickerCeilingLamp),
+  hung('coneshade', 'Suspension de l’entrée', coneShadePendant),
+  hung('ceilingbulb', 'Ampoule au plafond', ceilingBulb),
+  hung('jutesconce', 'Applique à cage de jute (sas)', juteSconce),
+  hung('underlamp', 'Applique sous l’escalier', underLamp),
+  { id: 'wickerball', name: 'Boule d’osier (perruches)', category: 'Luminaires', params: () => [], build: () => ({ object: wickerBallLamp() }) },
   light('petal', 'Plafonnier à pétales', [toggle('wire', 'En fils d’acier', false), range('petals', 'Pétales', 8, 3, 12, 1), range('scale', 'Échelle de la fleur', 0.65, 0.4, 1, 0.05)], (v) =>
     petalLamp(decorMaterials(), flagOf(v, 'wire'), undefined, numberOf(v, 'scale'), numberOf(v, 'petals')),
   ),

@@ -62,6 +62,44 @@ describe('applyMode', () => {
   })
 })
 
+describe('la vue Matrix', () => {
+  const dressed = (device: boolean) => {
+    const material = new THREE.MeshStandardMaterial({ color: 0xff0000 })
+    const single = new THREE.Mesh(new THREE.BoxGeometry(), material)
+    const shared = new THREE.BoxGeometry()
+    const multi = new THREE.Mesh(shared, [material, material])
+    const batch = batchOf(2, true)
+    applyMode(new THREE.Group().add(single, multi, batch), 'matrix', device)
+    return { material, shared, single, multi, batch }
+  }
+  const colorOf = (object: THREE.Object3D) => ((object as THREE.Mesh).material as THREE.MeshBasicMaterial).color.getHex()
+
+  it('arêtes vertes sur fond noir, sans toucher aux matières ni aux géométries d’origine', () => {
+    const { material, shared, single, multi, batch } = dressed(false)
+    expect([single, multi, batch].map(colorOf)).toEqual([0x05070a, 0x05070a, 0x05070a])
+    for (const mesh of [single, multi]) {
+      const [lines] = mesh.children as THREE.LineSegments[]
+      expect(lines.isLineSegments).toBe(true)
+      expect(colorOf(lines)).toBe(0x2fd45a)
+      // Une boîte : ses douze arêtes, deux sommets chacune.
+      expect(lines.geometry.getAttribute('position').count).toBe(24)
+    }
+    expect(multi.geometry).not.toBe(shared)
+    expect(multi.geometry.groups).toHaveLength(0)
+    expect(shared.groups).toHaveLength(6)
+    expect(material.color.getHex()).toBe(0xff0000)
+    // Un lot de copies reste plein, sans arêtes ni teintes.
+    expect(batch.children).toHaveLength(0)
+    expect(batch.instanceColor).toBeNull()
+  })
+
+  it('un appareil connecté : blanc plein, arêtes grises', () => {
+    const { single } = dressed(true)
+    expect(colorOf(single)).toBe(0xffffff)
+    expect(colorOf(single.children[0])).toBe(0x6b737d)
+  })
+})
+
 describe('l’export', () => {
   it('les lots deviennent des maillages ordinaires, leurs teintes des couleurs de sommets', () => {
     const root = new THREE.Group()

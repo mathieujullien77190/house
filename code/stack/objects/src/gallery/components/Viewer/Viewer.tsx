@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Entry, Values } from '@/gallery/catalog'
-import { applyMode, type DisplayMode } from '@/gallery/scene/displayMode'
+import { applyMode, MATRIX_BACKGROUND, type DisplayMode } from '@/gallery/scene/displayMode'
 import { createViewer, type Viewer as Scene } from '@/gallery/scene/viewer'
 import { sizeText } from './helpers'
 import UI from './UI'
@@ -39,7 +39,8 @@ const Viewer = ({ entry, values, mode, playing, speed }: Props) => {
   useEffect(() => {
     if (!scene.current) return
     const { object, play } = entry.build(JSON.parse(settings) as Values)
-    applyMode(object, mode)
+    applyMode(object, mode, entry.category === 'Domotique')
+    host.current!.style.background = mode === 'matrix' ? MATRIX_BACKGROUND : ''
     const measured = scene.current.show(object, shown.current !== entry.id, play)
     shown.current = entry.id
     setSize(sizeText(measured.x, measured.y, measured.z))

@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { decorMaterials, type DecorMaterials } from './materials'
 import { box, cylinder, seeded, standard } from './primitives'
@@ -21,7 +22,7 @@ export interface FramedPictureOptions {
 }
 
 /** Un tableau accroché, tourné vers +z : l'origine est sur le mur, au milieu de l'image. `picture` : la matière de l'image. */
-export const framedPicture = (picture: THREE.Material, { wide, tall, frame = null, depth = 0.02, at = depth / 2, imageAt = 0.022, image = [wide, tall], mat = null, matAt = 0.021 }: FramedPictureOptions): THREE.Group => {
+export const framedPicture = lib((picture: THREE.Material, { wide, tall, frame = null, depth = 0.02, at = depth / 2, imageAt = 0.022, image = [wide, tall], mat = null, matAt = 0.021 }: FramedPictureOptions): THREE.Group => {
   const group = new THREE.Group()
   if (frame) group.add(box(wide, tall, depth, frame, 0, 0, at))
   if (mat) group.add(box(image[0], image[1], 0.004, mat, 0, 0, matAt))
@@ -29,13 +30,13 @@ export const framedPicture = (picture: THREE.Material, { wide, tall, frame = nul
   face.position.set(0, 0, imageAt)
   group.add(face)
   return group
-}
+})
 
 /**
  * L'étagère au thé : un ficus dans son pot blanc à bande bleue, puis le service japonais (une théière crème à anse noire et quatre gobelets, deux rouges
  * et deux crème). Origine sur l'étagère.
  */
-export const teaShelf = (m: Pick<DecorMaterials, 'white' | 'plant' | 'black' | 'red'> = decorMaterials(), { seed = 19 }: { seed?: number } = {}): THREE.Group => {
+export const teaShelf = lib((m: Pick<DecorMaterials, 'white' | 'plant' | 'black' | 'red'> = decorMaterials(), { seed = 19 }: { seed?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const cream = standard(0xeee6d2, 0.6)
   group.add(cylinder(0.075, 0.06, 0.13, m.white, -0.3, 0.065, 0), cylinder(0.077, 0.066, 0.04, standard(0x3f7fb5, 0.7), -0.3, 0.03, 0))
@@ -59,10 +60,10 @@ export const teaShelf = (m: Pick<DecorMaterials, 'white' | 'plant' | 'black' | '
   ]
   for (const [x, z, material] of cups) group.add(cylinder(0.03, 0.026, 0.07, material, x, 0.035, z))
   return group
-}
+})
 
 /** L'étagère aux grès : une coupe en bois à anse (deux citrons dedans), des gobelets et de petits godets, un grand plat appuyé au mur et un pichet. Origine sur l'étagère. */
-export const potteryShelf = (m: Pick<DecorMaterials, 'woodOld' | 'woodDark'> = decorMaterials()): THREE.Group => {
+export const potteryShelf = lib((m: Pick<DecorMaterials, 'woodOld' | 'woodDark'> = decorMaterials()): THREE.Group => {
   const group = new THREE.Group()
   const stone = standard(0xd9c9a8, 0.8)
   const glaze = standard(0xc98a4a, 0.8)
@@ -84,4 +85,37 @@ export const potteryShelf = (m: Pick<DecorMaterials, 'woodOld' | 'woodDark'> = d
   jug.position.set(0.46, 0.06, 0)
   group.add(plate, ring, jug, cylinder(0.03, 0.04, 0.07, stone, 0.46, 0.13, 0), cylinder(0.061, 0.061, 0.02, glaze, 0.46, 0.05, 0))
   return group
-}
+})
+
+/**
+ * Un puzzle accroché sans cadre : son image, quatre équerres de bois aux coins et quatre baguettes au milieu des bords. Origine au milieu, contre le mur,
+ * tourné vers +z.
+ */
+export const pinnedPuzzle = lib((picture: THREE.Material, { wide = 0.5, tall = 0.7, wood = standard(0x8a5434, 0.7) }: { wide?: number; tall?: number; wood?: THREE.Material } = {}): THREE.Group => {
+  const group = new THREE.Group()
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), picture)
+  face.position.z = 0.003
+  group.add(face)
+  // Une équerre aux bouts en biais, dessinée pour le coin haut gauche : les trois autres sont tournées d'un quart de tour.
+  const [arm, band] = [0.074, 0.02]
+  const shape = new THREE.Shape(
+    [
+      [0, 0],
+      [arm, 0],
+      [arm - band, -band],
+      [band, -band],
+      [band, band - arm],
+      [0, -arm],
+    ].map(([x, y]) => new THREE.Vector2(x, y)),
+  )
+  const corner = new THREE.ExtrudeGeometry(shape, { depth: 0.006, bevelEnabled: false })
+  const [right, up] = [wide / 2 + 0.012, tall / 2 + 0.012]
+  for (const [x, y, turn] of [[-right, up, 0], [-right, -up, 1], [right, -up, 2], [right, up, 3]]) {
+    const piece = new THREE.Mesh(corner, wood)
+    piece.position.set(x, y, 0)
+    piece.rotation.z = (turn * Math.PI) / 2
+    group.add(piece)
+  }
+  for (const side of [-1, 1]) group.add(box(0.104, band, 0.006, wood, 0, side * (up - band / 2), 0.003), box(band, 0.104, 0.006, wood, side * (right - band / 2), 0, 0.003))
+  return group
+})

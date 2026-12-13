@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { box, standard } from './primitives'
 
@@ -19,7 +20,7 @@ export interface MosquitoNetOptions {
  * La moustiquaire du salon de jardin : quatre chevrons de pin sans rien qui les relie, un voile presque transparent accroché à leur tête qui pend sous son poids
  * (ses bords se creusent entre deux piquets, son dessus plus encore au milieu), des côtés jusqu'au plancher, et l'entrée fendue côté −x. Origine au milieu.
  */
-export const mosquitoNet = ({ wide = 3.6, deep = 2.35, tall = 2, floor = 0, foot = floor, edgeSag = 0.12, middleSag = 0.1, color = 0xffffff }: MosquitoNetOptions = {}): THREE.Group => {
+export const mosquitoNet = lib(({ wide = 3.6, deep = 2.35, tall = 2, floor = 0, foot = floor, edgeSag = 0.12, middleSag = 0.1, color = 0xffffff }: MosquitoNetOptions = {}): THREE.Group => {
   const group = new THREE.Group()
   const veil = new THREE.MeshStandardMaterial({ color, roughness: 1, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
   const [x0, x1, z0, z1] = [-wide / 2, wide / 2, -deep / 2, deep / 2]
@@ -55,4 +56,4 @@ export const mosquitoNet = ({ wide = 3.6, deep = 2.35, tall = 2, floor = 0, foot
     ),
   )
   return group
-}
+})

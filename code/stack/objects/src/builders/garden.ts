@@ -1,3 +1,4 @@
+import { lib } from './tag'
 import * as THREE from 'three'
 import { woodOf } from './branches'
 import { box, cylinder, fused, seeded, standard, woodTexture } from './primitives'
@@ -18,7 +19,7 @@ export interface WheelieBinOptions {
 }
 
 /** La poubelle à roulettes, le seul modèle de toutes les poubelles de la maison : un bac, son couvercle qui déborde et deux roulettes. */
-export const wheelieBin = ({ wide = 0.56, tall = 0.9, deep = 0.5, color = 0x7f8388, lidColor = 0x7a5540, upturned = false, body, wheel }: WheelieBinOptions = {}): THREE.Group => {
+export const wheelieBin = lib(({ wide = 0.56, tall = 0.9, deep = 0.5, color = 0x7f8388, lidColor = 0x7a5540, upturned = false, body, wheel }: WheelieBinOptions = {}): THREE.Group => {
   const bin = new THREE.Group()
   const shell = body ?? standard(color, 0.7)
   const iron = wheel ?? standard(0x2a2d31, 0.6, 0.4)
@@ -35,10 +36,10 @@ export const wheelieBin = ({ wide = 0.56, tall = 0.9, deep = 0.5, color = 0x7f83
     bin.add(round)
   }
   return bin
-}
+})
 
 /** Une palette de bois, longue d'un mètre le long de z et large de `wide` le long de x, haute de `tall` : trois semelles en bas, trois rangs de dés, et un plancher de cinq planches ajourées. */
-export const pallet = ({ tall = 0.14, wide = 1, color = 0xc2a070 }: { tall?: number; wide?: number; color?: number } = {}): THREE.Group => {
+export const pallet = lib(({ tall = 0.14, wide = 1, color = 0xc2a070 }: { tall?: number; wide?: number; color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const wood = standard(woodTexture(color, 227), 0.9)
   for (const row of [-1, 0, 1]) {
@@ -47,10 +48,10 @@ export const pallet = ({ tall = 0.14, wide = 1, color = 0xc2a070 }: { tall?: num
   }
   for (let plank = 0; plank < 5; plank += 1) group.add(box(0.14, 0.02, 1, wood, -wide / 2 + 0.07 + plank * ((wide - 0.14) / 4), tall - 0.01, 0))
   return group
-}
+})
 
 /** Une cuve à eau cubique de 1 m (un cubitainer) : une palette de bois qui la tient 14 cm au-dessus de l'herbe, une cuve de plastique blanc laiteux dans une cage de tubes d'acier, un bouchon noir au milieu du dessus. */
-export const waterTank = ({ color = 0xe8edf0 }: { color?: number } = {}): THREE.Group => {
+export const waterTank = lib(({ color = 0xe8edf0 }: { color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const plastic = standard(color, 0.35)
   const steel = standard(0x8d9298, 0.5, 0.6)
@@ -64,10 +65,10 @@ export const waterTank = ({ color = 0xe8edf0 }: { color?: number } = {}): THREE.
   }
   group.add(cylinder(0.08, 0.08, 0.05, black, 0, 1.025, 0, 16))
   return group
-}
+})
 
 /** La table de jardin blanche ovale et ses quatre chaises. */
-export const gardenTableSet = ({ color = 0xf2f2ee, chairs = true }: { color?: number; chairs?: boolean } = {}): THREE.Group => {
+export const gardenTableSet = lib(({ color = 0xf2f2ee, chairs = true }: { color?: number; chairs?: boolean } = {}): THREE.Group => {
   const set = new THREE.Group()
   const plastic = standard(color, 0.6)
   const top = cylinder(0.55, 0.55, 0.04, plastic, 0, 0.72, 0, 28)
@@ -100,7 +101,7 @@ export const gardenTableSet = ({ color = 0xf2f2ee, chairs = true }: { color?: nu
     set.add(chair)
   }
   return set
-}
+})
 
 /** La mangeoire des pinsons (projet CNC « mangeoire-pinson ») : un plateau carré de 28 cm à rebord de 3 cm, sa boîte de 5,6 cm dessous (le manche y entre) et son cadre de 9,6 cm. */
 const FEEDER = { side: 0.28, rim: 0.03, wall: 0.006, box: 0.056, boxTall: 0.063, frame: 0.096 }
@@ -109,7 +110,7 @@ const FEEDER = { side: 0.28, rim: 0.03, wall: 0.006, box: 0.056, boxTall: 0.063,
  * Une bêche-fourche plantée dans la pelouse, la mangeoire des pinsons posée sur son manche : quatre dents et une douille noires, un manche en bois (le haut à 1,30 m).
  * `color` : la teinte de la mangeoire. Le fond du plateau est marqué pour les oiseaux (`userData.feederTray`).
  */
-export const forkFeeder = ({ color = 0xf2f2ee }: { color?: number } = {}): THREE.Group => {
+export const forkFeeder = lib(({ color = 0xf2f2ee }: { color?: number } = {}): THREE.Group => {
   const fork = new THREE.Group()
   const [metal, wood, feeder] = [standard(0x2a2c2f, 0.5, 0.5), standard(0xc9a77a, 0.85), standard(color, 0.5)]
   // Les dents s'enfoncent à moitié dans le terrain, sous la traverse.
@@ -142,10 +143,10 @@ export const forkFeeder = ({ color = 0xf2f2ee }: { color?: number } = {}): THREE
   tray.userData.feederTray = { side, rim: rim - 2 * wall, wall, above: top + wall }
   fork.add(tray)
   return fork
-}
+})
 
 /** La souche : un tronc coupé de 20 cm de diamètre, à 10 cm du sol ; son écorce et le bois clair du dessus, avec deux cernes. */
-export const stump = (): THREE.Group => {
+export const stump = lib((): THREE.Group => {
   const souche = new THREE.Group()
   const [bark, wood] = [standard(0x5b4632, 0.95), standard(0xc9a77a, 0.85)]
   const ring = bark
@@ -157,7 +158,7 @@ export const stump = (): THREE.Group => {
     fused([cylinder(0.094, 0.094, 0.004, wood, 0, 0.102, 0, 14), disc(0.062, 0.005, wood), disc(0.031, 0.006, wood)], wood),
   )
   return souche
-}
+})
 
 /** Les matières du salon de jardin : le métal crème de l'ossature, la corde beige foncé, les lattes claires de la table, les coussins. */
 export const loungeMaterials = () => ({ metal: standard(0xd8d3c4, 0.6, 0.2), rope: standard(0x9b7c5e, 0.95), slat: standard(0xb99b74, 0.8), cushion: standard(0xdccfb4, 0.95) })
@@ -173,7 +174,7 @@ const SEAT = { level: 0.3, arm: 0.5, back: 0.72, deep: 0.72, corner: 0.2 }
  * brins de corde serrés le relient à l'assise. Dessus, des coussins : un d'assise et un de dossier par place. Il regarde vers +z.
  * `color` : la teinte des coussins.
  */
-export const loungeSeat = (places = 1, m: LoungeMaterials = loungeMaterials(), { color }: { color?: number } = {}): THREE.Group => {
+export const loungeSeat = lib((places = 1, m: LoungeMaterials = loungeMaterials(), { color }: { color?: number } = {}): THREE.Group => {
   const group = new THREE.Group()
   const cushions = color === undefined ? m.cushion : standard(color, 0.95)
   const place = 0.6
@@ -213,10 +214,10 @@ export const loungeSeat = (places = 1, m: LoungeMaterials = loungeMaterials(), {
     group.add(box(place - 0.03, 0.1, deep - 0.12, cushions, x, level + 0.05, 0.03), pillow)
   }
   return group
-}
+})
 
 /** La table basse du salon de jardin (d'après photo) : un plateau de lattes claires en travers, dans un cadre, sur quatre pieds ronds de métal crème posés aux coins, qui dépassent un peu du plateau. */
-export const loungeTable = (m: LoungeMaterials = loungeMaterials()): THREE.Group => {
+export const loungeTable = lib((m: LoungeMaterials = loungeMaterials()): THREE.Group => {
   const group = new THREE.Group()
   const top = { long: 1.1, wide: 0.6, tall: 0.4, slats: 16 }
   group.add(box(top.long, 0.02, top.wide, m.slat, 0, top.tall - 0.02, 0))
@@ -228,4 +229,4 @@ export const loungeTable = (m: LoungeMaterials = loungeMaterials()): THREE.Group
     for (const end of [-1, 1]) group.add(cylinder(0.022, 0.022, top.tall + 0.03, m.metal, end * (top.long / 2 + 0.012), (top.tall + 0.03) / 2, side * (top.wide / 2 + 0.012), 12))
   }
   return group
-}
+})

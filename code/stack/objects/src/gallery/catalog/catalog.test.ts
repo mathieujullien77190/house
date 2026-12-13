@@ -1,7 +1,9 @@
+import type * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
 import { boxOf } from '@/gallery/scene/measure'
 import { CATALOG } from './catalog'
 import { color, hexOf, valuesOf } from './params'
+import { picture } from './pictures'
 import type { Entry, Param, Value, Values } from './types'
 
 /** Les autres valeurs qu'un réglage peut prendre. */
@@ -45,6 +47,20 @@ describe('le catalogue', () => {
     expect(find('bed-double').params({}).map((param) => param.value)).toEqual(['slatted', '#6b2434'])
     expect(find('picture').params({}).map((param) => param.key)).toEqual(['image', 'color'])
     expect(find('picture').params({ image: 'sea' }).map((param) => param.key)).toEqual(['image'])
+  })
+
+  it('la domotique a son rayon ; un puzzle tenu aux coins n’a pas de cadre, et la couleur choisie est celle de ses équerres', () => {
+    const domotics = CATALOG.filter((item) => item.category === 'Domotique').map((item) => item.id)
+    expect(domotics).toEqual(expect.arrayContaining(['bulb', 'bridge', 'plug', 'camera', 'motion', 'heatpump', 'repeater']))
+    const entry = CATALOG.find((item) => item.id === 'picture')!
+    const built = entry.build(valuesOf(entry, { image: 'pagoda', color: '#123456' })).object as THREE.Group
+    const [face, ...pieces] = built.children as THREE.Mesh[]
+    expect(face.geometry.type).toBe('PlaneGeometry')
+    expect(pieces).toHaveLength(8)
+    for (const piece of pieces) expect((piece.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0x123456)
+    // Sans couleur choisie : le bois de la maison.
+    const [, corner] = picture('pagoda').children as THREE.Mesh[]
+    expect((corner.material as THREE.MeshStandardMaterial).color.getHex()).toBe(0x8a5434)
   })
 
   it('les couleurs passent du nombre au texte et retour', () => {
