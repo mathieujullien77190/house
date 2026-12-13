@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import type { DocStore } from '../lib/docStore.ts'
-import { createWifiGuard, WIFI_GUARD_TICK_MS } from './wifiGuardService.ts'
+import { createWifiGuard, wifiBlockedMessage, WIFI_GUARD_TICK_MS } from './wifiGuardService.ts'
 
 const HOUSE = 'AA:00:00:00:00:01'
 const STRANGER = 'AA:00:00:00:00:02'
@@ -28,6 +28,24 @@ test('exclut une seule fois le nouvel appareil noté, jamais la maison', async (
   assert.deepEqual(await guard.tick(), [STRANGER])
   assert.deepEqual(await guard.tick(), [])
   assert.deepEqual(excluded, [STRANGER])
+})
+
+test('chaque appareil exclu est signalé avec son nom, ou son adresse', async () => {
+  for (const [name, expected] of [['Téléphone', 'Téléphone'], [undefined, STRANGER]]) {
+    const blocked: unknown[] = []
+    const box = { stations: async () => [STRANGER], macFilter: async () => ({ entries: [] }), setExcluded: async () => undefined }
+    const repo = { homeList: () => [{ mac: HOUSE }], guestList: () => [{ mac: STRANGER, name }] }
+    const store: DocStore = { read: () => '{"enabled":true}', write: () => undefined }
+    await createWifiGuard({ box, repo, store, onBlock: (device: unknown) => blocked.push(device) } as unknown as Parameters<typeof createWifiGuard>[0]).tick()
+    assert.deepEqual(blocked, [{ mac: STRANGER, name: expected }])
+  }
+})
+
+test('le message du chat : le nom et l’adresse, ou l’adresse seule, à l’heure de Paris', () => {
+  const at = Date.parse('2026-12-13T21:05:00Z')
+  assert.equal(wifiBlockedMessage({ mac: STRANGER, name: 'Téléphone' }, at), `📵 **Nouvel appareil WiFi bloqué** · Téléphone (${STRANGER}) · 13/12/2026 22:05`)
+  for (const name of [STRANGER, '']) assert.equal(wifiBlockedMessage({ mac: STRANGER, name }, at), `📵 **Nouvel appareil WiFi bloqué** · ${STRANGER} · 13/12/2026 22:05`)
+  assert.match(wifiBlockedMessage({ mac: STRANGER, name: '' }), /bloqué/)
 })
 
 test('un appareil autorisé reste ; « Exclure » retire l’autorisation', async () => {

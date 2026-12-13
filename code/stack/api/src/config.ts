@@ -35,6 +35,8 @@ export interface Config {
   deskPlug: { host: string; email: string; password: string } | null
   /** La prise Tapo P110 de la machine à laver (mesure seule, même compte Tapo) ; null sans WASHER_HOST ou sans compte : washer répond 503. */
   washerPlug: { host: string; email: string; password: string } | null
+  /** Le courtier MQTT de Zigbee2MQTT ; vide : zigbee répond 503. */
+  mqttUrl: string
   /** La Freebox (API locale v16) : adresse, application autorisée et son jeton ; null sans FREEBOX_APP_TOKEN. */
   freebox: { url: string; appId: string; appToken: string } | null
   /** Les climatisations Mitsubishi (AC_UNITS="salon:Salon:192.168.1.130" : identifiant, nom, adresse du module Wi-Fi de l'unité, séparés par des virgules) ; vide : ac répond 503. */
@@ -61,6 +63,8 @@ export interface Config {
   cast: { host: string; mediaHost: string; mediaPort: number } | null
   /** L'enceinte Google Home des alarmes : son adresse (ALARM_HOST), avec CAST_MEDIA_HOST et CAST_PORT comme pour la télé (le serveur HTTP des sons est le même) ; null sans les deux adresses IPv4 : les alarmes se règlent mais rien ne sonne. */
   alarm: { host: string; mediaHost: string; mediaPort: number } | null
+  /** Le bot Telegram qui reçoit les messages de la maison (TELEGRAM_BOT_TOKEN, secret, et TELEGRAM_CHAT_ID) ; null sans les deux : rien n'est envoyé. */
+  telegram: { token: string; chatId: string } | null
   /** L'enregistreur (motion), sur le réseau Docker : le bouton « Enregistrer » de la WebApp lui parle par /record ; null sans RECORDER_URL : /record répond 503. */
   recorderUrl: string | null
   /** Le certificat de la maison ; absent, l'API reste en HTTP (développement). */
@@ -204,9 +208,11 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
     rackPlug: env.TAPO_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.TAPO_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
     fridgePlug: env.FRIDGE_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.FRIDGE_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
     deskPlug: env.DESK_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.DESK_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
+    mqttUrl: env.MQTT_URL ?? '',
     washerPlug: env.WASHER_HOST && env.TAPO_EMAIL && env.TAPO_PASSWORD ? { host: env.WASHER_HOST, email: env.TAPO_EMAIL, password: env.TAPO_PASSWORD } : null,
     cast: parseCast(env),
     alarm: parseAlarm(env),
+    telegram: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID ? { token: env.TELEGRAM_BOT_TOKEN, chatId: env.TELEGRAM_CHAT_ID } : null,
     recorderUrl: env.RECORDER_URL ? env.RECORDER_URL.replace(/\/+$/, '') : null,
     tls: cert && key && existsSync(cert) && existsSync(key) ? { cert, key } : null,
     caCert: env.CA_CERT ?? '',

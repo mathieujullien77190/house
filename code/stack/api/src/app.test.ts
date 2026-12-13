@@ -10,6 +10,8 @@ import type { Database } from './db/database.ts'
 import { createDocStore } from './lib/docStore.ts'
 import type { HueClient, HueSensor } from './lib/hueClient.ts'
 import { call, createDatabaseFile, FIXTURE_ROWS, listen, SCHEMA, withServer, withTempDir } from './testing/helpers.ts'
+import type { ZigbeeBus } from './lib/zigbeeBus.ts'
+import { startBroker, until } from './testing/mqttBroker.ts'
 
 const KEY = 'une-cle-assez-longue'
 
@@ -68,11 +70,13 @@ const baseConfig = (dir: string): Config => ({
   housePosition: { latitude: 48.6, longitude: 2.7 },
   cast: null,
   alarm: null,
+  telegram: null,
   recorderUrl: null,
   tls: null,
   caCert: '',
   lanKey: '',
   lanHost: 'chezmatou.local',
+  mqttUrl: '',
   lanIpv6Prefixes: [],
 })
 
@@ -525,4 +529,112 @@ test('la caméra du salon est voulue seulement quand la détection d’intrusion
   assert.equal(wanted.salon(), false)
   state.enabled = true
   assert.equal(wanted.salon(), true)
+})
+
+test('les ouvertures, le night club, les appareils WiFi bloqués et Telegram sont branchés', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const realFetch = globalThis.fetch
+  const telegrams: string[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    if (!String(input).startsWith('https://api.telegram.org/')) return realFetch(input, init)
+    telegrams.push((JSON.parse(init?.body as string) as { text: string }).text)
+    return new Response('{}')
+  })
+  t.mock.method(console, 'error', () => undefined)
+  const logged: string[] = []
+  let logFails = false
+  t.mock.method(console, 'log', (message: unknown) => {
+    if (logFails && String(message).startsWith('intrusion :')) throw new Error('journal plein')
+    logged.push(String(message))
+  })
+  const orders: string[] = []
+  let bridgeFails = false
+  const bridge = await listen((req, res) => {
+    const url = req.url ?? ''
+    if (req.method === 'PUT') orders.push(url)
+    res.writeHead(bridgeFails ? 500 : 200, { 'Content-Type': 'application/json' })
+    if (req.method !== 'GET') return void res.end('[]')
+    if (url.endsWith('/sensors')) return void res.end(JSON.stringify({ '1': { name: 'Daylight', type: 'Daylight', state: { daylight: false }, config: {} }, '63': { name: 'night club', type: 'CLIPGenericStatus', state: { status: 0 }, config: {} } }))
+    if (url.endsWith('/lights')) return void res.end(JSON.stringify({ '2': { name: 'Sas', state: { on: false, reachable: true } }, '15': { name: 'Entrée dehors', state: { on: false, reachable: true } } }))
+    res.end('{}')
+  })
+  const stranger = 'AA:00:00:00:00:02'
+  const freebox = await listen((req, res) => {
+    const path = (req.url ?? '').replace('/api/v16', '')
+    const results: Record<string, unknown> = {
+      '/login/': { challenge: 'defi' },
+      '/login/session/': { session_token: 'session' },
+      '/wifi/ap/': [{ id: 0 }],
+      '/wifi/ap/0/stations/': [{ mac: stranger }],
+      '/wifi/config/': { mac_filter_state: 'blacklist' },
+      '/wifi/mac_filter/': req.method === 'GET' ? [] : {},
+    }
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ success: true, result: results[path] }))
+  })
+  const broker = await startBroker()
+  try {
+    await withTempDir(async (dir) => {
+      const config: Config = {
+        ...prepare(dir, false),
+        hue: { url: bridge.url, key: 'cle' },
+        freebox: { url: freebox.url, appId: 'app', appToken: 'jeton' },
+        telegram: { token: 'jeton-bot', chatId: '42' },
+        mqttUrl: broker.url,
+      }
+      const rows = `INSERT INTO box_known VALUES ('AA:00:00:00:00:01', 'PC', NULL);
+        INSERT INTO box_guests VALUES ('${stranger}', 'Intrus', NULL, NULL, NULL, 1, 1);
+        INSERT INTO house_state VALUES ('wifi-guard', '{"enabled":true}', 1);`
+      createDatabaseFile(join(config.dataDir, 'events.db'), SCHEMA + rows)
+      const app = createApp(config)
+      try {
+        await withServer(app, async (url) => {
+          const key = { 'X-House-Key': KEY }
+          const get = async <T>(path: string): Promise<T> => (await call(`${url}${path}`, 'GET', undefined, key)).body as T
+          const texts = async () => (await get<{ messages: { text: string }[] }>('/ai')).messages.map((message) => message.text)
+          assert.deepEqual(await get('/nightclub'), { enabled: false })
+
+          // Un appareil inconnu sur le WiFi : exclu, message dans le chat et sur Telegram.
+          t.mock.timers.tick(5_000)
+          await until(() => telegrams.length === 1)
+          assert.match(telegrams[0], /Nouvel appareil WiFi bloqué · Intrus/)
+          assert.match((await texts())[0], /WiFi bloqué/)
+
+          // Présent, la nuit : le portail ouvert allume l'entrée ; pont en panne : noté seulement.
+          await until(() => broker.subscriptions.length === 1)
+          broker.send('zigbee2mqtt/portail', { contact: false })
+          await until(() => orders.filter((path) => /lights\/(2|15)\/state/.test(path)).length === 2)
+          bridgeFails = true
+          broker.send('zigbee2mqtt/porte-sas', { contact: false })
+          await until(async () => (await get<{ openings: { open: boolean | null }[] }>('/zigbee')).openings.filter((opening) => opening.open).length === 2)
+          bridgeFails = false
+
+          // En absence : message, et l'intrusion part (une seule fois pour deux capteurs).
+          await call(`${url}/absence`, 'PUT', { away: true }, key)
+          broker.send('zigbee2mqtt/portillon', { contact: false })
+          await until(async () => (await get<{ active: boolean }>('/intrusion')).active)
+          broker.send('zigbee2mqtt/porte-entree', { contact: false })
+          await until(async () => (await texts()).filter((text) => text.includes('Ouverture pendant l’absence')).length === 2)
+          assert.equal(logged.filter((line) => line.startsWith('intrusion : alarme')).length, 1)
+
+          // Un départ d'intrusion qui échoue est noté, sans faire tomber l'API.
+          await call(`${url}/intrusion`, 'PUT', { active: false }, key)
+          await until(() => logged.some((line) => line.startsWith('intrusion : arrêtée')))
+          logFails = true
+          broker.send('zigbee2mqtt/porte-garage', { contact: false })
+          await until(async () => (await texts()).filter((text) => text.includes('Ouverture pendant l’absence')).length === 3)
+          await new Promise((done) => setTimeout(done, 100))
+          logFails = false
+          await call(`${url}/intrusion`, 'PUT', { active: false }, key)
+        })
+      } finally {
+        ;(app.locals.zigbeeBus as ZigbeeBus).close()
+        ;(app.locals.database as Database).close()
+      }
+    })
+  } finally {
+    await broker.close()
+    await bridge.close()
+    await freebox.close()
+  }
 })

@@ -55,3 +55,7 @@ docker compose logs -f motion                 # mouvements, clips
 Vérifications (typecheck et lint partout) : `npm run test:coverage` (seuil 100 %) dans `api/`, `sync/`, `sync/web/`, `web/`, `ui/`, `objects/` ; `npm test` dans `motion/` ; `npm run build` dans `web/`, `sync/web/` et `objects/`, `npm run build-storybook` dans `ui/`.
 
 Réglages : variables de `docker-compose.yml` (défauts commentés) et `.env.example` (secrets). Seuils de détection : `motion/CLAUDE.md`. Images, clips, cadence du direct : `sync/CLAUDE.md`.
+
+## Zigbee (détecteurs d'ouverture)
+
+`mosquitto` et `zigbee2mqtt` (profil `zigbee` du compose, rien de publié, données dans `data/zigbee`) : démarrés seulement quand `.env` a `COMPOSE_PROFILES=zigbee` et `ZIGBEE_DEVICE` (voir `.env.example`). Côté API : `api/CLAUDE.md`.

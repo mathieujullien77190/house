@@ -37,6 +37,8 @@ import { rackRouter } from './rack.ts'
 import { fridgeRouter } from './fridge.ts'
 import { deskRouter } from './desk.ts'
 import { washerRouter } from './washer.ts'
+import { zigbeeRouter } from './zigbee.ts'
+import type { ZigbeeService } from '../services/zigbeeService.ts'
 import { acRouter } from './ac.ts'
 import { zoomRouter } from './zoom.ts'
 import { castRouter } from './cast.ts'
@@ -62,6 +64,8 @@ import { motionIntrusionRouter } from './motionIntrusion.ts'
 import type { CarAbsence } from '../services/carAbsenceService.ts'
 import type { Absence } from '../services/absenceService.ts'
 import type { AntiTheft } from '../services/antiTheftService.ts'
+import type { NightClub } from '../services/nightClubService.ts'
+import { nightClubRouter } from './nightClub.ts'
 import type { WifiGuard } from '../services/wifiGuardService.ts'
 import type { Vacation } from '../services/vacationService.ts'
 import type { ClaudeAutomationsStore } from '../lib/claudeAutomations.ts'
@@ -137,7 +141,9 @@ export interface Services {
   acOutdoor?: AcOutdoorService | null
   vacation?: Vacation | null
   antiTheft?: AntiTheft | null
+  nightClub?: NightClub | null
   wifiGuard?: WifiGuard | null
+  zigbee?: ZigbeeService | null
   absence?: Absence | null
   carAbsence?: CarAbsence | null
   intrusion?: Intrusion | null
@@ -168,10 +174,12 @@ export const SECURED_PATHS = [
   '/fridge',
   '/desk',
   '/washer',
+  '/zigbee',
   '/shutters',
   '/ac',
   '/vacation',
   '/anti-theft',
+  '/nightclub',
   '/absence',
   '/intrusion',
   '/box',
@@ -242,7 +250,9 @@ export const createRoutes = (apiKey: string, services: Services, caCert = '', la
   router.use(fridgeRouter(services.fridge ?? null))
   router.use(deskRouter(services.desk ?? null))
   router.use(washerRouter(services.washer ?? null))
+  router.use(zigbeeRouter(services.zigbee ?? null))
   router.use(motionIntrusionRouter(services.motionIntrusion ?? null))
+  router.use(nightClubRouter(services.nightClub ?? null))
   router.use(automationsRouter(services.acSchedule ?? null, services.claudeAutomations ?? null, services.acOutdoor ?? null, services.vacation ?? null, services.antiTheft ?? null, services.absence ?? null, services.carAbsence ?? null, services.intrusion ?? null, services.wifiGuard ?? null))
   router.use(acRouter(services.ac))
   router.use(shuttersRouter(services.shutters, services.shuttersAuto))

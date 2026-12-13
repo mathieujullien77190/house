@@ -144,6 +144,7 @@ const fakeHue = (): Fake => {
       return 'timer-1'
     },
     deleteSchedule: async (id) => void fake.calls.push(`delete ${id}`),
+    setSensorStatus: async () => undefined,
     commandBase: '/api/cle',
   }
   return fake

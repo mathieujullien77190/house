@@ -52,6 +52,7 @@ test('ordres : lampe avec ou sans transition, pièce, minuteur, suppression', as
   const { seen, handler } = bridge({
     'PUT /api/cle/lights/3/state': { body: [{ success: {} }] },
     'PUT /api/cle/groups/4/action': { body: [{ success: {} }] },
+    'PUT /api/cle/sensors/63/state': { body: [{ success: {} }] },
     'POST /api/cle/schedules': { body: [{ success: { id: '7' } }] },
     'DELETE /api/cle/schedules/7': { body: [{ success: 'deleted' }] },
   })
@@ -60,6 +61,7 @@ test('ordres : lampe avec ou sans transition, pièce, minuteur, suppression', as
     await hue.setLight('3', { on: true, bri: 10 })
     await hue.setLight('3', { bri: 1, transition: 50 })
     await hue.setGroup('4', { on: false })
+    await hue.setSensorStatus('63', 1)
     const id = await hue.createTimer({
       name: 'n',
       description: 'd',
@@ -74,6 +76,7 @@ test('ordres : lampe avec ou sans transition, pièce, minuteur, suppression', as
         ['PUT', '/api/cle/lights/3/state', { on: true, bri: 10 }, 'application/json'],
         ['PUT', '/api/cle/lights/3/state', { bri: 1, transitiontime: 50 }, 'application/json'],
         ['PUT', '/api/cle/groups/4/action', { on: false }, 'application/json'],
+        ['PUT', '/api/cle/sensors/63/state', { status: 1 }, 'application/json'],
         [
           'POST',
           '/api/cle/schedules',

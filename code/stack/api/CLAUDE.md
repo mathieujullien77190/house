@@ -38,3 +38,16 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - `npm test` (`node:test`, un `nom.test.ts` à côté de chaque fichier) ; `npm run test:coverage` échoue sous 100 % (hors `src/testing/` et `src/index.ts`).
 - Aucun réseau réel : tous les équipements sont simulés.
 - Vérifications : `npm run typecheck && npm run lint && npm run test:coverage`. Déploiement : `../docs/deploiement.md`.
+
+## Telegram
+
+`lib/telegram.ts` : chaque `aiChat.notify` (alertes des caméras, départs et retours, appareil WiFi bloqué, ouverture pendant une absence ; pas les réponses ni les récaps) est copié sur le bot de l'utilisateur, branché dans `app.ts`. Envoi seul, sans attente, 10 s au plus. `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` dans le `.env` du mini PC ; sans les deux, rien. Le jeton est dans l'adresse de l'API : ne jamais la journaliser.
+
+## Détecteurs d'ouverture (Zigbee)
+
+`services/zigbeeService.ts` + `lib/zigbeeBus.ts` (MQTT) + `routes/zigbee.ts`. Zigbee2MQTT et `mosquitto` sont dans le compose sous le profil `zigbee` (`.env` : `COMPOSE_PROFILES=zigbee`, `ZIGBEE_DEVICE`) ; sans eux, `GET /zigbee` répond `online: false`.
+
+- Les emplacements et leurs noms sont dans `OPENINGS` ; les mêmes identifiants sont dans la vue 3D de la WebApp (`contactSensorAt`). Le `friendly_name` Zigbee2MQTT d'un capteur est l'identifiant de son emplacement.
+- « Associer » ouvre le réseau 254 s ; le premier capteur interrogé avec succès est renommé, le réseau se referme.
+- La nuit, l'ouverture du portail, du portillon ou d'une porte d'entrée allume « Entrée dehors », le sas et le projecteur pendant 10 minutes (`entranceService.welcome`), comme le détecteur de dehors.
+- Une ouverture pendant une absence (« Je pars » ou mode vacances) lance l'intrusion (`intrusionService`, alarme muette si la détection du salon est réglée muette), poste un message au chat et sur Telegram (un par capteur et par minute au plus) et signale l'emplacement (`alert`) à la vue 3D.

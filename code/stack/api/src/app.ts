@@ -32,14 +32,17 @@ import { createClaudeEmptyClips } from './lib/claudeEmptyClips.ts'
 import { createClaudeCheckedStore } from './lib/claudeCheckedStore.ts'
 import { createClaudeScanLog } from './lib/claudeScanLog.ts'
 import { createAiChatStore } from './lib/aiChatStore.ts'
+import { createTelegramSender } from './lib/telegram.ts'
 import { createRecapStore } from './lib/recapStore.ts'
 import { createClaudeAutomations } from './lib/claudeAutomations.ts'
 import { createIntrusion } from './services/intrusionService.ts'
 import { createCarAbsence } from './services/carAbsenceService.ts'
 import { absenceMessage, createAbsence } from './services/absenceService.ts'
 import { createAntiTheft } from './services/antiTheftService.ts'
+import { createNightClub } from './services/nightClubService.ts'
 import { createMotionIntrusion } from './services/motionIntrusionService.ts'
 import { createPerrucheLamp } from './services/perrucheLampService.ts'
+import { createEntrance, ENTRANCE_OPENINGS } from './services/entranceService.ts'
 import { createVacation } from './services/vacationService.ts'
 import { createVacationLights } from './services/vacationLightsService.ts'
 import { createAcSchedule } from './services/acScheduleService.ts'
@@ -73,8 +76,10 @@ import { createShuttersAuto } from './services/shuttersAutoService.ts'
 import { createBoxService } from './services/boxService.ts'
 import { createBoxRepository } from './repositories/boxRepository.ts'
 import { createFreeboxClient } from './lib/freebox.ts'
-import { createWifiGuard } from './services/wifiGuardService.ts'
+import { createWifiGuard, wifiBlockedMessage } from './services/wifiGuardService.ts'
 import { createPoeService } from './services/poeService.ts'
+import { createZigbeeBus } from './lib/zigbeeBus.ts'
+import { createZigbeeService, openingMessage } from './services/zigbeeService.ts'
 import { CAMERA_ORDER } from './lib/cameraOrder.ts'
 import { createLiveService, type LiveService } from './services/liveService.ts'
 import { createSnapshotsService } from './services/snapshotsService.ts'
@@ -150,7 +155,34 @@ export const createApp = (config: Config): Express => {
   // Les appareils de la box : House Sync les surveille et les range dans la base, l'API les lit (et écrit les ajouts à la maison faits par l'utilisateur).
   const boxRepository = box ? createBoxRepository(db) : null
   // « Bloquer les nouveaux appareils » (coupé par défaut) : un tour toutes les 5 s.
-  const wifiGuard = box && boxRepository ? createWifiGuard({ box, repo: boxRepository, store: createDocStore(db, 'wifi-guard') }) : null
+  // Les messages de la maison (pas les réponses aux questions) vont dans le chat, et aussi sur Telegram quand un bot est configuré.
+  const chat = createAiChatStore(createDocStore(db, 'ai-chat'))
+  const telegram = config.telegram ? createTelegramSender(config.telegram) : null
+  const aiChat: typeof chat = {
+    ...chat,
+    notify: (text) => {
+      const message = chat.notify(text)
+      void telegram?.(text)
+      return message
+    },
+  }
+  // Une conversation illisible ne gêne rien : pas de message.
+  const announce = (text: string): void => {
+    try {
+      aiChat.notify(text)
+    } catch {
+      // Rien.
+    }
+  }
+  const wifiGuard =
+    box && boxRepository
+      ? createWifiGuard({
+          box,
+          repo: boxRepository,
+          store: createDocStore(db, 'wifi-guard'),
+          onBlock: (device) => announce(wifiBlockedMessage(device)),
+        })
+      : null
   wifiGuard?.start()
   // Le zoom optique : tant qu'une caméra n'est pas au grand angle, l'enregistreur (RECORDER_URL) met ses analyses en pause ; un tour au démarrage puis chaque minute le lui redit.
   const reolink = createReolinkClient()
@@ -190,6 +222,8 @@ export const createApp = (config: Config): Express => {
   // Le bouton « Intrusion » de Home : alarme sur l'enceinte et lampes allumées à fond (jamais la volière).
   const spotlight = config.cameraSpotlights.length > 0 ? createSpotlightService({ cameras: config.cameraSpotlights, client: reolink }) : null
   const intrusion = createIntrusion({ hue: hueClient, alarms, spotlights: spotlight, store: createDocStore(db, 'intrusion-alert') })
+  const entrance = hueClient ? createEntrance({ hue: hueClient, spotlights: spotlight, store: createDocStore(db, 'entrance'), held: () => intrusion.get().active }) : null
+  entrance?.start()
   // Interrupteur « détection d'intrusion » : un mouvement vu par la caméra du salon lance l'intrusion (alarme et lampes, comme le bouton de Home).
   const motionIntrusion = createMotionIntrusion({ db, store: createDocStore(db, 'motion-intrusion'), intrusion })
   // Une intrusion interrompue par un redémarrage : les lampes et projecteurs repris comme avant.
@@ -206,13 +240,8 @@ export const createApp = (config: Config): Express => {
   const syncDetection = (): void => void motionIntrusion.setEnabled(absence.get().away || vacation.get().enabled)
   // L'absence : « Je pars » éteint les lumières et clims allumées (jamais la volière), « Je reviens » les remet.
   // Chaque départ et retour (bouton ou voiture) laisse aussi un message dans le chat (une conversation illisible ne gêne rien).
-  const aiChat = createAiChatStore(createDocStore(db, 'ai-chat'))
   const notifyAbsence = (): void => {
-    try {
-      aiChat.notify(absenceMessage(absence.get().away))
-    } catch {
-      // Conversation illisible : pas de message.
-    }
+    announce(absenceMessage(absence.get().away))
   }
   const absence = createAbsence({
     store: createDocStore(db, 'absence'),
@@ -235,7 +264,27 @@ export const createApp = (config: Config): Express => {
   const vacation = createVacation({ store: createDocStore(db, 'vacation'), alarms, acSchedule, acOutdoor, hue: hueService, shuttersAuto, onChange: () => syncDetection() })
   // La présence simulée de l'anti-voleur (un interrupteur de l'onglet Automatisations, indépendant du mode vacances) : cuisine, salle de bain et chambre Matou s'allument à heures de soleil.
   createVacationLights({ hue: hueService, position: config.housePosition, antiTheft }).start()
+  // Les détecteurs d'ouverture (clé Zigbee) : une ouverture pendant une absence laisse un message dans le chat (et sur Telegram).
+  const zigbeeBus = config.mqttUrl ? createZigbeeBus(config.mqttUrl) : null
+  const zigbee = zigbeeBus
+    ? createZigbeeService({
+        bus: zigbeeBus,
+        store: createDocStore(db, 'zigbee'),
+        away: () => absence.get().away || vacation.get().enabled,
+        // Une ouverture pendant une absence : message, et l'intrusion comme par le bouton de Home (muette si la détection est réglée ainsi).
+        onAlert: (opening, at) => {
+          announce(openingMessage(opening, at))
+          if (!intrusion.get().active) intrusion.start({ siren: motionIntrusion.get().siren }).catch((error: unknown) => console.error('intrusion', String(error)))
+        },
+        // Portail, portillon ou porte d'entrée ouverts la nuit : l'entrée s'allume, comme pour un mouvement dehors.
+        onOpen: (id) => {
+          // En absence, c'est l'intrusion qui prend les lampes.
+          if (ENTRANCE_OPENINGS.includes(id) && !absence.get().away && !vacation.get().enabled) entrance?.welcome().catch((error: unknown) => console.error('entrance', String(error)))
+        },
+      })
+    : null
   const services = {
+    zigbee,
     cast,
     alarms,
     cameras: createCamerasService(cameras, (camera) => zoomPause?.paused(camera) ?? false),
@@ -257,6 +306,7 @@ export const createApp = (config: Config): Express => {
     hue: hueService,
     vacation,
     antiTheft,
+    nightClub: hueClient ? createNightClub(hueClient) : null,
     absence,
     carAbsence,
     intrusion,
@@ -309,6 +359,7 @@ export const createApp = (config: Config): Express => {
   app.set('trust proxy', 'loopback')
   // La base reste accessible à qui assemble l'application (les tests la ferment pour supprimer leurs dossiers temporaires).
   app.locals.database = db
+  app.locals.zigbeeBus = zigbeeBus
   // Le gestionnaire du serveur HTTP à part de la vidéo pour la télé (ouvert par index.ts), absent sans télé.
   // Il sert aussi les sons des alarmes à l'enceinte : ouvert dès qu'il y a une télé ou une enceinte.
   if (config.cast || config.alarm) {

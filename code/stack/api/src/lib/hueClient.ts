@@ -30,7 +30,7 @@ export interface HueSensor {
   name: string
   type: string
   uniqueid?: string
-  state: { presence?: boolean | null; lightlevel?: number | null; dark?: boolean | null; temperature?: number | null; lastupdated?: string }
+  state: { presence?: boolean | null; lightlevel?: number | null; dark?: boolean | null; temperature?: number | null; lastupdated?: string; status?: number; daylight?: boolean }
   config: { battery?: number; reachable?: boolean }
 }
 
@@ -68,6 +68,8 @@ export interface HueClient {
   /** Change l'état d'une lampe ou d'une pièce : { on?, bri? }. */
   setLight: (id: string, state: HueState) => Promise<void>
   setGroup: (id: string, state: HueState) => Promise<void>
+  /** Écrit la valeur d'un témoin virtuel (`CLIPGenericStatus`). */
+  setSensorStatus: (id: string, status: number) => Promise<void>
   /** Les programmations du pont, par identifiant. */
   schedules: () => Promise<Record<string, HueSchedule>>
   /** Crée un minuteur qui fera `command` une fois : { address, method, body }, dans `localtime` (« PThh:mm:ss ») ; efface sa propre programmation après. Rend son identifiant. */
@@ -152,6 +154,7 @@ export const createHueClient = (config: HueConfig): HueClient => {
       await call('PUT', `/lights/${id}/state`, transition === undefined ? rest : { ...rest, transitiontime: transition })
     },
     setGroup: async (id, state) => void (await call('PUT', `/groups/${id}/action`, state)),
+    setSensorStatus: async (id, status) => void (await call('PUT', `/sensors/${id}/state`, { status })),
     schedules: () => call<Record<string, HueSchedule>>('GET', '/schedules'),
     createTimer: async (timer) => {
       const answer = await call<{ success?: { id?: string } }[]>('POST', '/schedules', { ...timer, status: 'enabled', autodelete: true })

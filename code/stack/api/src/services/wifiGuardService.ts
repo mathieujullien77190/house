@@ -18,9 +18,17 @@ interface Options {
   box: Pick<BoxService, 'stations' | 'macFilter' | 'setExcluded'>
   repo: Pick<BoxRepository, 'homeList' | 'guestList'>
   store: DocStore
+  /** Appelé pour chaque appareil que le tour vient d'exclure. */
+  onBlock?: (device: { mac: string; name: string }) => void
 }
 
-export const createWifiGuard = ({ box, repo, store }: Options) => {
+/** Le message du chat pour un appareil exclu, avec sa date et son heure. */
+export const wifiBlockedMessage = ({ mac, name }: { mac: string; name: string }, at: number = Date.now(), timeZone = 'Europe/Paris'): string => {
+  const time = new Date(at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone })
+  return `📵 **Nouvel appareil WiFi bloqué** · ${name && name !== mac ? `${name} (${mac})` : mac} · ${time}`
+}
+
+export const createWifiGuard = ({ box, repo, store, onBlock }: Options) => {
   let running = false
 
   const read = (): Doc => {
@@ -40,14 +48,17 @@ export const createWifiGuard = ({ box, repo, store }: Options) => {
     // Sans la liste de la maison, tout le monde serait un intrus : on ne fait rien.
     if (home.size === 0) return []
     // Seulement les invités déjà notés par House Sync : ils sont dans l'onglet Box, avec leur bouton « Réadmettre ».
-    const known = new Set(repo.guestList().map((guest) => guest.mac))
+    const known = new Map(repo.guestList().map((guest) => [guest.mac, guest.name]))
     const strangers = (await box.stations()).filter((mac) => !home.has(mac) && known.has(mac))
     if (strangers.length === 0) return []
     const listed = new Set((await box.macFilter()).entries.filter((entry) => entry.type === 'blacklist').map((entry) => entry.mac))
     // La liste des autorisés est relue ici : une réadmission faite pendant le tour compte.
     const allowed = new Set(read().allowed)
     const targets = strangers.filter((mac) => !allowed.has(mac) && !listed.has(mac))
-    for (const mac of targets) await box.setExcluded(mac, true)
+    for (const mac of targets) {
+      await box.setExcluded(mac, true)
+      onBlock?.({ mac, name: known.get(mac) ?? mac })
+    }
     return targets
   }
 

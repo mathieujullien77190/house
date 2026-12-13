@@ -252,3 +252,12 @@ test('les prises du bureau et du lave-linge : DESK_HOST et WASHER_HOST avec le c
   assert.equal(loadConfig({ API_KEY: '12345678', ...account }).deskPlug, null)
   assert.equal(loadConfig({ API_KEY: '12345678', ...account }).washerPlug, null)
 })
+
+test('le bot Telegram demande le jeton et la conversation ; le courtier Zigbee est vide par défaut', () => {
+  const defaults = loadConfig({ API_KEY: '12345678' })
+  assert.deepEqual([defaults.telegram, defaults.mqttUrl], [null, ''])
+  assert.equal(loadConfig({ API_KEY: '12345678', TELEGRAM_BOT_TOKEN: 't' }).telegram, null)
+  const config = loadConfig({ API_KEY: '12345678', TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '42', MQTT_URL: 'mqtt://mosquitto:1883' })
+  assert.deepEqual(config.telegram, { token: 't', chatId: '42' })
+  assert.equal(config.mqttUrl, 'mqtt://mosquitto:1883')
+})
