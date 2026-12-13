@@ -69,7 +69,7 @@ export const mergeStatic = (root: THREE.Object3D, live: THREE.Object3D[]): void 
   const toRoot = root.matrixWorld.clone().invert()
   const held = new Set(live)
   const still = (mesh: THREE.Object3D): boolean => {
-    for (let up: THREE.Object3D | null = mesh; up && up !== root; up = up.parent) if (!up.visible || held.has(up) || Object.keys(up.userData).length > 0) return false
+    for (let up: THREE.Object3D | null = mesh; up && up !== root; up = up.parent) if (!up.visible || held.has(up) || Object.keys(up.userData).some((mark) => mark !== 'lib')) return false
     return true
   }
   const batches = new Map<THREE.Material, Map<string, THREE.BufferGeometry[]>>()
@@ -81,16 +81,19 @@ export const mergeStatic = (root: THREE.Object3D, live: THREE.Object3D[]): void 
     const geometry = mesh.geometry.clone().applyMatrix4(place)
     // Les morceaux d'un même matériau sont fondus par genre (le nom du groupe qui les porte : voir `kindOf`), pour que la vue Matrix les distingue.
     const kinds = batches.get(mesh.material) ?? new Map<string, THREE.BufferGeometry[]>()
-    const pieces = kinds.get(kindOf(mesh)) ?? []
+    // La marque de la bibliothèque (`userData.lib`) sépare aussi les lots : le bouton de la scène les cache.
+    const lot = mesh.userData.lib === true ? `${kindOf(mesh)} lib` : kindOf(mesh)
+    const pieces = kinds.get(lot) ?? []
     pieces.push(place.determinant() < 0 ? flip(geometry) : geometry)
-    kinds.set(kindOf(mesh), pieces)
+    kinds.set(lot, pieces)
     batches.set(mesh.material, kinds)
     merged.push(mesh)
   })
   for (const mesh of merged) mesh.removeFromParent()
   const group = new THREE.Group()
   group.name = 'static'
-  for (const [material, kinds] of batches) for (const [kind, pieces] of kinds) {
+  for (const [material, kinds] of batches) for (const [lot, pieces] of kinds) {
+    const [kind, mark] = lot.split(' ')
     // Les géométries fondues doivent avoir les mêmes attributs, et être toutes indexées ou aucune : une par jeu d'attributs.
     const sets = new Map<string, THREE.BufferGeometry[]>()
     const indexed = pieces.every((piece) => piece.index !== null)
@@ -103,6 +106,7 @@ export const mergeStatic = (root: THREE.Object3D, live: THREE.Object3D[]): void 
     for (const set of sets.values()) {
       const mesh = new THREE.Mesh(mergeGeometries(set), material)
       mesh.name = kind
+      if (mark) mesh.userData.lib = true
       group.add(mesh)
     }
   }

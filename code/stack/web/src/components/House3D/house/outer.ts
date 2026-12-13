@@ -103,9 +103,43 @@ const sasShell = (shell: Shell, outer: OuterWall, outerMaterial: THREE.Material)
   group.add(box(skin, SAS.nookTop, nookWide, outerMaterial, SAS.north + 0.002 + OUTER_WALL - skin / 2, SAS.nookTop / 2, nookMiddle))
 }
 
+/** Une tache de lumière douce (un dégradé rond, sans canevas), qui s'ajoute à la couleur du mur. */
+const glowTexture = (): THREE.DataTexture => {
+  const size = 64
+  const data = new Uint8Array(size * size * 4).fill(255)
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const away = Math.hypot(x - (size - 1) / 2, y - (size - 1) / 2) / (size / 2)
+      data[(y * size + x) * 4 + 3] = Math.round(255 * Math.max(0, 1 - away) ** 1.5)
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size)
+  texture.magFilter = THREE.LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+
+/**
+ * Le halo de la lanterne sur son mur : la lampe du dehors n'éclaire que le jardin (`layers.ts`), ce voile de sa couleur éclaire le mur autour.
+ * Il reste du genre du gros œuvre (hors du groupe `garden`), pour être dessiné avec le mur et par-dessus lui. Caché tant que la lampe est éteinte.
+ */
+const lanternHalo = (group: THREE.Group): void => {
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.8), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }))
+  halo.position.set(SAS.south - OUTER_WALL - 0.012, 1.9, (SAS.door[1] + SAS.east) / 2)
+  halo.rotation.y = -Math.PI / 2
+  halo.userData.halo = 'entrée dehors'
+  halo.userData.noShadow = true
+  halo.visible = false
+  group.add(halo)
+}
+
 /** La lanterne de l'entrée (`entryLantern`), sur le mur du sas à droite de sa porte, vers 1,80 m, tournée vers le dehors. */
 const lanternByDoor = (group: THREE.Group): void => {
   const lantern = entryLantern()
+  // Son ampoule est la lampe « Entrée dehors » de la maison.
+  lantern.traverse((part) => {
+    if (part.userData.fixture === true) part.userData.fixtureName = 'entrée dehors'
+  })
   lantern.position.set(SAS.south - OUTER_WALL - 0.002, 1.8, (SAS.door[1] + SAS.east) / 2)
   group.add(facing(lantern, -1, 0))
 }
@@ -190,6 +224,7 @@ export const outerWalls = (shell: Shell): void => {
   shell.group.add(outside)
   entrySteps(outside)
   lanternByDoor(outside)
+  lanternHalo(shell.group)
   gutter(outside)
   outer('x', SAS.north + 0.01, xMax, zMax, 1)
 }

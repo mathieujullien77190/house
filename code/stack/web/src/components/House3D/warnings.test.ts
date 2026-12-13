@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
-import { createMotionWarnings, WARNING_COLORS } from './warnings'
+import { createMotionWarnings, createOpeningWarnings, WARNING_COLORS } from './warnings'
 
 /** Une scène avec deux caméras (l'une marquée deux fois : un seul warning) et un objet qui n'en est pas une. */
 const scene = () => {
@@ -69,5 +69,48 @@ describe('createMotionWarnings', () => {
     const warnings = createMotionWarnings(scene())
     warnings.apply({ b: { kind: 'eyes', id: 'x' } })
     expect(warnings.sprites[1].visible).toBe(true)
+  })
+})
+
+describe('createOpeningWarnings', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const house = () => {
+    const root = new THREE.Group()
+    root.position.set(1, 0, 0)
+    const holder = new THREE.Group()
+    holder.position.set(0, 1, 0)
+    for (const [id, x] of [['porte', 2], ['salon', 5]] as const) {
+      const sensor = new THREE.Group()
+      sensor.userData.opening = id
+      sensor.position.set(x, 1, 0)
+      holder.add(sensor)
+    }
+    root.add(holder)
+    return root
+  }
+
+  it('un warning rouge caché 40 cm au-dessus de chaque détecteur, vu à travers les murs ; `apply` ne montre que les emplacements donnés', () => {
+    const context = fakeContext2d()
+    stubCanvasContext(context)
+    const root = house()
+    const warnings = createOpeningWarnings(root)
+    const sprites = root.children.filter((child) => (child as THREE.Sprite).isSprite) as THREE.Sprite[]
+    expect(sprites).toHaveLength(2)
+    expect(sprites[0].position.toArray()).toEqual([2, 2.4, 0])
+    expect(sprites[0].material.depthTest).toBe(false)
+    expect(context.fill).toHaveBeenCalledTimes(1)
+    expect(sprites.map((sprite) => sprite.visible)).toEqual([false, false])
+    warnings.apply(['salon'])
+    expect(sprites.map((sprite) => sprite.visible)).toEqual([false, true])
+    warnings.apply([])
+    expect(sprites.map((sprite) => sprite.visible)).toEqual([false, false])
+  })
+
+  it('sans détecteur : rien n’est ajouté à la scène', () => {
+    const root = new THREE.Group()
+    const warnings = createOpeningWarnings(root)
+    warnings.apply(['porte'])
+    expect(root.children).toHaveLength(0)
   })
 })

@@ -23,6 +23,10 @@ import {
   setMotionIntrusion,
   fetchWifiGuard,
   setWifiGuard,
+  fetchNightClub,
+  setNightClub,
+  fetchZigbee,
+  pairOpening,
   fetchVacation,
   setVacation,
   setFridge,
@@ -114,6 +118,8 @@ describe('lectures (GET)', () => {
     ['fetchIntrusionAlert', (k) => fetchIntrusionAlert(k), '/intrusion/alert'],
     ['fetchMotionIntrusion', (k) => fetchMotionIntrusion(k), '/intrusion/detection'],
     ['fetchWifiGuard', (k) => fetchWifiGuard(k), '/box/guest-only'],
+    ['fetchNightClub', (k) => fetchNightClub(k), '/nightclub'],
+    ['fetchZigbee', (k) => fetchZigbee(k), '/zigbee'],
     ['fetchVacation', (k) => fetchVacation(k), '/vacation'],
     ['fetchHeating', (k) => fetchHeating(k), '/plug/heating'],
     ['fetchShutters', (k) => fetchShutters(k), '/shutters'],
@@ -147,6 +153,17 @@ describe('lectures (GET)', () => {
     await expect(call('k')).rejects.toMatchObject({ status: 401, message: 'clé refusée' })
     stubFetch(() => reply({}, 500))
     await expect(call('k')).rejects.toMatchObject({ status: 500 })
+  })
+
+  it('pairOpening : POST avec l’emplacement pour associer, DELETE sans corps pour annuler ; un refus est une ApiError', async () => {
+    const spy = stubFetch(() => reply({ pairing: 'porte' }))
+    expect(await pairOpening('k', 'porte')).toEqual({ pairing: 'porte' })
+    const headers = { 'X-House-Key': 'k', 'Content-Type': 'application/json' }
+    expect(spy).toHaveBeenLastCalledWith('/zigbee/pair', { method: 'POST', headers, body: JSON.stringify({ id: 'porte' }) })
+    await pairOpening('k', null)
+    expect(spy).toHaveBeenLastCalledWith('/zigbee/pair', { method: 'DELETE', headers, body: undefined })
+    stubFetch(() => reply({}, 503))
+    await expect(pairOpening('k', 'porte')).rejects.toMatchObject({ status: 503, message: '/zigbee/pair : HTTP 503' })
   })
 
   it('fetchCables rend la liste des câbles', async () => {
@@ -220,6 +237,7 @@ describe('écritures', () => {
     ['setMotionIntrusion', (k) => setMotionIntrusion(k, true), '/intrusion/detection', 'PUT', { enabled: true }],
     ['setMotionIntrusion (muet)', (k) => setMotionIntrusion(k, true, false), '/intrusion/detection', 'PUT', { enabled: true, siren: false }],
     ['setWifiGuard', (k) => setWifiGuard(k, true), '/box/guest-only', 'PUT', { enabled: true }],
+    ['setNightClub', (k) => setNightClub(k, true), '/nightclub', 'PUT', { enabled: true }],
     ['setVacation', (k) => setVacation(k, true), '/vacation', 'PUT', { enabled: true }],
     ['setFridge', (k) => setFridge(k, false), '/fridge', 'PUT', { on: false }],
     ['setSpotlight', (k) => setSpotlight(k, 'c 1', true), '/spotlights/c%201', 'PUT', { on: true }],

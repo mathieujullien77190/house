@@ -2,7 +2,7 @@
 // La clé n'est jamais dans le code : elle vient de l'utilisateur, la saisie ouvre une session par cookie (voir /auth).
 import type { ZonePoint } from '@house/ui'
 import type { GuestLanLink } from '@/components/GuestPanel'
-import type { WifiGuardState, IntrusionState, CarAbsenceState, AbsenceState, AntiTheftState, MotionIntrusionState, VacationState, AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState } from '@/types'
+import type { NightClubState, WifiGuardState, IntrusionState, CarAbsenceState, AbsenceState, AntiTheftState, MotionIntrusionState, VacationState, AlarmsState, AcOutdoorRule, AcSchedule, ClaudeAutomations, AiState, RecapRating, AcPatch, AcUnit, BoxGuests, BoxState, GuestWifi, CameraMarker, CameraPower, CastState, CameraRow, CameraZoom, EventRow, HeatingSettingsBody, HeatingStatus, Spotlight, HueAutomation, HueRoom, HueSensor, HueState, DeskState, FridgeState, PlugState, ShutterAuto, ShutterCommand, ShutterInfo, ShuttersState, ZigbeeState } from '@/types'
 
 export const KEY_STORAGE = 'house-key'
 const KEY_HEADER = 'X-House-Key'
@@ -438,6 +438,9 @@ export const setIntrusion = async (key: string, active: boolean): Promise<Intrus
 /** Départ et retour en voiture : « Je pars » quand la voiture quitte l'allée de la caméra du portail, « Je reviens » quand elle revient. */
 export const fetchCarAbsence = async (key: string): Promise<CarAbsenceState> => (await request(key, '/absence/car')).json()
 export const setCarAbsence = async (key: string, enabled: boolean): Promise<CarAbsenceState> => (await putJson(key, '/absence/car', { enabled })).json()
+/** « Night club » : la lampe de dehors en rose. */
+export const fetchNightClub = async (key: string): Promise<NightClubState> => (await request(key, '/nightclub')).json()
+export const setNightClub = async (key: string, enabled: boolean): Promise<NightClubState> => (await putJson(key, '/nightclub', { enabled })).json()
 /** L'anti-voleur : présence simulée par des lumières à heures de soleil. */
 export const fetchAntiTheft = async (key: string): Promise<AntiTheftState> => (await request(key, '/anti-theft')).json()
 export const fetchMotionIntrusion = async (key: string): Promise<MotionIntrusionState> => (await request(key, '/intrusion/detection')).json()
@@ -484,3 +487,15 @@ export interface Cable {
 }
 /** Les câbles de la vue 3D. */
 export const fetchCables = async (key: string): Promise<Cable[]> => ((await (await request(key, '/cables')).json()) as { cables: Cable[] }).cables
+
+export const fetchZigbee = async (key: string): Promise<ZigbeeState> => (await request(key, '/zigbee')).json()
+/** Associe le prochain capteur à l'emplacement, ou annule (`null`). */
+export const pairOpening = async (key: string, id: string | null): Promise<ZigbeeState> => {
+  const res = await fetch('/zigbee/pair', {
+    method: id === null ? 'DELETE' : 'POST',
+    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
+    body: id === null ? undefined : JSON.stringify({ id }),
+  })
+  if (!res.ok) throw new ApiError(res.status, `/zigbee/pair : HTTP ${res.status}`)
+  return res.json()
+}

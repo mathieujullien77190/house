@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchAcOutdoorRule, fetchAcSchedule, fetchAutomations, fetchClaudeAutomations, fetchHeating, fetchShutters, fetchAbsence, fetchCarAbsence, fetchAntiTheft, fetchWifiGuard, setWifiGuard, fetchMotionIntrusion, setMotionIntrusion, fetchFridge, fetchVacation, saveHeating, setAcOutdoorRule, setAcSchedule, setClaudeAutomations, setHueAutomation, setAbsence, setCarAbsence, setAntiTheft, setFridge, setShutterAuto, setVacation } from '@/lib/api'
+import { fetchAcOutdoorRule, fetchAcSchedule, fetchAutomations, fetchClaudeAutomations, fetchHeating, fetchShutters, fetchAbsence, fetchCarAbsence, fetchAntiTheft, fetchWifiGuard, setWifiGuard, fetchMotionIntrusion, setMotionIntrusion, fetchFridge, fetchVacation, saveHeating, setAcOutdoorRule, setAcSchedule, setClaudeAutomations, setHueAutomation, setAbsence, setCarAbsence, setAntiTheft, setFridge, setShutterAuto, setVacation, fetchNightClub, setNightClub } from '@/lib/api'
 import { usePageVisible } from '@/lib/usePageVisible'
 import AutomationsUI from './UI'
 import { POLL_MS, TOGGLE_ERROR } from './constants'
@@ -8,7 +8,8 @@ import type { AutomationsProps } from './types'
 
 /** Chaque source lue à part : une source muette (pas de pont, pas de prise…) cache seulement son groupe. */
 const readSources = async (apiKey: string): Promise<AutomationSources> => {
-  const [wifiGuard, carAbsence, absence, fridge, antiTheft, motionIntrusion, vacation, hue, ac, acOutdoor, heating, shutters, claude] = await Promise.all([
+  const [nightClub, wifiGuard, carAbsence, absence, fridge, antiTheft, motionIntrusion, vacation, hue, ac, acOutdoor, heating, shutters, claude] = await Promise.all([
+    fetchNightClub(apiKey).catch(() => null),
     fetchWifiGuard(apiKey).catch(() => null),
     fetchCarAbsence(apiKey).catch(() => null),
     fetchAbsence(apiKey).catch(() => null),
@@ -23,7 +24,7 @@ const readSources = async (apiKey: string): Promise<AutomationSources> => {
     fetchShutters(apiKey).catch(() => null),
     fetchClaudeAutomations(apiKey).catch(() => null),
   ])
-  return { wifiGuard, carAbsence, absence, fridge, antiTheft, motionIntrusion, vacation, hue, ac, acOutdoor, heating, shutters, claude }
+  return { nightClub, wifiGuard, carAbsence, absence, fridge, antiTheft, motionIntrusion, vacation, hue, ac, acOutdoor, heating, shutters, claude }
 }
 
 /** L'ordre qui active ou coupe une automatisation, selon son identifiant (`AutomationRow.id`). */
@@ -33,6 +34,7 @@ const send = (apiKey: string, id: string, on: boolean, siren?: boolean): Promise
   if (kind === 'carAbsence') return setCarAbsence(apiKey, on)
   if (kind === 'absence') return setAbsence(apiKey, on)
   if (kind === 'fridge') return setFridge(apiKey, on)
+  if (kind === 'nightClub') return setNightClub(apiKey, on)
   if (kind === 'antiTheft') return setAntiTheft(apiKey, on)
   if (kind === 'motionIntrusion') return setMotionIntrusion(apiKey, on, siren)
   if (kind === 'vacation') return setVacation(apiKey, on)

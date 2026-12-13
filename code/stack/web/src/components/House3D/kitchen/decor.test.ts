@@ -102,8 +102,11 @@ describe('kitchenPendant', () => {
     const materials = kitchenMaterials(kitchenMaps())
     const group = new THREE.Group()
     kitchenPendant(group, materials)
-    const [dome, bulb, cord] = group.children as THREE.Mesh[]
-    expect(group.children).toHaveLength(3)
+    expect(group.children).toHaveLength(1)
+    const [pendant] = group.children
+    expect(pendant.position.toArray()).toEqual([0, 0, 0.1])
+    const [dome, bulb, cord] = pendant.children as THREE.Mesh[]
+    expect(pendant.children).toHaveLength(3)
     expect(dome.material).toBe(materials.lamp)
     // Une demi-sphère, ouverte vers le bas.
     expect((dome.geometry as THREE.SphereGeometry).parameters.thetaLength).toBeCloseTo(Math.PI / 2)

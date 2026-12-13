@@ -200,6 +200,26 @@ describe('createPicking : les clics', () => {
     expect(behind.actions.camera).toHaveBeenCalledWith('portail')
     expect(behind.tv.next).not.toHaveBeenCalled()
   })
+  it('ce qu’on ne voit pas ne se clique pas : un mur opaque devant la caméra la cache ; une vitre, un grillage, un oiseau ou un objet caché laissent passer', () => {
+    /** Un panneau posé entre l’œil (z = 5) et la caméra (au centre). */
+    const behindPanel = (change: (panel: THREE.Mesh) => void = () => undefined) => {
+      const made = stage('camera')
+      const panel = box()
+      panel.position.z = 2
+      change(panel)
+      made.root.add(panel)
+      made.root.updateMatrixWorld(true)
+      made.click()
+      return made.actions.camera
+    }
+    expect(behindPanel()).not.toHaveBeenCalled()
+    expect(behindPanel((panel) => (panel.material = Array.from({ length: 6 }, (_, face) => new THREE.MeshBasicMaterial({ transparent: face % 2 === 0 }))))).not.toHaveBeenCalled()
+    expect(behindPanel((panel) => (panel.material = new THREE.MeshBasicMaterial({ transparent: true })))).toHaveBeenCalledWith('portail')
+    expect(behindPanel((panel) => (panel.userData.bird = true))).toHaveBeenCalledWith('portail')
+    expect(behindPanel((panel) => (panel.visible = false))).toHaveBeenCalledWith('portail')
+    // Un objet de la bibliothèque caché par son bouton (plus aucune couche) ne fait plus écran.
+    expect(behindPanel((panel) => (panel.layers.mask = 0))).toHaveBeenCalledWith('portail')
+  })
   it('le radiateur de la cage', () => {
     const { click, actions } = stage('plug')
     click()
@@ -303,8 +323,12 @@ const wiredStage = (bare = false) => {
     freebox: at(20, { freebox: true }),
     hue: at(30, { hueBridge: true }),
     player: at(40, { tvBox: true }),
+    zigbee: at(45, { zigbeeKey: true }),
   }
   if (!bare) {
+    // Deux détecteurs d’ouverture.
+    at(46, { zigbeeEnd: true })
+    at(47, { zigbeeEnd: true })
     at(50, { acUnit: 'salon' })
     at(60, { plug: true })
     // Le groupe extérieur de la pompe à chaleur (deux morceaux marqués : un seul trait).
@@ -410,6 +434,27 @@ describe('createPicking : les traits de la vue Matrix', () => {
     expect(colors()).toEqual([HUE_LINK_COLORS.on, HUE_LINK_COLORS.off, HUE_LINK_COLORS.unreachable])
     picking.showLinks('player')
     expect(lines()).toHaveLength(1)
+  })
+  it('le pont Hue relie aussi le détecteur de mouvement de dehors : un seul trait pour son boîtier, pas pour sa lentille', () => {
+    const { picking, colors, root } = wiredStage()
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial())
+    const body = box()
+    for (const part of [body, lens]) part.userData.hueSensor = true
+    root.add(body, lens)
+    picking.setMatrix(true)
+    picking.showLinks('hue')
+    expect(colors()).toEqual([HUE_LINK_COLORS.on, HUE_LINK_COLORS.on, HUE_LINK_COLORS.off, HUE_LINK_COLORS.unreachable])
+  })
+  it('« Capteurs » : un trait blanc de la clé Zigbee à chaque détecteur d’ouverture ; sans détecteur dans la scène, rien', () => {
+    const wired = wiredStage()
+    wired.picking.setMatrix(true)
+    wired.picking.showLinks('zigbee')
+    expect(wired.colors()).toEqual([ESP_LINK_COLOR, ESP_LINK_COLOR])
+    expect(wired.lines().map((line) => line.geometry.getAttribute('position').getX(1))).toEqual([46, 47])
+    const bare = wiredStage(true)
+    bare.picking.setMatrix(true)
+    bare.picking.showLinks('zigbee')
+    expect(bare.links.children).toHaveLength(0)
   })
   it('la box de la télé : un trait blanc vers l’écran, ou rien sans écran', () => {
     const wired = wiredStage()

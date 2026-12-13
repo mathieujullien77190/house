@@ -1,4 +1,4 @@
-import { ipeDeck } from '@house/objects/deck'
+import { treeBox, ipeDeck } from '@house/objects/deck'
 import * as THREE from 'three'
 import { gardenTableSet, wheelieBin } from '@house/objects/garden'
 import { heatPumpUnit } from '@house/objects/house'
@@ -125,10 +125,9 @@ export const deck = (group: THREE.Group, m: GardenMaterials, wood: THREE.Object3
   // Le bac de l'arbre : quatre planches de douglas (le bois clair de la cage) autour du carré, aussi hautes que le long bac des fougères de la cage (`GRASS + 0.225`), et de la terre dedans, au même niveau que la sienne.
   const potTop = GRASS + 0.225
   const potTall = potTop + LOW
-  const potY = potTop - potTall / 2
-  for (const side of [-1, 1])
-    wood.add(box(pot * 2 + 0.06, potTall, 0.03, post, treeX, potY, treeZ + side * (pot + 0.015)), box(0.03, potTall, pot * 2, post, treeX + side * (pot + 0.015), potY, treeZ))
-  wood.add(box(pot * 2, 0.02, pot * 2, soil, treeX, GRASS + 0.205 - 0.01, treeZ))
+  const planter = treeBox({ wood: post, soil }, { half: pot, tall: potTall })
+  planter.position.set(treeX, potTop - potTall, treeZ)
+  wood.add(planter)
 }
 
 /**

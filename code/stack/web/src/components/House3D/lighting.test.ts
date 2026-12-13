@@ -219,6 +219,26 @@ describe('createLighting : dedans, dehors, injoignable', () => {
   })
 })
 
+describe('createLighting : halos', () => {
+  it('le halo d’une lampe nommée : montré à sa couleur quand elle est allumée et joignable, caché sinon', () => {
+    const root = new THREE.Group()
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial())
+    halo.userData.halo = 'entrée dehors'
+    halo.visible = false
+    root.add(halo)
+    const lighting = createLighting(root)
+    const color = () => halo.material.color.getHex()
+    lighting.apply([lamp('a', 0, 0, { name: ' Entrée dehors ', color: '#ff00ff' })])
+    expect([halo.visible, color()]).toEqual([true, hex('#ff00ff')])
+    lighting.apply([lamp('a', 0, 0, { name: 'Entrée dehors' })])
+    expect(color()).toBe(hex(LAMP_LIGHT.color))
+    for (const over of [{ on: false }, { reachable: false }, { name: 'salon' }]) {
+      lighting.apply([lamp('a', 0, 0, { name: 'Entrée dehors', ...over })])
+      expect(halo.visible).toBe(false)
+    }
+  })
+})
+
 describe('pick', () => {
   /** Un rayon horizontal le long de x, à la hauteur `y` et à la profondeur `z`, parti de `fromX` vers les x croissants. */
   const ray = (fromX: number, y: number, z: number) => new THREE.Ray(new THREE.Vector3(fromX, y, z), new THREE.Vector3(1, 0, 0))

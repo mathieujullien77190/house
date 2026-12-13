@@ -1,6 +1,9 @@
 import * as THREE from 'three'
+import { washingMachine } from '@house/objects/appliances'
+import { ceilingBulb, underLamp, wickerCeilingLamp } from '@house/objects/lamps'
+import { smartPlug } from '@house/objects/devices'
 import { BATH_WINDOW, ENTRY, GUEST_WINDOW, KITCHEN, MATOU_WINDOW, PASSAGE, REST, ROOM, SAS, SHELL, WC_ALCOVE } from '@/components/House3D/constants'
-import { box, bulbBall, fixtureBulb, standard, woodTexture } from '@/components/House3D/primitives'
+import { box, standard, woodTexture } from '@/components/House3D/primitives'
 import { lambrisTexture, sisalTexture } from '@/components/House3D/textures'
 import type { Area, Gap, Shell } from './walls'
 
@@ -62,11 +65,9 @@ export const corridor = (shell: Shell): void => {
   // Le plafonnier du couloir : une rosace noire, une courte tige, une coupole d'osier ouverte vers le bas et son ampoule (la lampe « Couloir »).
   const lampX = (corridorSouth + corridorNorth) / 2
   const lampZ = (middle + zMin) / 2
-  const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 20), materials.lamp)
-  rosette.position.set(lampX, height - 0.01, lampZ)
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.1, 28, 1, true), standard(0xcaa46a, 0.9, 0, THREE.DoubleSide))
-  shade.position.set(lampX, height - 0.2, lampZ)
-  group.add(rosette, box(0.012, 0.13, 0.012, materials.lamp, lampX, height - 0.085, lampZ), shade, fixtureBulb(bulbBall(0.045, lampX, height - 0.23, lampZ), 'couloir'))
+  const hall = wickerCeilingLamp({ lamp: materials.lamp }, { ceiling: height, name: 'couloir' })
+  hall.position.set(lampX, 0, lampZ)
+  group.add(hall)
 }
 
 /** La chambre de Matou (la chambre 2) : sa porte ouverte, et le placard encastré entre elle et le mur de la télé. */
@@ -227,7 +228,9 @@ const cellarStairs = (shell: Shell, x0: number, floor: THREE.Material, greenLamb
   group.add(box(xMax - 0.002 - turnX, lintel.thick, lintel.long, materials.wall, (turnX + xMax - 0.002) / 2, low - lintel.thick / 2, shellBack + 0.002 + lintel.long / 2))
   // Sous lui, une petite applique : une platine noire et son ampoule, qui éclaire le bas de l'escalier.
   const [lampX, lampZ, under] = [(turnX + xMax) / 2, shellBack + 0.002 + lintel.long / 2, low - lintel.thick]
-  group.add(box(0.1, 0.015, 0.1, materials.lamp, lampX, under - 0.008, lampZ), fixtureBulb(bulbBall(0.035, lampX, under - 0.05, lampZ)))
+  const stair = underLamp({ lamp: materials.lamp })
+  stair.position.set(lampX, under, lampZ)
+  group.add(stair)
   // Le sol de la cage, autour de la trémie (le L de l'escalier) : devant la porte, le long du mur est, et dans le creux du L.
   return [
     [x0, start, shellBack, zMax],
@@ -258,9 +261,9 @@ export const laundry = (shell: Shell): void => {
   slab(materials.lambris, height, false, [x1, xMax, shellBack, zMax])
   // Au milieu du plafond : une rosace noire, une courte tige et une ampoule nue.
   const [ceilingX, ceilingZ] = [(x1 + xMax) / 2, (shellBack + zMax) / 2]
-  const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 20), materials.lamp)
-  rosette.position.set(ceilingX, height - 0.01, ceilingZ)
-  group.add(rosette, box(0.012, 0.2, 0.012, materials.lamp, ceilingX, height - 0.12, ceilingZ), fixtureBulb(bulbBall(0.05, ceilingX, height - 0.27, ceilingZ)))
+  const ceiling = ceilingBulb({ lamp: materials.lamp }, { ceiling: height })
+  ceiling.position.set(ceilingX, 0, ceilingZ)
+  group.add(ceiling)
   // Derrière le placard de l'entrée (encastré dans le mur, il dépasse dans la cage) : un bloc blanc de 2 m de haut, 30 cm hors du mur, sur la
   // largeur du placard et de sa colonne de tablettes (72 cm, `furniture/entry.ts`).
   // Il est collé au mur de la cuisine (dans l'angle de la cage).
@@ -275,22 +278,13 @@ export const laundry = (shell: Shell): void => {
   const counterBack = muret.front + 0.09 - 0.65
   const washer = { x: x1 + 0.002 + closet.out + 0.355, z: counterBack + 0.002 + 0.3, side: 0.6, tall: 0.85 }
   const [white, dark] = [standard(0xf4f4f2, 0.5), standard(0x2a2c2f, 0.5, 0.5)]
-  // 60 cm hublot compris : la caisse fait 58 cm, le hublot et le bouton dépassent de 2 cm (rien ne sort de sous le plan de travail).
-  const body = washer.side - 0.02
-  const front = washer.z - washer.side / 2 + body
-  group.add(box(washer.side, washer.tall, body, white, washer.x, washer.tall / 2, washer.z - washer.side / 2 + body / 2))
-  // Le bandeau de commandes en haut, le bac à lessive à gauche, le bouton rond ; le hublot (anneau sombre et vitre).
-  group.add(box(washer.side - 0.04, 0.1, 0.006, dark, washer.x, washer.tall - 0.07, front + 0.003))
-  group.add(box(0.16, 0.06, 0.008, white, washer.x - 0.17, washer.tall - 0.07, front + 0.008))
-  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.016, 20), white)
-  knob.rotation.x = Math.PI / 2
-  knob.position.set(washer.x + 0.12, washer.tall - 0.07, front + 0.01)
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 32), dark)
-  ring.scale.z = 0.4
-  ring.position.set(washer.x, 0.42, front + 0.009)
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), dark)
-  glass.position.set(washer.x, 0.42, front + 0.004)
-  group.add(knob, ring, glass)
+  const machine = washingMachine({ side: washer.side, tall: washer.tall })
+  machine.position.set(washer.x, 0, washer.z)
+  group.add(machine)
+  // La prise Tapo de la machine à laver (mesure seule), sur le mur à sa droite.
+  const washerPlug = smartPlug()
+  washerPlug.position.set(washer.x + washer.side / 2 + 0.07, 1, counterBack)
+  group.add(washerPlug)
   // À sa gauche, sous le plan de travail et devant le bloc derrière le placard : une petite étagère blanche (deux montants, trois tablettes).
   const rack = { from: x1 + 0.004, to: washer.x - washer.side / 2 - 0.004, back: closet.to + 0.004, front: washer.z + washer.side / 2, tall: 0.95 }
   const rackX = (rack.from + rack.to) / 2

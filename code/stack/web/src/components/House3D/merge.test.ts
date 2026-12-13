@@ -258,3 +258,20 @@ describe('mergeStatic', () => {
     }
   })
 })
+
+describe('mergeStatic : les objets de la bibliothèque', () => {
+  it('leur marque ne les empêche pas d’être fondus, mais dans un lot à part, lui aussi marqué (le bouton ⌁ le cache)', () => {
+    const material = new THREE.MeshStandardMaterial()
+    const root = new THREE.Group()
+    const meshes = [0, 1, 2, 3].map((x) => boxAt(material, x, 0, 0))
+    for (const mesh of meshes.slice(2)) mesh.userData.lib = true
+    root.add(...meshes)
+    mergeStatic(root, [])
+    const fused = fusedOf(root)
+    expect(fused.map((mesh) => mesh.userData)).toEqual([{}, { lib: true }])
+    expect(fused.map((mesh) => boundsOf(mesh).map((corner) => corner[0]))).toEqual([
+      [-0.5, 1.5],
+      [1.5, 3.5],
+    ])
+  })
+})

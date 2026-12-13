@@ -88,16 +88,16 @@ describe('sas', () => {
   it('l’applique à cage de jute entre la buanderie et la niche, et le miroir du mur sud', () => {
     const { m, meshes } = build()
     const cage = meshes.find((mesh) => (mesh.material as THREE.MeshStandardMaterial).wireframe === true) as THREE.Mesh
-    // Son ampoule est un luminaire sans nom : elle suit la lampe de la maison la plus proche, et se clique.
+    // La seule lampe du sas : son ampoule est la lampe « Sas ».
     const fixtures = meshes.filter((mesh) => mesh.userData.fixture !== undefined)
     expect(fixtures).toHaveLength(1)
     const [glow] = fixtures
-    expect(glow.position.toArray()).toEqual(cage.position.toArray())
-    expect(glow.userData).toEqual({ fixture: true })
+    expect(worldOf(glow).toArray()).toEqual(worldOf(cage).toArray())
+    expect(glow.userData).toEqual({ fixture: true, fixtureName: 'sas', lib: true })
     expect((glow.material as THREE.MeshBasicMaterial).color.getHex()).toBe(BULB_OFF)
     expect(meshes.filter((mesh) => mesh.material === m.bulb)).toHaveLength(0)
-    expect(cage.position.z).toBeCloseTo((SAS.laundry[1] + SAS.nook[0]) / 2)
-    const mirror = meshes.find((mesh) => (mesh.material as THREE.MeshStandardMaterial).metalness === 0.8) as THREE.Mesh
+    expect(worldOf(cage).z).toBeCloseTo((SAS.laundry[1] + SAS.nook[0]) / 2)
+    const mirror = meshes.find((mesh) => sizeOf(mesh).width === 0.006 && sizeOf(mesh).height === 1.36) as THREE.Mesh
     expect(mirror.position.toArray()).toEqual([SAS.south + 0.033, 1.15, SAS.west + 0.5])
   })
 
@@ -112,16 +112,6 @@ describe('sas', () => {
     expect(bits).toHaveLength(20)
     expect(bits.filter((mesh) => mesh.position.y > 1.9)).toHaveLength(12)
     expect(bits.every((mesh) => mesh.position.z >= from && mesh.position.z <= to)).toBe(true)
-  })
-
-  it('la seconde applique du mur du fond : un abat-jour noir en dôme, une ampoule éteinte, rien à relier', () => {
-    const { m, meshes } = build()
-    const dome = meshes.find((mesh) => mesh.geometry.type === 'SphereGeometry' && mesh.material === m.black) as THREE.Mesh
-    expect(worldOf(dome).z).toBeGreaterThan(SAS.west)
-    expect(worldOf(dome).y).toBeCloseTo(1.86)
-    const bulb = meshes.find((mesh) => mesh.userData.fixture !== true && (mesh.material as THREE.MeshBasicMaterial).color?.getHex() === BULB_OFF) as THREE.Mesh
-    expect(worldOf(bulb).y).toBeLessThan(worldOf(dome).y)
-    expect(bulb.userData.fixture).toBeUndefined()
   })
 
   it('deux petits tableaux encadrés de noir : un sur le mur nord, un sur le mur sud, face à la pièce', () => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { disposeObject } from '@/lib/three'
-import { BASE, DAYLIGHT, REST, START, START_TARGET, VIEW_HEIGHT } from './constants'
+import { BASE, DAYLIGHT, LIBRARY_WINDOW, OUTER_WALL, REST, ROOM, START, START_TARGET, VIEW_HEIGHT } from './constants'
 import type { Quality } from './constants'
 import { SITE } from './garden/layout'
 import { buildScene } from './helpers'
@@ -20,7 +20,8 @@ import { onPhotoLoad } from './textures'
 import { createPortLights } from './ports'
 import { createTv } from './tv'
 import { createPicking } from './picking'
-import { createMotionWarnings } from './warnings'
+import { createMotionWarnings, createOpeningWarnings } from './warnings'
+import { showLibrary } from './devices'
 import type { SceneHandle } from './types'
 import { createFlock } from '@/components/House3D/garden/birds'
 import { createBirdFollow } from './birdFollow'
@@ -182,6 +183,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   // La légende des plantes : des étiquettes HTML posées sur la scène, replacées après chaque image.
   const legend = createLegend(host, parts.root, camera)
   const warnings = createMotionWarnings(parts.root)
+  const openings = createOpeningWarnings(parts.root)
   // Les câbles dessinés (rose-rouge) : montrés en mode édition, ou avec les traits de la box quand on la clique.
   const cableMode = { box: false }
   // Un clic sur un oiseau : la vue le suit (voir `createBirdFollow`).
@@ -224,9 +226,10 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   // En vue Matrix, la température de chaque pièce s'affiche à côté de sa clim (une étiquette toujours tournée vers l'utilisateur).
   const labels = createAcLabels(parts.root, [
     { id: 'sdb', at: new THREE.Vector3(REST.bathSouth + 0.6, 1.85, REST.bathWest + 0.13) },
-    // Dans la cage : dans le coin du fond (les deux pans de bois, côté haie). Dehors : juste au-dessus de la caméra « volière extérieur ».
+    // Dans la cage : dans le coin du fond (les deux pans de bois, côté haie).
     { id: 'cage-in', at: new THREE.Vector3(SITE.cageX2 - 0.85 * 1.5, 1.9 - BASE.rise, SITE.cageZ2 - 0.25) },
-    { id: 'cage-out', at: new THREE.Vector3(SITE.cageX2 - 0.2, 1.95 - BASE.rise, SITE.cageZ1 + 0.14 + 0.85) },
+    // Le détecteur sous la fenêtre du PC : sa température, juste dessous.
+    { id: 'pc-out', at: new THREE.Vector3(ROOM.xMin - OUTER_WALL - 0.3, LIBRARY_WINDOW.bottom - 0.3, LIBRARY_WINDOW.z + LIBRARY_WINDOW.width / 2 - 0.05) },
   ])
   // Et les barres de signal WiFi des appareils (clims, prise du radiateur, Player), au-dessus des étiquettes.
   const signals = createSignalLabels(parts.root)
@@ -237,6 +240,7 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     invalidate()
   }
   let matrixShown = false
+  let libraryOn = true
   let background = 0x000000
   const showFields = createFields(parts.root)
   const showSpotlights = createSpotlights(parts.root)
@@ -248,6 +252,8 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     picking.setMatrix(on)
     showMatrix(on)
     showMatrix.tint()
+    // La vue Matrix vient peut-être de créer des arêtes : celles des objets cachés le restent.
+    if (!libraryOn) showLibrary(parts.root, false)
     // Le champ des caméras n'existe qu'en vue Matrix.
     if (!on) showFields(false)
     labels.show(on)
@@ -291,12 +297,16 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     ambient.intensity = DAYLIGHT.night + DAYLIGHT.day * daylight
     daylightNow = daylight
     lightSun()
-  }, controls, lighting, spill: createSpill(parts.root), labels, signals, cables, ports, warnings, invalidate, resetView: () => lookFrom(START, START_TARGET), reach: picking.setReach, matrix, matrixTheme, links: picking.showLinks, spotlights: (states) => {
+  }, controls, lighting, spill: createSpill(parts.root), labels, signals, cables, ports, warnings, openings, invalidate, resetView: () => lookFrom(START, START_TARGET), reach: picking.setReach, matrix, matrixTheme, links: picking.showLinks, spotlights: (states) => {
       showSpotlights(states)
       invalidate()
     }, fields: (on) => {
       showFields(on)
       invalidate()
+    }, devices: (on) => {
+      libraryOn = on
+      showLibrary(parts.root, on)
+      invalidate(true)
     }, projects: (on) => {
       parts.root.traverse((object) => {
         if (object.userData.project === true) object.visible = on

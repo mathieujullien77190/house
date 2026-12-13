@@ -20,13 +20,14 @@ export const LOADING_TEXT = 'Chargement des lumières…'
  */
 export const ZONES: { id: string; name: string; lights: string[]; sensors?: string[] }[] = [
   // L'ordre de la liste : la volière (la lampe des perruches et les détecteurs de la cage), le salon, la cuisine, l'entrée, puis le reste. Les zones allumées ne remontent plus.
-  // Les deux détecteurs de mouvement de la cage à perruches (identifiants du pont) : mouvement, température et luminosité.
-  { id: 'voliere', name: 'Volière', lights: ['26'], sensors: ['54', '57'] },
+  // Le détecteur de mouvement de la cage à perruches (identifiant du pont) : mouvement, température et luminosité.
+  { id: 'voliere', name: 'Volière', lights: ['26'], sensors: ['54'] },
   { id: 'salon', name: 'Salon', lights: ['11', '16', '18', '22'] },
   { id: 'cuisine', name: 'Cuisine', lights: ['13', '27', '3', '5'] },
   { id: 'entree', name: 'Entrée', lights: ['14'] },
-  { id: 'chambre-1', name: 'Chambre 1', lights: ['15'] },
-  { id: 'chambre-matou', name: 'Chambre Matou', lights: ['2'] },
+  { id: 'sas', name: 'Sas', lights: ['2'] },
+  // La lampe de dehors et le détecteur sous la fenêtre du PC (« motion exterieur », 57).
+  { id: 'dehors', name: 'Dehors', lights: ['15'], sensors: ['57'] },
   // Les lampes du pont qui ne sont dans aucune zone (« SdB 2 », la lampe 1, par exemple) ne sont pas dans l'application.
   // La salle de bain et le WC ne font qu'une zone (la lampe 28 est celle du WC) ; son détecteur de mouvement (« motion sdb », identifiant 60 du pont) allume toutes ses lampes.
   { id: 'sdb', name: 'SdB', lights: ['9', '10', '19', '8', '6', '4', '28'], sensors: ['60'] },

@@ -1,4 +1,4 @@
-import type { WifiGuardState, CarAbsenceState, AbsenceState, FridgeState, AntiTheftState, MotionIntrusionState, AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState, VacationState } from '@/types'
+import type { NightClubState, WifiGuardState, CarAbsenceState, AbsenceState, FridgeState, AntiTheftState, MotionIntrusionState, AcOutdoorRule, AcSchedule, ClaudeAutomations, HeatingStatus, HueAutomation, ShuttersState, VacationState } from '@/types'
 import {
   ALERTS_DETAIL,
   ALERTS_NAME,
@@ -10,6 +10,8 @@ import {
   EMPTY_CLIPS_NAME,
   ANTI_THEFT_DETAIL,
   ANTI_THEFT_NAME,
+  NIGHT_CLUB_DETAIL,
+  NIGHT_CLUB_NAME,
   MOTION_INTRUSION_CHOICES,
   MOTION_INTRUSION_DETAIL,
   MOTION_INTRUSION_NAME,
@@ -42,6 +44,7 @@ import type { AutomationGroup } from './types'
 /** Ce que l'onglet a lu ; null : la source n'a pas répondu (son groupe n'est pas montré). */
 export interface AutomationSources {
   vacation: VacationState | null
+  nightClub?: NightClubState | null
   antiTheft: AntiTheftState | null
   wifiGuard: WifiGuardState | null
   motionIntrusion: MotionIntrusionState | null
@@ -120,7 +123,10 @@ export const groupsOf = (sources: AutomationSources): AutomationGroup[] => {
     {
       id: 'lights',
       title: GROUP_TITLES.lights,
-      rows: (sources.hue ?? []).map((rule) => ({ id: `hue:${rule.id}`, name: rule.name, detail: rule.lines.join(' · '), on: rule.enabled })),
+      rows: [
+        ...(sources.nightClub ? [{ id: 'nightClub', name: NIGHT_CLUB_NAME, detail: NIGHT_CLUB_DETAIL, on: sources.nightClub.enabled }] : []),
+        ...(sources.hue ?? []).map((rule) => ({ id: `hue:${rule.id}`, name: rule.name, detail: rule.lines.join(' · '), on: rule.enabled })),
+      ],
     },
     {
       id: 'ac',
@@ -188,6 +194,7 @@ export const withToggle = (sources: AutomationSources, id: string, on: boolean, 
   if (kind === 'absence') return { ...sources, absence: sources.absence && { away: on, since: on ? sources.absence.since : null } }
   if (kind === 'fridge') return { ...sources, fridge: sources.fridge && { ...sources.fridge, on } }
   if (kind === 'wifiGuard') return { ...sources, wifiGuard: sources.wifiGuard && { enabled: on } }
+  if (kind === 'nightClub') return { ...sources, nightClub: sources.nightClub && { enabled: on } }
   if (kind === 'antiTheft') return { ...sources, antiTheft: sources.antiTheft && { enabled: on } }
   if (kind === 'motionIntrusion') return { ...sources, motionIntrusion: sources.motionIntrusion && { enabled: on, siren: siren ?? sources.motionIntrusion.siren } }
   if (kind === 'vacation') return { ...sources, vacation: sources.vacation && { ...sources.vacation, enabled: on, since: on ? sources.vacation.since : null } }

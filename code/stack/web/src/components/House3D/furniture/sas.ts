@@ -1,8 +1,9 @@
 import * as THREE from 'three'
+import { juteSconce } from '@house/objects/lamps'
 import { SAS } from '@/components/House3D/constants'
 import { mirrorGlass } from '@/components/House3D/materials'
 import type { RoomMaterials } from '@/components/House3D/materials'
-import { box, BULB_OFF, bulbBall, cylinder, facing, fixtureBulb, standard } from '@/components/House3D/primitives'
+import { box, facing, standard } from '@/components/House3D/primitives'
 
 /** Un petit tableau : un cadre noir large, un passe-partout crème, et dedans une vue en deux plans (le ciel et la mer d'un côté, un dôme de l'autre), liseré de `edge`. Il regarde vers +z. */
 const framed = (wide: number, tall: number, [sky, dome]: [number, number], [edge]: [number]): THREE.Group => {
@@ -94,27 +95,10 @@ export const sas = (m: RoomMaterials, worktopWood: THREE.Material = m.oak): THRE
     piece.scale.set(1, blossom ? 0.7 : 0.6, 1.2)
     group.add(piece)
   }
-  // L'applique, sur le mur entre la porte de la buanderie et la niche : une rosace noire, un bras, une cage de jute et son ampoule.
-  const lampZ = (SAS.laundry[1] + nookFrom) / 2
-  group.add(cylinder(0.06, 0.06, 0.02, m.black, north - 0.01, 2.0, lampZ).rotateZ(Math.PI / 2), box(0.26, 0.012, 0.012, m.black, north - 0.14, 2.05, lampZ))
-  const cage = new THREE.Mesh(new THREE.OctahedronGeometry(0.1), new THREE.MeshStandardMaterial({ color: 0xb08a55, roughness: 0.9, wireframe: true }))
-  cage.position.set(north - 0.26, 1.92, lampZ)
-  // Son ampoule est un luminaire de la scène (`fixtureBulb`) : elle suit la lampe de la maison la plus proche, se clique, et se voit en vue Matrix (ses trois cercles rouges).
-  group.add(cage, fixtureBulb(bulbBall(0.035, cage.position.x, cage.position.y, cage.position.z)))
-  // Une seconde applique, au mur du fond côté maison (d'après photo) : une platine ronde noire, un bras coudé et un abat-jour noir en dôme, qui regarde vers le bas.
-  // Elle n'est reliée à rien (la vraie s'allume et s'éteint, mais ne fait rien) : ni luminaire marqué, ni lumière, et son ampoule reste éteinte.
-  const sideX = (south + north) / 2
-  const sideZ = west + 0.02
-  const spot = new THREE.Group()
-  spot.add(cylinder(0.05, 0.05, 0.015, m.black, 0, 0, 0.0075).rotateX(Math.PI / 2), box(0.012, 0.012, 0.16, m.black, 0, 0, 0.09), box(0.012, 0.1, 0.012, m.black, 0, -0.05, 0.17))
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), m.black)
-  dome.position.set(0, -0.09, 0.17)
-  dome.rotation.x = Math.PI
-  const spotBulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), new THREE.MeshBasicMaterial({ color: BULB_OFF }))
-  spotBulb.position.set(0, -0.12, 0.17)
-  spot.add(dome, spotBulb)
-  spot.position.set(sideX, 1.95, sideZ)
-  group.add(spot)
+  // La seule lampe du sas : sur le mur entre la porte de la buanderie et la niche, la lampe « Sas ».
+  const sconce = juteSconce({ black: m.black }, { name: 'sas' })
+  sconce.position.set(north, 2, (SAS.laundry[1] + nookFrom) / 2)
+  group.add(sconce)
   // Le miroir encadré de chêne, sur le mur sud, près de la porte d'entrée.
   group.add(box(0.03, 1.5, 0.55, m.oak, south + 0.015, 1.15, west + 0.5), box(0.006, 1.36, 0.42, mirrorGlass(), south + 0.033, 1.15, west + 0.5))
   // Deux petits tableaux de la même série (cadre noir strié, large passe-partout crème, une vue des Cyclades) : l'un en noir et blanc à droite du porte-manteau,

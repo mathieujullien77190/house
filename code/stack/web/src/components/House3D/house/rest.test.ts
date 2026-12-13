@@ -13,7 +13,18 @@ const emptyShell = (): Shell => {
   const group = new THREE.Group()
   return { group, materials, maps, floors: [], sill: new THREE.MeshStandardMaterial(), ...wallKit(group, materials) }
 }
-const meshes = (shell: Shell) => shell.group.children as THREE.Mesh[]
+/** Les maillages posés directement (les objets de la bibliothèque sont des groupes : voir `deep`). */
+const meshes = (shell: Shell) => shell.group.children.filter((child) => (child as THREE.Mesh).isMesh) as THREE.Mesh[]
+/** Tous les maillages, ceux des objets de la bibliothèque compris (dans leurs groupes). */
+const deep = (shell: Shell): THREE.Mesh[] => {
+  shell.group.updateMatrixWorld(true)
+  const found: THREE.Mesh[] = []
+  shell.group.traverse((child) => {
+    if ((child as THREE.Mesh).isMesh) found.push(child as THREE.Mesh)
+  })
+  return found
+}
+const worldOf = (object: THREE.Object3D): THREE.Vector3 => object.getWorldPosition(new THREE.Vector3())
 const boxOf = (mesh: THREE.Mesh) => (mesh.geometry as THREE.BoxGeometry).parameters
 const planeOf = (mesh: THREE.Mesh) => (mesh.geometry as THREE.PlaneGeometry).parameters
 const boxes = (shell: Shell) => meshes(shell).filter((mesh) => mesh.geometry.type === 'BoxGeometry')
@@ -79,16 +90,16 @@ describe('le reste de la maison', () => {
     const lintel = boxes(shell).find((mesh) => boxOf(mesh).depth === 0.05) as THREE.Mesh
     expect(boxOf(lintel)).toMatchObject({ width: expect.closeTo(LAYOUT.door.width), height: expect.closeTo(ROOM.height - PASSAGE.top) })
     expect(lintel.position.z).toBeLessThan(ROOM.zMin)
-    const bulbs = meshes(shell).filter((mesh) => mesh.userData.fixture === true)
+    const bulbs = deep(shell).filter((mesh) => mesh.userData.fixture === true)
     expect(bulbs.map((bulb) => bulb.userData.fixtureName)).toEqual(['couloir'])
-    expect(bulbs[0].position.x).toBeCloseTo(LAYOUT.door.x)
-    expect(bulbs[0].position.z).toBeCloseTo((REST.middle + ROOM.zMin) / 2)
+    expect(worldOf(bulbs[0]).x).toBeCloseTo(LAYOUT.door.x)
+    expect(worldOf(bulbs[0]).z).toBeCloseTo((REST.middle + ROOM.zMin) / 2)
     // La rosace est au plafond, la coupole d'osier ouverte juste au-dessus de l'ampoule.
-    const shade = meshes(shell).find((mesh) => mesh.geometry.type === 'ConeGeometry') as THREE.Mesh
+    const shade = deep(shell).find((mesh) => mesh.geometry.type === 'ConeGeometry') as THREE.Mesh
     expect((shade.geometry as THREE.ConeGeometry).parameters.openEnded).toBe(true)
-    expect(shade.position.y).toBeGreaterThan(bulbs[0].position.y)
-    const rosette = meshes(shell).find((mesh) => mesh.geometry.type === 'CylinderGeometry') as THREE.Mesh
-    expect(rosette.position.y + 0.01).toBeCloseTo(ROOM.height)
+    expect(worldOf(shade).y).toBeGreaterThan(worldOf(bulbs[0]).y)
+    const rosette = deep(shell).find((mesh) => mesh.geometry.type === 'CylinderGeometry') as THREE.Mesh
+    expect(worldOf(rosette).y + 0.01).toBeCloseTo(ROOM.height)
   })
 
   it('la chambre de Matou : un sol uni, sa porte ouverte, le placard à quatre portes de quatre panneaux', () => {
@@ -181,16 +192,16 @@ describe('le reste de la maison', () => {
     laundry(shell)
     const all = meshes(shell)
     // Deux ampoules sans nom (elles suivent la lampe la plus proche) : au plafond et sous le bloc de béton (1 m, 15 cm d'épaisseur).
-    const bulbs = all.filter((mesh) => mesh.userData.fixture === true)
+    const bulbs = deep(shell).filter((mesh) => mesh.userData.fixture === true)
     expect(bulbs.map((bulb) => bulb.userData.fixtureName)).toEqual([undefined, undefined])
-    expect(bulbs[0].position.y).toBeCloseTo(ROOM.height - 0.27)
-    expect(bulbs[1].position.y).toBeCloseTo(0.85 - 0.05)
+    // (L'applique de l'escalier est posée avant le plafonnier.)
+    expect(bulbs.map((bulb) => worldOf(bulb).y).sort((a, b) => a - b)).toEqual([0.85 - 0.05, ROOM.height - 0.27].map((y) => expect.closeTo(y)))
     const block = boxes(shell).find((mesh) => mesh.material === shell.materials.wall && boxOf(mesh).height === 0.15) as THREE.Mesh
     expect(block.position.y).toBeCloseTo(0.925)
     // La machine à laver : 60 cm de large, 85 de haut, son hublot (anneau et vitre).
-    const washer = boxes(shell).find((mesh) => boxOf(mesh).width === 0.6 && boxOf(mesh).height === 0.85) as THREE.Mesh
-    expect(washer.position.y).toBeCloseTo(0.425)
-    expect(all.filter((mesh) => mesh.geometry.type === 'TorusGeometry' || mesh.geometry.type === 'CircleGeometry')).toHaveLength(2)
+    const washer = deep(shell).find((mesh) => mesh.geometry.type === 'BoxGeometry' && boxOf(mesh).width === 0.6 && boxOf(mesh).height === 0.85) as THREE.Mesh
+    expect(worldOf(washer).y).toBeCloseTo(0.425)
+    expect(deep(shell).filter((mesh) => mesh.geometry.type === 'TorusGeometry' || mesh.geometry.type === 'CircleGeometry')).toHaveLength(2)
     // L'étagère : deux montants et trois tablettes, sous le plan de travail.
     expect(boxes(shell).filter((mesh) => boxOf(mesh).height === 0.95)).toHaveLength(2)
     // Le tableau électrique : trois rangées de dix disjoncteurs (modules et manettes) ; le Linky, vert anis, à sa gauche.

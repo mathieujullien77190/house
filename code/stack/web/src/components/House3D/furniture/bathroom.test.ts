@@ -47,25 +47,26 @@ describe('bathroom', () => {
     const all = meshes.filter((mesh) => mesh.userData.fixture === true)
     expect(all.map((bulb) => bulb.userData.fixtureName)).toEqual(['sdb 1', 'sdb 4', 'sdb 3', 'sdb 5', 'wc', 'sdb 6', 'sdb 7'])
     expect(new Set(all.map((bulb) => bulb.material)).size).toBe(7)
-    // Le spot de l'alcôve des WC (« wc ») : sous son plafond, dans l'épaisseur du mur, avec sa collerette chromée.
+    // Des spots Hue plats : un disque de verre, sans globe (donc sans culot).
+    for (const bulb of all) expect([bulb.geometry.type, bulb.children]).toEqual(['CylinderGeometry', []])
+    // Chacun sa collerette chromée, celle de l'alcôve plus petite.
+    const collars = meshes.filter((mesh) => mesh.material === m.chrome && mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.height === 0.012)
+    expect(collars.map((collar) => (collar.geometry as THREE.CylinderGeometry).parameters.radiusTop)).toEqual([0.055, 0.055, 0.055, 0.055, 0.038, 0.055, 0.055])
+    expect(collars.map((collar) => [worldOf(collar).x, worldOf(collar).z])).toEqual(all.map((bulb) => [worldOf(bulb).x, worldOf(bulb).z]))
+    // Le spot de l'alcôve des WC (« wc ») : sous son plafond, dans l'épaisseur du mur.
     const alcove = all[4]
-    expect(alcove.position.y).toBeCloseTo(WC_ALCOVE.bottom + WC_ALCOVE.height - 0.016)
-    expect(alcove.position.z).toBeCloseTo(ROOM.zMin + WC_ALCOVE.depth / 2)
-    const alcoveCollar = meshes.filter((mesh) => mesh.material === m.chrome && mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.height === 0.01)
-    expect(alcoveCollar.map((collar) => [collar.position.x, collar.position.z])).toEqual([[alcove.position.x, alcove.position.z]])
+    expect(worldOf(alcove).y).toBeCloseTo(WC_ALCOVE.bottom + WC_ALCOVE.height - 0.014)
+    expect(worldOf(alcove).z).toBeCloseTo(ROOM.zMin + WC_ALCOVE.depth / 2)
     const bulbs = all.filter((bulb) => bulb !== alcove)
-    for (const bulb of bulbs) expect(bulb.position.y).toBeCloseTo(ROOM.height - 0.02)
+    for (const bulb of bulbs) expect(worldOf(bulb).y).toBeCloseTo(ROOM.height - 0.014)
     // L'allée : en ligne, de la fenêtre (nord) à la porte (sud).
     const aisle = bulbs.slice(0, 3)
-    for (const bulb of aisle) expect(bulb.position.z).toBeCloseTo(REST.bathWest + 0.56)
-    expect(aisle[0].position.x).toBeGreaterThan(aisle[1].position.x)
-    expect(aisle[1].position.x).toBeGreaterThan(aisle[2].position.x)
+    for (const bulb of aisle) expect(worldOf(bulb).z).toBeCloseTo(REST.bathWest + 0.56)
+    expect(worldOf(aisle[0]).x).toBeGreaterThan(worldOf(aisle[1]).x)
+    expect(worldOf(aisle[1]).x).toBeGreaterThan(worldOf(aisle[2]).x)
     // Les deux du lavabo, côte à côte de part et d'autre du milieu du meuble.
-    expect(bulbs[5].position.x - bulbs[4].position.x).toBeCloseTo(0.44)
-    expect(bulbs[4].position.z).toBe(bulbs[5].position.z)
-    // Chacun sa collerette chromée.
-    const collars = meshes.filter((mesh) => mesh.material === m.chrome && mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.height === 0.012)
-    expect(collars).toHaveLength(6)
+    expect(worldOf(bulbs[5]).x - worldOf(bulbs[4]).x).toBeCloseTo(0.44)
+    expect(worldOf(bulbs[4]).z).toBe(worldOf(bulbs[5]).z)
   })
 
   it('cinq cadres aux WC : leurs photos viennent de `public/house3d/`, trois sur la cloison et deux sur le mur d’en face', () => {
@@ -99,12 +100,12 @@ describe('bathroom', () => {
     for (const [index, towel] of towels.entries()) {
       // Couchées le long de la planche, sur elle.
       expect(towel.rotation.z).toBeCloseTo(Math.PI / 2)
-      expect(towel.position.y).toBeCloseTo(2.11)
-      if (index > 0) expect(towel.position.x - towels[index - 1].position.x).toBeCloseTo(0.4)
+      expect(worldOf(towel).y).toBeCloseTo(2.11)
+      if (index > 0) expect(worldOf(towel).x - worldOf(towels[index - 1]).x).toBeCloseTo(0.4)
     }
     const pot = meshes.find((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.07) as THREE.Mesh
     expect(pot.material).toBe(m.cream)
-    expect(pot.position.x).toBeGreaterThan(towels[5].position.x)
+    expect(pot.position.x).toBeGreaterThan(worldOf(towels[5]).x)
     // Neuf tiges qui partent du haut du pot et retombent, cinq feuilles chacune.
     const stems = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.004)
     expect(stems).toHaveLength(9)
@@ -113,7 +114,9 @@ describe('bathroom', () => {
     // Le détecteur Hue, juste sous la planche, sous la deuxième serviette (la prune), collé au mur : son boîtier blanc arrondi, sa lentille sombre tournée vers la pièce.
     const sensor = meshes.find((mesh) => mesh.geometry.type === 'RoundedBoxGeometry' && mesh.material === m.white) as THREE.Mesh
     expect(sensor.position.y).toBeCloseTo(1.94)
-    expect(sensor.position.x).toBeCloseTo(towels[1].position.x)
+    expect(sensor.position.x).toBeCloseTo(worldOf(towels[1]).x)
+    // Marqués pleins en vue Matrix.
+    expect(sensor.userData.solid).toBe(true)
     const lens = meshes.find((mesh) => mesh.material === m.black && mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.011) as THREE.Mesh
     expect(lens.position.z).toBeCloseTo(sensor.position.z + 0.0125)
     expect(lens.position.y).toBeCloseTo(sensor.position.y + 0.007)

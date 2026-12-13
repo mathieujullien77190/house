@@ -1,15 +1,16 @@
 import * as THREE from 'three'
 import { chestWithTv, roundNightstand, slattedBed, standingMirror } from '@house/objects/bedroom'
 import { bedsidePendant, raffiaPendant } from '@house/objects/lamps'
+import { acUnit } from '@house/objects/devices'
 import { spread } from '@/components/House3D/place'
 import { GUEST_WINDOW, REST, ROOM } from '@/components/House3D/constants'
 import type { RoomMaterials } from '@/components/House3D/materials'
-import { box } from '@/components/House3D/primitives'
+import { box, unplugged } from '@/components/House3D/primitives'
 
 /**
  * La chambre d'invité (au nord-ouest), vue de sa porte : le mur du nord en lambris bleu, la clim au-dessus du lit, le lit de bois à tête
  * ajourée (drap bleu nuit, couette et oreillers bordeaux), deux suspensions noires de chaque côté, une table de chevet ronde, le plafonnier
- * en raphia ondulé (la lampe « Chambre »), le rideau bleu nuit, fermé, de la fenêtre du mur ouest ; contre le mur du sud, la commode et sa petite
+ * en raphia ondulé (sans lampe Hue : la sienne est dehors), le rideau bleu nuit, fermé, de la fenêtre du mur ouest ; contre le mur du sud, la commode et sa petite
  * télé, le miroir sur pied ; la porte ouverte, rabattue contre ce mur.
  */
 export const guestRoom = (m: RoomMaterials): THREE.Group => {
@@ -31,17 +32,18 @@ export const guestRoom = (m: RoomMaterials): THREE.Group => {
   // La clim : la même qu'au salon (un bloc blanc, une barre en bas, un voyant en bas à droite), reliée à la vraie clim de la chambre
   // d'invité : un clic l'allume ou l'éteint, le voyant dit son état (`live.ts`).
   const acZ = middleZ + 0.05
-  const acBody = box(0.22, 0.3, 0.95, m.white, north - 0.12, 2.05, acZ)
-  acBody.userData.acUnit = 'chambre-invite'
-  const led = box(0.006, 0.015, 0.03, new THREE.MeshBasicMaterial({ color: 0x8a8f96 }), north - 0.233, 1.94, acZ + 0.445)
-  led.userData.acLed = 'chambre-invite'
-  group.add(acBody, led, box(0.02, 0.02, 0.8, m.metal, north - 0.24, 1.95, acZ))
+  const ac = acUnit({ body: m.white, bar: m.metal })
+  ac.position.set(north - 0.12, 1.9, acZ)
+  ac.rotation.y = -Math.PI / 2
+  ac.children[0].userData.acUnit = 'chambre-invite'
+  ac.children[2].userData.acLed = 'chambre-invite'
+  group.add(ac)
   for (const z of [bedZ - 0.98, bedZ + 0.98]) spread(group, bedsidePendant(m, { ceiling: height }), north - 0.2, 0, z)
   const tableZ = bedZ + 1.06
   spread(group, roundNightstand(m), north - 0.32, 0, tableZ)
   // Le plafonnier : un cône noir au plafond, un fil, une corolle de raphia ondulée et l'ampoule.
   const lampX = (north + south) / 2
-  spread(group, raffiaPendant(m, { ceiling: height, name: 'chambre' }), lampX, 0, middleZ)
+  spread(group, unplugged(raffiaPendant(m, { ceiling: height })), lampX, 0, middleZ)
   // La fenêtre du mur ouest (le mur est percé, `house/`) : un cadre blanc à deux vantaux et ses vitres, derrière le rideau.
   const windowY = GUEST_WINDOW.bottom + GUEST_WINDOW.height / 2
   for (const side of [-1, 1]) {

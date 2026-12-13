@@ -109,7 +109,9 @@ describe('hedges', () => {
 
 describe('pathAndGates', () => {
   it('les murets du chemin du portillon et sa jardinière, le portail, le portillon et leurs poteaux de béton', () => {
-    const { children, m } = built(pathAndGates)
+    const { children: all, m } = built(pathAndGates)
+    // Les détecteurs d'ouverture (à venir) du portail et du portillon, à part.
+    const children = all.filter((child) => child.userData.opening === undefined)
     expect(children).toHaveLength(15)
     const meshes = children as THREE.Mesh[]
     const [west, east, westLow, eastLow, outer, earth, gate, wicket, ...rest] = meshes
@@ -173,8 +175,27 @@ describe('pathAndGates', () => {
     // Les poteaux du portillon sont plus écartés que le portillon n'est large.
     expect(posts[2].position.distanceTo(posts[3].position)).toBeGreaterThan(Math.hypot(gardenX(SITE.wicket.y2) - gardenX(SITE.wicket.y1), gardenZ(SITE.wicket.x2) - gardenZ(SITE.wicket.x1)) + 0.29)
   })
+  it('un détecteur d’ouverture au portail et au portillon : en haut, du côté de la maison, son aimant à côté, vers le vantail', () => {
+    const sensors = built(pathAndGates).children.filter((child) => child.userData.opening !== undefined)
+    expect(sensors.map((sensor) => sensor.userData.opening)).toEqual(['portail', 'portillon'])
+    for (const [index, door] of [SITE.gate, SITE.wicket].entries()) {
+      const sensor = sensors[index]
+      sensor.updateMatrixWorld(true)
+      // Il regarde vers la maison (l'origine de la scène), perpendiculairement au vantail.
+      const facing = new THREE.Vector3(0, 0, 1).applyQuaternion(sensor.quaternion)
+      expect(facing.dot(sensor.position.clone().setY(0))).toBeLessThan(0)
+      const leaf = new THREE.Vector3(gardenX(door.y2) - gardenX(door.y1), 0, gardenZ(door.x2) - gardenZ(door.x1)).normalize()
+      expect(facing.dot(leaf)).toBeCloseTo(0)
+      // L'aimant à 3 cm du boîtier, à la même hauteur, le long du vantail.
+      const [body, magnet] = sensor.children.map((part) => part.getWorldPosition(new THREE.Vector3()))
+      expect(Math.abs(magnet.clone().sub(body).dot(leaf))).toBeCloseTo(0.03)
+      expect(magnet.y).toBeCloseTo(body.y)
+      expect(body.y).toBeGreaterThan(1)
+    }
+  })
+
   it('les poteaux du portail du garage sont mangés de lierre : des boules de feuilles vert sombre sur leurs faces et leur dessus, sans ombre ; rien sur ceux du portillon', () => {
-    const { children } = built(pathAndGates)
+    const children = built(pathAndGates).children.filter((child) => child.userData.opening === undefined)
     const ivy = children.slice(12) as THREE.InstancedMesh[]
     expect(ivy).toHaveLength(3)
     expect(ivy.map((leaves) => (leaves.material as THREE.MeshStandardMaterial).color.getHex())).toEqual([0x1f4524, 0x2a5a2e, 0x183a1d])
@@ -195,7 +216,7 @@ describe('pathAndGates', () => {
         expect(at.y).toBeGreaterThan(-GATE_DROP - 0.01)
       }
     // Le même lierre à chaque fois (tirage à graine fixe).
-    const again = built(pathAndGates).children.slice(12) as THREE.InstancedMesh[]
+    const again = built(pathAndGates).children.filter((child) => child.userData.opening === undefined).slice(12) as THREE.InstancedMesh[]
     expect(Array.from(again[0].instanceMatrix.array)).toEqual(Array.from(ivy[0].instanceMatrix.array))
   })
 })

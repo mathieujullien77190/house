@@ -20,6 +20,8 @@ const tagged = (root: THREE.Object3D, tag: string): THREE.Object3D[] => {
   return found
 }
 
+const worldOf = (object: THREE.Object3D): THREE.Vector3 => object.getWorldPosition(new THREE.Vector3())
+
 /** Les cotes d'un pavé (vides pour une géométrie fondue : une lame de volet). */
 const sizeOf = (mesh: THREE.Mesh) => (mesh.geometry as Partial<THREE.BoxGeometry>).parameters ?? ({} as THREE.BoxGeometry['parameters'])
 
@@ -39,8 +41,8 @@ describe('nook', () => {
     const { m, group, meshes } = build()
     const { x, z } = LAYOUT.bistro
     expect(meshes[0].material).toBe(m.woodOld)
-    expect(meshes[0].position.toArray()).toEqual([x, 0.74, z])
-    const chairs = group.children.filter((child) => child.type === 'Group' && child.position.y === 0 && child.position.z === z)
+    expect(worldOf(meshes[0]).toArray()).toEqual([x, 0.74, z])
+    const chairs = group.children.filter((child) => child.type === 'Group' && child.position.y === 0 && child.position.z === z && child.position.x !== x)
     expect(chairs.map((chair) => chair.position.x)).toEqual([x - 0.6, x + 0.6].map((at) => expect.closeTo(at)))
     // Chacune regarde la table.
     expect(chairs[0].rotation.y).toBeCloseTo(Math.PI / 2)
@@ -53,9 +55,9 @@ describe('nook', () => {
     const { group } = build()
     const hands = tagged(group, 'clockHand')
     expect(hands.map((hand) => hand.userData.clockHand)).toEqual(['hour', 'minute'])
-    expect(hands[0].position.toArray()).toEqual(hands[1].position.toArray())
-    expect(hands[0].position.x).toBe(LAYOUT.fridge.x)
-    expect(hands[0].position.z).toBeCloseTo(KITCHEN.zMax - 0.038)
+    expect(worldOf(hands[0]).toArray()).toEqual(worldOf(hands[1]).toArray())
+    expect(worldOf(hands[0]).x).toBe(LAYOUT.fridge.x)
+    expect(worldOf(hands[0]).z).toBeCloseTo(KITCHEN.zMax - 0.038)
     // La grande aiguille est plus longue que la petite.
     const lengthOf = (hand: THREE.Object3D) => sizeOf(hand.children[0] as THREE.Mesh).height
     expect(lengthOf(hands[1])).toBeGreaterThan(lengthOf(hands[0]))
@@ -70,7 +72,8 @@ describe('nook', () => {
     expect(fridge.position.z).toBeCloseTo(KITCHEN.zMax + 0.25)
     expect(fridge.rotation.y).toBeCloseTo(-Math.PI / 2)
     // Marqué pour son trait de liaison, et en blanc plein en vue Matrix.
-    expect(fridge.userData).toEqual({ fridge: true, solid: true })
+    // Il vient de la bibliothèque (`lib`) : le bouton ⌁ le cache.
+    expect(fridge.userData).toEqual({ fridge: true, solid: true, lib: true })
     const [body, , ...magnets] = fridge.children as THREE.Mesh[]
     expect(body.material).toBe(m.black)
     expect(sizeOf(body).height).toBe(1.85)
@@ -94,12 +97,12 @@ describe('nook', () => {
     for (const bird of birds) expect(bird.position.y).toBeGreaterThan(niche.height)
     // Sur chaque niveau : cinq bocaux ou boîtes au fond, un bocal sur chaque bras. Les boîtes n'ont pas de couvercle d'inox.
     const lids = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.047)
-    const boxes = meshes.filter((mesh) => sizeOf(mesh).width === 0.07 && sizeOf(mesh).depth === 0.05 && Math.abs(mesh.position.z - lids[0].position.z) < 1e-9)
+    const boxes = meshes.filter((mesh) => sizeOf(mesh).width === 0.07 && sizeOf(mesh).depth === 0.05 && Math.abs(worldOf(mesh).z - worldOf(lids[0]).z) < 1e-9)
     expect(lids.length).toBeGreaterThan(0)
     expect(boxes.length).toBeGreaterThan(0)
     expect(lids.length + boxes.length).toBe(25)
     expect(new Set(lids.map((lid) => lid.material)).size).toBe(1)
-    const armJars = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.035 && mesh.position.z === KITCHEN.zMax + 0.2)
+    const armJars = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.radiusTop === 0.035 && Math.abs(worldOf(mesh).z - (KITCHEN.zMax + 0.2)) < 1e-9)
     expect(armJars).toHaveLength(10)
   })
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { UNITS_PER_METER } from '@/components/Lights/constants'
+import { contactSensorAt } from '@/components/House3D/contactSensor'
 import { ROOM } from '@/components/House3D/constants'
 import type { GardenMaterials } from '@/components/House3D/materials'
 import { faceted } from '@/components/House3D/materials'
@@ -133,6 +134,25 @@ export const pathAndGates = (group: THREE.Group, m: GardenMaterials): void => {
       piece.position.y -= door === gate ? GATE_DROP : PATH_DROP
       group.add(piece)
     }
+  }
+  // Les détecteurs d'ouverture (à venir) du portail et du portillon : côté maison, dans un coin.
+  for (const door of [gate, wicket]) {
+    const from = new THREE.Vector3(gardenX(door.y1), 0, gardenZ(door.x1))
+    const along = new THREE.Vector3(gardenX(door.y2), 0, gardenZ(door.x2)).sub(from)
+    const long = along.length()
+    along.normalize()
+    // La perpendiculaire qui regarde vers la maison (à l'origine de la scène).
+    const side = new THREE.Vector3(-along.z, 0, along.x)
+    if (side.dot(from) > 0) side.negate()
+    // Dans le coin haut du vantail, là où il touche son piquet (celui du portail est à cheval sur son bout) : boîtier et aimant côte à côte.
+    const joint = door === gate ? long - 0.15 : long
+    const y = (door === gate ? 2.1 - GATE_DROP : GATE_HEIGHT - PATH_DROP) - 0.05
+    const place = (distance: number): THREE.Vector3 => from.clone().addScaledVector(along, distance).addScaledVector(side, 0.032).setY(y)
+    const sensor = contactSensorAt(door === gate ? 'portail' : 'portillon', place(joint - 0.015), side.x, side.z)
+    sensor.updateMatrixWorld()
+    const magnet = sensor.children[1]
+    magnet.position.copy(sensor.worldToLocal(place(joint - 0.045))).setZ(0.0065)
+    group.add(sensor)
   }
   // Le portail du garage et le portillon ont de chaque côté un piquet de béton, dans l'axe du portail, large (30 cm) et à peine plus haut que la haie (2,30 m).
   // de chaque haie (sinon la haie, haute et épaisse, les cache).

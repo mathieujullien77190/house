@@ -9,6 +9,7 @@ import {
   LINK_OPTIONS,
   LINKS_LABEL,
   PROJECTS_LABEL,
+  DEVICES_LABEL,
   LIGHT_LABEL,
   LIGHT_OPTIONS,
   MATRIX_LABEL,
@@ -36,6 +37,9 @@ export interface House3DUIProps {
   /** Les projets (ce qui n'existe pas encore) sont montrés. */
   projectsOn: boolean
   onProjects: () => void
+  /** Les appareils connectés (domotique) sont montrés. */
+  devicesOn: boolean
+  onDevices: () => void
   /** Les liaisons montrées (vue Matrix). */
   links: LinkGroup
   onLinks: (group: LinkGroup) => void
@@ -73,6 +77,8 @@ const House3DUI = ({
   onFields,
   projectsOn,
   onProjects,
+  devicesOn,
+  onDevices,
   legendOn,
   onLegend,
   onMatrix,
@@ -92,6 +98,7 @@ const House3DUI = ({
             <div className={TOOLS_CLASS}>
               <Tool icon={ICONS.matrix} label={matrixOn ? MATRIX_LABEL.off : MATRIX_LABEL.on} onClick={onMatrix} on={matrixOn} />
               <Tool icon={ICONS.projects} label={PROJECTS_LABEL} onClick={onProjects} on={projectsOn} />
+              <Tool icon={ICONS.devices} label={DEVICES_LABEL} onClick={onDevices} on={devicesOn} />
               {matrixOn ? <Tool icon={ICONS.fields} label={FIELDS_LABEL} onClick={onFields} on={fieldsOn} /> : null}
               {matrixOn ? null : <Tool icon={ICONS.legend} label={LEGEND_LABEL} onClick={onLegend} on={legendOn} />}
               {matrixOn ? <Tool icon={ICONS.links} label={`${LINKS_LABEL} : ${linkChoice.label}`} onClick={() => onLinks(nextOf(LINK_OPTIONS, links).id)} on={links !== 'none'} text={links === 'none' ? undefined : linkChoice.label} /> : null}

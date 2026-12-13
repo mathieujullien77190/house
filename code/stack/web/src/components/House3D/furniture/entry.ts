@@ -1,8 +1,9 @@
 import * as THREE from 'three'
+import { coneShadePendant } from '@house/objects/lamps'
 import { ENTRY, KITCHEN, LAYOUT, ROOM } from '@/components/House3D/constants'
 import { oldBrass } from '@/components/House3D/materials'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
-import { box, bulbBall, cylinder, fixtureBulb, standard, wallSocket, wallSwitch } from '@/components/House3D/primitives'
+import { box, cylinder, standard, wallSocket, wallSwitch } from '@/components/House3D/primitives'
 
 /** La porte blanche du mur ouest (celle du couloir, à côté de la cloison), ouverte, le battant dans le salon. */
 export const corridorDoor = (m: FurnitureMaterials): THREE.Group => {
@@ -75,10 +76,9 @@ export const entry = (m: FurnitureMaterials): THREE.Group => {
   // La suspension de l'entrée : une rosace et un cône noirs, et un large abat-jour plat en rotin tressé.
   const lampX = (x + northX) / 2
   const lampZ = (KITCHEN.zMax + doorZ) / 2
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.12, 28, 1, true), m.wicker)
-  shade.position.set(lampX, 1.98, lampZ)
-  group.add(shade, cylinder(0.05, 0.05, 0.02, m.black, lampX, ROOM.height - 0.01, lampZ), cylinder(0.015, 0.05, 0.08, m.black, lampX, 2.08, lampZ))
-  group.add(box(0.01, ROOM.height - 2.12, 0.01, m.black, lampX, 2.12 + (ROOM.height - 2.12) / 2, lampZ), fixtureBulb(bulbBall(0.05, lampX, 1.98, lampZ), 'entrée'))
+  const hall = coneShadePendant(m, { ceiling: ROOM.height, name: 'entrée' })
+  hall.position.set(lampX, 0, lampZ)
+  group.add(hall)
   // Le poteau, comme le claustra et les poutres : au ton du plan de travail de la cuisine.
   group.add(box(0.1, ROOM.height, 0.1, m.claustra, x, ROOM.height / 2, postZ))
   // Le pied du poteau : un sabot d'acier noir sur sa platine, et une prise blanche juste au-dessus, côté salon.

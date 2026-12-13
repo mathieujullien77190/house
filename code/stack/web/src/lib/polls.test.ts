@@ -1,6 +1,6 @@
 import { flush } from '@/test/fetch'
 import * as api from './api'
-import { acPoll, castPoll, eventsPoll, fridgePoll, lightsPoll, livePoll, plugPoll, powerPoll, sensorsPoll, shuttersPoll } from './polls'
+import { acPoll, castPoll, eventsPoll, fridgePoll, lightsPoll, livePoll, plugPoll, powerPoll, sensorsPoll, shuttersPoll, zigbeePoll } from './polls'
 
 vi.mock('./api', () => ({
   fetchAc: vi.fn(() => Promise.resolve('ac')),
@@ -13,6 +13,7 @@ vi.mock('./api', () => ({
   fetchPower: vi.fn(() => Promise.resolve('power')),
   fetchSensors: vi.fn(() => Promise.resolve('sensors')),
   fetchShutters: vi.fn(() => Promise.resolve('shutters')),
+  fetchZigbee: vi.fn(() => Promise.resolve('zigbee')),
 }))
 
 describe('polls', () => {
@@ -27,6 +28,7 @@ describe('polls', () => {
     ['fridge', fridgePoll, api.fetchFridge],
     ['ac', acPoll, api.fetchAc],
     ['shutters', shuttersPoll, api.fetchShutters],
+    ['zigbee', zigbeePoll, api.fetchZigbee],
   ] as const)('%s : lit sa ressource avec la clé', async (name, poll, fetcher) => {
     const stop = poll.want('k', 1000)
     await flush()

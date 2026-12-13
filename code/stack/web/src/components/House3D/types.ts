@@ -6,7 +6,7 @@ import type { SunPosition } from './sunPosition'
 import type { PortLights } from './ports'
 import type { AcLabels, CameraState, SignalLabels } from './matrix'
 import type { Spill } from './spill'
-import type { MotionWarnings } from './warnings'
+import type { MotionWarnings, OpeningWarnings } from './warnings'
 
 /** Ce qu'un caisson montre en façade : une porte, des tiroirs, le four et son tiroir, le lave-vaisselle, la porte sous l'évier ou le casier à bouteilles. */
 export type ModuleKind = 'door' | 'drawers' | 'oven' | 'dishwasher' | 'sink' | 'wine'
@@ -90,6 +90,8 @@ export interface SceneHandle {
   ports: PortLights
   /** Les warnings de mouvement au-dessus des caméras (les deux vues). */
   warnings: MotionWarnings
+  /** Les warnings des détecteurs d'ouverture. */
+  openings: OpeningWarnings
   /** Demande une image : la scène n'est dessinée que quand quelque chose a changé. `shadows` : l'ombre du soleil est aussi à refaire. */
   invalidate: (shadows?: boolean) => void
   resetView: () => void
@@ -105,6 +107,8 @@ export interface SceneHandle {
   fields: (on: boolean) => void
   /** Les projets (`userData.project`) : montrés ou cachés, dans les deux vues. */
   projects: (on: boolean) => void
+  /** Montre ou cache les objets de la bibliothèque (`devices.ts`). */
+  devices: (on: boolean) => void
   /** La légende des plantes (vue normale) : le nom de chaque plante sur une étiquette au-dessus d'elle. */
   legend: (on: boolean) => void
   /** En vue Matrix, remet la couleur des cercles des lampes : jaunes allumées, rouges éteintes. */

@@ -61,18 +61,18 @@ describe('guestRoom', () => {
     const leds = meshes.filter((mesh) => mesh.userData.acLed !== undefined)
     expect(units.map((mesh) => mesh.userData.acUnit)).toEqual(['chambre-invite'])
     expect(leds.map((mesh) => mesh.userData.acLed)).toEqual(['chambre-invite'])
-    expect(units[0].position.toArray()).toEqual([ROOM.xMax - 0.12, 2.05, middleZ + 0.05])
-    expect(leds[0].position.y).toBeLessThan(units[0].position.y)
-    expect(leds[0].position.x).toBeLessThan(units[0].position.x - 0.11)
+    expect(worldOf(units[0]).toArray()).toEqual([ROOM.xMax - 0.12, 2.05, middleZ + 0.05].map((at) => expect.closeTo(at)))
+    expect(worldOf(leds[0]).y).toBeLessThan(worldOf(units[0]).y)
+    expect(worldOf(leds[0]).x).toBeLessThan(worldOf(units[0]).x - 0.11)
     expect((leds[0].material as THREE.MeshBasicMaterial).type).toBe('MeshBasicMaterial')
   })
 
-  it('le plafonnier en raphia porte le nom de la lampe « chambre » ; les deux suspensions du lit ne sont pas reliées', () => {
+  it('le plafonnier en raphia n’a pas de lampe Hue (ampoule éteinte, sans clic) ; les deux suspensions du lit ne sont pas reliées', () => {
     const { m, meshes } = build()
-    const bulbs = meshes.filter((mesh) => mesh.userData.fixture === true)
-    expect(bulbs.map((bulb) => bulb.userData.fixtureName)).toEqual(['chambre'])
-    expect(bulbs[0].position.toArray()).toEqual([(ROOM.xMax + REST.guestSouth) / 2, ROOM.height - 0.33, middleZ])
-    expect((bulbs[0].material as THREE.MeshBasicMaterial).color.getHex()).toBe(BULB_OFF)
+    expect(meshes.filter((mesh) => mesh.userData.fixture === true)).toHaveLength(0)
+    const bulb = meshes.find((mesh) => mesh.geometry.type === 'SphereGeometry' && (mesh.geometry as THREE.SphereGeometry).parameters.radius === 0.045) as THREE.Mesh
+    expect(worldOf(bulb).toArray()).toEqual([(ROOM.xMax + REST.guestSouth) / 2, ROOM.height - 0.33, middleZ].map((at) => expect.closeTo(at)))
+    expect((bulb.material as THREE.MeshBasicMaterial).color.getHex()).toBe(BULB_OFF)
     const bedside = meshes.filter((mesh) => mesh.material === m.bulb)
     expect(bedside.map((bulb) => bulb.position.z - middleZ)).toEqual([-0.98, 0.98].map((z) => expect.closeTo(z)))
     for (const bulb of bedside) expect(bulb.position.y).toBeCloseTo(1.25)
@@ -93,7 +93,7 @@ describe('guestRoom', () => {
 
   it('le miroir sur pied, dans le coin sud-ouest, tourné vers la pièce et penché', () => {
     const { group } = build()
-    const mirror = group.children.find((child) => child.type === 'Group') as THREE.Group
+    const mirror = group.children.find((child) => child.type === 'Group' && child.position.y === 0) as THREE.Group
     expect(mirror.position.toArray()).toEqual([REST.guestSouth + 0.3, 0, REST.west + 0.3])
     expect(mirror.rotation.y).toBeCloseTo(-Math.PI / 4)
     expect(mirror.rotation.z).toBeCloseTo(0.1)

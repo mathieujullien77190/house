@@ -34,11 +34,10 @@ describe('buildScene', () => {
     // Chaque partie porte son genre, que la vue Matrix et la fonte par genre retrouvent.
     expect(root.children.slice(0, 3).map((part) => part.name)).toEqual(['shell', 'furniture', 'garden'])
     const meshes = meshesOf(root)
-    // Une ampoule par lampe Hue nommée dans la scène, plus la lanterne de l'entrée, l'applique du sas, le plafonnier et l'applique de l'escalier, sans nom
-    // (elles suivent la lampe la plus proche).
+    // Une ampoule par lampe Hue nommée dans la scène, plus le plafonnier et l'applique de l'escalier, sans nom (ils suivent la lampe la plus proche).
     const bulbs = meshes.filter((mesh) => mesh.userData.fixture === true)
     expect(bulbs.map((bulb) => bulb.userData.fixtureName as string | undefined).filter((name) => name !== undefined).sort()).toEqual([...LAMP_FIXTURES].sort())
-    expect(bulbs.filter((bulb) => bulb.userData.fixtureName === undefined)).toHaveLength(4)
+    expect(bulbs.filter((bulb) => bulb.userData.fixtureName === undefined)).toHaveLength(2)
     // Ce que le conteneur anime ou rend cliquable reste à part, avec sa marque : trois écrans, les voyants de port des deux switchs (deux `InstancedMesh`), le radiateur de la cage et son voyant.
     expect(meshes.filter((mesh) => mesh.userData.tv === true)).toHaveLength(3)
     expect(meshes.filter((mesh) => mesh.userData.portSwitch !== undefined).map((mesh) => mesh.userData.portSwitch as number)).toEqual([1, 2])
@@ -58,26 +57,27 @@ describe('buildScene', () => {
     const meshes = meshesOf(root)
     // (Plus de 7 000 avant que les plantes soient dessinées par lots et que ce qui ne bouge pas soit fondu par matériau.)
     expect(meshes.length).toBeGreaterThan(300)
-    expect(meshes.length).toBeLessThan(1000)
-    expect(new Set(meshes.map((mesh) => mesh.material)).size).toBeLessThan(500)
+    expect(meshes.length).toBeLessThan(1200)
+    expect(new Set(meshes.map((mesh) => mesh.material)).size).toBeLessThan(550)
     // Le groupe fondu : des maillages simples et opaques, sans marque, un par matériau (ou presque : un par jeu d'attributs).
     const fused = root.children.at(-1) as THREE.Group
     expect(fused.children.length).toBeGreaterThan(100)
     for (const child of fused.children as THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]) {
       expect(child.isMesh).toBe(true)
       expect(child.material.transparent).toBe(false)
-      expect(child.userData).toEqual({})
+      // (La seule marque possible : un lot d'objets de la bibliothèque, que le bouton ⌁ cache.)
+      expect([{}, { lib: true }]).toContainEqual(child.userData)
     }
-    // Un maillage par matériau et par genre (le nom du groupe qui les portait) : pas deux fois le même couple.
-    const pairs = (fused.children as THREE.Mesh[]).map((child) => [child.material, child.name] as const)
-    expect(new Set(pairs.map(([material, kind]) => `${(material as THREE.Material).uuid} ${kind}`)).size).toBeGreaterThan(fused.children.length - 10)
+    // Un maillage par matériau, par genre (le nom du groupe qui les portait) et selon la bibliothèque : pas deux fois le même lot.
+    const pairs = (fused.children as THREE.Mesh[]).map((child) => [child.material, child.name, child.userData.lib === true] as const)
+    expect(new Set(pairs.map(([material, kind, lib]) => `${(material as THREE.Material).uuid} ${kind} ${lib}`)).size).toBeGreaterThan(fused.children.length - 10)
     expect(new Set(pairs.map(([, kind]) => kind))).toEqual(new Set(KINDS))
     // Une ampoule et un voyant de clim gardent leur propre matériau : leur couleur suit la maison.
     const own = meshes.filter((mesh) => mesh.userData.fixture === true || mesh.userData.acLed !== undefined)
     expect(new Set(own.map((mesh) => mesh.material)).size).toBe(own.length)
   })
 
-  it('ce qui se clique est dans la scène : trois clims, huit caméras, une fenêtre par volet relié, restée entière', () => {
+  it('ce qui se clique est dans la scène : trois clims, neuf caméras, une fenêtre par volet relié, restée entière', () => {
     const { root } = buildScene()
     expect(
       acMeshes(root)
@@ -88,7 +88,7 @@ describe('buildScene', () => {
       cameraMeshes(root)
         .map((camera) => camera.name)
         .sort(),
-    ).toEqual([APPLE_BACK_CAMERA, APPLE_CAMERA, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA, MAST_CAMERA, POTAGER_CAMERA].sort())
+    ).toEqual([APPLE_BACK_CAMERA, APPLE_CAMERA, CAGE_CAMERA, GARDEN_CAMERA, GATE_CAMERA, INNER_CAGE_CAMERA, MAST_CAMERA, POTAGER_CAMERA, 'salon'].sort())
     const windows = shutterWindows(root)
     expect(new Set(windows.map((window) => window.key))).toEqual(new Set(SHUTTER_KEYS))
     for (const { object } of windows) {

@@ -10,7 +10,7 @@ export const TITLE = 'La maison en 3D'
 export const ARIA_LABEL =
   'Cuisine en U en 3D : caissons bas bleu nuit, plan de travail en bois, plaque à induction sous une hotte en inox, évier de ferme blanc, lave-vaisselle et parquet : glisser pour tourner, molette pour zoomer'
 /** Les lampes Hue dont le luminaire est dessiné et nommé dans la scène (noms du pont, en minuscules) : elles s'y allument même sans place sur le plan. */
-export const LAMP_FIXTURES = ['salon', 'salle à manger', 'ordi 1', 'ordi 2', 'cuisine 1', 'cuisine 2', 'bar 1', 'bar 2', 'entrée', 'couloir', 'chambre', 'sdb 1', 'wc', 'sdb 3', 'sdb 4', 'sdb 5', 'sdb 6', 'sdb 7', 'hue ambiance lamp 1', 'perruche']
+export const LAMP_FIXTURES = ['salon', 'salle à manger', 'ordi 1', 'ordi 2', 'cuisine 1', 'cuisine 2', 'bar 1', 'bar 2', 'entrée', 'couloir', 'entrée dehors', 'sas', 'sdb 1', 'wc', 'sdb 3', 'sdb 4', 'sdb 5', 'sdb 6', 'sdb 7', 'perruche']
 /**
  * La lumière du jour, mise d'une manière générale (pas de rayon par fenêtre) : l'ambiance de nuit (`night`), ce que le plein jour y ajoute
  * tous volets ouverts (`day`), et la force du soleil qui porte les ombres (`sun`). Entre les deux, elle suit la part de vitre découverte et le ciel (choix « Heure actuelle » : `LIGHT_OPTIONS`).
@@ -207,7 +207,7 @@ export const TOOL_OFF_CLASS = 'border-line bg-card text-fg'
 export const TOOL_ON_CLASS = 'border-accent bg-accent text-white'
 export const TOOL_TEXT_CLASS = 'text-xs'
 /** Les icônes (caractères, sans bibliothèque) : le texte du bouton est son nom pour les lecteurs d'écran (`aria-label`) et l'infobulle (`title`). */
-export const ICONS = { reset: '↻', matrix: '▦', projects: '⚒', fields: '◔', legend: 'ⓘ', links: '⇄', day: '☀', now: '◐' } as const
+export const ICONS = { reset: '↻', matrix: '▦', projects: '⚒', devices: '⌁', fields: '◔', legend: 'ⓘ', links: '⇄', day: '☀', now: '◐' } as const
 export const RESET_ICON = ICONS.reset
 export const VIEW_WRAP_CLASS = 'relative'
 export const HOST_CLASS = 'relative w-full overflow-hidden rounded-lg border border-line'
@@ -349,10 +349,11 @@ export const MAST = {
 export const LEGEND_LABEL = 'Légende'
 /** Le bouton des projets (ce qui n'existe pas encore : pergola, terrasse en ipé et salon de jardin, mobilier de la chambre de Matou) : montrés à l'ouverture. */
 export const PROJECTS_LABEL = 'Projets'
+export const DEVICES_LABEL = 'Objets de la bibliothèque'
 /** Le bouton du champ de vision des caméras (vue Matrix seulement). */
 export const FIELDS_LABEL = 'Champ des caméras'
 /** Les traits de liaison montrés (vue Matrix) : aucun (au départ), ceux de la box, des deux cartes ESP32, du pont Hue ou de la box de la télé. */
-export type LinkGroup = 'none' | 'freebox' | 'esp' | 'hue' | 'player'
+export type LinkGroup = 'none' | 'freebox' | 'esp' | 'hue' | 'zigbee' | 'player'
 /** La relecture de la prise du frigo (son trait de la box, vue Matrix). */
 export const FRIDGE_POLL_MS = 30_000
 /** La relecture de la prise du bureau (son trait de la box, vue Matrix). */
@@ -363,6 +364,7 @@ export const LINK_OPTIONS: { id: LinkGroup; label: string }[] = [
   { id: 'freebox', label: 'Box' },
   { id: 'esp', label: 'ESP32' },
   { id: 'hue', label: 'Hue' },
+  { id: 'zigbee', label: 'Capteurs' },
   { id: 'player', label: 'TV box' },
 ]
 /**
@@ -380,8 +382,8 @@ export const CAMERA_FIELDS: Record<string, { horizontal: number; vertical: numbe
   'pommier-inverse': { ...CAMERA_FIELD, trimRight: 17, trimLeft: 5 },
   potager: { ...CAMERA_FIELD, trimRight: 5 },
 }
-/** Les caméras sans champ dessiné : les deux de la volière (elles ne regardent que la cage). */
-export const CAMERA_FIELD_NONE = ['voliere-exterieur', 'voliere-interieur']
+/** Les caméras sans champ dessiné : les deux de la volière (elles ne regardent que la cage) et la petite carte du salon (champ non mesuré). */
+export const CAMERA_FIELD_NONE = ['voliere-exterieur', 'voliere-interieur', 'salon']
 /** Jusqu'où la pyramide de vue est dessinée (mètres) : assez pour atteindre les limites du terrain, qui la coupent (`fieldLimits` de `fields.ts`). */
 export const CAMERA_FIELD_RANGE = 30
 /** Le haut du champ dessiné : la hauteur de la maison (plafond et dalle, m). */
@@ -415,3 +417,5 @@ export const CAMERA_SWITCH: Record<string, 1 | 2> = { 'voliere-toit': 2, potager
 
 // Durée (ms) du glissement du pivot vers le point cliqué.
 export const PIVOT_GLIDE_MS = 300
+/** La relecture des détecteurs d’ouverture pour les warnings de la scène (ms). */
+export const ZIGBEE_POLL_MS = 3_000

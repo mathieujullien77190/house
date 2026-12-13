@@ -278,6 +278,13 @@ describe('groundTerrace', () => {
 })
 
 describe('paving', () => {
+  it('un détecteur d’ouverture (à venir) en haut de la porte du garage', () => {
+    const sensors = built(paving).meshes.filter((child) => child.userData.opening !== undefined)
+    expect(sensors.map((sensor) => sensor.userData.opening)).toEqual(['porte-garage'])
+    // Il regarde vers −z, comme la porte.
+    expect(new THREE.Vector3(0, 0, 1).applyQuaternion(sensors[0].quaternion).z).toBeCloseTo(-1)
+  })
+
   it('le pavage de l’est, le sol de la cage et le chemin du portillon en terre cuite, avec ses trois marches', () => {
     const { meshes, m } = built(paving)
     const [east, tiles, soil, pathTop, ...rest] = meshes

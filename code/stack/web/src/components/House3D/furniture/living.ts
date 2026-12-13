@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { framedPicture } from '@house/objects/decor'
 import { sideboard as sideboardUnit } from '@house/objects/living'
+import { googleMini, tvPlayer } from '@house/objects/devices'
+import { plushFish, pouf, television, tvStand } from '@house/objects/home'
 import { spread } from '@/components/House3D/place'
 import { LAYOUT, ROOM, SCREEN_OFF } from '@/components/House3D/constants'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
@@ -12,58 +14,27 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
   const group = new THREE.Group()
   const wall = ROOM.zMin
   const { x, width } = LAYOUT.tv
-  group.add(box(width, 0.72, 0.04, m.black, x, 1.4, wall + 0.04))
-  // La dalle de la télé, éteinte.
-  // L'écran de la télé : marqué `userData.tv`, il se clique et montre alors la vue d'une caméra de la scène (`tv.ts`).
-  const tvScreen = box(width - 0.03, 0.69, 0.005, new THREE.MeshBasicMaterial({ color: SCREEN_OFF }), x, 1.4, wall + 0.065)
-  tvScreen.userData.tv = true
-  group.add(tvScreen)
-  // La petite peluche jaune posée sur la télé : un poisson rond à gros yeux blancs, deux nageoires et une crête.
-  const plushYellow = standard(0xf2dc1e, 0.95)
-  const plush = new THREE.Group()
+  // La télé au mur, sa dalle éteinte. L'écran est marqué `userData.tv` : il se clique et montre alors la vue d'une caméra de la scène (`tv.ts`).
+  const screen = television({ width, frame: m.black, screen: SCREEN_OFF })
+  screen.position.set(x, 1.4, wall)
+  screen.children[1].userData.tv = true
+  group.add(screen)
+  // La petite peluche jaune posée sur la télé.
+  const plush = plushFish(m)
   plush.position.set(x + 0.02, 1.76, wall + 0.045)
-  const plushBody = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), plushYellow)
-  plushBody.scale.set(1.15, 0.85, 0.9)
-  plushBody.position.y = 0.04
-  plush.add(plushBody)
-  for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 14, 10), m.white)
-    eye.scale.z = 0.4
-    eye.position.set(side * 0.024, 0.048, 0.04)
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), m.black)
-    pupil.scale.z = 0.4
-    pupil.position.set(side * 0.02, 0.044, 0.048)
-    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), plushYellow)
-    fin.position.set(side * 0.062, 0.02, 0.01)
-    plush.add(eye, pupil, fin)
-  }
-  for (const lean of [-0.25, 0.2]) {
-    const crest = cylinder(0.008, 0.01, 0.04, plushYellow, lean * 0.04, 0.095, -0.005)
-    crest.rotation.z = -lean
-    plush.add(crest)
-  }
   group.add(plush)
   // Le meuble télé : une caisse de métal sombre sur quatre pieds en fer plat, un plateau de vieux bois serti dans son cadre, et trois portes
   // (deux carreaux de verre en haut, un panneau de bois en bas) aux coins rivetés.
   const stand = { width: 1.75, depth: 0.42, height: 0.5, legs: 0.1 }
   const standZ = wall + stand.depth / 2 + 0.02
-  const front = standZ + stand.depth / 2
-  const body = stand.height - stand.legs
-  group.add(box(stand.width, body, stand.depth, m.metal, x, stand.legs + body / 2, standZ))
-  group.add(box(stand.width - 0.06, 0.012, stand.depth - 0.06, m.woodOld, x, stand.height + 0.006, standZ))
-  for (const side of [-1, 1]) for (const back of [-1, 1]) group.add(box(0.03, stand.legs, 0.08, m.metal, x + (stand.width / 2 - 0.1) * side, stand.legs / 2, standZ + (stand.depth / 2 - 0.06) * back))
+  const cabinet = tvStand(m)
+  cabinet.position.set(x, 0, standZ)
+  group.add(cabinet)
   // Dans le meuble, derrière les portes de verre : la box de la télé (le Freebox Player, un boîtier noir de 19 × 4,5 × 19 cm). Marquée `userData.tvBox` : en blanc plein en vue Matrix, et un clic tire un trait vers la télé (branchée par câble).
-  const player = new THREE.Group()
+  const player = tvPlayer()
   player.userData.tvBox = true
-  player.add(box(0.19, 0.045, 0.19, m.black, x - 0.35, stand.legs + 0.05, standZ))
+  player.position.set(x - 0.35, stand.legs + 0.0275, standZ)
   group.add(player)
-  const leaf = (stand.width - 0.06) / 3
-  for (const index of [-1, 0, 1]) {
-    const leafX = x + index * leaf
-    group.add(box(leaf - 0.08, 0.17, 0.008, m.woodDark, leafX, stand.legs + 0.125, front + 0.004))
-    for (const pane of [-1, 1]) group.add(box((leaf - 0.1) / 2, 0.11, 0.008, m.glass, leafX + ((leaf - 0.08) / 4) * pane, stand.legs + 0.3, front + 0.004))
-    for (const corner of [-1, 1]) for (const level of [0.06, 0.34]) group.add(box(0.03, 0.03, 0.01, m.wickerDark, leafX + (leaf / 2 - 0.03) * corner, stand.legs + level, front + 0.006))
-  }
   // Devant la télé, à plat sur le plateau et côte à côte, la pointe vers l'écran : la télécommande de la Freebox (noire, 4,4 × 16,5 cm,
   // son anneau de navigation rond et la touche du milieu, gris clair, vers le haut) et celle de la télé (noire, plus longue, 4,6 × 21 cm,
   // une grille de petites touches gris clair). Chacune : son corps noir, et ses touches fondues en un objet.
@@ -80,18 +51,17 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
   const tvKeys: THREE.Mesh[] = []
   for (let row = 0; row < 7; row += 1) for (const dx of [-0.013, 0, 0.013]) tvKeys.push(box(0.008, 0.003, 0.006, m.shutter, tvRemoteX + dx, plate + 0.0165, tvRemoteZ - 0.075 + row * 0.018))
   group.add(box(0.046, 0.015, 0.21, m.black, tvRemoteX, plate + 0.0075, tvRemoteZ), fused(tvKeys, m.shutter))
-  const pouf = cylinder(0.26, 0.28, 0.34, m.wicker, LAYOUT.pouf.x, 0.17, LAYOUT.pouf.z)
-  const band = cylinder(0.275, 0.285, 0.09, m.wickerDark, LAYOUT.pouf.x, 0.13, LAYOUT.pouf.z)
-  group.add(pouf, band)
+  const seat = pouf(m)
+  seat.position.set(LAYOUT.pouf.x, 0, LAYOUT.pouf.z)
+  group.add(seat)
   // À gauche de la télé : le puzzle japonais dans son cadre noir, posé sur le tabouret et appuyé au mur (ciel rose, brume bleue, pré vert, cartouche rouge),
   // et dessous le tabouret en rotin à coussin crème.
   // Sur le bout gauche du meuble télé : l'enceinte Google Home Mini (un galet de tissu anthracite) et un aloès dans son pot gris foncé.
   // L'enceinte est marquée `userData.googleHome` : en blanc plein en vue Matrix, reliée à la box par le WiFi.
   const endX = x - stand.width / 2
-  const mini = new THREE.Mesh(new THREE.SphereGeometry(0.049, 24, 12), standard(0x3a3d42, 0.9))
-  mini.scale.y = 0.42
+  const mini = googleMini({ color: 0x3a3d42 })
   mini.userData.googleHome = true
-  mini.position.set(endX + 0.12, stand.height + 0.021, wall + 0.12)
+  mini.position.set(endX + 0.12, stand.height, wall + 0.12)
   const potGrey = standard(0x35373b, 0.9)
   group.add(mini, cylinder(0.055, 0.042, 0.1, potGrey, endX + 0.27, stand.height + 0.05, wall + 0.11))
   for (let leaf = 0; leaf < 9; leaf += 1) {

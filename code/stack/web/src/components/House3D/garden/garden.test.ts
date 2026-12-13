@@ -80,12 +80,12 @@ describe('buildGarden', () => {
     expect(again.children.map((child) => child.position.toArray())).toEqual(garden.children.map((child) => child.position.toArray()))
     expect(garden.children.length).toBeGreaterThan(150)
     // Les arbres et les arbustes sont dessinés par lots. Le mur côté rue, le trottoir et les murs de béton sont faits de petits pans (un millier) : avec eux, le jardin tient en
-    // moins de 3 000 maillages, que la scène fond ensuite par matière (voir « peu d'appels de dessin », `helpers.test.ts`).
+    // moins de 3 100 maillages, que la scène fond ensuite par matière (voir « peu d'appels de dessin », `helpers.test.ts`).
     let meshes = 0
     garden.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) meshes += 1
     })
-    expect(meshes).toBeLessThan(3000)
+    expect(meshes).toBeLessThan(3100)
   })
 
   it('les caméras du jardin portent le nom de la vraie : celle du salon de jardin, celle du coin de la cage, celle posée dedans, celle du portail, celle du potager et les deux du pommier', () => {

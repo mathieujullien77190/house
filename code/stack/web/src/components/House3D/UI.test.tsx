@@ -10,6 +10,8 @@ const props = (over: Partial<House3DUIProps> = {}): House3DUIProps => ({
   onLinks: vi.fn(),
   fieldsOn: false,
   projectsOn: true,
+  devicesOn: true,
+  onDevices: vi.fn(),
   onProjects: vi.fn(),
   onFields: vi.fn(),
   legendOn: false,
@@ -36,7 +38,7 @@ describe('House3DUI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vue Matrix' }))
     expect(p.onReset).toHaveBeenCalledTimes(1)
     expect(p.onMatrix).toHaveBeenCalledTimes(1)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', 'ⓘ', '☀', '↻'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', '⌁', 'ⓘ', '☀', '↻'])
     expect(screen.getByRole('button', { name: 'Vue Matrix' })).toHaveAttribute('title', 'Vue Matrix')
     expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Vue 1' })).toBeNull()
@@ -75,7 +77,7 @@ describe('House3DUI', () => {
   })
   it('en vue Matrix (l’ouverture d’un téléphone) : le bouton de la vue normale reste là, la légende non, ni onglets d’images', () => {
     render(<House3DUI {...props({ matrixOn: true })} />)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', '◔', '⇄', '☀', '↻'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', '⌁', '◔', '⇄', '☀', '↻'])
     expect(screen.queryByRole('button', { name: 'Légende' })).toBeNull()
     expect(screen.queryByRole('tab', { name: /^Vue \d$/ })).toBeNull()
     expect(document.querySelector('img')).toBeNull()
@@ -87,7 +89,7 @@ describe('House3DUI', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(button)
     expect(p.onProjects).toHaveBeenCalledTimes(1)
-    view.rerender(<House3DUI {...props({ projectsOn: false, matrixOn: true })} />)
+    view.rerender(<House3DUI {...props({ projectsOn: false, devicesOn: true, onDevices: vi.fn(), matrixOn: true })} />)
     expect(screen.getByRole('button', { name: 'Projets' })).toHaveAttribute('aria-pressed', 'false')
   })
   it('le champ des caméras et les liaisons : en vue Matrix seulement', () => {

@@ -1,10 +1,12 @@
 import * as THREE from 'three'
 import { framedPicture } from '@house/objects/decor'
+import { rolledTowel } from '@house/objects/home'
 import { hung } from '@/components/House3D/place'
 import { BATH_WINDOW, REST, ROOM, WC_ALCOVE } from '@/components/House3D/constants'
 import { mirrorGlass } from '@/components/House3D/materials'
 import type { RoomMaterials } from '@/components/House3D/materials'
-import { box, bulbBall, cylinder, fixtureBulb, hueSensor, seeded, standard } from '@/components/House3D/primitives'
+import { hueSpot } from '@house/objects/devices'
+import { box, cylinder, fixtureBulb, hueSensor, seeded, standard } from '@/components/House3D/primitives'
 import { photoTexture, showerTilesTexture } from '@/components/House3D/textures'
 
 // La pièce : ses quatre murs et son plafond.
@@ -24,6 +26,14 @@ const trayX = (trayNorth + wcNorth + 0.035) / 2
 // Le meuble de la vasque, entre la douche et le mur nord.
 const vanityX = (trayNorth + north) / 2
 
+/** Un spot Hue plat encastré en (x, y sous plafond, z) : son disque est la lampe `name` du pont. */
+const ceilingSpot = (group: THREE.Group, m: RoomMaterials, x: number, y: number, z: number, name: string, radius = 0.055): void => {
+  const spot = hueSpot({ radius, ring: m.chrome })
+  fixtureBulb(spot.children[1] as THREE.Mesh, name)
+  spot.position.set(x, y, z)
+  group.add(spot)
+}
+
 /** Le plafond et les murs : les spots de l’allée et de la douche, le mur ouest vert sur lambris blanc (porte-serviette, étagère haute), la fenêtre dépolie du mur nord. */
 const bathWalls = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Material): void => {
   const middleX = (north + south) / 2
@@ -39,7 +49,7 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Mate
     ['sdb 5', south + 1.585, east - 0.45],
   ]
   for (const [name, x, z] of spots) {
-    group.add(cylinder(0.05, 0.05, 0.012, m.chrome, x, height - 0.006, z, 20), fixtureBulb(bulbBall(0.03, x, height - 0.02, z), name))
+    ceilingSpot(group, m, x, height, z, name)
   }
   // Le mur ouest : lambris blanc jusqu'à 1 m, cimaise de chêne, vert au-dessus ; le porte-serviette et sa serviette jaune ; l'étagère haute.
   group.add(box(north - south, height - 1, 0.008, m.green, middleX, (height + 1) / 2, west + 0.004), box(north - south, 0.05, 0.02, worktopWood, middleX, 1, west + 0.01))
@@ -53,10 +63,8 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Mate
   const towels = [0xeeeae0, 0x5a1f45, 0x8fa33a, 0x9aa6c4, 0xeeeae0, 0x9aa6c4]
   const towel = { long: 0.32, gap: 0.08 }
   for (const [index, color] of towels.entries()) {
-    const roll = cylinder(0.1, 0.1, towel.long, standard(color, 1), south + 0.05 + towel.long / 2 + index * (towel.long + towel.gap), 2.035 + 0.075, west + 0.115, 16)
-    // Couchée le long de la planche, et tassée : 15 cm de haut pour 20 cm de profondeur.
-    roll.rotation.z = Math.PI / 2
-    roll.scale.x = 0.75
+    const roll = rolledTowel({ color, long: towel.long })
+    roll.position.set(south + 0.05 + towel.long / 2 + index * (towel.long + towel.gap), 2.035, west + 0.115)
     group.add(roll)
   }
   // Tout au fond, au bout de la planche contre le mur de la fenêtre : une plante dans un petit pot, dont les tiges retombent le long du coin, avec leurs feuilles longues et claires.
@@ -76,7 +84,9 @@ const bathWalls = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Mate
     }
   }
   // Juste sous la planche, sous la serviette prune (la deuxième) : le détecteur de mouvement Hue de la salle de bain (« motion sdb »), collé au mur vert, lentille vers la pièce.
-  group.add(...hueSensor(m.white, m.black, new THREE.Vector3(south + 0.05 + towel.long * 1.5 + towel.gap, 1.94, west + 0.008 + 0.0125), new THREE.Vector3(0, 0, 1)))
+  const motion = hueSensor(m.white, m.black, new THREE.Vector3(south + 0.05 + towel.long * 1.5 + towel.gap, 1.94, west + 0.008 + 0.0125), new THREE.Vector3(0, 0, 1))
+  for (const part of motion) Object.assign(part.userData, { solid: true })
+  group.add(...motion)
   // Le mur nord : la fenêtre dépolie à deux vantaux dans son cadre de chêne, et des lames blanches horizontales dessous.
   // Elle prend tout le mur, à 5 cm de chaque bout, et le traverse (le mur est percé, `house/rest.ts`) : un habillage de chêne autour de
   // l'ouverture, côté pièce, et dans l'épaisseur du mur un cadre blanc à deux vantaux aux vitres dépolies, qui laissent passer le jour.
@@ -111,7 +121,7 @@ const toilet = (group: THREE.Group, m: RoomMaterials, worktopWood: THREE.Materia
   group.add(box(WC_ALCOVE.width + 0.06, 0.025, WC_ALCOVE.depth + 0.04, worktopWood, bowlX, WC_ALCOVE.bottom + 0.0125, east + WC_ALCOVE.depth / 2 - 0.02))
   // Au plafond de l'alcôve, un petit spot encastré (la lampe « WC » du pont, identifiant 28) : une collerette chromée et son ampoule.
   const alcoveTop = WC_ALCOVE.bottom + WC_ALCOVE.height
-  group.add(cylinder(0.035, 0.035, 0.01, m.chrome, bowlX, alcoveTop - 0.005, east + WC_ALCOVE.depth / 2, 20), fixtureBulb(bulbBall(0.022, bowlX, alcoveTop - 0.016, east + WC_ALCOVE.depth / 2), 'wc'))
+  ceilingSpot(group, m, bowlX, alcoveTop, east + WC_ALCOVE.depth / 2, 'wc', 0.038)
   group.add(box(0.14, 0.07, 0.05, standard(0x5a4636, 0.9), bowlX - 0.05, WC_ALCOVE.bottom + 0.06, east + 0.07), cylinder(0.035, 0.035, 0.08, m.cream, bowlX + 0.1, WC_ALCOVE.bottom + 0.065, east + 0.07, 14))
   // Le balai des WC : un pot carré noir et son manche, posé à droite de la cuvette pour qui la regarde (côté sud).
   group.add(box(0.1, 0.32, 0.1, m.black, bowlX - 0.32, 0.16, east - 0.1), box(0.02, 0.12, 0.02, m.black, bowlX - 0.32, 0.38, east - 0.1))
@@ -179,7 +189,7 @@ const vanity = (group: THREE.Group, m: RoomMaterials): void => {
   // Les deux spots du lavabo (« SdB 6 » et « SdB 7 ») : au plafond, côte à côte, juste devant le miroir.
   for (const [name, side] of [['sdb 6', -1], ['sdb 7', 1]] as [string, number][]) {
     const spotX = vanityX + side * 0.22
-    group.add(cylinder(0.05, 0.05, 0.012, m.chrome, spotX, height - 0.006, east - 0.35, 20), fixtureBulb(bulbBall(0.03, spotX, height - 0.02, east - 0.35), name))
+    ceilingSpot(group, m, spotX, height, east - 0.35, name)
   }
 }
 

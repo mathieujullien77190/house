@@ -152,7 +152,7 @@ describe('outerWalls', () => {
     expect(handle.position.y).toBeCloseTo(-BASE.rise + 0.23)
   })
 
-  it('la lanterne de l’entrée, à droite de la porte du sas vers 1,80 m, tournée vers le dehors : un luminaire non nommé, sur sa platine', () => {
+  it('la lanterne de l’entrée, à droite de la porte du sas vers 1,80 m, tournée vers le dehors : la lampe « Entrée dehors », sur sa platine', () => {
     const shell = built()
     const lantern = outsideOf(shell).children.find((child) => child.type === 'Group' && child.children.some((part) => part.userData.fixture === true)) as THREE.Group
     expect(lantern.position.y).toBe(1.8)
@@ -162,9 +162,27 @@ describe('outerWalls', () => {
     expect(new THREE.Vector3(0, 0, 1).applyEuler(lantern.rotation).x).toBeCloseTo(-1)
     // Platine, bras, quatre montants, deux plateaux, pointe, verre, toit, ampoule.
     const bulb = lantern.children.find((part) => part.userData.fixture === true) as THREE.Mesh
-    expect(bulb.userData.fixtureName).toBeUndefined()
+    expect(bulb.userData.fixtureName).toBe('entrée dehors')
     expect(lantern.children.filter((part) => (part as THREE.Mesh).geometry?.type === 'ConeGeometry')).toHaveLength(1)
     expect(lantern.children.filter((part) => (part as THREE.Mesh).geometry?.type === 'CylinderGeometry')).toHaveLength(1)
+  })
+
+  it('le halo de la lanterne sur son mur : un voile de lumière caché, sans ombre, au dégradé qui s’éteint vers les bords', () => {
+    const shell = built()
+    const halos = shell.group.children.filter((child) => child.userData.halo !== undefined) as THREE.Mesh[]
+    expect(halos).toHaveLength(1)
+    const [halo] = halos
+    expect(halo.userData).toEqual({ halo: 'entrée dehors', noShadow: true })
+    expect(halo.visible).toBe(false)
+    expect(halo.position.x).toBeCloseTo(SAS.south - OUTER_WALL - 0.012)
+    expect(halo.position.z).toBeCloseTo((SAS.door[1] + SAS.east) / 2)
+    const material = halo.material as THREE.MeshBasicMaterial
+    expect([material.transparent, material.depthWrite, material.blending]).toEqual([true, false, THREE.AdditiveBlending])
+    const { data, width } = (material.map as THREE.DataTexture).image as { data: Uint8Array; width: number }
+    const alpha = (x: number, y: number): number => data[(y * width + x) * 4 + 3]
+    expect(alpha(width / 2, width / 2)).toBeGreaterThan(240)
+    expect(alpha(0, 0)).toBe(0)
+    expect(alpha(width / 4, width / 2)).toBeGreaterThan(alpha(0, width / 2))
   })
 
   it('le soupirail de la cave sous la fenêtre du coin repas : un cadre clair, une vitre sombre et trois barreaux, dans le soubassement', () => {

@@ -4,12 +4,12 @@ import type { PlanLamp } from '@house/ui'
 import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights/constants'
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
 import type { Cable } from '@/lib/api'
-import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState, Spotlight } from '@/types'
-import { DAYLIGHT, FIELDS_LABEL, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, PROJECTS_LABEL, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, VIEW_HEIGHT, ZOOM } from './constants'
+import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState, Spotlight, ZigbeeState } from '@/types'
+import { DAYLIGHT, DEVICES_LABEL, FIELDS_LABEL, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, PROJECTS_LABEL, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, VIEW_HEIGHT, ZOOM } from './constants'
 import type { Quality } from './constants'
 import type { Flock } from './garden/birds'
 import House3D from './House3D'
-import { ALWAYS, INDOOR, OUTDOOR } from './layers'
+import { INDOOR, OUTDOOR } from './layers'
 import { LIGHT_KEY } from './light'
 import { AC_LED } from './live'
 import { MATRIX_CAMERA, MATRIX_LIGHT } from './matrix'
@@ -82,6 +82,7 @@ const h = vi.hoisted(() => ({
   live: ((): Promise<CameraRow[]> => Promise.resolve([])) as (key: string) => Promise<CameraRow[]>,
   box: ((): Promise<BoxState> => new Promise<BoxState>(() => undefined)) as (key: string) => Promise<BoxState>,
   cables: ((): Promise<Cable[]> => Promise.resolve([])) as (key: string) => Promise<Cable[]>,
+  zigbee: ((): Promise<ZigbeeState> => new Promise<ZigbeeState>(() => undefined)) as (key: string) => Promise<ZigbeeState>,
   spotlights: ((): Promise<Spotlight[]> => Promise.resolve([])) as (key: string) => Promise<Spotlight[]>,
   /** Retire les voyants du switch de la scène construite (une scène sans rien qui clignote). */
   shots: [] as Shot[],
@@ -184,6 +185,7 @@ vi.mock('@/lib/api', async (original) => ({
   fetchFridge: () => Promise.reject(new Error('503')),
   fetchSpotlights: (key: string) => h.spotlights(key),
   fetchCables: (key: string) => h.cables(key),
+  fetchZigbee: (key: string) => h.zigbee(key),
 }))
 vi.mock('@/components/House3D/garden/birds', async (original) => {
   const actual = await original<typeof import('@/components/House3D/garden/birds')>()
@@ -253,6 +255,7 @@ beforeEach(() => {
   // La box non plus (pas de barres de signal pour le Player).
   h.box = vi.fn(() => new Promise<BoxState>(() => undefined))
   h.cables = vi.fn(() => Promise.resolve([]))
+  h.zigbee = vi.fn(() => new Promise<ZigbeeState>(() => undefined))
   h.spotlights = vi.fn(() => new Promise<Spotlight[]>(() => undefined))
   // Un jour d'été à midi : le soleil de « Heure actuelle » est haut, quelle que soit l'heure de la machine.
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -300,7 +303,7 @@ const frame = () => {
   act(() => next())
 }
 /** Le nombre d'images dessinées depuis l'ouverture : chacune finit par la passe de la maison, à l'écran (voir `layers.ts`). */
-const drawn = () => h.shots.filter((shot) => shot.mask === ((1 << INDOOR) | (1 << ALWAYS)) && !shot.screen).length
+const drawn = () => h.shots.filter((shot) => shot.mask === (1 << INDOOR) && !shot.screen).length
 /** Toutes les couches : ce que voit la passe qui refait l'ombre du soleil, et l'œil d'une caméra de la scène. */
 const ALL_LAYERS = (() => {
   const layers = new THREE.Layers()
@@ -421,7 +424,7 @@ describe('House3D', () => {
     expect(h.shots).toEqual([
       { mask: ALL_LAYERS, screen: false, stale: true, autoClear: true },
       { mask: 1 << OUTDOOR, screen: false, stale: false, autoClear: true },
-      { mask: (1 << INDOOR) | (1 << ALWAYS), screen: false, stale: false, autoClear: false },
+      { mask: 1 << INDOOR, screen: false, stale: false, autoClear: false },
     ])
     expect(renderer.autoClear).toBe(true)
     expect(drawn()).toBe(1)
@@ -482,7 +485,7 @@ describe('House3D', () => {
   it('les boutons : le retour à la vue de départ (une icône dans la scène) ; ni « Hotte » ni « Volets réels » (la hotte est toujours là)', () => {
     render(<House3D apiKey="k" />)
     // (Plus de bouton « Vent ».)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', 'ⓘ', '◐', '↻'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', '⌁', 'ⓘ', '◐', '↻'])
     expect(h.parts[0].hood.visible).toBe(true)
     frame()
     // Chaque changement de vue est dessiné.
@@ -539,12 +542,12 @@ describe('House3D', () => {
   })
 
   it('une lampe dont le luminaire est nommé dans la scène y est, même hors de l’espace de vie ou sans place sur le plan', () => {
-    h.lamps = [lamp('l1', 100, 100, { name: 'Chambre' }), lamp('l2', 300, 70, { name: ' Couloir ', waiting: true }), lamp('l3', 100, 100, { name: 'Garage' })]
+    h.lamps = [lamp('l1', 100, 100, { name: 'Sas' }), lamp('l2', 300, 70, { name: ' Couloir ', waiting: true }), lamp('l3', 100, 100, { name: 'Garage' })]
     render(<House3D apiKey="k" />)
-    const [bedroom, corridor] = lightsOf(h.parts[0])
+    const [sas, corridor] = lightsOf(h.parts[0])
     // La lumière part de leur luminaire, un peu sous l'ampoule.
     const under = (name: string) => worldOf(tagged('fixtureName', name)).add(new THREE.Vector3(0, -0.12, 0))
-    expect(bedroom.position.distanceTo(under('chambre'))).toBeCloseTo(0)
+    expect(sas.position.distanceTo(under('sas'))).toBeCloseTo(0)
     expect(corridor.position.distanceTo(under('couloir'))).toBeCloseTo(0)
   })
 
@@ -695,7 +698,8 @@ describe('House3D : les caméras', () => {
     expect(canvas().style.cursor).toBe('pointer')
     click()
     expect(onOpenCamera).toHaveBeenCalledExactlyOnceWith('voliere-toit')
-    aim(tagged('camera', 'salon-de-jardin'), [0.2, 2, 0.2])
+    // De ce côté et d'un peu au-dessus : ailleurs, le feuillage d'un arbre la cache, et une caméra cachée ne se clique pas.
+    aim(tagged('camera', 'salon-de-jardin'), [-0.2, 0.3, -0.2])
     click()
     expect(onOpenCamera).toHaveBeenLastCalledWith('salon-de-jardin')
     expect(h.change).not.toHaveBeenCalled()
@@ -710,14 +714,14 @@ describe('House3D : les caméras', () => {
       const behind = tagged('camera', back)
       const ahead = tagged('camera', front)
       // Le modèle de devant est une copie de celui de derrière, rapprochée de l'œil le long du rayon.
-      aim(behind, [0.2, 2, 0.2])
+      aim(behind, [-0.5, 0.2, 0])
       const eye = camera().position.clone()
       const at = worldOf(behind)
       const quaternion = behind.getWorldQuaternion(new THREE.Quaternion())
       root().add(ahead)
       ahead.quaternion.copy(quaternion)
       ahead.position.copy(at).addScaledVector(eye.clone().sub(at).normalize(), 0.5)
-      aim(behind, [0.2, 2, 0.2])
+      aim(behind, [-0.5, 0.2, 0])
       click()
       expect(onOpenCamera).toHaveBeenLastCalledWith(front)
     }
@@ -1236,7 +1240,7 @@ describe('House3D : la qualité selon l’appareil', () => {
     expect(QUALITY.desktop.matrixStart).toBe(false)
     // La scène s'ouvre en vue Matrix : fond opaque, arêtes montrées, et le bouton propose la vue normale (pas de légende en Matrix).
     expect(renderer.setClearColor).toHaveBeenLastCalledWith(MATRIX_LIGHT.background, 1)
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', '◔', '⇄', '◐', '↻'])
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['▦', '⚒', '⌁', '◔', '⇄', '◐', '↻'])
     let edges = 0
     root().traverse((child) => {
       if ((child as THREE.LineSegments).isLineSegments && child.visible) edges += 1
@@ -1349,7 +1353,7 @@ describe('House3D : les écrans', () => {
     expect(h.shots).toEqual([
       { mask: ALL_LAYERS, screen: true, stale: false, autoClear: true },
       { mask: 1 << OUTDOOR, screen: false, stale: false, autoClear: true },
-      { mask: (1 << INDOOR) | (1 << ALWAYS), screen: false, stale: false, autoClear: false },
+      { mask: 1 << INDOOR, screen: false, stale: false, autoClear: false },
     ])
     expect(h.renderers[0].clear).toHaveBeenCalledTimes(1)
     expect(h.renderers[0].target).toBeNull()
@@ -1360,8 +1364,8 @@ describe('House3D : les écrans', () => {
     h.shots.length = 0
     frame()
     expect(h.shots.map((shot) => shot.screen)).toEqual([true, false, false])
-    // Huit caméras dans la scène : sept clics de plus, toujours allumée, la vue ne bouge plus ; le neuvième éteint.
-    for (let more = 0; more < 7; more += 1) {
+    // Neuf caméras dans la scène (celle du salon comprise) : huit clics de plus, toujours allumée, la vue ne bouge plus ; le dixième éteint.
+    for (let more = 0; more < 8; more += 1) {
       clickScreen(tv)
       expect(paintOf(tv).map).not.toBeNull()
     }
@@ -1399,8 +1403,8 @@ describe('House3D : les écrans', () => {
     const moved = camera().position.clone()
     click()
     expect(camera().position.distanceTo(moved)).toBe(0)
-    // Encore six caméras, puis l'écran s'éteint : retour à la vue du tout début.
-    for (let more = 0; more < 6; more += 1) clickScreen(monitors[0])
+    // Encore sept caméras, puis l'écran s'éteint : retour à la vue du tout début.
+    for (let more = 0; more < 7; more += 1) clickScreen(monitors[0])
     expect(paintOf(monitors[0]).map).toBeNull()
     expect(camera().position.distanceTo(before)).toBeCloseTo(0)
   })
@@ -1519,13 +1523,13 @@ describe('House3D : la vue Matrix suit la maison', () => {
   })
 
   it('les lampes : cercles jaunes allumée, rouges éteinte ; une lampe injoignable a l’ampoule rouge, en vue Matrix seulement', () => {
-    h.lamps = [lamp('l1', 0, 0, { name: 'Salon' }), lamp('l2', 0, 0, { name: 'Chambre', reachable: false })]
+    h.lamps = [lamp('l1', 0, 0, { name: 'Salon' }), lamp('l2', 0, 0, { name: 'Sas', reachable: false })]
     const view = render(<House3D apiKey="k" />)
     const bulbColor = (name: string) => (tagged('fixtureName', name).material as THREE.MeshBasicMaterial).color.getHex()
-    expect(bulbColor('chambre')).toBe(BULB_OFF)
+    expect(bulbColor('sas')).toBe(BULB_OFF)
     matrix()
-    expect(bulbColor('chambre')).toBe(0xff2a1f)
-    expect(ringColor(tagged('fixtureName', 'chambre'))).toBe(MATRIX_CAMERA)
+    expect(bulbColor('sas')).toBe(0xff2a1f)
+    expect(ringColor(tagged('fixtureName', 'sas'))).toBe(MATRIX_CAMERA)
     expect(ringColor(tagged('fixtureName', 'salon'))).toBe(0xffd23a)
     // La lampe du salon s'éteint : ses cercles passent au rouge.
     h.lamps = [lamp('l1', 0, 0, { name: 'Salon', on: false }), h.lamps[1]]
@@ -1533,7 +1537,7 @@ describe('House3D : la vue Matrix suit la maison', () => {
     expect(ringColor(tagged('fixtureName', 'salon'))).toBe(MATRIX_CAMERA)
     // De retour à la vue normale, l'ampoule injoignable redevient seulement éteinte.
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.off }))
-    expect(bulbColor('chambre')).toBe(BULB_OFF)
+    expect(bulbColor('sas')).toBe(BULB_OFF)
   })
 
   it('les volets : violets fermés, bleu ciel ouverts, et leur couleur suit la maison', () => {
@@ -1767,8 +1771,8 @@ describe('House3D : les câbles de la maison', () => {
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
     fireEvent.click(screen.getByRole('button', { name: 'Liaisons : Rien' }))
     expect(group().visible).toBe(true)
-    // Box, puis ESP32, Hue, TV box, et de nouveau Rien.
-    for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: /^Liaisons/ }))
+    // Box, puis ESP32, Hue, Capteurs, TV box, et de nouveau Rien.
+    for (let i = 0; i < 5; i += 1) fireEvent.click(screen.getByRole('button', { name: /^Liaisons/ }))
     expect(screen.getByRole('button', { name: 'Liaisons : Rien' })).toBeInTheDocument()
     expect(group().visible).toBe(false)
   })
@@ -1783,6 +1787,51 @@ describe('House3D : les câbles de la maison', () => {
     expect(group().visible).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
     expect(screen.getByRole('button', { name: 'Liaisons : Rien' })).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
+describe('House3D : les objets de la bibliothèque et les détecteurs d’ouverture', () => {
+  const libraryMeshes = () => allTagged('lib').filter((object) => object.isMesh)
+
+  it('le bouton ⌁ cache les objets de la bibliothèque (ni dessinés ni cliquables), ombre refaite, puis les remontre', () => {
+    const onOpenCamera = vi.fn()
+    render(<House3D apiKey="k" onOpenCamera={onOpenCamera} />)
+    const button = screen.getByRole('button', { name: DEVICES_LABEL })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    expect(libraryMeshes().length).toBeGreaterThan(0)
+    const masks = libraryMeshes().map((mesh) => mesh.layers.mask)
+    while (h.frames.length > 0) frame()
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(libraryMeshes().every((mesh) => mesh.layers.mask === 0)).toBe(true)
+    h.shots.length = 0
+    frame()
+    expect(h.shots.some((shot) => shot.stale)).toBe(true)
+    // La vue Matrix, qui crée ses arêtes à ce moment, les garde cachés.
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
+    expect(libraryMeshes().every((mesh) => mesh.layers.mask === 0)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.off }))
+    aim(tagged('camera', 'salon'), [0, 0.1, -0.6])
+    click()
+    expect(onOpenCamera).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    expect(libraryMeshes().slice(0, masks.length).every((mesh) => mesh.layers.mask !== 0)).toBe(true)
+    click()
+    expect(onOpenCamera).toHaveBeenCalledExactlyOnceWith('salon')
+  })
+
+  it('un warning rouge au-dessus du détecteur d’une ouverture en alerte, et seulement lui', async () => {
+    const opening = (id: string, alert: boolean) => ({ id, name: id, paired: true, open: alert, battery: null, at: null, alert })
+    h.zigbee = vi.fn(() => Promise.resolve({ online: true, pairing: null, openings: [opening('porte-entree', true), opening('porte-garage', false)] }))
+    render(<House3D apiKey="k-zigbee" />)
+    const warnings = () => root().children.filter((child): child is THREE.Sprite => (child as THREE.Sprite).isSprite && child.renderOrder === 11 && child.visible)
+    expect(warnings()).toHaveLength(0)
+    await settle()
+    expect(h.zigbee).toHaveBeenCalledWith('k-zigbee')
+    expect(warnings()).toHaveLength(1)
+    // Il est 40 cm au-dessus de son détecteur.
+    const above = worldOf(tagged('opening', 'porte-entree')).add(new THREE.Vector3(0, 0.4, 0))
+    expect(worldOf(warnings()[0]).distanceTo(above)).toBeCloseTo(0)
   })
 })
 
@@ -1817,7 +1866,7 @@ describe('House3D : les projets, le champ des caméras et leur projecteur', () =
     fireEvent.click(screen.getByRole('button', { name: FIELDS_LABEL }))
     const fields = fieldsGroup() as THREE.Object3D
     expect(fields.visible).toBe(true)
-    // Huit caméras, dont les deux de la volière sans champ.
+    // Neuf caméras, dont les deux de la volière et celle du salon sans champ.
     expect(fields.children).toHaveLength(6)
     fireEvent.click(screen.getByRole('button', { name: FIELDS_LABEL }))
     expect(fields.visible).toBe(false)

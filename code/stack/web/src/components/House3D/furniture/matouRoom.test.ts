@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import { LAMP_FIXTURES, MATOU_WINDOW, REST, ROOM } from '@/components/House3D/constants'
+import { MATOU_WINDOW, REST, ROOM } from '@/components/House3D/constants'
 import { roomMaterials } from '@/components/House3D/materials'
 import { BULB_OFF } from '@/components/House3D/primitives'
 import { matouRoom } from './matouRoom'
@@ -19,32 +19,37 @@ describe('matouRoom', () => {
   })
 
   const middleX = (ROOM.xMin + REST.corridorSouth) / 2
+  const worldOf = (object: THREE.Object3D): THREE.Vector3 => object.getWorldPosition(new THREE.Vector3())
 
   it('la clim de la chambre de Matou, en haut du mur ouest : un bloc à cliquer et son voyant sur la façade', () => {
-    const meshes = meshesOf(matouRoom(roomMaterials()))
+    const group = matouRoom(roomMaterials())
+    group.updateMatrixWorld(true)
+    const meshes = meshesOf(group)
     const units = meshes.filter((mesh) => mesh.userData.acUnit !== undefined)
     const leds = meshes.filter((mesh) => mesh.userData.acLed !== undefined)
     expect(units.map((mesh) => mesh.userData.acUnit)).toEqual(['chambre-matou'])
     expect(leds.map((mesh) => mesh.userData.acLed)).toEqual(['chambre-matou'])
-    expect(units[0].position.toArray()).toEqual([middleX, 2.05, REST.west + 0.12])
-    // Le voyant : devant le bloc (vers la pièce), en bas.
-    expect(leds[0].position.z).toBeGreaterThan(units[0].position.z + 0.11)
-    expect(leds[0].position.y).toBeLessThan(units[0].position.y)
+    expect(worldOf(units[0]).toArray()).toEqual([middleX, 2.05, REST.west + 0.12].map((at) => expect.closeTo(at)))
+    // Le voyant : devant le bloc (vers la pièce), en bas, à l'autre bout qu'au salon.
+    expect(worldOf(leds[0]).z).toBeGreaterThan(worldOf(units[0]).z + 0.11)
+    expect(worldOf(leds[0]).y).toBeLessThan(worldOf(units[0]).y)
+    expect(worldOf(leds[0]).x).toBeCloseTo(middleX - 0.445)
     expect((leds[0].material as THREE.MeshBasicMaterial).type).toBe('MeshBasicMaterial')
   })
 
-  it('la suspension au milieu de la pièce porte le nom de sa lampe Hue, connu de la scène', () => {
-    const meshes = meshesOf(matouRoom(roomMaterials()))
-    const bulbs = meshes.filter((mesh) => mesh.userData.fixture === true)
-    expect(bulbs.map((bulb) => bulb.userData.fixtureName)).toEqual(['hue ambiance lamp 1'])
-    expect(LAMP_FIXTURES).toContain('hue ambiance lamp 1')
-    expect(bulbs[0].position.toArray()).toEqual([middleX, ROOM.height - 0.52, (REST.west + REST.matouEast) / 2])
-    expect((bulbs[0].material as THREE.MeshBasicMaterial).color.getHex()).toBe(BULB_OFF)
+  it('la suspension au milieu de la pièce n’a plus de lampe Hue : ampoule éteinte, sans clic', () => {
+    const group = matouRoom(roomMaterials())
+    group.updateMatrixWorld(true)
+    const meshes = meshesOf(group)
+    expect(meshes.filter((mesh) => mesh.userData.fixture === true)).toHaveLength(0)
+    const bulb = meshes.find((mesh) => mesh.geometry.type === 'SphereGeometry' && (mesh.geometry as THREE.SphereGeometry).parameters.radius === 0.045) as THREE.Mesh
+    expect(worldOf(bulb).toArray()).toEqual([middleX, ROOM.height - 0.52, (REST.west + REST.matouEast) / 2].map((at) => expect.closeTo(at)))
+    expect((bulb.material as THREE.MeshBasicMaterial).color.getHex()).toBe(BULB_OFF)
     // L'abat-jour en cloche, ouvert, juste au-dessus de l'ampoule.
     const shade = meshes.find((mesh) => mesh.geometry.type === 'ConeGeometry') as THREE.Mesh
     expect((shade.geometry as THREE.ConeGeometry).parameters.openEnded).toBe(true)
-    expect(shade.position.x).toBe(bulbs[0].position.x)
-    expect(shade.position.y).toBeGreaterThan(bulbs[0].position.y)
+    expect(worldOf(shade).x).toBe(worldOf(bulb).x)
+    expect(worldOf(shade).y).toBeGreaterThan(worldOf(bulb).y)
   })
 
   const sizeOf = (mesh: THREE.Mesh) => (mesh.geometry as THREE.BoxGeometry).parameters
@@ -96,9 +101,9 @@ describe('matouRoom', () => {
     expect(rod.position.z).toBe(MATOU_WINDOW.z)
   })
 
-  it('quarante-trois pièces en tout : la clim et la suspension, qui restent, et le mobilier dans un groupe de projet (lit et chevet, bureau et chaise, rideau)', () => {
+  it('la clim en un objet, la clim et la suspension, qui restent, et le mobilier dans un groupe de projet (lit et chevet, bureau et chaise, rideau)', () => {
     const children = matouRoom(roomMaterials()).children
-    expect(children).toHaveLength(8)
+    expect(children).toHaveLength(6)
     const projects = children.filter((child) => child.userData.project === true)
     expect(projects).toHaveLength(1)
     expect(projects[0].children).toHaveLength(36)

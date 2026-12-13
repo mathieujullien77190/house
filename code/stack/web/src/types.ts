@@ -425,6 +425,10 @@ export interface AbsenceState {
 }
 
 /** L'anti-voleur (onglet Automatisations) : la présence est simulée par des lumières. */
+export interface NightClubState {
+  enabled: boolean
+}
+
 export interface AntiTheftState {
   enabled: boolean
 }
@@ -482,4 +486,21 @@ export interface ClaudeAutomations {
   /** Les clips où le scan de Claude ne voit rien sont supprimés (par House Sync). */
   emptyClips: boolean
   scan: boolean
+}
+
+/** Un détecteur d'ouverture de la maison (`GET /zigbee`). */
+export interface Opening {
+  id: string
+  name: string
+  paired: boolean
+  open: boolean | null
+  battery: number | null
+  at: number | null
+  alert: boolean
+}
+
+export interface ZigbeeState {
+  online: boolean
+  pairing: string | null
+  openings: Opening[]
 }

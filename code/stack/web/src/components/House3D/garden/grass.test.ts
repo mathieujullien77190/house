@@ -48,7 +48,7 @@ describe('grassTufts', () => {
     const [tufts] = children
     expect(tufts.isInstancedMesh).toBe(true)
     // Trop fins pour porter une ombre.
-    expect(tufts.userData).toEqual({ noShadow: true })
+    expect(tufts.userData).toEqual({ noShadow: true, lib: true })
     // 11 brins × 3 tronçons × 2 triangles.
     expect(tufts.geometry.getAttribute('position').count).toBe(11 * 3 * 6)
     expect(tufts.geometry.getAttribute('normal').count).toBe(11 * 3 * 6)

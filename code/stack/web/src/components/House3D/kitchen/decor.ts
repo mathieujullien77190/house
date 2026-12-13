@@ -1,7 +1,8 @@
 import * as THREE from 'three'
+import { domePendant } from '@house/objects/lamps'
 import { COUNTER_TOP, HOB, KITCHEN, ROOM, RUNS, SPLASH, TILES, WINDOWS } from '@/components/House3D/constants'
 import type { KitchenMaps, KitchenMaterials } from '@/components/House3D/materials'
-import { box, bulbBall, fixtureBulb, wallSocket } from '@/components/House3D/primitives'
+import { box, wallSocket } from '@/components/House3D/primitives'
 
 /** Une tablette en bois sur deux équerres noires. */
 const shelf = (materials: KitchenMaterials, x: number, width: number): THREE.Group => {
@@ -66,10 +67,7 @@ export const kitchenDecor = (group: THREE.Group, materials: KitchenMaterials, ma
 
 /** La suspension noire au-dessus du passage de la cuisine, avec son câble jusqu'au plafond. */
 export const kitchenPendant = (group: THREE.Group, materials: KitchenMaterials): void => {
-  const { height } = ROOM
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.26, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), materials.lamp)
-  dome.position.set(0, 1.85, 0.1)
-  const light = fixtureBulb(bulbBall(0.07, 0, 1.9, 0.1), 'cuisine 1')
-  const cord = box(0.01, height - 2.1, 0.01, materials.lamp, 0, 2.1 + (height - 2.1) / 2, 0.1)
-  group.add(dome, light, cord)
+  const pendant = domePendant({ lamp: materials.lamp }, { ceiling: ROOM.height, name: 'cuisine 1' })
+  pendant.position.set(0, 0, 0.1)
+  group.add(pendant)
 }

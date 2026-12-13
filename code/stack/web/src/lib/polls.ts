@@ -1,5 +1,5 @@
 // Les ressources de House API lues par plusieurs composants à la fois, une lecture partagée chacune (`lib/sharedPoll.ts`).
-import { fetchAc, fetchBox, fetchCast, fetchDesk, fetchEvents, fetchFridge, fetchLights, fetchLive, fetchPlug, fetchPower, fetchSensors, fetchShutters, fetchSpotlights } from '@/lib/api'
+import { fetchAc, fetchBox, fetchCast, fetchDesk, fetchEvents, fetchFridge, fetchLights, fetchLive, fetchPlug, fetchPower, fetchSensors, fetchShutters, fetchSpotlights, fetchZigbee } from '@/lib/api'
 import { createSharedPoll } from '@/lib/sharedPoll'
 
 /** `/events` : les 200 derniers événements (la page chaque seconde, la vue 3D). */
@@ -29,3 +29,5 @@ export const acPoll = createSharedPoll((apiKey) => fetchAc(apiKey))
 export const shuttersPoll = createSharedPoll((apiKey) => fetchShutters(apiKey))
 /** `/box` : la Freebox et le signal WiFi de ses appareils (vue 3D ; l'onglet Box a sa lecture, `useBox`). */
 export const boxPoll = createSharedPoll((apiKey) => fetchBox(apiKey))
+/** `/zigbee` : les détecteurs d’ouverture. */
+export const zigbeePoll = createSharedPoll((apiKey) => fetchZigbee(apiKey))

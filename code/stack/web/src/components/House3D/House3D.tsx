@@ -1,5 +1,5 @@
-import { DESK_POLL_MS, FRIDGE_POLL_MS } from './constants'
-import { deskPoll, fridgePoll } from '@/lib/polls'
+import { DESK_POLL_MS, ZIGBEE_POLL_MS, FRIDGE_POLL_MS } from './constants'
+import { deskPoll, fridgePoll, zigbeePoll } from '@/lib/polls'
 import { usePoll } from '@/lib/sharedPoll'
 import type { LinkGroup } from './constants'
 import { useBoxState, useCameraStates, useMotionKinds, usePageTheme, usePortStates, useSceneBindings, useSpotlightBinding, useSpotlights } from './bindings'
@@ -55,6 +55,11 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   }
   // Les projets (pergola, terrasse en ipé et salon de jardin, mobilier de la chambre de Matou) : montrés à chaque ouverture.
   const [projectsOn, setProjectsOn] = useState(true)
+  const [devicesOn, setDevicesOn] = useState(true)
+  const toggleDevices = () => {
+    sceneRef.current?.devices(!devicesOn)
+    setDevicesOn(!devicesOn)
+  }
   const toggleProjects = () => {
     sceneRef.current?.projects(!projectsOn)
     setProjectsOn(!projectsOn)
@@ -156,6 +161,13 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   // Un warning au-dessus de chaque caméra qui a vu du mouvement (orange, ou violet pour des yeux), tant que son dernier clip n'est pas lu ; aucun pour une caméra
   // dont le mode pluie ou vent s'applique en ce moment (`useMotionKinds`).
   const motionKinds = useMotionKinds(apiKey)
+  // Un warning rouge sur le détecteur d'une ouverture restée ouverte pendant une absence.
+  const { data: zigbee } = usePoll(zigbeePoll, apiKey, ZIGBEE_POLL_MS)
+  const alertsKey = (zigbee?.openings ?? []).filter((opening) => opening.alert).map((opening) => opening.id).join()
+  useEffect(() => {
+    sceneRef.current?.openings.apply(alertsKey.split(','))
+    sceneRef.current?.invalidate()
+  }, [alertsKey, supported, quality])
   useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, signalsKey, reachKey, cablesKey, sunAt, portsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, motionKinds)
 
   return (
@@ -166,6 +178,8 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
       matrixOn={matrixOn}
       onMatrix={toggleMatrix}
       projectsOn={projectsOn}
+      devicesOn={devicesOn}
+      onDevices={toggleDevices}
       onProjects={toggleProjects}
       links={links}
       onLinks={chooseLinks}

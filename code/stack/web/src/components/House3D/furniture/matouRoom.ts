@@ -1,13 +1,14 @@
 import * as THREE from 'three'
 import { boxNightstand, plainBed, writingDesk } from '@house/objects/bedroom'
 import { bellPendant } from '@house/objects/lamps'
+import { acUnit } from '@house/objects/devices'
 import { spread } from '@/components/House3D/place'
 import { MATOU_WINDOW, REST, ROOM } from '@/components/House3D/constants'
 import type { RoomMaterials } from '@/components/House3D/materials'
-import { box, standard } from '@/components/House3D/primitives'
+import { box, standard, unplugged } from '@/components/House3D/primitives'
 
 /**
- * La chambre de Matou : sa suspension au milieu de la pièce (reliée à sa lampe Hue), et sa clim, en haut du mur ouest (le mur de la maison le plus près du portail). La même qu'au salon (un bloc blanc,
+ * La chambre de Matou : sa suspension au milieu de la pièce (sans lampe Hue), et sa clim, en haut du mur ouest (le mur de la maison le plus près du portail). La même qu'au salon (un bloc blanc,
  * une barre en bas, un voyant en bas à droite), reliée à la vraie clim de la chambre : un clic l'allume ou l'éteint, le voyant dit son
  * état (`live.ts`). Meublée : un lit double (1,40 × 2 m) la tête contre le mur du couloir, à côté de la porte (cadre d'acacia, drap blanc,
  * couette vert sauge, deux oreillers), une table de chevet côté ouest (pas de tapis) ; un bureau contre le mur ouest, sous la clim ; à la fenêtre du mur des baies, un rideau
@@ -17,16 +18,18 @@ export const matouRoom = (m: RoomMaterials): THREE.Group => {
   const group = new THREE.Group()
   const wall = REST.west
   const acX = (ROOM.xMin + REST.corridorSouth) / 2
-  const acBody = box(0.95, 0.3, 0.22, m.white, acX, 2.05, wall + 0.12)
-  acBody.userData.acUnit = 'chambre-matou'
-  const led = box(0.03, 0.015, 0.006, new THREE.MeshBasicMaterial({ color: 0x8a8f96 }), acX - 0.445, 1.94, wall + 0.233)
-  led.userData.acLed = 'chambre-matou'
-  group.add(acBody, led, box(0.8, 0.02, 0.02, m.metal, acX, 1.95, wall + 0.24))
-  // La suspension, en plein milieu de la pièce : une rosace, un fil, un abat-jour en cloche et son ampoule. C'est la lampe Hue de la
-  // chambre (elle s'appelle « Hue ambiance lamp 1 » sur le pont) : elle s'allume avec elle, et un clic la commande.
+  const ac = acUnit({ body: m.white, bar: m.metal })
+  ac.position.set(acX, 1.9, wall + 0.12)
+  ac.children[0].userData.acUnit = 'chambre-matou'
+  // Ici le voyant est à l'autre bout.
+  ac.children[2].position.x = -0.445
+  ac.children[2].userData.acLed = 'chambre-matou'
+  group.add(ac)
+  // La suspension, en plein milieu de la pièce : une rosace, un fil, un abat-jour en cloche et son ampoule. Sa lampe Hue
+  // est partie dans le sas.
   const lampX = (ROOM.xMin + REST.corridorSouth) / 2
   const lampZ = (REST.west + REST.matouEast) / 2
-  spread(group, bellPendant(m, { ceiling: ROOM.height, name: 'hue ambiance lamp 1' }), lampX, 0, lampZ)
+  spread(group, unplugged(bellPendant(m, { ceiling: ROOM.height })), lampX, 0, lampZ)
   // Le mobilier est un projet (`userData.project`, bouton « Projets ») : on peut le cacher ; la suspension et la clim restent.
   const project = new THREE.Group()
   project.userData.project = true

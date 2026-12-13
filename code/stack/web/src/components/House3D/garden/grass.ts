@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { daisies, grassMaterial, grassTint, tuftGeometry, tuftsAround, wildBlooms } from '@house/objects/grass'
+import { daisies, grassField, tuftsAround, wildBlooms } from '@house/objects/grass'
 import { PLAN_GARAGE_CORNERS } from '@/components/Lights/constants'
 import { ROOM } from '@/components/House3D/constants'
 import { noShadow, seeded } from '@/components/House3D/primitives'
@@ -89,13 +89,7 @@ export const grassTufts = (group: THREE.Group, share = 1): void => {
     dummy.updateMatrix()
     places.push(dummy.matrix.clone())
   }
-  const tufts = new THREE.InstancedMesh(tuftGeometry(), grassMaterial(), places.length)
-  const tint = new THREE.Color()
-  places.forEach((matrix, index) => {
-    tufts.setMatrixAt(index, matrix)
-    tufts.setColorAt(index, grassTint(tint, rand))
-  })
-  group.add(noShadow(tufts))
+  group.add(noShadow(grassField(places, rand)))
 }
 
 /** Des places tirées au hasard sur l'herbe (celles qui tombent ailleurs sont écartées) : leurs coordonnées dans la scène. */

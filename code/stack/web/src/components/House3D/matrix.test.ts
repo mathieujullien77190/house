@@ -404,6 +404,40 @@ describe('createMatrix', () => {
   })
 })
 
+describe('createMatrix : halos, détecteurs Hue, bibliothèque', () => {
+  it('le halo d’une lampe n’a ni arêtes ni voile sur le mur en vue Matrix, puis revient', () => {
+    const root = new THREE.Group()
+    const halo = boxAt('halo', root)
+    halo.userData.halo = 'entrée dehors'
+    const show = createMatrix(root)
+    show(true)
+    expect((halo.material as THREE.Material).visible).toBe(false)
+    expect(linesOf(root)).toHaveLength(0)
+    show(false)
+    expect((halo.material as THREE.Material).visible).toBe(true)
+  })
+
+  it('un détecteur Hue est en blanc plein, sans arêtes', () => {
+    const root = new THREE.Group()
+    const sensor = boxAt('sensor', root)
+    sensor.userData.hueSensor = true
+    const original = sensor.material
+    createMatrix(root)(true)
+    expect(sensor.visible).toBe(true)
+    expect(sensor.material).not.toBe(original)
+    expect(linesOf(root)).toHaveLength(0)
+  })
+
+  it('les arêtes d’un objet de la bibliothèque portent sa marque : le bouton ⌁ les cache avec lui', () => {
+    const root = new THREE.Group()
+    const chair = boxAt('chair', root)
+    chair.userData.lib = true
+    boxAt('wall', root)
+    createMatrix(root)(true)
+    expect(linesOf(root).map((line) => line.userData.lib === true)).toEqual([true, false])
+  })
+})
+
 describe('createAcLabels', () => {
   /** Deux clims (dont une faite de deux morceaux marqués du même identifiant) dans une scène décalée, et une étiquette de plus pour un détecteur. */
   const stage = (context: ReturnType<typeof fakeContext2d> | null) => {

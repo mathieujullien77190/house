@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import { COUNTER_TOP, KITCHEN, LAYOUT, PARTITION, ROOM, SHELL } from '@/components/House3D/constants'
+import { ENTRY, COUNTER_TOP, KITCHEN, LAYOUT, PARTITION, ROOM, SHELL } from '@/components/House3D/constants'
 import { furnitureMaterials } from '@/components/House3D/materials'
 import { frames, potteryShelf, teaShelf } from './decor'
 
@@ -70,19 +70,19 @@ describe('frames', () => {
     return { load, m, group, meshes: meshesOf(group) }
   }
 
-  it('cinq photos accrochées, venues de `public/house3d/`', () => {
+  it('six photos accrochées, venues de `public/house3d/`', () => {
     const { load, meshes } = build()
-    expect(load.mock.calls.map(([url]) => url)).toEqual(['puzzle.jpg', 'sea.png', 'shore.jpg', 'cows.jpg', 'city.jpg'].map((name) => `${import.meta.env.BASE_URL}house3d/${name}`))
+    expect(load.mock.calls.map(([url]) => url)).toEqual(['puzzle.jpg', 'pagoda.jpg', 'sea.png', 'shore.jpg', 'cows.jpg', 'mountain.jpg'].map((name) => `${import.meta.env.BASE_URL}house3d/${name}`))
     const images = meshes.filter((mesh) => mesh.geometry.type === 'PlaneGeometry')
-    expect(images).toHaveLength(5)
+    expect(images).toHaveLength(6)
     for (const image of images) expect((image.material as THREE.MeshStandardMaterial).map).toBeInstanceOf(THREE.Texture)
     // La mer est détourée : son fond transparent n'est pas dessiné.
-    expect(images.map((image) => (image.material as THREE.MeshStandardMaterial).alphaTest)).toEqual([0, 0.5, 0, 0, 0])
+    expect(images.map((image) => (image.material as THREE.MeshStandardMaterial).alphaTest)).toEqual([0, 0, 0.5, 0, 0, 0])
   })
 
   it('chaque image est devant son mur, tournée vers la pièce', () => {
     const { meshes } = build()
-    const [puzzle, sea, shore, cows, city] = meshes.filter((mesh) => mesh.geometry.type === 'PlaneGeometry')
+    const [puzzle, pagoda, sea, shore, cows, mountain] = meshes.filter((mesh) => mesh.geometry.type === 'PlaneGeometry')
     // Le puzzle regarde la cuisine (+x), depuis le mur plein du bar.
     expect(puzzle.position.toArray()).toEqual([LAYOUT.puzzle.x + 0.022, LAYOUT.puzzle.y, LAYOUT.puzzle.z])
     expect(puzzle.rotation.y).toBeCloseTo(Math.PI / 2)
@@ -95,21 +95,28 @@ describe('frames', () => {
     expect(cows.position.x).toBe(SHELL.wallX)
     expect(cows.position.z).toBeCloseTo(SHELL.barStart + 0.0165)
     expect(cows.rotation.y).toBe(0)
-    // La gravure de la ville, au-dessus du buffet.
-    expect(city.position.x).toBeCloseTo(ROOM.xMin + 0.021)
-    expect(city.position.z).toBe(LAYOUT.sideboard.z)
+    // Le puzzle de la montagne, au-dessus du buffet.
+    expect(mountain.position.x).toBeCloseTo(ROOM.xMin + 0.021)
+    expect(mountain.position.z).toBe(LAYOUT.sideboard.z)
+    // Le puzzle à la pagode : au bureau, sur le mur qui prolonge le claustra, tourné vers −x.
+    const at = pagoda.getWorldPosition(new THREE.Vector3())
+    expect(at.x).toBeLessThan(ENTRY.x - 0.061)
+    expect(at.x).toBeGreaterThan(ENTRY.x - 0.15)
+    expect([at.y, at.z]).toEqual([expect.closeTo(1.66), expect.closeTo(ENTRY.wallZ + 0.65)])
   })
 
   it('dix-sept pots à épices en inox en rang sur le rebord du mur plein, du même matériau', () => {
-    const { meshes } = build()
+    const { group, meshes } = build()
+    group.updateMatrixWorld(true)
     const jars = meshes.filter((mesh) => mesh.geometry.type === 'CylinderGeometry' && (mesh.geometry as THREE.CylinderGeometry).parameters.height === 0.09)
     expect(jars).toHaveLength(17)
     expect(new Set(jars.map((jar) => jar.material)).size).toBe(1)
-    for (const jar of jars) expect(jar.position.x).toBeCloseTo(KITCHEN.xMin + PARTITION.ledge / 2)
-    expect(jars[0].position.z).toBeCloseTo(KITCHEN.zMin + 0.12)
-    expect(jars[16].position.z).toBeCloseTo(KITCHEN.zMin + 0.12 + 16 * 0.055)
+    const places = jars.map((jar) => jar.getWorldPosition(new THREE.Vector3())).sort((a, b) => a.z - b.z)
+    for (const place of places) expect(place.x).toBeCloseTo(KITCHEN.xMin + PARTITION.ledge / 2)
+    expect(places[0].z).toBeCloseTo(KITCHEN.zMin + 0.12)
+    expect(places[16].z).toBeCloseTo(KITCHEN.zMin + 0.12 + 16 * 0.055)
     // Posés sur le rebord (leur pied à 4 cm au-dessus du muret, sur la tablette).
-    expect(jars[0].position.y - 0.045).toBeCloseTo(PARTITION.height + 0.04)
+    expect(places[0].y - 0.045).toBeCloseTo(PARTITION.height + 0.04)
   })
 
   it('deux prises sur le rebord côté cuisine, entre le plan de travail et la tablette : sous les pots à épices et près du bout du bar', () => {

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { redDeskLamp } from '@house/objects/lamps'
 import { trestleDesk } from '@house/objects/living'
+import { acUnit, espBoard, smartPlug, espCamera } from '@house/objects/devices'
 import { spread as pour } from '@/components/House3D/place'
 import { ENTRY, LAYOUT, ROOM, SCREEN_OFF } from '@/components/House3D/constants'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
@@ -31,6 +32,13 @@ export const office = (m: FurnitureMaterials): THREE.Group => {
   group.add(...trestleDesk(m).children)
   // Deux écrans côte à côte, et devant eux un clavier et une souris noirs (la souris à droite de qui est assis).
   group.add(monitor(m, -0.3), monitor(m, 0.3))
+  // La caméra du salon (carte ESP32), fixée sur le dessus de l'écran de droite (−x), tournée vers la pièce. Marquée `userData.camera` : un clic ouvre sa page.
+  const salonCamera = espCamera()
+  salonCamera.position.set(-0.3, 1.24, 0.14)
+  salonCamera.rotation.y = Math.PI
+  salonCamera.userData.camera = 'salon'
+  salonCamera.userData.solid = true
+  group.add(salonCamera)
   group.add(box(0.44, 0.02, 0.14, m.black, 0, 0.78, -0.16), box(0.06, 0.03, 0.1, m.black, -0.34, 0.785, -0.16))
   // La tour du PC, noire (23 × 45 × 47 cm), posée par terre dans le coin, entre le tréteau de gauche et le mur qui prolonge le claustra.
   const corner = ENTRY.x - 0.06 - LAYOUT.desk.x
@@ -40,15 +48,19 @@ export const office = (m: FurnitureMaterials): THREE.Group => {
   tower.userData.solid = true
   tower.add(box(0.23, 0.47, 0.45, m.black, corner - 0.135, 0.235, 0.14))
   group.add(tower)
+  // La prise Tapo du bureau (PC, écrans, ESP32), au mur derrière la tour.
+  const deskPlug = smartPlug()
+  deskPlug.position.set(corner - 0.135, 0.55, ROOM.zMax - z - 0.002)
+  deskPlug.rotation.y = Math.PI
+  group.add(deskPlug)
   // Sous le bureau, à droite (côté droit à l'écran de la vue de départ : −x), sur la tablette du milieu du tréteau (dessus à 46 cm), côte à côte : les deux cartes ESP32 de la maison (celle des volets avec son module radio CC1101 et son antenne, celle des servos),
   // des plaquettes noires de 5,5 × 2,8 cm au blindage métal ; mêmes matériaux que le reste du bureau. Marquées `userData.espBoard` (`shutters`, `servos`) : la vue Matrix
   // pose au-dessus de chacune ses barres de signal WiFi (`createSignalLabels`).
   for (const [index, radio] of [true, false].entries()) {
-    const board = new THREE.Group()
-    board.position.set(-0.67 + index * 0.14, 0.465, 0)
+    const board = espBoard({ antenna: radio })
+    board.position.set(-0.67 + index * 0.14, 0.46, 0)
+    board.rotation.y = Math.PI / 2
     board.userData.espBoard = radio ? 'shutters' : 'servos'
-    board.add(box(0.028, 0.012, 0.055, m.black, 0, 0, 0), box(0.018, 0.004, 0.025, m.metal, 0, 0.008, 0.01))
-    if (radio) board.add(box(0.02, 0.006, 0.02, m.black, 0, 0.009, -0.015), cylinder(0.003, 0.003, 0.1, m.black, 0, 0.064, -0.02, 6))
     group.add(board)
   }
   // Les deux lampes rouges, poussées contre le mur : un pied, une tige, un abat-jour, et l'ampoule qui dépasse dessous.
@@ -65,14 +77,13 @@ export const office = (m: FurnitureMaterials): THREE.Group => {
   // Marquée `acUnit` : un clic dessus l'allume ou l'éteint (`House3D.tsx`).
   // Centrée sur le mur du bureau (du mur des baies au mur qui prolonge le claustra).
   const acX = (ROOM.xMin + ENTRY.x - 0.06) / 2 - x
-  const acBody = box(0.95, 0.3, 0.22, m.white, acX, 2.05, ROOM.zMax - z - 0.12)
-  acBody.userData.acUnit = 'salon'
-  group.add(acBody)
+  const ac = acUnit({ body: m.white, bar: m.metal })
+  ac.position.set(acX, 1.9, ROOM.zMax - z - 0.12)
+  ac.rotation.y = Math.PI
+  ac.children[0].userData.acUnit = 'salon'
   // Son voyant, en bas à droite de la façade : vert en marche, rouge à l'arrêt (`live.ts`).
-  const led = box(0.03, 0.015, 0.006, new THREE.MeshBasicMaterial({ color: 0x8a8f96 }), acX - 0.445, 1.94, ROOM.zMax - z - 0.233)
-  led.userData.acLed = 'salon'
-  group.add(led)
-  group.add(box(0.8, 0.02, 0.02, m.metal, acX, 1.95, ROOM.zMax - z - 0.24))
+  ac.children[2].userData.acLed = 'salon'
+  group.add(ac)
   // Le plafonnier du bureau : le même modèle que celui du salon, en plus petit, à pétales en fil d'acier.
   const flower = petalLamp(m, true, 'salle à manger', 0.65, 5)
   flower.position.set(0, ROOM.height, -0.7)

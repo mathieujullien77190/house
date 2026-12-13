@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_UNITS_PER_METER } from '@/components/Lights/constants'
+import { hueBase } from '@house/objects/primitives'
 import { KITCHEN, LAMP_LIGHT, PLAN_HOUSE, ROOM } from './constants'
 import { INDOOR, OUTDOOR, indoors } from './layers'
 import { BULB_OFF, box } from './primitives'
@@ -53,8 +54,11 @@ const colorOf = (bulb: THREE.Mesh): THREE.Color => (bulb.material as THREE.MeshB
 export const createLighting = (root: THREE.Group): Lighting => {
   root.updateMatrixWorld(true)
   const fixtures: Fixture[] = []
+  // Les halos peints sur un mur (`userData.halo` : le nom de la lampe), montrés et teintés avec elle.
+  const halos: THREE.Mesh[] = []
   root.traverse((child) => {
     const mesh = child as THREE.Mesh
+    if (mesh.isMesh && typeof mesh.userData.halo === 'string') halos.push(mesh)
     if (mesh.isMesh && mesh.userData.fixture === true) fixtures.push({ bulb: mesh, name: mesh.userData.fixtureName as string | undefined, position: mesh.getWorldPosition(new THREE.Vector3()) })
   })
   const group = new THREE.Group()
@@ -76,6 +80,7 @@ export const createLighting = (root: THREE.Group): Lighting => {
     // Marquée `lampBulb` : la vue Matrix la montre comme les ampoules des luminaires.
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), ownBulb)
     bulb.userData.lampBulb = true
+    bulb.add(...hueBase(0.055))
     own.add(bulb, box(0.01, cord, 0.01, cordMaterial, 0, cord / 2 + 0.05, 0))
     group.add(light, own)
     const rig = { light, own, ownBulb }
@@ -137,6 +142,11 @@ export const createLighting = (root: THREE.Group): Lighting => {
         rig.own.visible = true
         places.set(lamp.id, rig.own.position)
       }
+    }
+    for (const halo of halos) {
+      const lamp = lamps.find((one) => one.name.trim().toLowerCase() === halo.userData.halo)
+      halo.visible = lamp !== undefined && lamp.on && lamp.reachable
+      if (halo.visible) (halo.material as THREE.MeshBasicMaterial).color.set(lamp?.color ?? LAMP_LIGHT.color)
     }
     for (const [id, rig] of rigs) {
       if (seen.has(id)) continue

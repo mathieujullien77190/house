@@ -82,6 +82,15 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
   const acUnder = (): string | null => acParts.find((part) => raycaster.intersectObject(part.object, false).length > 0)?.id ?? null
   // Les caméras aussi : leur modèle (fût, face, casquette, rotule).
   const cameraParts = cameraMeshes(root)
+  // Vrai si un mur, un meuble ou un arbre opaque est devant la caméra visée : ce qu'on ne voit pas ne se clique pas (les vitres et le grillage laissent passer).
+  const hidden = (name: string, distance: number): boolean =>
+    raycaster.intersectObject(root, true).some((hit) => {
+      const mesh = hit.object as THREE.Mesh
+      if (hit.distance >= distance - 0.02 || !mesh.isMesh || mesh.userData.bird === true) return false
+      if ((Array.isArray(mesh.material) ? mesh.material : [mesh.material]).every((material) => material.transparent)) return false
+      for (let node: THREE.Object3D | null = mesh; node; node = node.parent) if (!node.visible || node.userData.camera === name) return false
+      return true
+    })
   // La caméra visée est la plus proche du regard : avec deux modèles sur le même rayon, c'est celle de devant qui s'ouvre.
   // Une caméra derrière un écran (la télé, un écran du bureau) n'est pas visée : c'est l'écran, devant elle, qu'on clique.
   const cameraUnder = (): string | null => {
@@ -91,7 +100,8 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
       if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { name: part.name, distance: hit.distance }
     }
     const screen = raycaster.intersectObjects(tv.screens, false)[0]
-    return nearest && (!screen || nearest.distance < screen.distance) ? nearest.name : null
+    if (!nearest || (screen && screen.distance <= nearest.distance)) return null
+    return hidden(nearest.name, nearest.distance) ? null : nearest.name
   }
   // La télé du salon : un clic sur son écran (ou sur un écran du bureau) y montre la vue 3D d'une caméra de la scène, puis de la suivante, puis l'éteint.
   let before: { position: THREE.Vector3; target: THREE.Vector3 } | null = null
@@ -125,6 +135,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     if (typeof object.userData.espBoard === 'string') sources.push({ id: object.userData.espBoard, object })
     if (object.userData.freebox === true) sources.push({ id: 'freebox', object })
     if (object.userData.hueBridge === true) sources.push({ id: 'hue', object })
+    if (object.userData.zigbeeKey === true) sources.push({ id: 'zigbee', object })
     if (object.userData.tvBox === true) sources.push({ id: 'player', object })
     if (object.userData.googleHome === true && !wired.google) wired.google = object
     if (object.userData.laptop === true && !wired.laptop) wired.laptop = object
@@ -206,7 +217,18 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     }
     // Le pont Hue relie toutes les lampes, chaque trait à la couleur de l'état de la sienne : jaune allumée, gris éteinte, rouge injoignable.
     if (source.id === 'hue') {
+      // Et le détecteur de mouvement de dehors (`userData.hueSensor`).
+      root.traverse((object) => {
+        if (object.userData.hueSensor === true && (object as THREE.Mesh).geometry.type !== 'CylinderGeometry') draw(root.worldToLocal(object.getWorldPosition(new THREE.Vector3())), HUE_LINK_COLORS.on, 'zigbee')
+      })
       for (const lamp of lighting.lamps()) draw(root.worldToLocal(lamp.position), !lamp.reachable ? HUE_LINK_COLORS.unreachable : lamp.on ? HUE_LINK_COLORS.on : HUE_LINK_COLORS.off, 'zigbee')
+      return
+    }
+    // La clé Zigbee et les détecteurs d'ouverture à venir : en blanc, ils ne sont pas encore branchés.
+    if (source.id === 'zigbee') {
+      root.traverse((object) => {
+        if (object.userData.zigbeeEnd === true) draw(root.worldToLocal(object.getWorldPosition(new THREE.Vector3())), ESP_LINK_COLOR, 'zigbee')
+      })
       return
     }
     for (const { object, color, kind } of targetsOf(source.id)) draw(root.worldToLocal(new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3())), color, kind)

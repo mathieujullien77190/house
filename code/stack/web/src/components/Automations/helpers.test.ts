@@ -137,6 +137,14 @@ describe('withToggle', () => {
     for (const id of ['carAbsence', 'fridge', 'antiTheft', 'vacation', 'absence']) expect(withToggle(empty, id, true)).toEqual(empty)
   })
 
+  it('« Night club » : la première ligne des lumières, qui change tout de suite ; absente, elle le reste', () => {
+    const night: AutomationSources = { ...sources, nightClub: { enabled: false } }
+    const lights = groupsOf(night).find((group) => group.id === 'lights')
+    expect(lights?.rows[0]).toMatchObject({ id: 'nightClub', name: 'Night club', on: false })
+    expect(withToggle(night, 'nightClub', true).nightClub).toEqual({ enabled: true })
+    expect(withToggle({ ...empty, nightClub: null }, 'nightClub', true).nightClub).toBeNull()
+  })
+
   it('une source absente reste absente', () => {
     expect(withToggle(empty, 'hue:r1', true)).toEqual(empty)
     expect(withToggle(empty, 'ac', true)).toEqual(empty)

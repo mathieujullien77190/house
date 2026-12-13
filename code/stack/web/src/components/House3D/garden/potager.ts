@@ -1,8 +1,9 @@
 import { named, plantAt } from '@/components/House3D/legend'
 import * as THREE from 'three'
-import { raisedBed, rebarTunnel, TRELLIS_BED, trellisBed, wirePanel } from '@house/objects/beds'
+import { raisedBed, rebarTunnel, TRELLIS_BED, trellisBed } from '@house/objects/beds'
 import { tuftsOf, woodOf } from '@house/objects/branches'
 import { pallet, waterTank } from '@house/objects/garden'
+import { beanPlants, compostHeap, cornerVine, courgettePlant, hollyhock, lettuces, panelVine, raspberryCanes, rustPanel, slatScreen, strawberryPlants, tomatoPlants } from '@house/objects/vegetables'
 import { roundLaurel } from '@house/objects/laurel'
 import { peachTree } from '@house/objects/trees'
 import { spread } from '@/components/House3D/place'
@@ -49,13 +50,6 @@ const BEDS: Bed[] = [
   { north: AGAINST_HEDGE, west: 6.6, ...TRELLIS_BED, big: true },
   { north: AGAINST_HEDGE, west: 4.4, ...TRELLIS_BED, big: true },
 ]
-/** Un claustra : deux poteaux et des lattes horizontales ajourées, d'un point à l'autre (le long de x ou de z), haut de 1,80 m (ou de `tall`). */
-const screen = (group: THREE.Group, from: [number, number], to: [number, number], wood: THREE.Material, floor: number = GRASS, tall = 1.8): void => {
-  const [long, alongX] = [Math.hypot(to[0] - from[0], to[1] - from[1]), from[1] === to[1]]
-  const [x, z] = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]
-  for (const [postX, postZ] of [from, to]) group.add(box(0.07, tall, 0.07, wood, postX, floor + tall / 2, postZ))
-  for (let y = 0.06; y < tall; y += 0.065) group.add(alongX ? box(long, 0.045, 0.02, wood, x, floor + y, z + 0.045) : box(0.02, 0.045, long, wood, x + 0.045, floor + y, z))
-}
 
 /** L'emprise du potager, sans touffes d'herbe (m, axes de la scène) : le local des cuves au sud, les bacs et le paillis, jusqu'à 20 cm du cerisier à l'est. */
 export const potagerZone = (): { x0: number; x1: number; z0: number; z1: number } => {
@@ -146,112 +140,34 @@ export const potager = (group: THREE.Group): void => {
   // Des haricots grimpants sur ce treillis : sur chaque panneau, des tiges qui montent de la terre en serpentant, des feuilles tout du long, et des gousses qui pendent.
   const beanRand = seeded(271)
   const [trellisX, trellisBase, trellisZ] = [house[1] + trellis.north, floor + trellis.tall, zOf(trellis.west)]
-  // Un point d'un panneau : `side` le panneau, `along` sa place en long (m, depuis son milieu), `up` sa hauteur le long du panneau (m).
-  const onTrellis = (side: number, along: number, up: number): THREE.Vector3 => new THREE.Vector3(trellisX + side * 0.45 - up * Math.sin(side * 0.35), trellisBase + up * Math.cos(0.35), trellisZ + along)
-  const beanStems = woodOf(faceted(0x4f8a3a, 0.9))
-  const beanLeaves = tuftsOf([0x4f9a3f, 0x5cab48, 0x418436].map((color) => faceted(color, 0.9)))
-  const pods = tuftsOf([0x8fbf5a, 0x7fb04e].map((color) => faceted(color, 0.8)))
-  for (const side of [-1, 1]) {
-    for (let stem = 0; stem < 8; stem += 1) {
-      const lane = -1.05 + stem * 0.3 + (beanRand() - 0.5) * 0.1
-      const reach = 1 + beanRand() * 0.3
-      const at = (step: number): THREE.Vector3 => onTrellis(side, lane + Math.sin(step * 1.3 + stem) * 0.06, (step / 10) * reach)
-      beanStems.limb(new THREE.Vector3(trellisX + side * 0.3, trellisBase - 0.06, trellisZ + lane), at(0), 0.006, 0.005)
-      for (let step = 0; step < 10; step += 1) {
-        beanStems.limb(at(step), at(step + 1), 0.005, 0.004)
-        const size = 0.05 + beanRand() * 0.035
-        beanLeaves.add(step % beanLeaves.tints, at(step + beanRand()).add(new THREE.Vector3((beanRand() - 0.5) * 0.08, 0, (beanRand() - 0.5) * 0.12)), [beanRand() * 3, beanRand() * 3, beanRand() * 3], [size, size * 0.5, size])
-        if (step > 2 && beanRand() < 0.35) pods.add(step % pods.tints, at(step).add(new THREE.Vector3(-side * 0.04, -0.07, (beanRand() - 0.5) * 0.08)), [0, 0, (beanRand() - 0.5) * 0.4], [0.013, 0.07, 0.013])
-      }
-    }
-  }
-  beanStems.grow(group)
-  beanLeaves.grow(group)
-  for (const pod of pods.grow(group)) noShadow(pod)
+  const beans = beanPlants(beanRand)
+  beans.position.set(trellisX, trellisBase, trellisZ)
+  group.add(beans)
   plantAt(group, 'Haricots', new THREE.Vector3(house[1] + trellis.north, floor + trellis.tall + 1.5, zOf(trellis.west)))
   // Dans le bac carré : un pied de courgette qui le remplit (de grandes feuilles au bout de leurs tiges, en gerbe depuis le cœur, quelques fleurs jaunes, deux courgettes couchées sur la terre).
   const square = BEDS[4]
-  const heart = new THREE.Vector3(house[1] + square.north, floor + square.tall - 0.07, zOf(square.west))
-  const squashStems = woodOf(faceted(0x5d9440, 0.9))
-  const squashLeaves = tuftsOf([0x3f8436, 0x4a9340, 0x35752f].map((color) => faceted(color, 0.9)))
-  const squashFlowers = tuftsOf([faceted(0xf2c531, 0.7)])
-  for (let leaf = 0; leaf < 18; leaf += 1) {
-    const turn = leaf * 2.4 + beanRand() * 0.5
-    const far = 0.14 + beanRand() * 0.36
-    const tip = heart.clone().add(new THREE.Vector3(Math.cos(turn) * far, 0.16 + beanRand() * 0.26, Math.sin(turn) * far))
-    squashStems.limb(heart, tip, 0.012, 0.007)
-    const size = 0.13 + beanRand() * 0.06
-    squashLeaves.add(leaf % squashLeaves.tints, tip, [(beanRand() - 0.5) * 0.7, beanRand() * 3, (beanRand() - 0.5) * 0.7], [size, 0.02, size])
-    if (leaf % 6 === 0) squashFlowers.add(0, heart.clone().add(new THREE.Vector3(Math.cos(turn + 1) * 0.18, 0.1, Math.sin(turn + 1) * 0.18)), [beanRand(), beanRand() * 3, beanRand()], [0.05, 0.035, 0.05])
-  }
-  squashStems.grow(group)
-  squashLeaves.grow(group)
-  for (const flower of squashFlowers.grow(group)) noShadow(flower)
+  const courgette = courgettePlant(beanRand)
+  courgette.position.set(house[1] + square.north, floor + square.tall, zOf(square.west))
+  group.add(courgette)
   plantAt(group, 'Courgette', new THREE.Vector3(house[1] + square.north, floor + square.tall + 0.6, zOf(square.west)))
-  const zucchini = faceted(0x2f5f2c, 0.6)
-  for (const [turn, far] of [[0.6, 0.22], [3.5, 0.26]]) {
-    const fruit = cylinder(0.03, 0.035, 0.26, zucchini, heart.x + Math.cos(turn) * far, heart.y + 0.04, heart.z + Math.sin(turn) * far, 7)
-    fruit.rotation.set(Math.PI / 2, 0, turn)
-    group.add(fruit)
-  }
   // Dans le bac du rang de devant le plus près de la rue (entre la courgette et les cuves) : six pieds de tomate, sur deux rangs, chacun le long d'un tuteur d'acier en spirale de 1,60 m ;
   // une tige, des feuilles tout du long, et des tomates rouges (quelques vertes).
   const tomatoBed = BEDS[3]
-  const stakes = woodOf(faceted(0x9aa0a6, 0.4))
-  const tomatoStems = woodOf(faceted(0x4f8a3a, 0.9))
-  const tomatoLeaves = tuftsOf([0x3f7f38, 0x4a8f42, 0x356f31].map((color) => faceted(color, 0.9)))
-  const tomatoes = tuftsOf([0xd23a2e, 0xc92f25, 0xe0542e, 0x7fae4a].map((color) => faceted(color, 0.5)), 1)
-  for (let plant = 0; plant < 6; plant += 1) {
-    const foot = new THREE.Vector3(house[1] + tomatoBed.north + ((plant % 3) - 1) * 0.55, floor + tomatoBed.tall - 0.07, zOf(tomatoBed.west) + (plant < 3 ? -0.22 : 0.22))
-    const spiral = (step: number): THREE.Vector3 => foot.clone().add(new THREE.Vector3(Math.cos(step * 0.9) * 0.035, (step / 28) * 1.6, Math.sin(step * 0.9) * 0.035))
-    for (let step = 0; step < 28; step += 1) stakes.limb(spiral(step), spiral(step + 1), 0.004, 0.004)
-    const tall = 1.15 + beanRand() * 0.35
-    tomatoStems.limb(foot, foot.clone().setY(foot.y + tall), 0.009, 0.006)
-    for (let leaf = 0; leaf < 13; leaf += 1) {
-      const turn = leaf * 2.4 + beanRand()
-      const size = 0.07 + beanRand() * 0.04
-      const at = foot.clone().add(new THREE.Vector3(Math.cos(turn) * (0.09 + beanRand() * 0.08), 0.12 + (leaf / 13) * (tall - 0.1), Math.sin(turn) * (0.09 + beanRand() * 0.08)))
-      tomatoLeaves.add(leaf % tomatoLeaves.tints, at, [beanRand() * 3, beanRand() * 3, beanRand() * 3], [size, size * 0.55, size])
-      if (leaf % 3 === 1) tomatoes.add(Math.floor(beanRand() * tomatoes.tints), at.clone().add(new THREE.Vector3(Math.cos(turn) * 0.04, -0.07, Math.sin(turn) * 0.04)), [0, 0, 0], [0.032, 0.03, 0.032])
-    }
-  }
-  stakes.grow(group)
-  tomatoStems.grow(group)
+  const tomatoes = tomatoPlants(beanRand)
+  tomatoes.position.set(house[1] + tomatoBed.north, floor + tomatoBed.tall, zOf(tomatoBed.west))
+  group.add(tomatoes)
   plantAt(group, 'Tomates', new THREE.Vector3(house[1] + tomatoBed.north, floor + tomatoBed.tall + 1.75, zOf(tomatoBed.west)))
-  tomatoLeaves.grow(group)
-  for (const tomato of tomatoes.grow(group)) noShadow(tomato)
   // Dans le bac du milieu du rang de devant (à droite des tomates) : des fraisiers, en touffes basses sur trois rangs, avec leurs fraises.
   const strawberryBed = BEDS[2]
-  const strawLeaves = tuftsOf([0x3f8436, 0x4c9442, 0x35752f].map((color) => faceted(color, 0.9)))
-  const strawberries = tuftsOf([0xd62f3a, 0xc4242f].map((color) => faceted(color, 0.5)), 1)
-  for (let plant = 0; plant < 18; plant += 1) {
-    const at = new THREE.Vector3(house[1] + strawberryBed.north + ((plant % 6) - 2.5) * 0.27 + (beanRand() - 0.5) * 0.06, floor + strawberryBed.tall - 0.04, zOf(strawberryBed.west) + (Math.floor(plant / 6) - 1) * 0.27 + (beanRand() - 0.5) * 0.06)
-    for (let leaf = 0; leaf < 4; leaf += 1) {
-      const turn = leaf * 1.6 + beanRand()
-      strawLeaves.add(leaf % strawLeaves.tints, at.clone().add(new THREE.Vector3(Math.cos(turn) * 0.06, beanRand() * 0.04, Math.sin(turn) * 0.06)), [beanRand() * 3, beanRand() * 3, beanRand() * 3], [0.06, 0.03, 0.06])
-    }
-    for (let fruit = 0; fruit < 2; fruit += 1) {
-      const turn = beanRand() * Math.PI * 2
-      strawberries.add(fruit % strawberries.tints, at.clone().add(new THREE.Vector3(Math.cos(turn) * 0.1, -0.01, Math.sin(turn) * 0.1)), [0, 0, 0], [0.017, 0.022, 0.017])
-    }
-  }
-  strawLeaves.grow(group)
+  const strawberries = strawberryPlants(beanRand)
+  strawberries.position.set(house[1] + strawberryBed.north, floor + strawberryBed.tall, zOf(strawberryBed.west))
+  group.add(strawberries)
   plantAt(group, 'Fraisiers', new THREE.Vector3(house[1] + strawberryBed.north, floor + strawberryBed.tall + 0.25, zOf(strawberryBed.west)))
-  for (const fruit of strawberries.grow(group)) noShadow(fruit)
   // Dans le bac à côté des fraisiers (celui du rang de devant le plus près du cerisier) : des salades, en rosettes de feuilles larges et froncées, sur trois rangs ; vertes (laitues claires, plus foncées), quelques-unes rouges.
   const saladBed = BEDS[0]
-  const saladLeaves = tuftsOf([0x9ccb52, 0x78b445, 0x5f9e3a, 0x8f3d3c].map((color) => faceted(color, 0.85)))
-  for (let head = 0; head < 15; head += 1) {
-    const at = new THREE.Vector3(house[1] + saladBed.north + ((head % 5) - 2) * 0.34 + (beanRand() - 0.5) * 0.05, floor + saladBed.tall - 0.05, zOf(saladBed.west) + (Math.floor(head / 5) - 1) * 0.3 + (beanRand() - 0.5) * 0.05)
-    const tint = beanRand() < 0.2 ? 3 : Math.floor(beanRand() * 3)
-    for (let leaf = 0; leaf < 11; leaf += 1) {
-      const turn = leaf * 2.4 + beanRand() * 0.6
-      const ring = leaf % 3
-      const reach = 0.03 + ring * 0.035
-      saladLeaves.add(tint, at.clone().add(new THREE.Vector3(Math.cos(turn) * reach, 0.02 + (2 - ring) * 0.025, Math.sin(turn) * reach)), [0, -turn, 0.9 - ring * 0.3], [0.085 + ring * 0.01, 0.03, 0.06])
-    }
-  }
-  saladLeaves.grow(group)
+  const salads = lettuces(beanRand)
+  salads.position.set(house[1] + saladBed.north, floor + saladBed.tall, zOf(saladBed.west))
+  group.add(salads)
   plantAt(group, 'Salades', new THREE.Vector3(house[1] + saladBed.north, floor + saladBed.tall + 0.3, zOf(saladBed.west)))
   // Le local des cuves à eau : un claustra en équerre (un grand pan le long de z, un retour le long de x), décalé de 1,5 m vers le cerisier (l'est) et de 1 m vers le garage (le sud) ; dans l'équerre, deux cuves
   // cubiques d'un mètre côte à côte. Le coin de l'équerre est (`cornerX`, `cornerZ`) ; les cuves sont dans le quart qui va vers la maison et vers le portail.
@@ -369,154 +285,47 @@ export const potager = (group: THREE.Group): void => {
   const [earthWest, earthEast] = [hedgeAt((SITE.stepLine + earthNorth) / 2), house[2] - TERRACE]
   group.add(box(earthNorth - SITE.stepLine - 0.005, 0.02, earthEast - earthWest, standard(0x4a2e22, 1), (SITE.stepLine + 0.005 + earthNorth) / 2, -LOW - 0.009, (earthEast + earthWest) / 2))
   // Le claustra part de la terre, comme les palettes : ses lattes descendent jusqu'en bas, et son dessus reste à 1,80 m au-dessus de la pelouse remontée.
-  screen(group, [cornerX, cornerZ - 2.2], [cornerX, cornerZ], slats, -LOW, 1.8 + tall)
-  screen(group, [cornerX - 1.2, cornerZ], [cornerX, cornerZ], slats, -LOW, 1.8 + tall)
+  group.add(slatScreen([cornerX, cornerZ - 2.2], [cornerX, cornerZ], slats, -LOW, 1.8 + tall))
+  group.add(slatScreen([cornerX - 1.2, cornerZ], [cornerX, cornerZ], slats, -LOW, 1.8 + tall))
   // Une vigne court sur le claustra : un cep monte au coin et file en haut des deux pans, des feuilles en touffes sur leurs deux faces (plus serrées en haut), et quelques grappes.
   const rand = seeded(251)
-  const crest = high + 1.72
-  const onScreen = (along: number): THREE.Vector3 => (along < 0 ? new THREE.Vector3(cornerX + along * 1.2, 0, cornerZ) : new THREE.Vector3(cornerX, 0, cornerZ - along * 2.2))
-  const cep = woodOf(faceted(0x5a4a3a, 0.95))
-  cep.limb(new THREE.Vector3(cornerX + 0.07, -LOW, cornerZ + 0.07), new THREE.Vector3(cornerX + 0.06, crest, cornerZ + 0.05), 0.022, 0.014)
-  for (let piece = 0; piece < 16; piece += 1) {
-    const [from, to] = [-1 + piece / 8, -1 + (piece + 1) / 8]
-    cep.limb(onScreen(from).setY(crest + Math.sin(piece * 1.7) * 0.05), onScreen(to).setY(crest + Math.sin((piece + 1) * 1.7) * 0.05), 0.012, 0.01)
-  }
-  cep.grow(group)
-  const vineLeaves = tuftsOf([0x4f8f3a, 0x5c9e42, 0x3f7a34].map((color) => faceted(color, 0.85)))
-  for (let leaf = 0; leaf < 150; leaf += 1) {
-    const at = onScreen(-1 + rand() * 2)
-    const size = 0.07 + rand() * 0.06
-    // Plus de feuilles en haut : la hauteur est tirée vers la crête.
-    at.y = crest + 0.1 - rand() ** 2 * 1.5
-    const off = (rand() < 0.5 ? -1 : 1) * (0.05 + rand() * 0.05)
-    at.x += off
-    at.z += off
-    vineLeaves.add(leaf % vineLeaves.tints, at, [rand() * 3, rand() * 3, rand() * 3], [size, size * 0.6, size])
-  }
-  vineLeaves.grow(group)
+  const vine = cornerVine(rand, { crest: high + 1.72, foot: -LOW })
+  vine.position.set(cornerX, 0, cornerZ)
+  group.add(vine)
   plantAt(group, 'Vigne', new THREE.Vector3(cornerX, SITE.raised + 2.05, cornerZ))
-  const grapes = tuftsOf([0x4a2a5e, 0x3a2350, 0x5b3470].map((color) => faceted(color, 0.5)), 1)
-  for (let bunch = 0; bunch < 7; bunch += 1) {
-    const top = onScreen(-1 + rand() * 2).setY(crest - 0.15 - rand() * 0.4).add(new THREE.Vector3(0.07, 0, 0.07))
-    for (let grain = 0; grain < 9; grain += 1) {
-      const down = rand() * 0.14
-      const wide = (0.14 - down) * 0.22
-      grapes.add(grain % grapes.tints, top.clone().add(new THREE.Vector3((rand() - 0.5) * wide * 2, -down, (rand() - 0.5) * wide * 2)), [0, 0, 0], [0.017, 0.017, 0.017])
-    }
-  }
-  for (const mesh of grapes.grow(group)) noShadow(mesh)
   // Entre les cuves et le pêcher, le long de la bordure de rondins (côté rue) : un panneau de treillis à béton rouillé, debout, de 3 m sur 1,80 m, où pousse une vigne (un cep à chaque bout, des feuilles, des grappes).
   // (À 75 cm de la face de la haie de l'arc, là où elle est le plus près de lui.)
   const meshX = house[1] + 3.3
   const mesh = { long: 3, tall: 1.8, x: meshX, z: hedgeAt(meshX - 1.5) + HEDGE.thickness / 2 + 0.75 }
-  const rust = standard(0x7a4a32, 0.8, 0.3)
-  const meshPanel = wirePanel(mesh.long, mesh.tall, 0.15, 0.15, 0.007, rust)
-  meshPanel.position.set(mesh.x, floor, mesh.z)
-  meshPanel.rotation.y = Math.PI / 2
-  group.add(meshPanel)
-  const onMesh = (along: number, height: number): THREE.Vector3 => new THREE.Vector3(mesh.x + (along - 0.5) * mesh.long, floor + height, mesh.z)
-  const meshCep = woodOf(faceted(0x5a4a3a, 0.95))
-  for (const [foot, way] of [[0.08, 1], [0.92, -1]]) {
-    for (let piece = 0; piece < 10; piece += 1) {
-      const at = (step: number): THREE.Vector3 => onMesh(foot + way * step * 0.045, Math.min(mesh.tall - 0.1, step * 0.24)).add(new THREE.Vector3(0, 0, Math.sin(step * 1.9) * 0.03))
-      meshCep.limb(at(piece), at(piece + 1), 0.018 - piece * 0.001, 0.017 - piece * 0.001)
-    }
-  }
-  meshCep.grow(group)
-  const meshLeaves = tuftsOf([0x4f8f3a, 0x5c9e42, 0x3f7a34].map((color) => faceted(color, 0.85)))
-  for (let leaf = 0; leaf < 130; leaf += 1) {
-    const size = 0.07 + rand() * 0.06
-    const at = onMesh(rand(), mesh.tall + 0.08 - rand() ** 1.6 * 1.6).add(new THREE.Vector3(0, 0, (rand() - 0.5) * 0.16))
-    meshLeaves.add(leaf % meshLeaves.tints, at, [rand() * 3, rand() * 3, rand() * 3], [size, size * 0.6, size])
-  }
-  meshLeaves.grow(group)
-  const meshGrapes = tuftsOf([0x4a2a5e, 0x3a2350, 0x5b3470].map((color) => faceted(color, 0.5)), 1)
-  for (let bunch = 0; bunch < 8; bunch += 1) {
-    const top = onMesh(0.1 + rand() * 0.8, mesh.tall - 0.2 - rand() * 0.6).add(new THREE.Vector3(0, 0, 0.06))
-    for (let grain = 0; grain < 9; grain += 1) {
-      const down = rand() * 0.14
-      const wide = (0.14 - down) * 0.22
-      meshGrapes.add(grain % meshGrapes.tints, top.clone().add(new THREE.Vector3((rand() - 0.5) * wide * 2, -down, (rand() - 0.5) * wide * 2)), [0, 0, 0], [0.017, 0.017, 0.017])
-    }
-  }
-  for (const grape of meshGrapes.grow(group)) noShadow(grape)
+  const panel = rustPanel({ long: mesh.long, tall: mesh.tall })
+  panel.position.set(mesh.x, floor, mesh.z)
+  group.add(panel)
+  const meshPlant = panelVine(rand, { long: mesh.long, tall: mesh.tall })
+  meshPlant.position.set(mesh.x, floor, mesh.z)
+  group.add(meshPlant)
   plantAt(group, 'Vigne', new THREE.Vector3(mesh.x, floor + mesh.tall + 0.25, mesh.z))
   // Entre le panneau de la vigne et la bordure de rondins, tout près des rondins (à 15 cm), sur toute la longueur du panneau : une rangée de framboisiers (des cannes qui montent en s'arquant, des feuilles, des framboises).
   const berryRand = seeded(263)
   const border = mulch.z0 - 0.052
   const [rowZ, rowWide] = [border + Math.sign(mesh.z - border) * 0.15, 0.3]
   // (Les cannes et les feuilles prennent le bois et les verts de la vigne : pas de matériau en plus.)
-  const canes = woodOf(faceted(0x5a4a3a, 0.95))
-  const berryLeaves = tuftsOf([0x4f8f3a, 0x5c9e42, 0x3f7a34].map((color) => faceted(color, 0.85)))
-  const berries = tuftsOf([faceted(0xc0263a, 0.6)], 1)
-  for (let cane = 0; cane < 34; cane += 1) {
-    const foot = new THREE.Vector3(mesh.x + (berryRand() - 0.5) * mesh.long, floor, rowZ + (berryRand() - 0.5) * rowWide * 0.6)
-    const tall = 1.1 + berryRand() * 0.5
-    const lean = new THREE.Vector3((berryRand() - 0.5) * 0.5, 0, (berryRand() - 0.5) * 0.4)
-    // La canne monte, puis s'arque : elle penche de plus en plus en haut.
-    const at = (step: number): THREE.Vector3 => foot.clone().add(lean.clone().multiplyScalar((step / 6) ** 2)).add(new THREE.Vector3(0, (tall * Math.sin((step / 6) * Math.PI * 0.45)) / Math.sin(Math.PI * 0.45), 0))
-    for (let piece = 0; piece < 6; piece += 1) canes.limb(at(piece), at(piece + 1), 0.009, 0.007)
-    for (let leaf = 0; leaf < 7; leaf += 1) {
-      const size = 0.06 + berryRand() * 0.05
-      const place = at(1.5 + berryRand() * 4.5).add(new THREE.Vector3((berryRand() - 0.5) * 0.14, 0, (berryRand() - 0.5) * 0.14))
-      berryLeaves.add(leaf % berryLeaves.tints, place, [berryRand() * 3, berryRand() * 3, berryRand() * 3], [size, size * 0.6, size])
-    }
-    for (let berry = 0; berry < 3; berry += 1) {
-      berries.add(berry % berries.tints, at(3 + berryRand() * 3).add(new THREE.Vector3((berryRand() - 0.5) * 0.1, -0.05, (berryRand() - 0.5) * 0.1)), [0, 0, 0], [0.012, 0.016, 0.012])
-    }
-  }
-  canes.grow(group)
-  berryLeaves.grow(group)
-  for (const berry of berries.grow(group)) noShadow(berry)
+  const raspberries = raspberryCanes(berryRand, { long: mesh.long, wide: rowWide })
+  raspberries.position.set(mesh.x, floor, rowZ)
+  group.add(raspberries)
   plantAt(group, 'Framboisiers', new THREE.Vector3(mesh.x, floor + 1.6, rowZ))
   // Entre les cuves et la haie, sur la terre : un tas de compost (un monticule brun, deux bosses plus petites, et des débris clairs et verts dessus).
   const heapX = cornerX - 0.35
   const [heapFrom, heapTo] = [hedgeAt(heapX) + HEDGE.thickness / 2 + 0.1, cornerZ - 2.3]
   const heapWide = Math.max(0.35, Math.min(0.75, (heapTo - heapFrom) / 2))
   const heapZ = (heapFrom + heapTo) / 2
-  const compost = faceted(0x3d2c1e, 1)
-  for (const [dx, dz, size] of [[0, 0, 1], [0.45, 0.15, 0.6], [-0.4, -0.1, 0.55]]) {
-    const lump = new THREE.Mesh(new THREE.IcosahedronGeometry(heapWide * size, 1), compost)
-    lump.position.set(heapX + dx * heapWide * 1.4, -LOW, heapZ + dz * heapWide)
-    lump.scale.set(1.3, 0.6, 1)
-    lump.rotation.y = size * 2
-    group.add(lump)
-  }
-  const scraps = tuftsOf([0xb9a070, 0x6f8f45, 0x8a6a45].map((color) => faceted(color, 1)))
-  for (let scrap = 0; scrap < 28; scrap += 1) {
-    const [turn, far] = [rand() * Math.PI * 2, Math.sqrt(rand()) * heapWide * 0.9]
-    const size = 0.04 + rand() * 0.04
-    const at = new THREE.Vector3(heapX + Math.cos(turn) * far * 1.3, -LOW + heapWide * 0.6 * Math.cos((far / heapWide) * 1.4) + 0.01, heapZ + Math.sin(turn) * far)
-    scraps.add(scrap % scraps.tints, at, [rand() * 3, rand() * 3, rand() * 3], [size, size * 0.4, size])
-  }
-  for (const scrap of scraps.grow(group)) noShadow(scrap)
+  const heap = compostHeap(rand, { wide: heapWide })
+  heap.position.set(heapX, -LOW, heapZ)
+  group.add(heap)
   // Entre le bac carré et le bac du treillis, sur le paillis : une rose trémière de 3 m (trois hampes, de grandes feuilles au pied, des fleurs roses étagées sur les deux tiers du haut, des boutons au bout).
   const hollyAt = new THREE.Vector3(house[1] + BEDS[1].north - 0.7, floor, zOf((BEDS[1].west + BEDS[1].alongZ / 2 + BEDS[4].west - BEDS[4].alongZ / 2) / 2))
-  const stalks = woodOf(faceted(0x5d8a3e, 0.9))
-  const hollyLeaves = tuftsOf([0x4f8f3a, 0x5c9e42].map((color) => faceted(color, 0.9)))
-  const blooms = tuftsOf([0xe0608e, 0xd24a7c, 0xf08fb0].map((color) => faceted(color, 0.7)))
-  for (const [stalk, tallOf] of [3, 2.6, 2.1].entries()) {
-    const foot = hollyAt.clone().add(new THREE.Vector3((stalk - 1) * 0.09, 0, (stalk % 2) * 0.1 - 0.05))
-    const top = foot.clone().add(new THREE.Vector3((rand() - 0.5) * 0.25, tallOf, (rand() - 0.5) * 0.25))
-    stalks.limb(foot, top, 0.022, 0.008)
-    for (let leaf = 0; leaf < 5; leaf += 1) {
-      const turn = rand() * Math.PI * 2
-      const at = foot.clone().lerp(top, 0.03 + leaf * 0.05).add(new THREE.Vector3(Math.cos(turn) * 0.16, 0, Math.sin(turn) * 0.16))
-      hollyLeaves.add(leaf % hollyLeaves.tints, at, [(rand() - 0.5) * 0.6, rand() * 3, (rand() - 0.5) * 0.6], [0.15, 0.03, 0.15])
-    }
-    const flowers = Math.round(tallOf * 5)
-    for (let flower = 0; flower < flowers; flower += 1) {
-      const share = 0.35 + (flower / flowers) * 0.65
-      const turn = flower * 2.4
-      // Les fleurs rapetissent vers le haut ; les dernières sont des boutons.
-      const size = 0.075 * (1.15 - share * 0.75)
-      const at = foot.clone().lerp(top, share).add(new THREE.Vector3(Math.cos(turn) * 0.05, 0, Math.sin(turn) * 0.05))
-      blooms.add(flower % blooms.tints, at, [Math.cos(turn) * 1.2, turn, Math.sin(turn) * 1.2], [size, size * 0.45, size])
-    }
-  }
-  stalks.grow(group)
-  hollyLeaves.grow(group)
-  for (const bloom of blooms.grow(group)) noShadow(bloom)
+  const holly = hollyhock(rand)
+  holly.position.set(hollyAt.x, hollyAt.y, hollyAt.z)
+  group.add(holly)
   plantAt(group, 'Rose trémière', hollyAt.clone().setY(floor + 3.05))
   // Dans le coin du jardin (nord-ouest), derrière la bordure de rondins : un pêcher qui penche sur les bacs.
   const peach = named(peachTree(61), 'Pêcher')

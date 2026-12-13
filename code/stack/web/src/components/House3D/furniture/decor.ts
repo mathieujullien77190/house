@@ -1,9 +1,10 @@
 import * as THREE from 'three'
-import { framedPicture, potteryShelf as potteryThings, teaShelf as teaThings } from '@house/objects/decor'
+import { framedPicture, pinnedPuzzle, potteryShelf as potteryThings, teaShelf as teaThings } from '@house/objects/decor'
+import { spiceJars } from '@house/objects/home'
 import { hung } from '@/components/House3D/place'
-import { COUNTER_TOP, KITCHEN, LAYOUT, NOOK_WINDOW, PARTITION, ROOM, SHELL } from '@/components/House3D/constants'
+import { ENTRY, COUNTER_TOP, KITCHEN, LAYOUT, NOOK_WINDOW, PARTITION, ROOM, SHELL } from '@/components/House3D/constants'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
-import { box, cylinder, standard, wallSocket } from '@/components/House3D/primitives'
+import { box, standard, wallSocket } from '@/components/House3D/primitives'
 import { photoTexture } from '@/components/House3D/textures'
 
 /** Sur l'étagère à gauche de la hotte : le ficus et le service à thé japonais (`teaShelf`). */
@@ -20,7 +21,7 @@ export const potteryShelf = (m: FurnitureMaterials): THREE.Group => {
   return group
 }
 
-/** La gravure encadrée au-dessus du buffet, et le puzzle encadré de chêne (une boutique de fleurs) sur le mur plein du bar, côté cuisine. */
+/** Le puzzle encadré au-dessus du buffet, et le puzzle encadré de chêne (une boutique de fleurs) sur le mur plein du bar, côté cuisine. */
 export const frames = (m: FurnitureMaterials): THREE.Group => {
   const group = new THREE.Group()
   const { x, y, z, width, height } = LAYOUT.puzzle
@@ -28,6 +29,9 @@ export const frames = (m: FurnitureMaterials): THREE.Group => {
   const picture = photoTexture('puzzle.jpg')
   const puzzle = new THREE.MeshStandardMaterial({ map: picture, roughness: 0.75 })
   hung(group, framedPicture(puzzle, { wide: width, tall: height, frame: m.woodLight, image: [width - 0.08, height - 0.08] }), x, y, z, Math.PI / 2)
+  // Au bureau, sur le mur qui prolonge le claustra : le puzzle à la pagode (grue, lanternes, lune rouge), tenu par ses équerres de bois.
+  const pagoda = new THREE.MeshStandardMaterial({ map: photoTexture('pagoda.jpg'), roughness: 0.75 })
+  hung(group, pinnedPuzzle(pagoda), ENTRY.x - 0.061, 1.66, ENTRY.wallZ + 0.65, -Math.PI / 2)
   // Sur le mur plein du bar, côté salon : un puzzle sans bords collé à même le mur (la mer : ciel rose, vagues bleues, fonds sombres, coraux),
   // au contour en dents irrégulières.
   const seaX = SHELL.salonX - 0.003
@@ -52,8 +56,10 @@ export const frames = (m: FurnitureMaterials): THREE.Group => {
   // Sur la bande de bois du rebord, devant le mur plein côté cuisine : la rangée de pots à épices en inox. Et sur le bout du mur plein,
   // face au bar : le petit cadre de bois clair aux vaches.
   const spiceX = KITCHEN.xMin + PARTITION.ledge / 2
-  const steel = standard(0xb9bcc0, 0.35, 0.7)
-  for (let jar = 0; jar < 17; jar += 1) group.add(cylinder(0.022, 0.022, 0.09, steel, spiceX, PARTITION.height + 0.085, KITCHEN.zMin + 0.12 + jar * 0.055, 10))
+  const spices = spiceJars()
+  spices.rotation.y = Math.PI / 2
+  spices.position.set(spiceX, PARTITION.height + 0.04, KITCHEN.zMin + 0.12 + 8 * 0.055)
+  group.add(spices)
   // Sur le rebord côté cuisine, entre le plan de travail et sa tablette (d'après photos) : une prise sous les pots à épices, et une près du bout du bar.
   const ledgeFace = KITCHEN.xMin + PARTITION.ledge + 0.001
   const socketY = (COUNTER_TOP + PARTITION.height) / 2
@@ -65,12 +71,11 @@ export const frames = (m: FurnitureMaterials): THREE.Group => {
   const cows = photoTexture('cows.jpg')
   const cowFace = new THREE.MeshStandardMaterial({ map: cows, roughness: 0.7 })
   hung(group, framedPicture(cowFace, { wide: 0.16, tall: 0.21, frame: m.woodLight, depth: 0.015, at: 0.008, imageAt: 0.0165, image: [0.115, 0.161] }), cowX, 1.5, endZ, 0)
-  // Au-dessus du buffet : un cadre de chêne, un grand passe-partout blanc et la gravure d'une ville vue du ciel, en touches violettes et roses.
+  // Au-dessus du buffet : le puzzle de la montagne enneigée au soleil couchant, sous un cadre de chêne.
   const wallX = ROOM.xMin
-  const print = { y: 1.55, z: LAYOUT.sideboard.z, width: 0.9, height: 0.6 }
-  // Sa photo (`public/house3d/city.jpg`) : le passe-partout et la gravure, dans le cadre.
-  const city = photoTexture('city.jpg')
-  const cityFace = new THREE.MeshStandardMaterial({ map: city, roughness: 0.7 })
-  hung(group, framedPicture(cityFace, { wide: print.width, tall: print.height, frame: m.woodLight, imageAt: 0.021, image: [print.width - 0.05, print.height - 0.05] }), wallX, print.y, print.z, Math.PI / 2)
+  const print = { y: 1.55, z: LAYOUT.sideboard.z, width: 0.8, height: 0.585 }
+  // Sa photo (`public/house3d/mountain.jpg`), recadrée au bord de l'image.
+  const mountain = new THREE.MeshStandardMaterial({ map: photoTexture('mountain.jpg'), roughness: 0.7 })
+  hung(group, framedPicture(mountain, { wide: print.width, tall: print.height, frame: m.woodLight, imageAt: 0.021, image: [print.width - 0.08, print.height - 0.08] }), wallX, print.y, print.z, Math.PI / 2)
   return group
 }

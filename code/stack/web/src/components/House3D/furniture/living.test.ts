@@ -23,19 +23,21 @@ describe('le séjour', () => {
     const load = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => new THREE.Texture())
     const m = furnitureMaterials()
     const group = tvCorner(m)
+    group.updateMatrixWorld(true)
     const meshes = meshesOf(group)
     const [frame, slab] = meshes
-    expect(frame.position.toArray()).toEqual([LAYOUT.tv.x, 1.4, ROOM.zMin + 0.04])
+    const worldOf = (object: THREE.Object3D): number[] => object.getWorldPosition(new THREE.Vector3()).toArray()
+    expect(worldOf(frame)).toEqual([LAYOUT.tv.x, 1.4, ROOM.zMin + 0.04].map((at) => expect.closeTo(at)))
     expect(sizeOf(slab).width).toBeCloseTo(LAYOUT.tv.width - 0.03)
     expect((slab.material as THREE.MeshBasicMaterial).type).toBe('MeshBasicMaterial')
     expect((slab.material as THREE.MeshBasicMaterial).color.getHex()).toBe(SCREEN_OFF)
     // Marquée : elle se clique et montre alors la vue d'une caméra (`tv.ts`).
-    expect(slab.userData).toEqual({ tv: true })
+    expect(slab.userData).toEqual({ tv: true, lib: true })
     // Devant le cadre de la télé.
-    expect(slab.position.z).toBeGreaterThan(frame.position.z)
+    expect(worldOf(slab)[2]).toBeGreaterThan(worldOf(frame)[2])
     expect(load.mock.calls.map(([url]) => url)).toEqual([`${import.meta.env.BASE_URL}house3d/fuji.jpg`])
     const pouf = meshes.find((mesh) => mesh.material === m.wicker) as THREE.Mesh
-    expect(pouf.position.toArray()).toEqual([LAYOUT.pouf.x, 0.17, LAYOUT.pouf.z])
+    expect(worldOf(pouf)).toEqual([LAYOUT.pouf.x, 0.17, LAYOUT.pouf.z].map((at) => expect.closeTo(at)))
     // Le meuble télé : trois portes, deux carreaux de verre chacune ; l'aloès a neuf feuilles.
     expect(meshes.filter((mesh) => mesh.material === m.glass)).toHaveLength(6)
     expect(meshes.filter((mesh) => mesh.geometry.type === 'ConeGeometry')).toHaveLength(9)

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import { KITCHEN, LAMP_FIXTURES, LAYOUT, MATOU_WINDOW, REST, ROOM, SAS, SCREEN_OFF } from '@/components/House3D/constants'
+import { KITCHEN, LAMP_FIXTURES, LAYOUT, LIBRARY_WINDOW, MATOU_WINDOW, OUTER_WALL, REST, ROOM, SAS, SCREEN_OFF } from '@/components/House3D/constants'
 import { BULB_OFF } from '@/components/House3D/primitives'
 import { SHUTTER_KEYS } from '@/components/House3D/shutters'
 import { buildFurniture } from './furniture'
@@ -36,9 +36,9 @@ describe('buildFurniture', () => {
     stubCanvasContext(null)
   })
 
-  it('le séjour, la salle à manger, le bureau, la bibliothèque, le coin repas, l’entrée, puis les autres pièces et deux fenêtres', () => {
+  it('le séjour, la salle à manger, le bureau, la bibliothèque, le coin repas, l’entrée, puis les autres pièces, deux fenêtres et les détecteurs', () => {
     const { root } = furniture()
-    expect(root.children).toHaveLength(19)
+    expect(root.children).toHaveLength(22)
     const [sofa, table, armchair] = root.children
     expect(sofa.position.toArray()).toEqual([LAYOUT.sofa.x, 0, LAYOUT.sofa.z])
     // Le canapé regarde l'ouest (la télé), le fauteuil aussi, un peu tourné vers le canapé.
@@ -51,11 +51,19 @@ describe('buildFurniture', () => {
     expect(root.children[7].children.slice(0, 3).map((child) => (child as THREE.InstancedMesh).isInstancedMesh === true)).toEqual([true, true, false])
     // La chambre d'invité, la salle de bain, le sas et la chambre de Matou (`rooms.ts`).
     expect(root.children[16].children).toHaveLength(4)
+    // Le détecteur « motion exterieur » : dehors, sous la fenêtre du PC, son boîtier et sa lentille.
+    const motion = tagged(root, 'hueSensor')
+    expect(motion).toEqual([root.children[18], root.children[19]])
+    expect(motion[0].position.x).toBeLessThan(ROOM.xMin - OUTER_WALL)
+    expect(motion[0].position.y).toBeLessThan(LIBRARY_WINDOW.bottom)
+    // Les détecteurs d'ouverture des fenêtres et des portes d'entrée (`openingSensors.ts`), en dernier.
+    expect(tagged(root.children[21], 'opening')).toHaveLength(12)
   })
 
   it('tout tient dans la maison, entre le sol et le plafond', () => {
     const { root } = furniture()
-    const meshes = meshesOf(root).filter((mesh) => !(mesh as THREE.InstancedMesh).isInstancedMesh)
+    // (Sauf le détecteur de mouvement du dehors, contre la façade.)
+    const meshes = meshesOf(root).filter((mesh) => !(mesh as THREE.InstancedMesh).isInstancedMesh && mesh.userData.hueSensor !== true)
     expect(meshes.length).toBeGreaterThan(900)
     for (const mesh of meshes) {
       // Le centre de sa boîte dans la scène : un objet fondu (`fused`, ses morceaux déjà à leur place) est lui-même à l'origine.
@@ -69,19 +77,16 @@ describe('buildFurniture', () => {
     }
   })
 
-  it('dix-huit ampoules de luminaires, éteintes, chacune avec son matériau ; dix-sept portent le nom de leur lampe Hue', () => {
+  it('seize ampoules de luminaires, éteintes, chacune avec son matériau et le nom de sa lampe Hue', () => {
     const { root } = furniture()
-    const all = meshesOf(root).filter((mesh) => mesh.userData.fixture === true)
-    expect(all).toHaveLength(18)
-    expect(new Set(all.map((bulb) => bulb.material)).size).toBe(18)
-    for (const bulb of all) expect((bulb.material as THREE.MeshBasicMaterial).color.getHex()).toBe(BULB_OFF)
-    // L'applique du sas n'a pas de nom : elle suit la lampe de la maison la plus proche.
-    const bulbs = all.filter((bulb) => bulb.userData.fixtureName !== undefined)
-    expect(all.filter((bulb) => !bulbs.includes(bulb)).map((bulb) => worldOf(bulb).z > ROOM.zMax)).toEqual([true])
+    const bulbs = meshesOf(root).filter((mesh) => mesh.userData.fixture === true)
+    expect(bulbs).toHaveLength(16)
+    expect(new Set(bulbs.map((bulb) => bulb.material)).size).toBe(16)
+    for (const bulb of bulbs) expect((bulb.material as THREE.MeshBasicMaterial).color.getHex()).toBe(BULB_OFF)
     const names = bulbs.map((bulb) => bulb.userData.fixtureName as string)
-    expect(new Set(names).size).toBe(17)
-    // Toutes sauf celles que portent le gros œuvre, la cuisine et le jardin (le couloir, la suspension de la cuisine, la lampe de la cage).
-    expect([...names, 'couloir', 'cuisine 1', 'perruche'].sort()).toEqual([...LAMP_FIXTURES].sort())
+    expect(new Set(names).size).toBe(16)
+    // Toutes sauf celles que portent le gros œuvre, la cuisine et le jardin (le couloir, la lanterne du dehors, la suspension de la cuisine, la lampe de la cage).
+    expect([...names, 'couloir', 'entrée dehors', 'cuisine 1', 'perruche'].sort()).toEqual([...LAMP_FIXTURES].sort())
     const placeOf = (name: string) => worldOf(bulbs[names.indexOf(name)])
     const near = (name: string, x: number, z: number) => Math.hypot(placeOf(name).x - x, placeOf(name).z - z)
     // Le salon, le coin repas, le bar (deux), le bureau (deux lampes et le plafonnier).
@@ -125,6 +130,15 @@ describe('buildFurniture', () => {
     expect(worldOf(leds[0]).z).toBeLessThan(worldOf(units[0]).z - 0.11)
   })
 
+  it('la caméra du salon sur l’écran du bureau, tournée vers la pièce et marquée pour s’ouvrir au clic', () => {
+    const { root } = furniture()
+    const [camera] = tagged(root, 'camera')
+    expect(tagged(root, 'camera')).toHaveLength(1)
+    expect(camera.userData).toMatchObject({ camera: 'salon', solid: true, lib: true })
+    expect(worldOf(camera).y).toBeGreaterThan(1.2)
+    expect(worldOf(camera).x).toBeCloseTo(LAYOUT.desk.x - 0.3)
+  })
+
   it('une seule pendule : ses deux aiguilles', () => {
     const { root } = furniture()
     expect(tagged(root, 'clockHand').map((hand) => hand.userData.clockHand)).toEqual(['hour', 'minute'])
@@ -155,7 +169,7 @@ describe('buildFurniture', () => {
 
   it('la fenêtre de la chambre de Matou n’a pas de volet relié : trois vitres, pas de lames', () => {
     const { root } = furniture()
-    const matou = root.children[18]
+    const matou = root.children[20]
     expect(matou.position.z).toBe(MATOU_WINDOW.z)
     const [slats] = matou.children.filter((child) => child.type === 'Group')
     expect(slats.visible).toBe(false)
@@ -168,7 +182,7 @@ describe('buildFurniture', () => {
   it('les photos accrochées aux murs viennent de `public/house3d/`', () => {
     const { load } = furniture()
     expect(load.mock.calls.map(([url]) => url).sort()).toEqual(
-      ['city.jpg', 'cows.jpg', 'fuji.jpg', 'puzzle.jpg', 'sea.png', 'shore.jpg', 'wc-flamingo.jpg', 'wc-ink.jpg', 'wc-owl.jpg', 'wc-plants.jpg', 'wc-waxwing.jpg'].map((name) => `${import.meta.env.BASE_URL}house3d/${name}`),
+      ['cows.jpg', 'fuji.jpg', 'mountain.jpg', 'pagoda.jpg', 'puzzle.jpg', 'sea.png', 'shore.jpg', 'wc-flamingo.jpg', 'wc-ink.jpg', 'wc-owl.jpg', 'wc-plants.jpg', 'wc-waxwing.jpg'].map((name) => `${import.meta.env.BASE_URL}house3d/${name}`),
     )
   })
 

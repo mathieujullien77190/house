@@ -30,8 +30,8 @@ describe('buildZones', () => {
 
   it('range les lampes par zone ; une lampe d’aucune zone n’est pas dans l’application', () => {
     const zones = buildZones([light('15', { bri: null, on: false }), light('9'), light('999', { bri: null, on: false })])
-    // Dans l'ordre des zones (Chambre 1 avant SdB), sans groupe « À placer ».
-    expect(zones.map((z) => z.id)).toEqual(['chambre-1', 'sdb'])
+    // Dans l'ordre des zones (Dehors avant SdB), sans groupe « À placer ».
+    expect(zones.map((z) => z.id)).toEqual(['dehors', 'sdb'])
     expect(zones.flatMap((z) => z.lights.map((l) => l.id))).not.toContain('999')
     expect(zones[0]).toMatchObject({ on: false, bri: null })
     expect(zones[0]).not.toHaveProperty('sensors')
@@ -44,16 +44,17 @@ describe('buildZones', () => {
     expect(off[0].bri).toBe(10)
   })
 
-  it('la volière porte ses détecteurs, états de mouvement et mesures écrits', () => {
-    const [zone] = buildZones(
-      [light('26')],
+  it('la volière et le dehors portent chacun leur détecteur, états de mouvement et mesures écrits', () => {
+    const [cage, outside] = buildZones(
+      [light('26'), light('15')],
       [
         sensor({}),
         sensor({ id: '57', presence: false, presenceSince: '2026-11-02T14:44:00Z', temperature: null, lux: null, battery: null }),
       ],
     )
-    expect(zone.sensors).toHaveLength(2)
-    const [first, second] = zone.sensors ?? []
+    expect(cage.sensors).toHaveLength(1)
+    expect(outside.sensors).toHaveLength(1)
+    const [first, second] = [...(cage.sensors ?? []), ...(outside.sensors ?? [])]
     expect(first).toMatchObject({
       motion: true,
       motionText: 'Mouvement',
@@ -66,10 +67,10 @@ describe('buildZones', () => {
 
   it('états de mouvement : inconnu, calme sans date, lumière sans « sombre »', () => {
     const sensors = [sensor({ id: '54', presence: null }), sensor({ id: '57', presence: false, presenceSince: null, dark: false })]
-    const [zone] = buildZones([light('26')], sensors)
-    expect(zone.sensors?.[0].motionText).toBe('Mouvement inconnu')
-    expect(zone.sensors?.[1].motionText).toBe('Calme')
-    expect(zone.sensors?.[1].readings[1]).toBe('5 lx')
+    const [cage, outside] = buildZones([light('26'), light('15')], sensors)
+    expect(cage.sensors?.[0].motionText).toBe('Mouvement inconnu')
+    expect(outside.sensors?.[0].motionText).toBe('Calme')
+    expect(outside.sensors?.[0].readings[1]).toBe('5 lx')
   })
 
   it('un détecteur absent du pont est ignoré', () => {

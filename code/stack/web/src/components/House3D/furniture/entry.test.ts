@@ -71,11 +71,13 @@ describe('entry', () => {
 
   it('la suspension de l’entrée porte le nom de sa lampe ; le poteau, puis le claustra de treize lames sur son muret', () => {
     const m = furnitureMaterials()
-    const meshes = meshesOf(entry(m))
+    const group = entry(m)
+    group.updateMatrixWorld(true)
+    const meshes = meshesOf(group)
     const { x, northX, doorZ, postZ, claustraZ, wallZ, muret } = ENTRY
     const bulbs = meshes.filter((mesh) => mesh.userData.fixture === true)
     expect(bulbs.map((bulb) => bulb.userData.fixtureName)).toEqual(['entrée'])
-    expect(bulbs[0].position.toArray()).toEqual([(x + northX) / 2, 1.98, (KITCHEN.zMax + doorZ) / 2])
+    expect(bulbs[0].getWorldPosition(new THREE.Vector3()).toArray()).toEqual([(x + northX) / 2, 1.98, (KITCHEN.zMax + doorZ) / 2].map((at) => expect.closeTo(at)))
     const post = meshes.find((mesh) => sizeOf(mesh).height === ROOM.height && sizeOf(mesh).width === 0.1) as THREE.Mesh
     expect(post.position.toArray()).toEqual([x, ROOM.height / 2, postZ])
     // Le poteau, la tablette du muret et les lames : au ton du plan de travail de la cuisine.

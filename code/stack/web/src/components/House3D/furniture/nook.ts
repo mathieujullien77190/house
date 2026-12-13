@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { fridge, strawChair } from '@house/objects/furniture'
+import { bistroTable, pantryBox, pantryJar, wallClock } from '@house/objects/home'
+import { smartPlug } from '@house/objects/devices'
 import { KITCHEN, LAYOUT, NICHES, NOOK_WINDOW, RECESS, ROOM } from '@/components/House3D/constants'
 import { oldBrass } from '@/components/House3D/materials'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
@@ -13,11 +15,9 @@ type Niche = (typeof NICHES)[number]
 /** La petite table de bistrot à pied en fonte, ses deux sets de table et ses deux chaises paillées, sous la fenêtre. */
 const bistro = (group: THREE.Group, m: FurnitureMaterials): void => {
   const { x, z } = LAYOUT.bistro
-  group.add(box(0.72, 0.04, 0.72, m.woodOld, x, 0.74, z))
-  group.add(cylinder(0.04, 0.05, 0.7, m.metal, x, 0.37, z))
-  for (const angle of [0, 2.1, 4.2]) group.add(box(0.4, 0.04, 0.04, m.metal, x + Math.cos(angle) * 0.18, 0.03, z + Math.sin(angle) * 0.18).rotateY(-angle))
-  // Deux sets de table gris, un devant chaque chaise.
-  for (const side of [-1, 1]) group.add(box(0.28, 0.004, 0.4, standard(0x8c9096, 0.9), x + side * 0.19, 0.762, z))
+  const table = bistroTable(m)
+  table.position.set(x, 0, z)
+  group.add(table)
   const seat = facing(strawChair(m), 1, 0)
   seat.position.set(x - 0.6, 0, z)
   const second = facing(strawChair(m), -1, 0)
@@ -60,13 +60,16 @@ const cellar = (group: THREE.Group, m: FurnitureMaterials, niche: Niche): void =
     for (let item = 0; item < 5; item += 1) {
       const tall = 0.12 + rand() * 0.1
       const itemX = niche.x - niche.inner / 2 + 0.12 + item * ((niche.inner - 0.24) / 4)
-      const tint = standard(tints[Math.floor(rand() * tints.length)], 0.6)
-      if (rand() < 0.35) group.add(box(0.07, tall + 0.04, 0.05, tint, itemX, y + 0.0125 + (tall + 0.04) / 2, back - 0.1))
-      else group.add(cylinder(0.045, 0.045, tall, tint, itemX, y + 0.0125 + tall / 2, back - 0.1), cylinder(0.047, 0.047, 0.015, lid, itemX, y + 0.02 + tall, back - 0.1))
+      const color = tints[Math.floor(rand() * tints.length)]
+      const thing = rand() < 0.35 ? pantryBox({ tall: tall + 0.04, color }) : pantryJar({ tall, color, lid })
+      thing.position.set(itemX, y + 0.0125, back - 0.1)
+      group.add(thing)
     }
     for (const side of [-1, 1]) {
       const tall = 0.1 + rand() * 0.1
-      group.add(cylinder(0.035, 0.035, tall, standard(tints[Math.floor(rand() * tints.length)], 0.6), niche.x + (niche.inner / 2 - arm / 2) * side, y + 0.0125 + tall / 2, wallZ + 0.2))
+      const pot = pantryJar({ tall, radius: 0.035, color: tints[Math.floor(rand() * tints.length)], lid: null })
+      pot.position.set(niche.x + (niche.inner / 2 - arm / 2) * side, y + 0.0125, wallZ + 0.2)
+      group.add(pot)
     }
   }
   group.add(box(0.5, 0.25, 0.3, m.glass, niche.x, 0.125, middle))
@@ -153,24 +156,20 @@ const fridgeByWall = (group: THREE.Group, m: FurnitureMaterials): void => {
 const clock = (group: THREE.Group, m: FurnitureMaterials): void => {
   const wallZ = KITCHEN.zMax
   const clockY = 2.12
-  const dialBack = cylinder(0.19, 0.19, 0.03, m.clock, LAYOUT.fridge.x, clockY, wallZ - 0.02)
-  dialBack.rotation.x = Math.PI / 2
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.014, 8, 40), m.woodOld)
-  rim.position.set(LAYOUT.fridge.x, clockY, wallZ - 0.03)
-  group.add(dialBack, rim)
-  const dial = clockDialTexture()
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.182, 48), new THREE.MeshStandardMaterial({ map: dial, roughness: 0.6 }))
-  face.rotation.y = Math.PI
-  face.position.set(LAYOUT.fridge.x, clockY, wallZ - 0.0355)
-  group.add(face)
+  // La prise Tapo du frigo, sur le mur juste au-dessus de lui.
+  const fridgePlug = smartPlug()
+  fridgePlug.position.set(LAYOUT.fridge.x - 0.28, 1.93, wallZ)
+  fridgePlug.rotation.y = Math.PI
+  group.add(fridgePlug)
+  const face = new THREE.MeshStandardMaterial({ map: clockDialTexture(), roughness: 0.6 })
+  // La pendule regarde la cuisine, dos au mur (−z).
+  const dial = wallClock({ clock: m.clock, wood: m.woodOld, hands: m.black }, { face, front: -1 })
+  dial.position.set(LAYOUT.fridge.x, clockY, wallZ)
   // Les aiguilles tournent autour du centre du cadran ; `applyClock` (`live.ts`) les met à l'heure.
-  for (const [kind, length, thick] of [['hour', 0.11, 0.009], ['minute', 0.16, 0.006]] as [string, number, number][]) {
-    const hand = new THREE.Group()
-    hand.position.set(LAYOUT.fridge.x, clockY, wallZ - 0.038)
-    hand.userData.clockHand = kind
-    hand.add(box(thick, length, 0.004, m.black, 0, length / 2 - 0.015, 0))
-    group.add(hand)
-  }
+  const [hour, minute] = dial.children.slice(-2)
+  hour.userData.clockHand = 'hour'
+  minute.userData.clockHand = 'minute'
+  group.add(dial)
 }
 
 /**

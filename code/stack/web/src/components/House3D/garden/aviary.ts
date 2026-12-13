@@ -1,7 +1,11 @@
+import { portableHeater } from '@house/objects/appliances'
+import { wickerBallLamp } from '@house/objects/lamps'
+import { smartPlug } from '@house/objects/devices'
+import { contactSensorAt } from '@/components/House3D/contactSensor'
 import { named } from '@/components/House3D/legend'
 import * as THREE from 'three'
 import type { GardenMaterials } from '@/components/House3D/materials'
-import { box, bulbBall, cylinder, fixtureBulb, fused, hueSensor, noShadow, standard } from '@/components/House3D/primitives'
+import { box, cylinder, fused, hueSensor, noShadow, standard } from '@/components/House3D/primitives'
 import { wireTexture } from '@/components/House3D/textures'
 import { CAGE_HEIGHT, CAGE_LOW, GRASS, LOW, PANEL } from './constants'
 import { SITE } from './layout'
@@ -159,6 +163,8 @@ export const cagePanels = (group: THREE.Group, m: GardenMaterials): void => {
   cageDoor(group, post, iron, cageX1, doorZ, midTall)
   // En face d'elle, dans la cloison de bois (`backX`), une seconde porte, la même.
   cageDoor(group, post, iron, SITE.backX, doorZ, midTall)
+  // Le détecteur d'ouverture (à venir) de la porte intérieure, côté entrée, en haut près du loquet.
+  group.add(contactSensorAt('porte-voliere', new THREE.Vector3(SITE.backX - 0.06, midTall - 0.25, doorZ - PANEL / 2 + 0.11), -1, 0))
 }
 
 /** Un bac creux : quatre planches de bois (de `bottom` à `top`) et de la terre dedans, jusqu'à `soilTop`, un peu sous le bord. `size` : x puis z ; `at` : le centre. */
@@ -270,41 +276,34 @@ export const cageComfort = (group: THREE.Group): void => {
   const { cageX2, turnZ } = SITE
   // La lampe : une boule d'osier posée par terre, à côté du radiateur.
   const [lampX, lampY, lampZ] = [cageX2 - PANEL * 1.5 - 0.5, 0.16, turnZ + 0.2]
-  const wicker = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.9, wireframe: true }))
-  wicker.position.set(lampX, lampY, lampZ)
-  group.add(noShadow(wicker), fixtureBulb(bulbBall(0.05, lampX, lampY, lampZ), 'perruche'))
+  const ball = wickerBallLamp({ name: 'perruche' })
+  ball.position.set(lampX, lampY - 0.16, lampZ)
+  group.add(ball)
   // Le radiateur : un corps blanc à ailettes sur deux pieds, une poignée, un bandeau de commande et son voyant.
-  const heater = new THREE.Group()
-  const white = standard(0xeeeeea, 0.5)
-  heater.add(box(0.42, 0.4, 0.1, white, 0, 0.27, 0), box(0.42, 0.05, 0.12, standard(0x2a2c2f, 0.6), 0, 0.495, 0))
-  for (let fin = 0; fin < 7; fin += 1) heater.add(box(0.012, 0.36, 0.13, white, -0.18 + fin * 0.06, 0.27, 0))
-  for (const side of [-1, 1]) heater.add(box(0.04, 0.07, 0.2, standard(0x2a2c2f, 0.6), side * 0.17, 0.035, 0))
-  const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), new THREE.MeshBasicMaterial({ color: 0x4a4640 }))
-  led.position.set(0.16, 0.5, 0.062)
-  led.userData.plugLed = true
-  heater.add(led)
+  const heater = portableHeater()
+  heater.children[heater.children.length - 1].userData.plugLed = true
   // Contre les panneaux d'OSB (leur face côté toit de tôle), au milieu de leur longueur, parallèle à eux.
   heater.position.set(cageX2 - PANEL * 1.5, 0, turnZ + 0.09)
   heater.rotation.y = 0
   heater.userData.plug = true
   group.add(heater)
+  // La prise Tapo du chauffage, contre les panneaux d'OSB à côté de lui.
+  const heaterPlug = smartPlug()
+  heaterPlug.position.set(cageX2 - PANEL * 1.5 + 0.34, 0.3, turnZ + 0.01)
+  group.add(heaterPlug)
 }
 
 /**
- * Les deux détecteurs de mouvement Hue de la cage (leurs températures sont les étiquettes « cage-in » et « cage-out » de la vue Matrix, mêmes
- * places), vissés sur les planches des pans de bois, lentille vers l'intérieur : « motion interieur » sur le pan côté haie (deuxième
- * panneau en partant du fond, à 1,90 m) ; « motion exterieur » au-dessus de la caméra « volière extérieur », en haut de la cage (1,95 m, sous la ceinture). Les deux boîtiers sont fondus en un objet,
- * les deux lentilles en un autre.
+ * Le détecteur de mouvement Hue de la cage, « motion interieur » (sa température est l'étiquette « cage-in » de la vue Matrix, même place),
+ * vissé sur le pan de bois côté haie (deuxième panneau en partant du fond, à 1,90 m), lentille vers l'intérieur. « motion exterieur » n'est plus
+ * dans la cage : il est dehors, sous la fenêtre du PC (`../furniture/furniture.ts`).
  */
 export const cageSensors = (group: THREE.Group, m: GardenMaterials): void => {
-  const { cageX2, cageZ1, cageZ2 } = SITE
-  // La face des planches est à 9 mm du milieu du pan : le boîtier (2,5 cm) est posé contre.
-  const wallX = cageX2 - 0.009 - 0.0125
-  const inward = new THREE.Vector3(-1, 0, 0)
+  const { cageX2, cageZ2 } = SITE
   // Le blanc de la mangeoire des pinsons et le fer sombre de la cage : des matériaux déjà fondus avec d'autres pièces du jardin.
   const [white, dark] = [standard(0xf2f2ee, 0.5), m.iron]
-  // « motion interieur » : sur le pan de bois côté haie (z = `cageZ2`, 2 m de haut), au milieu du deuxième panneau en partant du fond, sous la ceinture.
-  const inner = hueSensor(white, dark, new THREE.Vector3(cageX2 - PANEL * 1.5, 1.9, cageZ2 - 0.009 - 0.0125), new THREE.Vector3(0, 0, -1))
-  const outer = hueSensor(white, dark, new THREE.Vector3(wallX, 1.95, cageZ1 + 0.14 + PANEL), inward)
-  group.add(fused([inner[0], outer[0]], white), fused([inner[1], outer[1]], dark))
+  // La face des planches est à 9 mm du milieu du pan (z = `cageZ2`, 2 m de haut) : le boîtier (2,5 cm) est posé contre, sous la ceinture.
+  const motion = hueSensor(white, dark, new THREE.Vector3(cageX2 - PANEL * 1.5, 1.9, cageZ2 - 0.009 - 0.0125), new THREE.Vector3(0, 0, -1))
+  for (const part of motion) Object.assign(part.userData, { solid: true })
+  group.add(...motion)
 }

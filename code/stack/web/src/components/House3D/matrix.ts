@@ -107,7 +107,7 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
     root.traverse((object) => {
       const mesh = object as THREE.Mesh
       // Le champ de vision d'une caméra (`userData.field`, `fields.ts`) et le projecteur allumé (`userData.spotlight`, `spotlights.ts`) restent tels quels.
-      if (mesh.isMesh && !known.has(mesh) && mesh.userData.field !== true && mesh.userData.spotlight !== true) meshes.push(mesh)
+      if (mesh.isMesh && !known.has(mesh) && mesh.userData.field !== true && mesh.userData.spotlight !== true && mesh.userData.halo === undefined) meshes.push(mesh)
     })
     const found: Pair[] = []
     for (const mesh of meshes) {
@@ -129,7 +129,7 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
         continue
       }
       // Le pont Hue : en blanc plein (le carré et son anneau), comme les autres appareils.
-      if (hueOf(mesh)) {
+      if (hueOf(mesh) || mesh.userData.hueSensor === true) {
         found.push({ mesh, edges: null, original: mesh.material })
         continue
       }
@@ -185,6 +185,8 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
       edges.quaternion.copy(mesh.quaternion)
       edges.scale.copy(mesh.scale)
       edges.visible = false
+      // Les arêtes d'un objet de la bibliothèque sont cachées avec lui (`devices.ts`).
+      if (mesh.userData.lib === true) edges.userData.lib = true
       mesh.parent.add(edges)
       found.push({ mesh, edges })
     }
@@ -215,6 +217,10 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
   }
   const show = (on: boolean): void => {
     tint()
+    // Pas de halo sur les murs en vue Matrix (`userData.halo`) : son matériau est éteint, `lighting.ts` garde la main sur sa présence.
+    root.traverse((object) => {
+      if (typeof object.userData.halo === 'string') ((object as THREE.Mesh).material as THREE.Material).visible = !on
+    })
     if (on) {
       pairs.push(...scan())
       // Les cercles naissent au premier passage : on leur redonne les derniers états reçus.

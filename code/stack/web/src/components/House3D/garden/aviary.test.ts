@@ -126,7 +126,12 @@ describe('cageRoof', () => {
 
 describe('cagePanels', () => {
   it('onze pans de bois à planches (face sud, côté haie, fond, cloison), deux portes, la même de chaque côté, et trois panneaux d’OSB à la limite des deux toits', () => {
-    const { meshes, m } = built(cagePanels)
+    const { children, m } = built(cagePanels)
+    // Le détecteur d'ouverture (à venir) de la porte intérieure : en plus des planches, du côté de l'entrée.
+    const sensors = children.filter((child) => child.userData.opening !== undefined)
+    expect(sensors.map((sensor) => sensor.userData.opening)).toEqual(['porte-voliere'])
+    expect(sensors[0].position.x).toBeCloseTo(SITE.backX - 0.06)
+    const meshes = children.filter((child) => (child as THREE.Mesh).isMesh) as THREE.Mesh[]
     const wood = meshes.filter((mesh) => mesh.material === m.post)
     const iron = meshes.filter((mesh) => mesh.material === m.iron)
     // Deux portes à trois pentures (deux pièces chacune) et un loquet : sept pièces de fer chacune.
@@ -237,23 +242,27 @@ describe('cageComfort', () => {
     const group = new THREE.Group()
     cageComfort(group)
     expect(group.children).toHaveLength(3)
-    const [wicker, bulb, heater] = group.children as [THREE.Mesh, THREE.Mesh, THREE.Group]
+    const [ball, heater, plug] = group.children as THREE.Group[]
+    const [wicker, bulb] = ball.children as THREE.Mesh[]
     // La boule d'osier : en fil, sans ombre ; son ampoule au milieu, au nom de la lampe « perruche ».
     expect((wicker.material as THREE.MeshStandardMaterial).wireframe).toBe(true)
     expect(wicker.userData.noShadow).toBe(true)
     expect(wicker.geometry.type).toBe('IcosahedronGeometry')
     expect(bulb.position.toArray()).toEqual(wicker.position.toArray())
-    expect(bulb.position.y).toBe(0.16)
-    expect(bulb.userData).toEqual({ fixture: true, fixtureName: 'perruche' })
+    expect(ball.position.y + bulb.position.y).toBeCloseTo(0.16)
+    expect(bulb.userData).toEqual({ fixture: true, fixtureName: 'perruche', lib: true })
     expect((bulb.material as THREE.MeshBasicMaterial).color.getHex()).toBe(BULB_OFF)
     // Le radiateur : posé par terre, au milieu des trois panneaux, juste devant eux (côté toit de tôle), parallèle à eux.
-    expect(heater.userData).toEqual({ plug: true })
+    expect(heater.userData).toEqual({ plug: true, lib: true })
+    // Sa prise Tapo, contre les mêmes panneaux, à côté.
+    expect(plug.position.x).toBeCloseTo(heater.position.x + 0.34)
+    expect(plug.position.z).toBeCloseTo(SITE.turnZ + 0.01)
     expect(heater.position.x).toBeCloseTo(SITE.cageX2 - PANEL * 1.5)
     expect(heater.position.y).toBe(0)
     expect(heater.position.z).toBeCloseTo(SITE.turnZ + 0.09)
     expect(heater.rotation.y).toBe(0)
     // La lampe est à côté de lui, à 50 cm.
-    expect(heater.position.x - wicker.position.x).toBeCloseTo(0.5)
+    expect(heater.position.x - ball.position.x).toBeCloseTo(0.5)
     // Un corps, un bandeau, sept ailettes, deux pieds, un voyant.
     expect(heater.children).toHaveLength(12)
     const fins = (heater.children as THREE.Mesh[]).filter((part) => part.geometry.type === 'BoxGeometry' && sizeOf(part).width === 0.012)

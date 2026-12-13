@@ -45,15 +45,13 @@ export const acPowersOf = (units: AcUnit[] | null): Record<string, boolean | nul
  */
 export const temperaturesOf = (units: AcUnit[] | null, sensors: HueSensor[]): Record<string, number | null> => {
   const from = (pick: (sensor: HueSensor) => boolean): number | null => sensors.find((sensor) => pick(sensor) && sensor.reachable)?.temperature ?? null
-  const cage = (sensor: HueSensor): boolean => sensor.id === '54' || sensor.id === '57'
-  const outside = (sensor: HueSensor): boolean => sensor.name.toLowerCase().includes('ext')
   return {
     ...Object.fromEntries((units ?? []).map((unit) => [unit.id, unit.reachable ? unit.roomTemp : null])),
     sdb: from((sensor) => sensor.id === '60'),
     // Le dehors, d'après le groupe extérieur de la pompe à chaleur (la première clim qui répond et le donne).
     outside: (units ?? []).find((unit) => unit.reachable && typeof unit.outsideTemp === 'number')?.outsideTemp ?? null,
-    'cage-in': from((sensor) => cage(sensor) && !outside(sensor)),
-    'cage-out': from((sensor) => cage(sensor) && outside(sensor)),
+    'cage-in': from((sensor) => sensor.id === '54'),
+    'pc-out': from((sensor) => sensor.id === '57'),
   }
 }
 

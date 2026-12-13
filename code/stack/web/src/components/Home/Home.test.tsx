@@ -13,6 +13,10 @@ vi.mock('@/components/HomeBar', () => ({
   default: (props: { apiKey: string; active?: boolean }) => <p data-testid="homebar">{`${props.apiKey}:${String(props.active)}`}</p>,
 }))
 
+vi.mock('@/components/OpeningsPanel', () => ({
+  default: (props: { apiKey: string }) => <p data-testid="openings">{props.apiKey}</p>,
+}))
+
 describe('Home', () => {
   it('montre la vue 3D, chargée à part (un texte d’attente d’abord), et lui passe l’ouverture d’une caméra', async () => {
     const onOpenCamera = vi.fn()
@@ -30,5 +34,14 @@ describe('Home', () => {
     expect(screen.getByTestId('homebar')).toHaveTextContent('k:false')
     view.rerender(<Home apiKey="k" onOpenCamera={vi.fn()} />)
     expect(screen.getByTestId('homebar')).toHaveTextContent('k:true')
+  })
+
+  // (Après la première : la vue 3D, chargée à part, ne fait attendre qu’une fois.)
+  it('les détecteurs d’ouverture sont sous la vue 3D, avec la clé', async () => {
+    render(<Home apiKey="k" onOpenCamera={vi.fn()} />)
+    const scene = await screen.findByTestId('house3d')
+    const openings = screen.getByTestId('openings')
+    expect(openings).toHaveTextContent('k')
+    expect(scene.compareDocumentPosition(openings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

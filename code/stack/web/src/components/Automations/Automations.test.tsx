@@ -28,6 +28,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchAntiTheft: vi.fn(),
   fetchWifiGuard: vi.fn().mockRejectedValue(new Error('muet')),
   setWifiGuard: vi.fn(),
+  fetchNightClub: vi.fn().mockRejectedValue(new Error('muet')),
+  setNightClub: vi.fn(),
   setAntiTheft: vi.fn(),
   fetchMotionIntrusion: vi.fn(),
   setMotionIntrusion: vi.fn(),
@@ -221,6 +223,16 @@ describe('Automations : WiFi et détection à trois positions', () => {
     flip(toggle('Bloquer les nouveaux appareils'))
     expect(api.setWifiGuard).toHaveBeenCalledWith('k', true)
     expect(isOn(toggle('Bloquer les nouveaux appareils'))).toBe(true)
+  })
+
+  it('« Night club » : dans les lumières, son interrupteur envoie son ordre', async () => {
+    vi.mocked(api.fetchNightClub).mockResolvedValueOnce({ enabled: false })
+    vi.mocked(api.setNightClub).mockResolvedValue({ enabled: true })
+    render(<Automations apiKey="k" />)
+    await settle()
+    flip(toggle('Night club'))
+    expect(api.setNightClub).toHaveBeenCalledWith('k', true)
+    expect(isOn(toggle('Night club'))).toBe(true)
   })
 
   it('Sirène, Muet, OFF : le choix actuel ne renvoie rien, un refus remet l’état d’avant, sirène comprise', async () => {

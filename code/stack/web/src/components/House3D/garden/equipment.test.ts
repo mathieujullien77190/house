@@ -158,7 +158,7 @@ describe('heatPump', () => {
 describe('deck', () => {
   it('des rangées de lattes d’ipé de 3 m aux joints décalés, en un seul maillage, du mur de la maison à la haie, coupées autour du carré de l’arbre', () => {
     const { children } = built(deck)
-    expect(children).toHaveLength(24)
+    expect(children).toHaveLength(20)
     const slats = children[2] as THREE.InstancedMesh
     expect(slats.isInstancedMesh).toBe(true)
     // Un brun moyen, uni : sans image.
@@ -242,14 +242,18 @@ describe('deck', () => {
     expect(treads[0].position.z + sizeOf(treads[0]).depth / 2).toBeCloseTo(SITE.cageZ1 - 0.4 - DECK.long - 0.025)
     expect(sizeOf(step).width).toBeCloseTo(SITE.stepLine + TERRACE + BASE.setback - (SITE.house[1] - BASE.setback + 0.005))
     // Le bac de l'arbre : quatre planches de douglas à la hauteur du long bac des fougères, de la terre dedans.
-    const pot = children.slice(19, 23) as THREE.Mesh[]
+    const planter = children[19]
+    planter.updateMatrixWorld(true)
+    expect([planter.position.x, planter.position.z]).toEqual([SITE.treeX, SITE.treeZ])
+    const parts = planter.children as THREE.Mesh[]
+    const pot = parts.slice(0, 4)
     for (const board of pot) {
       expect(board.material).toBe(m.post)
-      expect(board.position.y + sizeOf(board).height / 2).toBeCloseTo(GRASS + 0.225)
+      expect(board.getWorldPosition(new THREE.Vector3()).y + sizeOf(board).height / 2).toBeCloseTo(GRASS + 0.225)
     }
-    const soil = children[23] as THREE.Mesh
+    const soil = parts[4]
     expect(soil.material).toBe(m.soil)
-    expect(soil.position.toArray()).toEqual([SITE.treeX, expect.closeTo(GRASS + 0.195), SITE.treeZ])
+    expect(soil.getWorldPosition(new THREE.Vector3()).toArray()).toEqual([SITE.treeX, GRASS + 0.195, SITE.treeZ].map((at) => expect.closeTo(at)))
     expect(sizeOf(soil)).toMatchObject({ width: 1, depth: 1 })
   })
 

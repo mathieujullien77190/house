@@ -34,7 +34,7 @@ describe('buildRooms', () => {
     expect(meshesOf(guest).length).toBeGreaterThan(60)
     expect(meshesOf(bath).length).toBeGreaterThan(40)
     expect(meshesOf(sas).length).toBeGreaterThan(10)
-    expect(meshesOf(matou)).toHaveLength(45)
+    expect(meshesOf(matou)).toHaveLength(47)
     expect(inside(guest, [REST.guestSouth, ROOM.xMax, REST.west, REST.guestEast], 0.06)).toBe(true)
     expect(inside(bath, [REST.bathSouth, ROOM.xMax, REST.bathWest, ROOM.zMin], 0.2)).toBe(true)
     expect(inside(sas, [SAS.south, SAS.north, SAS.west, SAS.east], 0.3)).toBe(true)
@@ -52,11 +52,13 @@ describe('buildRooms', () => {
     expect(units[0].material).toBe(units[1].material)
   })
 
-  it('les luminaires portent le nom de leur lampe Hue : le plafonnier de la chambre, les sept spots de la salle de bain, la suspension de Matou ; l’applique du sas n’a pas de nom', () => {
-    const bulbs = meshesOf(buildRooms()).filter((mesh) => mesh.userData.fixture === true)
-    expect(bulbs.map((bulb) => bulb.userData.fixtureName)).toEqual(['chambre', 'sdb 1', 'sdb 4', 'sdb 3', 'sdb 5', 'wc', 'sdb 6', 'sdb 7', undefined, 'hue ambiance lamp 1'])
-    expect(new Set(bulbs.map((bulb) => bulb.material)).size).toBe(10)
+  it('les luminaires portent le nom de leur lampe Hue : les sept spots de la salle de bain et l’applique du sas ; les chambres n’en ont pas', () => {
+    const root = buildRooms()
+    root.updateMatrixWorld(true)
+    const bulbs = meshesOf(root).filter((mesh) => mesh.userData.fixture === true)
+    expect(bulbs.map((bulb) => bulb.userData.fixtureName)).toEqual(['sdb 1', 'sdb 4', 'sdb 3', 'sdb 5', 'wc', 'sdb 6', 'sdb 7', 'sas'])
+    expect(new Set(bulbs.map((bulb) => bulb.material)).size).toBe(8)
     // Au plafond ou presque, sauf le spot de l'alcôve des WC et l'applique du sas, au mur.
-    for (const bulb of bulbs) expect(bulb.position.y).toBeGreaterThan(['wc', undefined].includes(bulb.userData.fixtureName as string | undefined) ? 1.9 : ROOM.height - 0.6)
+    for (const bulb of bulbs) expect(bulb.getWorldPosition(new THREE.Vector3()).y).toBeGreaterThan(['wc', 'sas'].includes(bulb.userData.fixtureName as string) ? 1.9 : ROOM.height - 0.6)
   })
 })

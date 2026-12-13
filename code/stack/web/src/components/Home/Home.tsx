@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Notice } from '@house/ui'
 import HomeBar from '@/components/HomeBar'
+import OpeningsPanel from '@/components/OpeningsPanel'
 import { PollActive } from '@/lib/sharedPoll'
 import { LOADING_3D_TEXT } from './constants'
 import type { HomeProps } from './types'
@@ -16,6 +17,7 @@ const Home = ({ apiKey, onOpenCamera, active = true }: HomeProps) => {
       <Suspense fallback={<Notice text={LOADING_3D_TEXT} />}>
         <House3D apiKey={apiKey} onOpenCamera={onOpenCamera} />
       </Suspense>
+      <OpeningsPanel apiKey={apiKey} />
     </PollActive>
   )
 }
