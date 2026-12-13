@@ -17,13 +17,13 @@ House range les lampes en **zones** fixes. Une lampe du pont qui n'est dans aucu
 
 | Zone | Lampes | Détecteur |
 |---|---|---|
-| Volière | 1 (« Perruche », la lampe de la cage, seule à avoir un curseur de luminosité) | motion interieur, motion exterieur |
+| Volière | 1 (« Perruche », la lampe de la cage, seule à avoir un curseur de luminosité) | motion interieur |
 | Salon | 4 | |
 | Cuisine | 4 | |
 | Entrée | 1 | |
-| Chambre 1 | 1 | |
-| Chambre Matou | 1 | |
-| SdB (salle de bain et WC) | 7 | motion sdb |
+| Sas (« Sas ») | 1 | |
+| Dehors (« Entrée dehors ») | 1 | motion exterieur |
+| SdB | 7 | motion sdb |
 | Couloir | 1 | |
 
 Soit 20 lampes. « Tout allumer » et « Tout éteindre » ne touchent jamais la volière : la lampe des perruches reste à part.
@@ -35,10 +35,11 @@ Soit 20 lampes. « Tout allumer » et « Tout éteindre » ne touchent jamais la
 Trois détecteurs Hue donnent mouvement, température, luminosité et état de la pile :
 
 - **motion interieur** (dans la cage) : il commande la lumière de la volière la nuit, sert de thermomètre au [chauffage de la volière](../chauffage/README.md) et peut couper le chauffage s'il voit un mouvement.
-- **motion exterieur** (devant la cage) : il est lu et journalisé, mais **ne commande rien**.
-- **motion sdb** (salle de bain et WC, depuis le 17 novembre 2026) : allume la salle de bain et le WC.
+- **motion exterieur** (dehors, sous la fenêtre du PC) : la nuit, il allume la lampe de dehors et celle du sas.
+- **Portail, portillon et portes d'entrée** (détecteurs d'ouverture, une fois la clé Zigbee branchée) : la nuit, les ouvrir allume comme le détecteur de dehors.
+- **motion sdb** (salle de bain) : allume la SdB, et l'éteint après 10 minutes sans mouvement.
 
-Leurs températures s'affichent aussi sur le direct des caméras de la volière (voliere-interieur avec motion interieur, voliere-exterieur avec motion exterieur) et sont relevées chaque heure par House Sync.
+Leurs températures s'affichent aussi sur le direct des caméras de la volière (voliere-interieur avec motion interieur ; voliere-exterieur avec motion exterieur, qui donne la température du dehors près de la maison) et sont relevées chaque heure par House Sync.
 
 ## Les automatismes
 
@@ -51,10 +52,25 @@ Deux sortes : les **règles du pont** (réglées dans l'appli Hue, House les lit
 | « Allume perruche 8h » | tous les jours à 08:00, allume la scène « Lumineux » de la Volière |
 | « Eteind perruche 18h » | tous les jours à 18:00, éteint la lampe de la cage d'un coup, sans transition |
 | « Capteur perruche milieu » (motion interieur) | de 18:00 à 08:00 seulement : un mouvement allume la scène « Lumineux » de la Volière, 20 min sans mouvement l'éteignent ; de 08:00 à 18:00 il ne fait rien |
-| « Capteur sdb et wc » (motion sdb) | à toute heure, un mouvement allume « Lumineux » dans la salle de bain et le WC ; sans mouvement pendant 10 min, tout s'éteint |
+| « Capteur SdB » (motion sdb) | à toute heure, un mouvement allume « Lumineux » dans la SdB ; sans mouvement pendant 10 min, tout s'éteint |
 
-- La règle « Eteind tout » (extinction de toutes les pièces à 10:00) a été supprimée le 12 décembre 2026, à ta demande : plus aucune extinction automatique à 10 h pour les pièces de la maison.
-- Le pont n'accepte **qu'une règle par détecteur**, et une scène ne couvre qu'une pièce ou une zone : c'est pourquoi la salle de bain et le WC forment une zone « SdB et WC » dans le pont.
+### L'entrée : dehors et sas
+
+| Règle | Ce qu'elle fait |
+|---|---|
+| « Sas: mouvement la nuit » | du coucher au lever du soleil, un mouvement dehors allume le sas |
+| « Dehors: mouvement la nuit » | du coucher au lever du soleil, un mouvement dehors allume la lampe de dehors en blanc chaud |
+| « Dehors: mouvement night club » | pendant le night club, un mouvement la nuit allume la lampe de dehors en rose |
+| « Night club: rose » | pendant le night club, la lampe de dehors rallumée redevient rose |
+
+La nuit, ce même détecteur allume aussi le **projecteur de la caméra « pommier »** (c'est House qui le fait, pas le pont). Son extinction est laissée à la caméra : House ne l'éteint jamais.
+
+- La lampe de dehors et celle du sas s'éteignent **10 minutes** après avoir été allumées, **quelle que soit la façon**. La nuit, un nouveau mouvement relance les 10 minutes. C'est House qui compte, pas le pont.
+- **Night club** (onglet Automatisations) : **juste une couleur**. Activé, la lampe de dehors est **rose** quand elle s'allume (à la main ou par le détecteur) ; il ne l'allume pas, et elle s'éteint au bout de 10 minutes comme d'habitude. Coupé, elle redevient blanche (si elle avait gardé le rose, elle clignote une fois). Le sas n'est pas concerné.
+- Ces règles ne sont pas des interrupteurs de l'onglet Automatisations.
+
+- La règle « Eteind tout" (extinction de toutes les pièces à 10:00) a été supprimée le 12 décembre 2026, à ta demande : plus aucune extinction automatique à 10 h pour les pièces de la maison.
+- Le pont n'accepte **qu'une règle par détecteur**, et une règle vise une pièce entière.
 
 > **Heures fixes.** Le détecteur de la cage ne prend la main qu'après l'extinction du soir (**18:00**) et jusqu'à l'allumage du matin (**08:00**). En journée la lampe reste allumée, avec ou sans mouvement. Ces heures sont à changer en même temps que celles des règles d'allumage et d'extinction.
 
@@ -104,7 +120,7 @@ House estime la puissance de chaque lampe d'après son modèle et sa luminosité
 
 ## En place et en projet
 
-- **En place** : le pont et ses 20 lampes dans House, les trois détecteurs, les cinq règles du pont, l'allumage au coucher du soleil, l'extinction en douceur, le journal.
+- **En place** : le pont et ses 20 lampes dans House, les trois détecteurs, les règles du pont, l'allumage au coucher du soleil, l'extinction en douceur, le journal.
 
 ---
 

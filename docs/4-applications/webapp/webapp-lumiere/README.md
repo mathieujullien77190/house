@@ -11,7 +11,7 @@ L'onglet lit le pont Hue toutes les **5 secondes** (seulement quand la page est 
 De haut en bas :
 
 1. deux boutons, **Tout allumer** et **Tout éteindre** ;
-2. un rectangle par **zone**, dans un ordre fixe : Volière, Salon, Cuisine, Entrée, Chambre 1, Chambre Matou, SdB, Couloir.
+2. un rectangle par **zone**, dans un ordre fixe : Volière, Salon, Cuisine, Entrée, Sas, Dehors, SdB, Couloir.
 
 Il n'y a pas de plan dans cet onglet : les lampes se voient à leur place dans la vue 3D de [Home](../webapp-home/README.md).
 
@@ -93,7 +93,8 @@ Sous les lampes, un cadre **Projecteurs des caméras** : un interrupteur **Oui /
 
 Sous la grille de certaines zones, une ligne par détecteur :
 
-- **Volière** : les deux détecteurs de la cage, « motion interieur » et « motion exterieur » ;
+- **Volière** : le détecteur de la cage, « motion interieur » ;
+- **Dehors** : « motion exterieur », sous la fenêtre du PC ;
 - **SdB** : le détecteur de la salle de bain et du WC, « motion sdb ».
 
 Chaque ligne donne :

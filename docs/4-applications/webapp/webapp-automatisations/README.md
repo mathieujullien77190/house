@@ -20,6 +20,7 @@ L'onglet est relu toutes les **30 secondes** (page visible) : un changement fait
 Dans le groupe **WiFi**, un interrupteur (coupé par défaut). Activé, House exclut du WiFi **tout appareil qui n'est pas de la maison et que tu n'as pas autorisé**, quel que soit le mot de passe utilisé (principal ou invité). Compte jusqu'à 20 secondes après sa connexion.
 
 - Dans l'[onglet Box](../webapp-box/README.md), **Réadmettre** débloque l'appareil et l'autorise pour de bon ; **Exclure** le rebloque.
+- Chaque blocage est annoncé dans le [chat de Claude](../webapp-chat/README.md) (et sur Telegram si le bot est réglé).
 - Un appareil branché par câble n'est pas touché.
 - Couper l'interrupteur ne réadmet personne.
 
@@ -52,7 +53,7 @@ Le groupe **Vacances** a trois interrupteurs indépendants : **Anti-voleur**, **
 
 **Frigo (prise)** : ON, la prise du frigo est alimentée ; OFF, elle est coupée et **le frigo ne refroidit plus** : à ne faire que frigo vidé, pour les vacances. C'est un geste direct : le mode vacances ne le touche pas.
 
-**Anti-voleur** : simule une présence avec des lumières. Une heure après le coucher du soleil, la cuisine s'allume 2 heures, puis la salle de bain 1 heure, puis la chambre Matou 1 heure. Le matin, la salle de bain s'allume 1 heure, de 1 heure avant le lever du soleil jusqu'au lever. Chaque lumière ne reçoit un ordre qu'au moment de changer d'état. Quand tu le coupes, les lumières qu'il avait allumées s'éteignent dans la minute. Il n'a pas de lien avec le mode vacances : tu peux l'activer sans lui, et le mode vacances ne l'active pas. Il ne touche jamais à la volière.
+**Anti-voleur** : simule une présence avec des lumières. Une heure après le coucher du soleil, la cuisine s'allume 2 heures, puis la salle de bain 1 heure. Le matin, la salle de bain s'allume 1 heure, de 1 heure avant le lever du soleil jusqu'au lever. Chaque lumière ne reçoit un ordre qu'au moment de changer d'état. Quand tu le coupes, les lumières qu'il avait allumées s'éteignent dans la minute. Il n'a pas de lien avec le mode vacances : tu peux l'activer sans lui, et le mode vacances ne l'active pas. Il ne touche jamais à la volière.
 
 **Mode vacances** :
 
@@ -72,7 +73,9 @@ Chaque groupe est lu à part. Une source qui ne répond pas (pont Hue injoignabl
 
 ## Lumières
 
-Une ligne par **règle du pont Hue** (celles qu'on crée dans l'appli Hue), les actives d'abord, puis par nom. Le texte gris décrit la règle en une ligne, morceaux séparés par « · » :
+La première ligne est **Night club** (coupé par défaut) : quand la lampe de dehors s'allume, elle est **rose** ; rien d'autre ne change. OFF : blanche. Voir [Lumières](../../../3-maison/lumieres/README.md).
+
+Ensuite, une ligne par **règle du pont Hue** (celles qu'on crée dans l'appli Hue), les actives d'abord, puis par nom. Le texte gris décrit la règle en une ligne, morceaux séparés par « · » :
 
 - **une règle à heure fixe** : par exemple « Tous les jours à 10:00 · Pièces : Salon, Cuisine… · Action : éteindre » ; « (en 15 min) » quand l'action est progressive ; « Une fois » pour une règle sans jour ;
 - **une règle de détecteur** : une tranche horaire par morceau, par exemple « À partir de 18:00 : mouvement → scène « Lumineux » ; sans mouvement pendant 20 min → tout éteindre ».

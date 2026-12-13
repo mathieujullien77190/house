@@ -86,7 +86,7 @@ Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi 
 
 | Matériel | Modèle | Rôle |
 |---|---|---|
-| Pont Philips Hue | Pont Hue (Zigbee) | Commande les lampes Hue et lit les deux détecteurs de mouvement de la volière (`motion interieur`, `motion exterieur` : mouvement, température, luminosité) |
+| Pont Philips Hue | Pont Hue (Zigbee) | Commande les lampes Hue et lit les détecteurs de mouvement (`motion interieur` dans la volière, `motion exterieur` dehors sous la fenêtre du PC : mouvement, température, luminosité) |
 | ESP32 + CC1101 | ESP32 (CP2102) et module radio 433 MHz, firmware ESPSomfy-RTS | Se fait passer pour une télécommande Somfy RTS : volet de la cuisine |
 | Boîte à servos | 2e ESP32 + carte PCA9685 + 9 servos Miuzei MF90 + bloc 5 V 3 A | Appuie sur les touches des télécommandes Nice des volets salon, PC et porte |
 | Télécommandes Nice | NiceWay WM001G, 433,92 MHz, code tournant | Les télécommandes murales des trois volets Nice (non copiables par radio) |

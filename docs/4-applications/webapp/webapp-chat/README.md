@@ -57,6 +57,10 @@ Sur téléphone, un lien ferme la fenêtre pour montrer la page ; sur grand écr
 
 Chaque **départ** et chaque **retour** (bouton « Je pars » / « Je reviens », ou voiture vue par la caméra du portail) ajoute un message : « 🚪 **Départ** · 12/12/2026 15:18 », « 🏠 **Retour** · 12/12/2026 18:02 ».
 
+## Appareil Wi-Fi bloqué
+
+Quand [Bloquer les nouveaux appareils](../webapp-automatisations/README.md) exclut un appareil, un message l'annonce avec son nom et son adresse : « 📵 **Nouvel appareil WiFi bloqué** · téléphone (AA:BB:CC:DD:EE:FF) · 13/12/2026 11:42 ».
+
 ## Les alertes des caméras
 
 Quand le scan des clips voit un **humain** (👤), un **autre animal** (🦊) ou **autre chose d'inhabituel** (❓), Claude écrit un message dans la conversation, avec la catégorie, par exemple :
@@ -66,6 +70,16 @@ Quand le scan des clips voit un **humain** (👤), un **autre animal** (🦊) ou
 « Voir le clip » ouvre la caméra sur ce clip. **Un humain vu quand la maison est « État : présent »** (ni « Je pars », ni mode vacances) ne donne pas d'alerte : c'est quelqu'un de la maison. Les chats et les oiseaux passent tous les jours : ils ne donnent pas d'alerte (le clip reste repéré, jaune ou cyan sur la frise, et gardé). Une alerte arrive 1 à 3 minutes après la fin du clip, une fois regardé (voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md)).
 
 Les alertes se coupent dans l'onglet Automatisations, groupe « Claude », ligne « Alertes des caméras » ([Automatisations](../webapp-automatisations/README.md)).
+
+## La copie sur Telegram
+
+Les messages de la maison (**alertes des caméras**, **départs** et **retours**, **appareil Wi-Fi bloqué**, **ouverture pendant une absence**) peuvent aussi arriver sur le téléphone, dans l'application **Telegram**, par un bot qui n'appartient qu'à toi. Le texte est le même, sans le lien vers le clip.
+
+- **Envoi seulement** : écrire au bot ne commande rien.
+- Les réponses aux questions et les récaps ne sont pas envoyés.
+- Les messages envoyés **passent par les serveurs de Telegram** : ils sortent de la maison.
+- Une alerte coupée (onglet Automatisations) ne part ni dans le chat ni sur Telegram.
+- Tant que le bot n'est pas réglé sur le mini PC, rien n'est envoyé. Si l'envoi échoue (internet coupé), le message reste dans le chat.
 
 ## Les récaps
 
