@@ -6,20 +6,19 @@ import { createVacationLights, presenceWanted, PRESENCE_SLOTS } from './vacation
 const PARIS = { latitude: 48.85, longitude: 2.35 }
 const day = Math.floor(Date.parse('2026-12-10T12:00:00Z') / 1000 / 86400) * 86400
 const sun = sunTimes(day, PARIS)!
-const none = { kitchen: false, bathroom: false, matou: false }
+const none = { kitchen: false, bathroom: false }
 
-test('les créneaux : cuisine 1 h à 3 h après le coucher, salle de bain ensuite, Matou, et la salle de bain avant le lever', () => {
+test('les créneaux : cuisine 1 h à 3 h après le coucher, salle de bain ensuite, et la salle de bain avant le lever', () => {
   assert.deepEqual(presenceWanted(sun.set + 1800, PARIS), none)
   assert.deepEqual(presenceWanted(sun.set + 3600 + 5, PARIS), { ...none, kitchen: true })
   assert.deepEqual(presenceWanted(sun.set + 3 * 3600 + 5, PARIS), { ...none, bathroom: true })
-  assert.deepEqual(presenceWanted(sun.set + 4 * 3600 + 5, PARIS), { ...none, matou: true })
-  assert.deepEqual(presenceWanted(sun.set + 5 * 3600 + 5, PARIS), none)
+  assert.deepEqual(presenceWanted(sun.set + 4 * 3600 + 5, PARIS), none)
   assert.deepEqual(presenceWanted(sun.rise + 86400 - 1800, PARIS), { ...none, bathroom: true })
-  assert.equal(PRESENCE_SLOTS.length, 4)
+  assert.equal(PRESENCE_SLOTS.length, 3)
 })
 
 test('le lendemain compte aussi, le pôle n’a pas de créneau', () => {
-  assert.deepEqual(presenceWanted(sun.set + 4 * 3600 + 5 + 86400, PARIS), { ...none, matou: true })
+  assert.deepEqual(presenceWanted(sun.set + 3 * 3600 + 5 + 86400, PARIS), { ...none, bathroom: true })
   assert.deepEqual(presenceWanted(Date.parse('2026-06-21T12:00:00Z') / 1000, { latitude: 85, longitude: 0 }), none)
 })
 
