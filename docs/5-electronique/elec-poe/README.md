@@ -20,15 +20,15 @@ flowchart LR
     n_sw1_up(["●"])
     n_sw1_p3(["P3"])
     n_sw1_p4(["P4"])
+    n_sw1_p5(["P5"])
+    n_sw1_p6(["P6"])
     n_sw1_p7(["P7"])
-    n_sw1_p8(["P8"])
   end
   subgraph p_sw2["<b>Switch PoE 2 · ES208GP</b><br/>192.168.1.143"]
     n_sw2_up(["●"])
-    n_sw2_a(["●"])
-    n_sw2_b(["●"])
-    n_sw2_c(["●"])
-    n_sw2_d(["●"])
+    n_sw2_p2(["P2"])
+    n_sw2_p3(["P3"])
+    n_sw2_p4(["P4"])
   end
   subgraph p_cam_ext["<b>Volière ext.</b><br/>RLC-810A<br/>port 3"]
     n_cam_ext_in(["●"])
@@ -39,19 +39,19 @@ flowchart LR
   subgraph p_cam_jardin["<b>Salon jardin</b><br/>RLC-810A<br/>port 7"]
     n_cam_jardin_in(["●"])
   end
-  subgraph p_cam_toit["<b>Volière toit</b><br/>RLC-810A<br/>port 8"]
+  subgraph p_cam_toit["<b>Volière toit</b><br/>RLC-810A<br/>switch 2 · port 2"]
     n_cam_toit_in(["●"])
   end
-  subgraph p_cam_potager["<b>Potager</b><br/>RLC-811A zoom<br/>switch 2"]
+  subgraph p_cam_potager["<b>Potager</b><br/>RLC-811A zoom<br/>switch 2 · port 3"]
     n_cam_potager_in(["●"])
   end
-  subgraph p_cam_pinv["<b>Pommier inv.</b><br/>RLC-810A<br/>switch 2"]
+  subgraph p_cam_pinv["<b>Pommier inv.</b><br/>RLC-810A<br/>switch 1 · port 6"]
     n_cam_pinv_in(["●"])
   end
-  subgraph p_cam_pommier["<b>Pommier</b><br/>RLC-811A zoom<br/>switch 2"]
+  subgraph p_cam_pommier["<b>Pommier</b><br/>RLC-811A zoom<br/>switch 1 · port 5"]
     n_cam_pommier_in(["●"])
   end
-  subgraph p_cam_portail["<b>Portail</b><br/>RLC-811A zoom<br/>switch 2"]
+  subgraph p_cam_portail["<b>Portail</b><br/>RLC-811A zoom<br/>switch 2 · port 4"]
     n_cam_portail_in(["●"])
   end
   n_box_mini ---|"Box → mini PC (RJ45)"| n_mini_box
@@ -60,13 +60,13 @@ flowchart LR
   n_sw1_p3 ---|"Port 3 → volière extérieur (PoE)"| n_cam_ext_in
   n_sw1_p4 ---|"Port 4 → volière intérieur (PoE)"| n_cam_int_in
   n_sw1_p7 ---|"Port 7 → salon de jardin (PoE)"| n_cam_jardin_in
-  n_sw1_p8 ---|"Port 8 → volière toit (PoE)"| n_cam_toit_in
-  n_sw2_a ---|"Switch 2 → potager (PoE)"| n_cam_potager_in
-  n_sw2_b ---|"Switch 2 → pommier inversé (PoE)"| n_cam_pinv_in
-  n_sw2_c ---|"Switch 2 → pommier (PoE)"| n_cam_pommier_in
-  n_sw2_d ---|"Switch 2 → portail (PoE)"| n_cam_portail_in
+  n_sw2_p2 ---|"Switch 2, port 2 → volière toit (PoE)"| n_cam_toit_in
+  n_sw2_p3 ---|"Switch 2, port 3 → potager (PoE)"| n_cam_potager_in
+  n_sw1_p6 ---|"Port 6 → pommier inversé (PoE)"| n_cam_pinv_in
+  n_sw1_p5 ---|"Port 5 → pommier (PoE)"| n_cam_pommier_in
+  n_sw2_p4 ---|"Switch 2, port 4 → portail (PoE)"| n_cam_portail_in
   classDef pin fill:#fff,stroke:#555,color:#000
-  class n_box_sw1,n_box_sw2,n_box_mini,n_mini_box,n_sw1_up,n_sw2_up,n_sw1_p3,n_sw1_p4,n_sw1_p7,n_sw1_p8,n_sw2_a,n_sw2_b,n_sw2_c,n_sw2_d,n_cam_ext_in,n_cam_int_in,n_cam_jardin_in,n_cam_toit_in,n_cam_potager_in,n_cam_pinv_in,n_cam_pommier_in,n_cam_portail_in pin
+  class n_box_sw1,n_box_sw2,n_box_mini,n_mini_box,n_sw1_up,n_sw2_up,n_sw1_p3,n_sw1_p4,n_sw1_p5,n_sw1_p6,n_sw1_p7,n_sw2_p2,n_sw2_p3,n_sw2_p4,n_cam_ext_in,n_cam_int_in,n_cam_jardin_in,n_cam_toit_in,n_cam_potager_in,n_cam_pinv_in,n_cam_pommier_in,n_cam_portail_in pin
 ```
 
 - Un câble RJ45 par caméra : les images et le courant (PoE)
@@ -75,7 +75,7 @@ flowchart LR
 - **Freebox** (`192.168.1.254`) : internet, Wi-Fi, VPN. Le mini PC et les deux switchs y sont branchés en RJ45.
 - **Mini PC** (ACEMAGIC K1, `mini.local`) : la pile de la maison (enregistreur, House Sync, House API). Il lit les caméras par le réseau et commande le PoE des switchs.
 - **Switch PoE 1** : TP-Link ES208GP, `192.168.1.33`, 8 ports dont les ports PoE alimentent les caméras.
-- **Switch PoE 2** : même modèle, `192.168.1.143`, pour les quatre caméras suivantes.
+- **Switch PoE 2** : même modèle, `192.168.1.143`, pour `voliere-toit`, `potager` et `portail`.
 
 ## Les caméras et leurs ports
 
@@ -84,13 +84,13 @@ flowchart LR
 | voliere-exterieur | Reolink RLC-810A | 1 | 3 |
 | voliere-interieur | Reolink RLC-810A | 1 | 4 |
 | salon-de-jardin | Reolink RLC-810A | 1 | 7 |
-| voliere-toit | Reolink RLC-810A | 1 | 8 |
-| potager | Reolink RLC-811A (zoom optique) | 2 | dans `SWITCH2_PORTS` |
-| pommier-inverse | Reolink RLC-810A | 2 | dans `SWITCH2_PORTS` |
-| pommier | Reolink RLC-811A (zoom optique) | 2 | dans `SWITCH2_PORTS` |
-| portail | Reolink RLC-811A (zoom optique) | 2 | dans `SWITCH2_PORTS` |
+| voliere-toit | Reolink RLC-810A | 2 | 2 |
+| potager | Reolink RLC-811A (zoom optique) | 2 | 3 |
+| pommier-inverse | Reolink RLC-810A | 1 | 6 |
+| pommier | Reolink RLC-811A (zoom optique) | 1 | 5 |
+| portail | Reolink RLC-811A (zoom optique) | 2 | 4 |
 
-Les ports du switch 1 sont ceux de la configuration par défaut (`SWITCH_PORTS`). Ceux du switch 2 se règlent dans la configuration du mini PC (`SWITCH2_PORTS`, sous la forme `caméra:port`) : la page [Caméras et PoE](../../2-cameras/cameras-poe/README.md) les montre. Si une caméra change de port, il faut changer ce réglage aussi, sinon la WebApp coupe le mauvais port.
+Les ports se règlent dans la configuration du mini PC (`SWITCH_PORTS` pour le switch 1, `SWITCH2_PORTS` pour le switch 2, sous la forme `caméra:port`) : la page [Caméras et PoE](../../2-cameras/cameras-poe/README.md) les montre. Si une caméra change de port, il faut changer ce réglage aussi, sinon la WebApp coupe le mauvais port.
 
 ## L’alimentation
 

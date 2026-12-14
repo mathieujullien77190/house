@@ -55,7 +55,7 @@ Un interrupteur de l'onglet Volière, « Protection : éteindre le chauffage si 
 
 ## Le journal et le coût
 
-Chaque allumage commandé par House est noté dans la table **`heating_log`** de House Sync : heure, origine (« auto » ou « manuel »), durée, température, coût. L'en-tête de la table affiche les sommes ; House Sync en tire aussi l'énergie et le coût du chauffage. Voir [Base](../../4-applications/house-sync/sync-base/README.md).
+Chaque allumage commandé par House est noté dans la table **`heating_log`** de House Sync : heure, origine (« auto » ou « manuel »), durée, température. L'en-tête de la table affiche le temps total ; House Sync en tire aussi l'énergie et le coût du chauffage. Voir [Base](../../4-applications/house-sync/sync-base/README.md).
 
 Le coût est **calculé à l'allumage et figé** :
 

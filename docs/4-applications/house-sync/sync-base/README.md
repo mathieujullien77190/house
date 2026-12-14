@@ -19,6 +19,7 @@ Au-dessus des lignes, selon la table :
 - **Caméra** (« Toutes » ou une caméra) et **Date** : `events`, `snapshots`, `merges`, `claude_scans`, `feeder_motion`.
 - **Matériel Hue** (une lampe ou un détecteur) et **Date** : `hue_events`.
 - Un nom d'appareil et **Date** : `box_connections`.
+- Une porte ou une fenêtre et **Date** : `opening_log`.
 - **Date** seule : `heating_log`, `shutter_log`, `temperature_log`.
 - « Effacer les filtres » remet tout à zéro. Chaque choix relance la recherche sur toute la table, pas seulement la page affichée.
 
@@ -51,8 +52,9 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 | `merges` | les clips **absorbés** par une fusion (clips qui se chevauchent, réunis 30 minutes après) : l'identifiant du clip absorbé et celui du clip qui reste, la caméra, le début et la fin de l'absorbé, l'heure de la fusion. Le clip absorbé n'est plus dans `events` ni dans la WebApp ; l'API s'en sert pour la catégorie du clip fusionné |
 | `claude_scans` | le journal des analyses de Claude : une ligne par clip regardé, avec l'heure où il l'a regardé (`scanned_at`), la caméra, le début du clip (`clip_started_at`) et le résultat : `positive` (il a vu quelque chose, `kind` dit quoi : `person`, `bird`, `cat`, `animal`, `other`), `negative` (rien) ou `doubt` (doute) ; `note` et `model` en complément. Les plus récentes d'abord, jamais effacée par le ménage |
 | `settings` | les réglages de chaque caméra (ceux de l'onglet [Réglages](../sync-reglages/README.md)) |
-| `heating_log` | chaque activation du chauffage de la volière : début, origine, minutes, température, coût, et `watts` : la puissance mesurée par la prise toutes les 10 secondes pendant la chauffe. Un clic sur la ligne dessine la courbe de cette chauffe, avec sa moyenne, son minimum et son maximum ; cette courbe se zoome au doigt comme le graphique de l'onglet Consommation |
+| `heating_log` | chaque activation du chauffage de la volière : début, origine, minutes, température, et `watts` : la puissance mesurée par la prise toutes les 10 secondes pendant la chauffe. Un clic sur la ligne dessine la courbe de cette chauffe, avec sa moyenne, son minimum et son maximum ; cette courbe se zoome au doigt comme le graphique de l'onglet Consommation |
 | `shutter_log` | chaque ordre de volet : heure, volet, ordre, réussi ou non (`ok` à 0 : l'ESP32 ne répondait pas) |
+| `opening_log` | chaque ouverture et fermeture d'une porte ou d'une fenêtre : heure, nom, ouvert (`open` à 1) ou fermé (0), pile, et `away` à 1 si c'était pendant une absence |
 | `box_connections` | chaque connexion et déconnexion d'un appareil sur la Freebox |
 | `camera_energy` | énergie des caméras, une ligne par caméra et par heure (heures creuses, pleines, coût) |
 | `lamp_energy` | la même chose pour chaque lampe Hue |
@@ -67,7 +69,7 @@ Pour les tables de consommation (`camera_energy`, `lamp_energy`, `machine_energy
 
 ### Le chauffage : les sommes
 
-L'en-tête de `heating_log` ajoute le total : « · activé 2 h 05 · 0,53 € ». Table repliée : le total de toute la table ; dépliée : celui du filtre choisi.
+L'en-tête de `heating_log` ajoute le total : « · activé 2 h 05 ». Table repliée : le total de toute la table ; dépliée : celui du filtre choisi.
 
 Les températures se lisent en courbes sur le [graphique de consommation](../sync-consommation/README.md).
 

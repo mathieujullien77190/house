@@ -12,7 +12,9 @@ flowchart LR
     b_cam1["<b>voliere-exterieur</b><br/>RLC-810A · port 3"]
     b_cam2["<b>voliere-interieur</b><br/>RLC-810A · port 4"]
     b_cam3["<b>salon-de-jardin</b><br/>RLC-810A · port 7"]
-    b_cams2["<b>Switch 2</b><br/>voliere-toit<br/>potager · portail<br/>pommier (RLC-811A, zoom)<br/>potager : RLC-811A aussi<br/>pommier-inverse<br/>ports : SWITCH2_PORTS"]
+    b_cam4["<b>pommier</b><br/>RLC-811A zoom · port 5"]
+    b_cam5["<b>pommier-inverse</b><br/>RLC-810A · port 6"]
+    b_cams2["<b>Switch 2</b><br/>voliere-toit · port 2<br/>potager · port 3<br/>portail · port 4"]
   end
   subgraph p_pc["Mini PC"]
     b_mini["<b>Mini PC · Docker Compose</b><br/>ACEMAGIC K1 · Ryzen 5 7530U · 16 Go<br/>SSD 1 To : système, Docker, clips<br/>192.168.1.139 · mini.local"]
@@ -31,6 +33,8 @@ flowchart LR
   b_cam1 <-->|"PoE (courant et réseau)"| b_switch1
   b_cam2 <-->|"PoE (courant et réseau)"| b_switch1
   b_cam3 <-->|"PoE (courant et réseau)"| b_switch1
+  b_cam4 <-->|"PoE (courant et réseau)"| b_switch1
+  b_cam5 <-->|"PoE (courant et réseau)"| b_switch1
   b_cams2 <-->|"PoE (courant et réseau)"| b_switch2
   b_switch1 <-->|"RJ45"| b_mini
   b_switch1 <-->|"RJ45 · switch 1 vers la box"| b_box
@@ -44,7 +48,7 @@ flowchart LR
   classDef dashed fill:#f3f3f3,stroke:#777,stroke-dasharray:4 3,color:#000
   classDef plain fill:#fff,stroke:#555,color:#000
   class b_internet dashed
-  class b_cam1,b_cam2,b_cam3,b_cams2,b_switch1,b_switch2,b_mini,b_pc,b_box,b_devices,b_remote plain
+  class b_cam1,b_cam2,b_cam3,b_cam4,b_cam5,b_cams2,b_switch1,b_switch2,b_mini,b_pc,b_box,b_devices,b_remote plain
   classDef note fill:#fff,stroke:#bbb,color:#444,stroke-dasharray:2 2
   class n_pc,n_outside note
 ```
@@ -56,8 +60,8 @@ Le principe : les caméras n'ont qu'un câble réseau chacune. Le **switch PoE**
 | Matériel | Modèle | Rôle | Où |
 |---|---|---|---|
 | Mini PC | ACEMAGIC K1 : Ryzen 5 7530U (6 cœurs, 15 W), 16 Go, SSD M.2 1 To, Ubuntu Server | Fait tourner toute la pile Docker ; garde clips, images et base sur son SSD | Rez-de-chaussée, à côté de la box |
-| Switch PoE n° 1 | TP-Link ES208GP, 8 ports Gigabit PoE+, budget 64 W | Alimente et relie les caméras de la volière ; PoE coupable port par port | À côté du mini PC |
-| Switch PoE n° 2 | TP-Link ES208GP (même modèle), page d'administration en HTTPS | Alimente les caméras du jardin et `voliere-toit` | Relié au premier |
+| Switch PoE n° 1 | TP-Link ES208GP, 8 ports Gigabit PoE+, budget 64 W | Alimente et relie les caméras de la volière, du salon de jardin et du pommier ; PoE coupable port par port | À côté du mini PC |
+| Switch PoE n° 2 | TP-Link ES208GP (même modèle), page d'administration en HTTPS | Alimente `voliere-toit`, `potager` et `portail` | Relié au premier |
 | Box | Freebox | Internet, WiFi, DHCP, serveur VPN WireGuard | Rez-de-chaussée |
 | Câble réseau | deleyCON Cat6 extérieur, 100 m, cuivre rigide | Câbles des caméras du jardin | Jardin |
 
@@ -71,8 +75,8 @@ Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi 
 | `voliere-exterieur` | RLC-810A | La volière de l'extérieur ; posée de côté (image en portrait) | Switch 1, port 3 |
 | `salon-de-jardin` | RLC-810A | Le salon de jardin, à côté de la cage | Switch 1, port 7 |
 | `voliere-toit` | RLC-810A | La volière vue du toit | Switch 2, port 2 |
-| `pommier` | RLC-811A, zoom optique ×5 | Le pommier ; zoom en service | Switch 2 |
-| `pommier-inverse` | RLC-810A | Le pommier dans l'autre sens ; tournée dans ses réglages (portrait droit) | Switch 2 |
+| `pommier` | RLC-811A, zoom optique ×5 | Le pommier ; zoom en service | Switch 1, port 5 |
+| `pommier-inverse` | RLC-810A | Le pommier dans l'autre sens ; tournée dans ses réglages (portrait droit) | Switch 1, port 6 |
 | `potager` | RLC-811A, zoom optique ×5 | Le potager | Switch 2, port 3 |
 | `portail` | RLC-811A, zoom optique ×5 | Le portail | Switch 2, port 4 |
 
@@ -86,7 +90,7 @@ Huit caméras Reolink sont prévues, toutes en PoE et en 4K. Leur nom est aussi 
 
 | Matériel | Modèle | Rôle |
 |---|---|---|
-| Pont Philips Hue | Pont Hue (Zigbee) | Commande les lampes Hue et lit les détecteurs de mouvement (`motion interieur` dans la volière, `motion exterieur` dehors sous la fenêtre du PC : mouvement, température, luminosité) |
+| Pont Philips Hue | Pont Hue (Zigbee) | Commande les lampes Hue et lit les détecteurs de mouvement (`motion interieur` dans la volière, température, luminosité) |
 | ESP32 + CC1101 | ESP32 (CP2102) et module radio 433 MHz, firmware ESPSomfy-RTS | Se fait passer pour une télécommande Somfy RTS : volet de la cuisine |
 | Boîte à servos | 2e ESP32 + carte PCA9685 + 9 servos Miuzei MF90 + bloc 5 V 3 A | Appuie sur les touches des télécommandes Nice des volets salon, PC et porte |
 | Télécommandes Nice | NiceWay WM001G, 433,92 MHz, code tournant | Les télécommandes murales des trois volets Nice (non copiables par radio) |

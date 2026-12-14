@@ -22,7 +22,7 @@ House range les lampes en **zones** fixes. Une lampe du pont qui n'est dans aucu
 | Cuisine | 4 | |
 | Entrée | 1 | |
 | Sas (« Sas ») | 1 | |
-| Dehors (« Entrée dehors ») | 1 | motion exterieur |
+| Dehors (« Entrée dehors ») | 1 | aucun |
 | SdB | 7 | motion sdb |
 | Couloir | 1 | |
 
@@ -35,11 +35,15 @@ Soit 20 lampes. « Tout allumer » et « Tout éteindre » ne touchent jamais la
 Trois détecteurs Hue donnent mouvement, température, luminosité et état de la pile :
 
 - **motion interieur** (dans la cage) : il commande la lumière de la volière la nuit, sert de thermomètre au [chauffage de la volière](../chauffage/README.md) et peut couper le chauffage s'il voit un mouvement.
-- **motion exterieur** (dehors, sous la fenêtre du PC) : la nuit, il allume la lampe de dehors et celle du sas.
-- **Portail, portillon et portes d'entrée** (détecteurs d'ouverture, une fois la clé Zigbee branchée) : la nuit, les ouvrir allume comme le détecteur de dehors.
+- **Portes et portails** (détecteurs d'ouverture), la nuit seulement :
+  - **porte d'entrée** ouverte : les lampes « Entrée dehors » et « Entrée » et le projecteur (pas le sas) ; refermée, tout s'éteint **2 minutes** après (la lampe « Entrée » déjà allumée à la main reste allumée) ;
+  - **porte du sas** ouverte : la lampe du sas seule ; refermée, elle s'éteint 2 minutes après ;
+  - **portillon** ouvert : « Entrée dehors » et le projecteur ; refermé, ils s'éteignent 2 minutes après ;
+  - **portail** ouvert : « Entrée dehors » et le projecteur, pendant 10 minutes ; **refermé** (même en partant), « Entrée dehors » et le projecteur s'allument encore **2 minutes**, puis tout s'éteint.
+  - Tant que la porte d'entrée, le portillon ou le portail reste **ouvert**, la lampe « Entrée dehors » reste allumée (pas le projecteur).
 - **motion sdb** (salle de bain) : allume la SdB, et l'éteint après 10 minutes sans mouvement.
 
-Leurs températures s'affichent aussi sur le direct des caméras de la volière (voliere-interieur avec motion interieur ; voliere-exterieur avec motion exterieur, qui donne la température du dehors près de la maison) et sont relevées chaque heure par House Sync.
+Leurs températures s'affichent aussi sur le direct des caméras de la volière (voliere-interieur avec motion interieur) et sont relevées chaque heure par House Sync.
 
 ## Les automatismes
 
@@ -65,8 +69,8 @@ Deux sortes : les **règles du pont** (réglées dans l'appli Hue, House les lit
 
 La nuit, ce même détecteur allume aussi le **projecteur de la caméra « pommier »** (c'est House qui le fait, pas le pont). Son extinction est laissée à la caméra : House ne l'éteint jamais.
 
-- La lampe de dehors et celle du sas s'éteignent **10 minutes** après avoir été allumées, **quelle que soit la façon**. La nuit, un nouveau mouvement relance les 10 minutes. C'est House qui compte, pas le pont.
-- **Night club** (onglet Automatisations) : **juste une couleur**. Activé, la lampe de dehors est **rose** quand elle s'allume (à la main ou par le détecteur) ; il ne l'allume pas, et elle s'éteint au bout de 10 minutes comme d'habitude. Coupé, elle redevient blanche (si elle avait gardé le rose, elle clignote une fois). Le sas n'est pas concerné.
+- La lampe de dehors et celle du sas s'éteignent **10 minutes** après avoir été allumées, **quelle que soit la façon**. C'est House qui compte, pas le pont.
+- **Night club** (onglet Automatisations) : **juste une couleur**. Activé, la lampe de dehors est **rose** quand elle s'allume (à la main ou par une porte) ; il ne l'allume pas, et elle s'éteint au bout de 10 minutes comme d'habitude. Coupé, elle redevient blanche (si elle avait gardé le rose, elle clignote une fois). Le sas n'est pas concerné.
 - Ces règles ne sont pas des interrupteurs de l'onglet Automatisations.
 
 - La règle « Eteind tout" (extinction de toutes les pièces à 10:00) a été supprimée le 12 décembre 2026, à ta demande : plus aucune extinction automatique à 10 h pour les pièces de la maison.

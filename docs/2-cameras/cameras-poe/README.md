@@ -24,8 +24,8 @@ Les caméras n'ont pas d'interrupteur : elles sont alimentées par leur câble r
 
 | Switch | Adresse | Caméras (port) |
 |---|---|---|
-| ES208GP n° 1 | `192.168.1.33` (page web en HTTP) | `voliere-exterieur` (3), `voliere-interieur` (4), `salon-de-jardin` (7) |
-| ES208GP n° 2 | `192.168.1.143` (page web en HTTPS) | `voliere-toit` (2), `potager` (3), `portail` (4), et les caméras du pommier |
+| ES208GP n° 1 | `192.168.1.33` (page web en HTTP) | `voliere-exterieur` (3), `voliere-interieur` (4), `salon-de-jardin` (7), `pommier` (5), `pommier-inverse` (6) |
+| ES208GP n° 2 | `192.168.1.143` (page web en HTTPS) | `voliere-toit` (2), `potager` (3), `portail` (4) |
 
 - Chaque switch a **8 ports PoE+** et un budget de **64 W**. Une RLC-810A consomme environ 5 W, une RLC-811A environ 7 W.
 - La liste caméra → port est dans le `.env` du mini PC (`SWITCH_PORTS` pour le switch 1, `SWITCH2_PORTS` pour le switch 2). Une caméra branchée sur un port qui n'est pas listé apparaît **sans mesure** et ne se pilote pas.

@@ -38,8 +38,17 @@ Toutes les adresses du réseau de la maison, et ce qui est ouvert sur chacune.
 | `192.168.1.6` | Clim salon | 80 |
 | `192.168.1.97` | Télé : Chromecast (« chromecast ») | 8009 |
 | `192.168.1.31` | Caméra du salon, ESP32-S3 (`camera-salon.local`) | 80, 81 |
+| `192.168.1.171` | Caméra Reolink salon-de-jardin | 554 |
+| `192.168.1.80` | Caméra Reolink potager | 554 |
+| `192.168.1.195` | Caméra Reolink portail | 554 |
+| `192.168.1.63` | Téléphone posé sur la table ronde (Core-M6) | — |
+| `192.168.1.67` | Enceinte Google Home Mini (alarmes) | 8009 |
+| `192.168.1.47` | Freebox Player POP (box de la télé) | — |
+| `192.168.1.113` | Répéteur WiFi | — |
+| `192.168.1.186` | Répéteur WiFi du relais de chauffage | — |
+| `192.168.1.66` | PC fixe | — |
+| `192.168.1.72` | PC portable | — |
 
-- Les adresses de `salon-de-jardin`, `potager` et `portail` ne sont pas notées ici : elles sont dans le fichier `.env` du mini PC (variables `CAMERA3_IP`, `CAMERA5_IP`, `CAMERA8_IP`).
 - Les comptes des appareils (caméras, switchs) sont dans le `.env` du mini PC, jamais dans la doc.
 
 > Une adresse change ? Mets à jour son bail statique dans la Freebox, puis la variable correspondante du `.env` du mini PC. Pour le mini PC lui-même : `CERT_HOSTS` doit contenir sa nouvelle adresse (le certificat HTTPS est refait au démarrage suivant). Le tableau « Adresses IP de la maison » de l'onglet [Machine](../../4-applications/house-sync/sync-machine/README.md) est écrit à la main : à tenir à jour aussi.

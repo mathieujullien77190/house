@@ -17,7 +17,7 @@ Quatre éléments, juste au-dessus de la vue 3D :
 - **Éteindre toutes les lumières** : éteint toutes les lampes allumées de la maison **sauf celles de la volière** (les perruches ne sont jamais touchées). Un texte dit combien de lumières ont été éteintes (« Aucune lumière allumée » s'il n'y en avait pas).
 - **Je pars / Je reviens** : le même bouton que dans l'onglet Automatisations. « Je pars » éteint les lumières et les clims allumées (sauf la volière) en gardant ce qui était allumé ; « Je reviens » remet l'état d'avant le départ. Une fois parti, le bouton affiche « Je reviens » et se colore.
 - **État : présent / absent / vacances** : une pastille qui dit où en est la maison. « Vacances » si le mode vacances est actif, sinon « absent » après un « Je pars », sinon « présent ». Le mode vacances se règle dans l'onglet Automatisations.
-- **Intrusion** : bouton rouge à **deux clics**. Elle peut aussi partir toute seule sur un mouvement de la caméra du salon (réglage **Détection d'intrusion** sur Sirène ou Muet, groupe Absence de l'onglet Automatisations), ou quand une porte ou une fenêtre s'ouvre pendant une absence (voir « Ouvertures » plus bas). Le premier clic demande « Confirmer : alarme et lumières ? » (avec un bouton Annuler), le second lance l'alarme d'intrusion sur la Google Home, en boucle, et **allume à fond toutes les lampes** de la maison **sauf celles de la volière** : les lampes en couleur passent au **rouge**, les autres en blanc clair. Pas de clignotement. Le **projecteur de la caméra du pommier** s'allume aussi (seulement s'il était éteint), pas les autres projecteurs. L'alarme et les lampes démarrent chacune de leur côté : une Google Home débranchée peut mettre longtemps à répondre, les lampes ne l'attendent pas. Le bouton devient alors « Arrêter l'intrusion » : un clic coupe l'alarme et remet chaque lampe comme elle était et éteint le projecteur du pommier. Au bout de 20 minutes, tout s'arrête tout seul.
+- **Intrusion** : bouton rouge à **deux clics**. Elle peut aussi partir toute seule sur un mouvement de la caméra du salon (réglage **Détection d'intrusion** sur Sirène ou Muet, groupe Absence de l'onglet Automatisations), ou quand une porte ou une fenêtre s'ouvre pendant une absence (voir « Ouvertures » plus bas). En vue Matrix, un détecteur est **bleu ciel** quand c'est ouvert, comme un volet, et blanc sinon. Le premier clic demande « Confirmer : alarme et lumières ? » (avec un bouton Annuler), le second lance l'alarme d'intrusion sur la Google Home, en boucle, et **allume à fond toutes les lampes** de la maison **sauf celles de la volière** : les lampes en couleur passent au **rouge**, les autres en blanc clair. Pas de clignotement. Le **projecteur de la caméra du pommier** s'allume aussi (seulement s'il était éteint), pas les autres projecteurs. L'alarme et les lampes démarrent chacune de leur côté : une Google Home débranchée peut mettre longtemps à répondre, les lampes ne l'attendent pas. Le bouton devient alors « Arrêter l'intrusion » : un clic coupe l'alarme et remet chaque lampe comme elle était et éteint le projecteur du pommier. Au bout de 20 minutes, tout s'arrête tout seul.
 
 ## Les boutons dans la scène
 
@@ -63,7 +63,8 @@ Dans cet ordre de priorité, quand plusieurs choses sont sous le pointeur :
 5. **Une caméra** (la plus proche de l'œil ; cachée par un mur, un meuble ou un arbre, elle ne se clique pas : tourner la vue) : ouvre l'onglet Caméras sur sa page ([page d'une caméra](../webapp-camera/README.md)).
 6. **Le radiateur de la cage** : commande la prise du chauffage de la volière (voir [Chauffage](../../../3-maison/chauffage/README.md)).
 7. **Un écran** (télé, écrans du bureau) : y montre ce que voit une caméra de la scène, la suivante à chaque clic.
-8. **Une fenêtre à volet** : donne l'ordre contraire du dernier (monter s'il était descendu, descendre s'il était monté). Le volet s'anime pendant 15 s.
+
+Les volets ne se cliquent pas dans la scène : ils se commandent depuis l'onglet [Volet](../webapp-volet/README.md).
 
 ### Les traits (vue Matrix)
 
@@ -82,7 +83,7 @@ Le **groupe extérieur de la pompe à chaleur** (le caisson blanc dehors, contre
 
 Le Player n’a pas de trait depuis la box : il est branché par câble. Les traits disparaissent en quittant la vue Matrix.
 
-Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, le frigo, le PC fixe, la Google Home, le portable, le téléphone et le répéteur WiFi), **Zigbee** (le pont Hue vers les lampes et vers le détecteur de dehors, sous la fenêtre du PC), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
+Sur chaque trait, une **petite icône** dit le type de liaison : **WiFi** (la box vers les clims, les cartes, le radiateur, le frigo, le PC fixe, la Google Home, le portable, le téléphone et le répéteur WiFi), **Zigbee** (le pont Hue vers les lampes, la clé Zigbee vers les détecteurs d’ouverture), **roue crantée** (les cartes ESP32 vers leurs volets : la carte Somfy par radio, la carte des servos ; ce n’est pas du WiFi), **HDMI** (la box de la télé vers la télé) et **RJ45** (les câbles dessinés, par exemple celui de la box à la box de la télé).
 
 Le **frigo** (cuisine) est en blanc en vue Matrix, ainsi que le **PC fixe et les deux écrans** du bureau.
 
@@ -145,10 +146,10 @@ Les objets ne sont plus que leurs arêtes : vertes sur fond noir en thème sombr
 | Volet | **violet** fermé (au moins à moitié), **bleu ciel** ouvert |
 | Clim | trois cercles **verts** en marche, **orange** éteinte, **rouges** injoignable |
 | Radiateur de la cage | cercles **verts** en marche, **rouges** à l'arrêt |
-| Températures | au-dessus de chaque clim, aux détecteurs Hue (salle de bain, cage, et dehors sous la fenêtre du PC) et au-dessus du groupe extérieur de la pompe à chaleur (la température du dehors qu’il mesure, par pas de 0,5 °C) : pour une clim, en **vert** si elle tourne, **orange** si elle est éteinte, **rouge** si elle est injoignable ; **orange** aussi pour une simple mesure des détecteurs Hue ; « – » si inconnue |
+| Températures | au-dessus de chaque clim, aux détecteurs Hue (salle de bain et cage) et au-dessus du groupe extérieur de la pompe à chaleur (la température du dehors qu’il mesure, par pas de 0,5 °C) : pour une clim, en **vert** si elle tourne, **orange** si elle est éteinte, **rouge** si elle est injoignable ; **orange** aussi pour une simple mesure des détecteurs Hue ; « – » si inconnue |
 | Signal WiFi | trois barres (pour les clims, **vertes** si elle est allumée, **orange** éteinte, **rouges** injoignable ; pour les autres, la couleur du signal) au-dessus des clims, du radiateur de la cage, de la télé du salon (Freebox Player) et des **deux cartes ESP32 posées sous le bureau, sur la tablette du pied de droite** (celle des volets et celle des servos, en blanc en vue Matrix ; grises si la box les voit sans signal, absentes si elle ne les voit pas) : **3 vertes** bon signal (−60 dBm ou mieux), **2 orange** moyen (jusqu'à −72 dBm), **1 rouge** faible, **grises** inconnu |
 
-À chaque fenêtre et aux deux portes d’entrée (à l’intérieur), à la porte intérieure de la volière, au portail, au portillon et à la porte du garage, un petit boîtier gris et son aimant montrent la place d’un **détecteur d’ouverture** (voir « Ouvertures » plus bas). La clé Zigbee qui les lit est dessinée tout en haut de la bibliothèque ; en vue Matrix, la liaison **Capteurs** (bouton ⇄) tire un trait blanc de la clé à chacun d’eux.
+À chaque fenêtre et aux deux portes d’entrée (à l’intérieur), à la porte de la volière (côté intérieur), au portail et au portillon, un petit boîtier gris et son aimant montrent la place d’un **détecteur d’ouverture** (voir « Ouvertures » plus bas). La clé Zigbee qui les lit est dessinée tout en haut de la bibliothèque ; en vue Matrix, la liaison **Capteurs** (bouton ⇄) tire un trait blanc de la clé à chacun d’eux.
 
 Les étiquettes et les barres se voient à travers les murs. Les oiseaux du jardin ne sont pas montrés en vue Matrix.
 
@@ -160,21 +161,14 @@ La scène n'est redessinée que quand quelque chose change, et jamais quand elle
 
 ## Ouvertures (détecteurs de porte et de fenêtre)
 
-Sous la vue 3D, le bandeau « Ouvertures » se déplie. Il liste chaque porte et fenêtre, déjà nommée, avec son état (« Ouvert », « Fermé », pile) ou « non associé ».
-
-| Bouton | Effet |
-|---|---|
-| Associer | La maison attend un capteur (4 minutes) : retirez sa languette ou maintenez son bouton 5 secondes. Il prend le nom de la ligne. |
-| Annuler | Arrête l'attente. |
-
 Pendant une absence (« Je pars » ou mode vacances), une porte ou une fenêtre qui s'ouvre :
 
 - **déclenche l'intrusion** (alarme sur l'enceinte, lampes, projecteur), comme le bouton « Intrusion » ; on l'arrête avec ce même bouton. En rentrant à pied sans avoir touché « Je reviens », l'ouverture du portillon la déclenche aussi ;
 - envoie un message dans la discussion et sur Telegram ;
-- affiche un triangle rouge sur elle dans la vue 3D, tant qu'elle reste ouverte ;
+- affiche un triangle rouge sur elle dans la vue 3D, jusqu'au retour, même refermée ;
 - passe son nom en rouge dans la liste.
 
-La nuit, ouvrir le **portail**, le **portillon** ou l'une des **deux portes d'entrée** allume la lampe de dehors (rose en night club), celle du sas et le projecteur pendant 10 minutes, comme le détecteur de mouvement de dehors.
+La nuit, ouvrir une porte d'entrée, le portail ou le portillon allume des lampes ; refermer une porte ou le portillon les éteint 2 minutes après (détail dans [Lumières](../../../3-maison/lumieres/README.md)).
 
 Tant que la clé Zigbee n'est pas branchée au mini PC, le bandeau indique « Clé Zigbee absente ».
 

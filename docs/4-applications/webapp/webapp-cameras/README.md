@@ -33,7 +33,7 @@ En bas à gauche du direct, selon la caméra. Un toucher sur un indicateur ouvre
 
 | Indicateur | Sens |
 |---|---|
-| Bloc de température (« 9,5° ») | la température du détecteur Hue de la caméra : « motion exterieur » pour `voliere-exterieur`, « motion interieur » pour `voliere-interieur` ; infobulle « Température 9,5 °C » |
+| Bloc de température (« 9,5° ») | la température du détecteur Hue de la caméra : « motion interieur », sur `voliere-interieur` seulement ; infobulle « Température 9,5 °C » |
 | 🌧️ | mode pluie actif : il pleut, la détection de mouvement est coupée, une image est gardée toutes les 5 s |
 | ☔ | forte pluie, même effet |
 | 🌫️ | mode brouillard actif (la nuit) : détection coupée, une image toutes les 5 s |

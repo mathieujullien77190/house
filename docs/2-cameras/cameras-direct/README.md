@@ -42,7 +42,7 @@ Des petits indicateurs se posent à gauche de la vidéo. Un clic sur chacun l'ex
 
 | Indicateur | Sens |
 |---|---|
-| Température | Celle du détecteur Hue le plus proche (`voliere-exterieur` : « motion exterieur », `voliere-interieur` : « motion interieur ») |
+| Température | Celle du détecteur Hue le plus proche (`voliere-interieur` seulement : « motion interieur ») |
 | 🏃 | La détection de mouvement tourne vraiment sur cette caméra |
 | 🌧️ / ☔ | Mode pluie actif : il pleut (☔ : pluie forte), pas de clips |
 | 💨 | Mode vent actif : vent de plus de 20 km/h, pas de clips |

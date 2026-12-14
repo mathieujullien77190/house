@@ -33,13 +33,13 @@ Le groupe **Absence** n'a pas d'interrupteur mais **un bouton** qui change de no
 - Les lumières de la volière ne sont jamais éteintes ni rallumées. Aucune automatisation n'est réglée ici : c'est le rôle du mode vacances, que tu peux combiner avec l'absence.
 - Un appareil qui ne répond pas n'empêche pas les autres.
 
-### Départ et retour en voiture
+### Départ en voiture
 
-Dans le groupe **Absence**, un interrupteur **Départ et retour en voiture** (coupé par défaut) active tout seul « Je pars » et « Je reviens » :
+Dans le groupe **Absence**, un interrupteur **Départ en voiture** (coupé par défaut) active tout seul « Je pars » :
 
-- La **caméra du portail** regarde l'allée où ta voiture est garée. Quand la voiture **quitte l'allée**, House active « Je pars » ; quand elle **revient**, « Je reviens ».
+- La **caméra du portail** regarde l'allée où ta voiture est garée. Quand la voiture **quitte l'allée**, House active « Je pars ». Son **retour ne fait rien** : appuie sur « Je reviens » toi-même, **avant d'ouvrir une porte ou le portail**, sinon l'alarme part.
 - Ce n'est pas une IA : House compare chaque 20 secondes la zone pavée de l'image à des images de référence de l'allée vide et de la voiture garée. Une voiture qui passe dans la rue ne déclenche rien, car la rue n'est pas dans la zone regardée.
-- Un changement doit tenir environ une minute avant d'être pris en compte. Le départ n'agit que si tu es « présent », le retour que si tu es « parti ». À l'activation, House apprend d'abord si la voiture est là, sans rien commander.
+- Un changement doit tenir environ une minute avant d'être pris en compte. Le départ n'agit que si tu es « présent ». À l'activation, House apprend d'abord si la voiture est là, sans rien commander.
 - Si la caméra ne répond pas ou si l'image est noire, rien ne change.
 - La ligne dit si la voiture est vue dans l'allée ou absente.
 

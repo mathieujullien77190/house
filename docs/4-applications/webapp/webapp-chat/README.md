@@ -55,7 +55,7 @@ Sur téléphone, un lien ferme la fenêtre pour montrer la page ; sur grand écr
 
 ## Départs et retours
 
-Chaque **départ** et chaque **retour** (bouton « Je pars » / « Je reviens », ou voiture vue par la caméra du portail) ajoute un message : « 🚪 **Départ** · 12/12/2026 15:18 », « 🏠 **Retour** · 12/12/2026 18:02 ».
+Chaque **départ** et chaque **retour** (bouton « Je pars » / « Je reviens » ; le départ aussi quand la caméra du portail voit la voiture partir) ajoute un message : « 🚪 **Départ** · 12/12/2026 15:18 », « 🏠 **Retour** · 12/12/2026 18:02 ».
 
 ## Appareil Wi-Fi bloqué
 

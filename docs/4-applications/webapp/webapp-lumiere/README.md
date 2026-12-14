@@ -94,7 +94,6 @@ Sous les lampes, un cadre **Projecteurs des caméras** : un interrupteur **Oui /
 Sous la grille de certaines zones, une ligne par détecteur :
 
 - **Volière** : le détecteur de la cage, « motion interieur » ;
-- **Dehors** : « motion exterieur », sous la fenêtre du PC ;
 - **SdB** : le détecteur de la salle de bain et du WC, « motion sdb ».
 
 Chaque ligne donne :
