@@ -2,6 +2,7 @@
 // données derrière elle (réglages, vue d'ensemble, tables, clips, machine, Docker, réseau, Hue, fichiers du disque backup).
 import { recordHeating } from './heatingLog.ts'
 import { recordShutter } from './shutterLog.ts'
+import { recordOpening } from './openingLog.ts'
 import { timingSafeEqual } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
@@ -299,8 +300,8 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list' | '
     if (req.method === 'POST' && pathname === '/logout') {
       return sendJson(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(SESSION_COOKIE, '') })
     }
-    // POST /api/journal/heating | shutters | lights : House API envoie chaque activation du chauffage et chaque ordre de volet, que House Sync range dans sa base (seul écrivain des journaux) ; chaque ordre de lampe `{target}` n'est pas rangé : il sert à dire d'où vient le changement vu par le pont. Clé en en-tête (X-House-Key) ou session.
-    if (req.method === 'POST' && (pathname === '/api/journal/heating' || pathname === '/api/journal/shutters' || pathname === '/api/journal/lights')) {
+    // POST /api/journal/heating | shutters | lights | openings : House API envoie chaque activation du chauffage, chaque ordre de volet et chaque ouverture ou fermeture, que House Sync range dans sa base (seul écrivain des journaux) ; chaque ordre de lampe `{target}` n'est pas rangé : il sert à dire d'où vient le changement vu par le pont. Clé en en-tête (X-House-Key) ou session.
+    if (req.method === 'POST' && (pathname === '/api/journal/heating' || pathname === '/api/journal/shutters' || pathname === '/api/journal/lights' || pathname === '/api/journal/openings')) {
       const given = req.headers['x-house-key']
       if (!(typeof given === 'string' && hasValidKey(given)) && !hasSession(sessionOf(req))) return sendJson(res, 401, { error: 'login required' })
       const body = await readJsonObject(req)
@@ -310,7 +311,8 @@ export const createPage = (ctx: Context, deps: { hueLog: Pick<HueLog, 'list' | '
         if (target) hueLog.command(target)
         return sendJson(res, 200, { stored: target !== null })
       }
-      const stored = pathname.endsWith('/heating') ? recordHeating(db, body) : recordShutter(db, body)
+      const record = pathname.endsWith('/heating') ? recordHeating : pathname.endsWith('/openings') ? recordOpening : recordShutter
+      const stored = record(db, body)
       return sendJson(res, 200, { stored })
     }
     // PUT /api/settings : { camera, clips_mode?, orientation?, live_fps?, light_fps?, live_fps_mobile?, light_fps_mobile?, motion_sensitivity?, motion_min_seconds?, rain_mode?, wind_mode?, fog_mode?, … }, derrière la session.

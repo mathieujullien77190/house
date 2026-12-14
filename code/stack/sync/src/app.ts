@@ -28,6 +28,7 @@ import { createDeskEnergy, createFridgeEnergy, createHeatingMeter, createRackEne
 import { createHeatingSamples, HEATING_SAMPLE_MS } from './heatingSamples.ts'
 import { createHeatingLogTable } from './heatingLog.ts'
 import { createShutterLogTable } from './shutterLog.ts'
+import { createOpeningLogTable } from './openingLog.ts'
 import { createHouseStateTable, migrateHouseState } from './houseState.ts'
 import { createBoxTables, createBoxWatcher, migrateBoxFiles, WATCH_INTERVAL_MS } from './boxWatcher.ts'
 import { createSunsetLights } from './sunsetLights.ts'
@@ -63,6 +64,7 @@ export const startApp = async (deps: AppDeps) => {
   db.exec('CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
   createHeatingLogTable(db)
   createShutterLogTable(db)
+  createOpeningLogTable(db)
   createBoxTables(db)
   createHouseStateTable(db)
   const adopted = migrateHouseState(db, config.houseDir, Math.floor(deps.now() / 1000), { servos: config.servosFile })

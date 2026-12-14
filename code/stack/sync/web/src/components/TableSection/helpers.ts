@@ -17,13 +17,12 @@ export const decimalText = (value: number): string => value.toLocaleString('fr-F
 /** Les colonnes dont la valeur est un horodatage, en secondes. */
 export const isTimestamp = (column: string, value: unknown): value is number => typeof value === 'number' && column.endsWith('_at')
 
-/** Les sommes d'une table à totaux (heating_log) en une phrase : « activé 35 min · 0,53 € » ; vide pour les autres tables. */
+/** Les sommes d'une table à totaux (heating_log) en une phrase : « activé 35 min » ; vide pour les autres tables. */
 export const sumsText = (sums: Record<string, number> | undefined): string => {
-  if (!sums || sums.minutes === undefined || sums.cost === undefined) return ''
+  if (!sums || sums.minutes === undefined) return ''
   const hours = Math.floor(sums.minutes / 60)
   const duration = hours > 0 ? `${hours} h ${String(sums.minutes % 60).padStart(2, '0')}` : `${sums.minutes} min`
-  const euros = euroAmount(sums.cost)
-  return ` · activé ${duration} · ${euros} €`
+  return ` · activé ${duration}`
 }
 
 /** Les valeurs d'une liste « 1812, 1807, … » avec leur instant (début + rang × pas), sans celles sous le seuil ; vide si la cellule n'est pas une liste. */

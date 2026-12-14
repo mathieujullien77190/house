@@ -18,6 +18,7 @@ import {
   DETAIL_VALUE_CLASS,
   DERIVED_COLUMNS,
   DETAILS_CLASS,
+  HIDDEN_COLUMNS,
   MAIN_COLUMNS,
   MATCH_ALL,
   MATCH_LABELS,
@@ -91,7 +92,7 @@ const TableSection = ({ table, refreshTick, onOpen }: TableSectionProps) => {
     return typeof source === "number" ? source * derived.factor : null;
   };
   const secondary = main
-    ? table.columns.filter((column) => !main.includes(column))
+    ? table.columns.filter((column) => !main.includes(column) && !HIDDEN_COLUMNS[table.name]?.includes(column))
     : [];
   // La courbe du détail (les puissances d'une chauffe) : seulement si la ligne porte des mesures.
   const curve = CURVE_COLUMNS[table.name];

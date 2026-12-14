@@ -7,9 +7,11 @@ export const MAIN_COLUMNS: Record<string, string[]> = {
   lamp_energy: ['lamp', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   machine_energy: ['device', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
   ac_energy: ['unit', 'hour', 'wh_offpeak', 'wh_peak', 'cost'],
-  heating_log: ['id', 'started_at', 'origin', 'minutes', 'temperature', 'cost'],
+  heating_log: ['id', 'started_at', 'origin', 'minutes', 'temperature'],
   claude_scans: ['scanned_at', 'camera', 'result', 'kind', 'clip_started_at'],
 }
+/** Les colonnes de la base que la page ne montre ni dans la ligne ni dans le détail. */
+export const HIDDEN_COLUMNS: Record<string, string[]> = { heating_log: ['cost'] }
 /** Une colonne calculée à l'affichage, ajoutée à droite de la ligne (absente de la base, donc ni filtrée ni triée) : `ac_energy.cost_estimated` = le coût brut ramené à ce que voit le compteur Linky. */
 export const DERIVED_COLUMNS: Record<string, { name: string; from: string; factor: number }> = {
   ac_energy: { name: 'cost_estimated', from: 'cost', factor: AC_LINKY_RATIO },

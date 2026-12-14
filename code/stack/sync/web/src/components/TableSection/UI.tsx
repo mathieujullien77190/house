@@ -28,6 +28,8 @@ export const renderCell = (column: string, value: Cell, onOpen: (media: Media) =
     )
   }
   if ((column === 'cost' || column === 'cost_estimated') && typeof value === 'number') return euroAmount(value)
+  // `opening_log` : la base garde 1 ou 0, la page dit vrai ou faux.
+  if ((column === 'open' || column === 'away') && [0, 1].includes(Number(value))) return String(Number(value) === 1)
   if (column === 'label') return <span className={BADGE_CLASS}>{value}</span>
   // Le journal des analyses de Claude (`claude_scans`) : le résultat en pastille de couleur, la catégorie vue en icône et en mots.
   if (column === 'result' && typeof value === 'string') return <span className={RESULT_CLASSES[value] ?? BADGE_CLASS}>{RESULT_LABELS[value] ?? value}</span>

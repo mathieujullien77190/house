@@ -3,7 +3,7 @@ import { readdir, stat, statfs } from 'node:fs/promises'
 import type { DatabaseSync } from 'node:sqlite'
 import { cameraOrderSql, compareCameras } from './cameraOrder.ts'
 
-const TABLES = ['claude_scans', 'events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'heating_log', 'shutter_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'ac_energy', 'temperature_log', 'feeder_motion']
+const TABLES = ['claude_scans', 'events', 'last_images', 'live_streams', 'snapshots', 'hue_events', 'merges', 'settings', 'heating_log', 'shutter_log', 'opening_log', 'box_connections', 'camera_energy', 'lamp_energy', 'machine_energy', 'ac_energy', 'temperature_log', 'feeder_motion']
 const MAX_PAGE_SIZE = 100
 
 export interface BackupFile {
@@ -18,7 +18,7 @@ export interface TableSummary {
   count: number
   /** Les filtres que la page propose pour cette table : le choix d'une valeur (caméra, nom du matériel Hue) et la date. */
   filters: { match: 'camera' | 'name' | 'cle' | null; date: boolean }
-  /** Les sommes de la table entière (heating_log : minutes et cost), vides pour les autres. */
+  /** Les sommes de la table entière (heating_log : minutes), vides pour les autres. */
   sums: Record<string, number>
 }
 
@@ -36,13 +36,14 @@ const TABLE_FILTERS: Record<string, TableFilterConfig> = {
   hue_events: { match: 'name', date: 'happened_at' },
   heating_log: { match: null, date: 'started_at' },
   shutter_log: { match: null, date: 'happened_at' },
+  opening_log: { match: 'name', date: 'happened_at' },
   temperature_log: { match: null, date: 'taken_at' },
   feeder_motion: { match: 'camera', date: 'started_at' },
   box_connections: { match: 'name', date: 'happened_at' },
 }
 
-/** Les colonnes dont la page montre la somme (sur toutes les lignes du filtre, pas seulement la page) : heating_log, le temps activé et le coût. */
-const SUMS: Record<string, string[]> = { heating_log: ['minutes', 'cost'] }
+/** Les colonnes dont la page montre la somme (sur toutes les lignes du filtre, pas seulement la page) : heating_log, le temps activé. */
+const SUMS: Record<string, string[]> = { heating_log: ['minutes'] }
 
 /** Les sommes des colonnes que la table totalise (vide pour les autres), sur les lignes du filtre `clause`. */
 const sumsOf = (db: DatabaseSync, name: string, columns: string[], clause = '', args: (string | number)[] = []): Record<string, number> => {

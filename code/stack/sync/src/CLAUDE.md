@@ -94,7 +94,7 @@ Caméra `salon` : carte ESP32-S3 (`../../camera-salon/`, ancienne carte du proje
 
 `house_state` (`houseState.ts`) : un document JSON par clé, écrit par l'API ; reprise unique au démarrage des anciens fichiers de `data/house` et `servos.json` dont la clé manque (un fichier absent ou abîmé ne touche pas la table).
 
-- **Journaux du chauffage et des volets** : l'API envoie chaque activation et chaque ordre à `POST /api/journal/heating` et `/shutters` (et, pour les lampes, `/lights`, voir « Journal des lampes Hue ») ; Sync les range (`cost` **calculé par l'API**, recopié tel quel). Règles : `../../api/src/routes/CLAUDE.md`.
+- **Journaux du chauffage, des volets et des ouvertures** : l'API envoie chaque activation, chaque ordre et chaque ouverture ou fermeture à `POST /api/journal/heating`, `/shutters` et `/openings` (table `opening_log`, `openingLog.ts`) (et, pour les lampes, `/lights`, voir « Journal des lampes Hue ») ; Sync les range (`cost` **calculé par l'API**, recopié tel quel). Règles : `../../api/src/routes/CLAUDE.md`.
 - **Box** (`boxWatcher.ts`, Sync surveille lui-même) : `GET /box` de l'API (le jeton reste chez l'API). L'API écrit seulement l'ajout d'un appareil à la maison (« Invités de la box »).
 
 ## Énergie (estimations)

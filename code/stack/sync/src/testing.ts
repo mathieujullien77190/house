@@ -20,6 +20,7 @@ import { createMachineEnergyTable } from './machineEnergy.ts'
 import { createHeatingLogTable } from './heatingLog.ts'
 import { createHouseStateTable, HOUSE_STATE_TABLE } from './houseState.ts'
 import { createShutterLogTable } from './shutterLog.ts'
+import { createOpeningLogTable } from './openingLog.ts'
 import { createBoxTables } from './boxWatcher.ts'
 import { createHueLog } from './hueLog.ts'
 import { createSettings } from './settings.ts'
@@ -66,6 +67,7 @@ export const testContext = (handler: Handler = () => new Response('', { status: 
     createHueLog(db, { address: '', key: '', log: () => undefined })
     createHeatingLogTable(db)
     createShutterLogTable(db)
+    createOpeningLogTable(db)
     createBoxTables(db)
     createHouseStateTable(db)
     createCameraEnergyTable(db)

@@ -37,6 +37,7 @@ const database = () => {
     CREATE TABLE settings (camera TEXT PRIMARY KEY);
     CREATE TABLE heating_log (id INTEGER PRIMARY KEY, started_at INTEGER NOT NULL, origin TEXT, minutes INTEGER, cost REAL);
     CREATE TABLE shutter_log (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, shutter TEXT, command TEXT);
+    CREATE TABLE opening_log (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, opening TEXT, name TEXT, open INTEGER, battery INTEGER, away INTEGER);
     CREATE TABLE temperature_log (taken_at INTEGER PRIMARY KEY, meteo REAL);
     CREATE TABLE feeder_motion (id INTEGER PRIMARY KEY, camera TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER, peak REAL);
     CREATE TABLE box_connections (id INTEGER PRIMARY KEY, happened_at INTEGER NOT NULL, event TEXT, mac TEXT, name TEXT);
@@ -97,22 +98,23 @@ test("une table sans filtre ignore ceux qu'on lui donne ; summarizeTables dit ce
   assert.equal(tables.guest_visits, undefined)
   assert.deepEqual(tables.settings, { match: null, date: false })
   assert.deepEqual(tables.feeder_motion, { match: 'camera', date: true })
+  assert.deepEqual(tables.opening_log, { match: 'name', date: true })
 })
 
 const plain = (sums: Record<string, number> | undefined) => ({ ...sums })
 
-test('sums : minutes et cost de heating_log, sur le filtre ou sur toute la table, vides ailleurs', () => {
+test('sums : minutes de heating_log, sur le filtre ou sur toute la table, vides ailleurs', () => {
   const db = database()
-  assert.deepEqual(plain(readTable(db, 'heating_log', 0, 20)?.sums), { minutes: 0, cost: 0 })
+  assert.deepEqual(plain(readTable(db, 'heating_log', 0, 20)?.sums), { minutes: 0 })
   const insert = db.prepare('INSERT INTO heating_log (started_at, origin, minutes, cost) VALUES (?, ?, ?, ?)')
   insert.run(1000, 'auto', 5, 0.25)
   insert.run(2000, 'manuel', 10, 0.5)
   insert.run(3000, 'auto', 15, 0.75)
-  assert.deepEqual(plain(readTable(db, 'heating_log', 0, 1)?.sums), { minutes: 30, cost: 1.5 })
-  assert.deepEqual(plain(readTable(db, 'heating_log', 0, 20, { from: 1500, to: 3500 })?.sums), { minutes: 25, cost: 1.25 })
+  assert.deepEqual(plain(readTable(db, 'heating_log', 0, 1)?.sums), { minutes: 30 })
+  assert.deepEqual(plain(readTable(db, 'heating_log', 0, 20, { from: 1500, to: 3500 })?.sums), { minutes: 25 })
   assert.deepEqual(plain(readTable(db, 'events', 0, 20)?.sums), {})
   const summary = summarizeTables(db)
-  assert.deepEqual(plain(summary.find((table) => table.name === 'heating_log')?.sums), { minutes: 30, cost: 1.5 })
+  assert.deepEqual(plain(summary.find((table) => table.name === 'heating_log')?.sums), { minutes: 30 })
   assert.deepEqual(plain(summary.find((table) => table.name === 'events')?.sums), {})
   const bare = new DatabaseSync(':memory:')
   bare.exec('CREATE TABLE heating_log (id INTEGER PRIMARY KEY, started_at INTEGER NOT NULL)')

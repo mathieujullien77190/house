@@ -93,7 +93,7 @@ export const classifyLight = (change: LightChange, triggers: Trigger[], schedule
     return { origin: 'scene', detail: `scène « ${scene.name} » lancée par une source que le pont ne dit pas : ${UNKNOWN_SOURCE}` }
   }
   const app = appCommand(triggers, change)
-  if (app) return { origin: 'app', detail: 'ordre envoyé par House (WebApp, page invité, coucher du soleil ou Google Home)' }
+  if (app) return { origin: 'app', detail: 'ordre envoyé par House (WebApp, page invité, coucher du soleil, porte ou portail, ou Google Home)' }
   const direct = cause(triggers, change.at)
   if (direct) return direct
   if (schedule) return ruleVerdict(schedule)

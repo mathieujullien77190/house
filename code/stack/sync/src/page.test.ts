@@ -134,7 +134,7 @@ test('les services de données', async () => {
   const settings = json(await get('/api/settings')) as { camera: string }[]
   assert.deepEqual(settings.map((s) => s.camera), ['cam'])
   const full = json(await get('/api/overview')) as { database: { tables: unknown[]; size: number }; backup: { disk: { total: number } } }
-  assert.equal(full.database.tables.length, 17)
+  assert.equal(full.database.tables.length, 18)
   assert.ok(full.backup.disk.total > 0)
   const light = json(await get('/api/overview?part=database')) as typeof full
   assert.equal(light.backup.disk.total, 0)
@@ -547,6 +547,9 @@ test('POST /api/journal : House API range une activation du chauffage et un ordr
   const cookie = await login()
   assert.deepEqual(json(await call({ method: 'POST', url: '/api/journal/shutters', body: shutter, cookie })), { stored: true })
   assert.deepEqual(json(await call({ method: 'POST', url: '/api/journal/shutters', body: { ...shutter, command: 'nope' }, cookie })), { stored: false })
+  const opening = { at: 1_800_000_000, opening: 'portail', name: 'Portail', open: true, battery: 80, away: false }
+  assert.deepEqual(json(await call({ method: 'POST', url: '/api/journal/openings', body: opening, key: 'secret-key-123' })), { stored: true })
+  assert.equal((ctx.db.prepare('SELECT COUNT(*) AS n FROM opening_log').get() as { n: number }).n, 1)
   assert.equal((await call({ method: 'POST', url: '/api/journal/shutters', rawBody: '[', cookie })).status, 400)
   assert.equal((ctx.db.prepare('SELECT COUNT(*) AS n FROM heating_log').get() as { n: number }).n, 1)
   assert.equal((ctx.db.prepare('SELECT COUNT(*) AS n FROM shutter_log').get() as { n: number }).n, 1)

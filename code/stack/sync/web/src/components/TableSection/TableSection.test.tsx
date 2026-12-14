@@ -52,16 +52,23 @@ describe('decimalText', () => {
 })
 
 describe('sumsText', () => {
-  it('heures et minutes, ou minutes seules, avec le coût en euros', () => {
-    expect(sumsText({ minutes: 125, cost: 1.5 })).toBe(' · activé 2 h 05 · 1,50 €')
-    expect(sumsText({ minutes: 35, cost: 0.5265 })).toBe(' · activé 35 min · 0,53 €')
+  it('heures et minutes, ou minutes seules, sans coût', () => {
+    expect(sumsText({ minutes: 125 })).toBe(' · activé 2 h 05')
+    expect(sumsText({ minutes: 35 })).toBe(' · activé 35 min')
   })
 
-  it('vide sans sommes ou sans les deux colonnes', () => {
+  it('vide sans sommes ou sans les minutes', () => {
     expect(sumsText(undefined)).toBe('')
     expect(sumsText({})).toBe('')
-    expect(sumsText({ minutes: 5 })).toBe('')
-    expect(sumsText({ cost: 5 })).toBe('')
+  })
+})
+
+describe('renderCell : opening_log', () => {
+  it('ouvert et absence en vrai ou faux ; une autre valeur telle quelle', () => {
+    const text = (column: string, value: number) => render(<div>{renderCell(column, value, () => undefined)}</div>).container.textContent
+    expect(text('open', 1)).toBe('true')
+    expect(text('away', 0)).toBe('false')
+    expect(text('open', 2)).toBe('2')
   })
 })
 
@@ -129,12 +136,12 @@ describe('TableSection', () => {
   })
 
   it('montre les sommes dans l’en-tête, repliée (celles de la table) puis dépliée (celles du filtre)', async () => {
-    const log: TableSummary = { name: 'heating_log', columns: ['id', 'minutes', 'cost'], count: 3, sums: { minutes: 125, cost: 1.5 } }
-    fetchTable.mockResolvedValue(page([{ id: 1, minutes: 5, cost: 0.25 }], { total: 1, sums: { minutes: 5, cost: 0.25 } }))
+    const log: TableSummary = { name: 'heating_log', columns: ['id', 'minutes', 'cost'], count: 3, sums: { minutes: 125 } }
+    fetchTable.mockResolvedValue(page([{ id: 1, minutes: 5, cost: 0.25 }], { total: 1, sums: { minutes: 5 } }))
     render(<TableSection table={log} refreshTick={0} onOpen={() => undefined} />)
-    expect(screen.getByText('3 ligne(s) · activé 2 h 05 · 1,50 €')).toBeTruthy()
+    expect(screen.getByText('3 ligne(s) · activé 2 h 05')).toBeTruthy()
     open()
-    await screen.findByText('1 ligne(s) · activé 5 min · 0,25 €')
+    await screen.findByText('1 ligne(s) · activé 5 min')
   })
 
   it('montre les lignes une fois dépliée, et recharge quand la page se rafraîchit', async () => {
@@ -217,11 +224,13 @@ describe('TableSection', () => {
     render(<TableSection table={table} refreshTick={0} onOpen={() => undefined} />)
     open()
     await screen.findByText('règle')
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['id', 'started_at', 'origin', 'minutes', 'temperature', 'cost'])
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['id', 'started_at', 'origin', 'minutes', 'temperature'])
     const row = screen.getByText('règle').closest('tr') as HTMLElement
     fireEvent.click(row)
     expect(await screen.findByText('note')).toBeTruthy()
     expect(screen.getByText('gel annoncé')).toBeTruthy()
+    // Le coût reste en base : ni colonne, ni détail.
+    expect(screen.queryByText('cost')).toBeNull()
     fireEvent.click(row)
     await waitFor(() => expect(screen.queryByText('note')).toBeNull())
   })
