@@ -149,7 +149,7 @@ const CameraCard = ({
   const now = useClock(bigView.big || cursor === null)
   // L'heure montrée : pendant un clip, celle de la lecture (le début du clip, puis `playhead` qui suit la vidéo) ; sur une image, celle du curseur ; au direct, maintenant.
   const shownTime = selected ? (playhead ?? selected.clip_started_at ?? selected.started_at) : (cursor ?? now)
-  // La température du détecteur de la caméra (« motion exterieur » pour voliere-exterieur, « motion interieur » pour voliere-interieur), sur la vidéo.
+  // La température du détecteur de la caméra (« motion interieur » pour voliere-interieur), sur la vidéo.
   const sensorId = CAMERA_SENSOR[camera.name]
   const showTemperatures = sensorId !== undefined
   const sensors = useSensors(apiKey, showTemperatures)

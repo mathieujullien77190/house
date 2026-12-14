@@ -8,7 +8,6 @@ import type { Tv } from './tv'
 import type { Lighting, Reach } from './types'
 import { linkIconOf, type LinkKind } from './linkIcons'
 import { MATRIX_SHUTTER } from './matrix'
-import { shutterWindows } from './shutters'
 
 /** Ce dont la souris a besoin pour viser et agir sur la scène. `invalidate` redemande une image. */
 export interface PickingDeps {
@@ -113,20 +112,6 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     if (object.userData.plug === true) heaters.push(object)
   })
   const plugUnder = (): boolean => raycaster.intersectObjects(heaters, true).length > 0
-  // Les fenêtres à volet aussi : la plus proche de l'œil sous le rayon.
-  const windows = shutterWindows(root)
-  const shutterUnder = (): string | null => {
-    let best: string | null = null
-    let nearest = Infinity
-    for (const { key, object } of windows) {
-      const hit = raycaster.intersectObject(object, true)[0]
-      if (hit && hit.distance < nearest) {
-        nearest = hit.distance
-        best = key
-      }
-    }
-    return best
-  }
   // Les deux cartes ESP32 du bureau (`userData.espBoard`) et la box (`userData.freebox`) : un clic tire un trait blanc vers ce qu'elles commandent ou relient (à travers les murs), un second clic l'enlève.
   // Les cartes commandent des volets (`ESP_CONTROLS`) ; la box relie les clims, les deux cartes et le radiateur de la cage (le Player de la télé, branché par câble, a son propre trait vers la télé).
   const sources: { id: string; object: THREE.Object3D }[] = []
@@ -217,10 +202,6 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     }
     // Le pont Hue relie toutes les lampes, chaque trait à la couleur de l'état de la sienne : jaune allumée, gris éteinte, rouge injoignable.
     if (source.id === 'hue') {
-      // Et le détecteur de mouvement de dehors (`userData.hueSensor`).
-      root.traverse((object) => {
-        if (object.userData.hueSensor === true && (object as THREE.Mesh).geometry.type !== 'CylinderGeometry') draw(root.worldToLocal(object.getWorldPosition(new THREE.Vector3())), HUE_LINK_COLORS.on, 'zigbee')
-      })
       for (const lamp of lighting.lamps()) draw(root.worldToLocal(lamp.position), !lamp.reachable ? HUE_LINK_COLORS.unreachable : lamp.on ? HUE_LINK_COLORS.on : HUE_LINK_COLORS.off, 'zigbee')
       return
     }
@@ -278,7 +259,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
     if (e.pointerType === 'touch') repivot()
   }
   const onPointerMove = (e: PointerEvent) => {
-    if (e.buttons === 0) canvas.style.cursor = bird?.under(e.clientX, e.clientY) || lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder()  || shutterUnder() ? 'pointer' : ''
+    if (e.buttons === 0) canvas.style.cursor = bird?.under(e.clientX, e.clientY) || lampUnder(e) || warningUnder() !== null || acUnder() !== null || cameraUnder() !== null || tvUnder() !== null || plugUnder() ? 'pointer' : ''
   }
   const onPointerUp = (e: PointerEvent) => {
     const start = pressed
@@ -333,9 +314,7 @@ export const createPicking = ({ host, canvas, camera, controls, root, lighting, 
         invalidate()
         return
       }
-      const shutter = shutterUnder()
-      if (shutter) actions.current.shutter(shutter)
-      else pivotOn()
+      pivotOn()
     }
   }
   canvas.addEventListener('pointerdown', onPointerDown)

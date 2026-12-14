@@ -51,7 +51,6 @@ export const temperaturesOf = (units: AcUnit[] | null, sensors: HueSensor[]): Re
     // Le dehors, d'après le groupe extérieur de la pompe à chaleur (la première clim qui répond et le donne).
     outside: (units ?? []).find((unit) => unit.reachable && typeof unit.outsideTemp === 'number')?.outsideTemp ?? null,
     'cage-in': from((sensor) => sensor.id === '54'),
-    'pc-out': from((sensor) => sensor.id === '57'),
   }
 }
 

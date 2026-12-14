@@ -107,10 +107,21 @@ describe('createOpeningWarnings', () => {
     expect(sprites.map((sprite) => sprite.visible)).toEqual([false, false])
   })
 
+  it('les détecteurs ouverts sont marqués (`userData.open`), les autres fermés', () => {
+    const root = house()
+    const warnings = createOpeningWarnings(root)
+    const opened = () => root.children[0].children.map((sensor) => sensor.userData.open)
+    warnings.open(['salon'])
+    expect(opened()).toEqual([false, true])
+    warnings.open([])
+    expect(opened()).toEqual([false, false])
+  })
+
   it('sans détecteur : rien n’est ajouté à la scène', () => {
     const root = new THREE.Group()
     const warnings = createOpeningWarnings(root)
     warnings.apply(['porte'])
+    warnings.open(['porte'])
     expect(root.children).toHaveLength(0)
   })
 })

@@ -5,7 +5,7 @@ import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights
 import { fakeContext2d, stubCanvasContext } from '@/test/canvas'
 import type { Cable } from '@/lib/api'
 import type { AcUnit, BoxState, CameraPower, CameraRow, EventRow, HueSensor, PlugState, ShutterCommand, ShuttersState, Spotlight, ZigbeeState } from '@/types'
-import { DAYLIGHT, DEVICES_LABEL, FIELDS_LABEL, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, PROJECTS_LABEL, QUALITY, ROOM, SCREEN_OFF, SHUTTER_ANIMATE_MS, START, START_TARGET, VIEW_HEIGHT, ZOOM } from './constants'
+import { DAYLIGHT, DEVICES_LABEL, FIELDS_LABEL, LAMP_LIGHT, LAYOUT, MATRIX_LABEL, NO_WEBGL_TEXT, PLAN_HOUSE, PROJECTS_LABEL, QUALITY, SCREEN_OFF, START, START_TARGET, VIEW_HEIGHT, ZOOM } from './constants'
 import type { Quality } from './constants'
 import type { Flock } from './garden/birds'
 import House3D from './House3D'
@@ -14,7 +14,7 @@ import { LIGHT_KEY } from './light'
 import { AC_LED } from './live'
 import { MATRIX_CAMERA, MATRIX_LIGHT } from './matrix'
 import { BULB_OFF } from './primitives'
-import { SHUTTER_KEYS, SHUTTER_TRAVEL_S } from './shutters'
+import { SHUTTER_KEYS } from './shutters'
 import type { SceneParts } from './types'
 
 interface FakeRenderer {
@@ -578,7 +578,7 @@ describe('House3D', () => {
 })
 
 describe('House3D : le pointeur', () => {
-  it('devient une main au-dessus d’une ampoule, d’une clim ou d’une fenêtre à volet', () => {
+  it('devient une main au-dessus d’une ampoule ou d’une clim, pas d’une fenêtre à volet', () => {
     h.lamps = [lamp('l1', 0, 0, { name: 'Salon' })]
     render(<House3D apiKey="k" />)
     lookAway()
@@ -601,7 +601,7 @@ describe('House3D : le pointeur', () => {
     expect(canvas().style.cursor).toBe('')
     aim(tagged('shutter', 'cuisine'), [-1.5, 0, 0])
     pointer('pointermove')
-    expect(canvas().style.cursor).toBe('pointer')
+    expect(canvas().style.cursor).toBe('')
   })
 
   it('un clic sans glisser sur une ampoule allume ou éteint sa lampe', () => {
@@ -917,96 +917,18 @@ describe('House3D : les volets et le jour', () => {
     expect(shownOf('cuisine')).toBe(slatsOf('cuisine').children.length)
   })
 
-  it('un clic sur une fenêtre envoie l’ordre contraire du dernier à son volet', () => {
-    h.shutters = shuttersOf({ 'Volet cuisine': 'down', 'Volet salon': 'up', 'Volet porte': 'stop' })
-    render(<House3D apiKey="k" />)
-    aim(slatsOf('cuisine'), [-1.5, 0, 0])
-    click()
-    expect(h.send).toHaveBeenCalledExactlyOnceWith('s1', 'up')
-    aim(slatsOf('salon'), [1.5, 0, 0])
-    click()
-    expect(h.send).toHaveBeenLastCalledWith('s2', 'down')
-    // Le long du mur des baies, deux fenêtres sont sous le pointeur : c'est la plus proche de l'œil, la porte-fenêtre.
-    const wallX = worldOf(slatsOf('porte')).x + 0.03
-    look(new THREE.Vector3(wallX, 1.5, ROOM.zMin - 1.5), new THREE.Vector3(wallX, 1.5, 10))
-    click()
-    expect(h.send).toHaveBeenLastCalledWith('s3', 'down')
-    // De l'autre bout du mur, la fenêtre du bureau d'abord : elle n'a pas de volet connu de la maison.
-    look(new THREE.Vector3(wallX, 1.5, ROOM.zMax + 1), new THREE.Vector3(wallX, 1.5, -10))
-    click()
-    expect(h.send).toHaveBeenCalledTimes(3)
-  })
-
-  it('sans état des volets, un clic sur une fenêtre ne fait rien', () => {
-    render(<House3D apiKey="k" />)
-    aim(slatsOf('cuisine'), [-1.5, 0, 0])
-    click()
-    expect(h.send).not.toHaveBeenCalled()
-  })
-
-  it('seul un volet cliqué bouge à l’écran : ses lames avancent du temps écoulé ; passé le délai, les volets se placent d’un coup', () => {
-    let now = 1000
-    vi.spyOn(performance, 'now').mockImplementation(() => now)
+  it('un volet ne se clique pas dans la scène ; un changement d’état le place d’un coup', () => {
     h.shutters = shuttersOf({ 'Volet cuisine': 'down' })
     const view = render(<House3D apiKey="k" />)
     const slats = slatsOf('cuisine')
-    expect(slats.userData.level).toBe(1)
     aim(slats, [-1.5, 0, 0])
     click()
-    expect(h.send).toHaveBeenCalledExactlyOnceWith('s1', 'up')
-    // La maison confirme l'ordre : le volet garde sa place et monte peu à peu.
+    expect(h.send).not.toHaveBeenCalled()
     h.shutters = shuttersOf({ 'Volet cuisine': 'up' })
     view.rerender(<House3D apiKey="k" />)
-    expect(slats.userData).toMatchObject({ goal: 0, level: 1 })
-    // (L'image de l'ouverture n'est pas encore passée : elle sert de premier pas.)
-    expect(h.frames).toHaveLength(1)
-    now += 100
-    frame()
-    expect(slats.userData.level).toBeCloseTo(1 - 0.1 / SHUTTER_TRAVEL_S)
-    expect(drawn()).toBe(1)
-    // Tant qu'il bouge, la boucle continue ; une image n'est dessinée que si une lame a disparu (son ombre est alors refaite).
-    expect(h.frames).toHaveLength(1)
-    const before = shownOf('cuisine')
-    now += 10
-    frame()
-    expect(shownOf('cuisine')).toBe(before)
-    expect(drawn()).toBe(1)
-    // Après une pause de l'onglet, un pas d'un quart de seconde au plus.
-    now += 60_000
-    const stale: boolean[] = []
-    h.renderers[0].render.mockImplementationOnce(() => {
-      stale.push(h.renderers[0].shadowMap.needsUpdate)
-    })
-    frame()
-    expect(slats.userData.level).toBeCloseTo(1 - 0.36 / SHUTTER_TRAVEL_S)
-    expect(shownOf('cuisine')).toBe(before - 1)
-    expect(drawn()).toBe(2)
-    expect(stale).toEqual([true])
-    // Hors de l'écran, le volet continue sa course, sans rien dessiner.
-    act(() => h.visibility[0]([{ isIntersecting: false }]))
-    now += 250
-    frame()
-    expect(slats.userData.level).toBeCloseTo(1 - 0.61 / SHUTTER_TRAVEL_S)
-    expect(drawn()).toBe(2)
-    expect(h.frames).toHaveLength(1)
-    act(() => h.visibility[0]([{ isIntersecting: true }]))
-    // Le délai d'animation est passé : un changement venu d'ailleurs se place d'un coup.
-    expect(now).toBeGreaterThan(1000 + SHUTTER_ANIMATE_MS)
-    h.shutters = shuttersOf({ 'Volet cuisine': 'down' })
-    view.rerender(<House3D apiKey="k" />)
-    expect(slats.userData.level).toBe(1)
-    expect(shownOf('cuisine')).toBe(slats.children.length)
-    // Arrivé : une dernière image, puis plus rien ne tourne.
-    frame()
-    expect(h.frames).toHaveLength(0)
+    expect(slats.userData.goal).toBe(0)
+    expect(slats.children.some((slat) => slat.visible)).toBe(false)
   })
-})
-
-describe('House3D : l’heure', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   it('la pendule de la cuisine donne l’heure, remise à jour toutes les quinze secondes', () => {
     // (Les images demandées restent celles du test : seuls l'horloge et ses minuteries sont simulées.)
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
@@ -1195,24 +1117,6 @@ describe('House3D : le rendu à la demande', () => {
     expect(h.frames).toHaveLength(0)
   })
 
-  it('le temps repart de maintenant après un repos : le premier pas d’un volet ne compte pas la pause', () => {
-    let now = 1000
-    vi.spyOn(performance, 'now').mockImplementation(() => now)
-    h.shutters = shuttersOf({ 'Volet cuisine': 'down' })
-    const view = render(<House3D apiKey="k" />)
-    frame()
-    expect(h.frames).toHaveLength(0)
-    // Une minute de repos, puis un clic sur la fenêtre.
-    now += 60_000
-    const slats = tagged('shutter', 'cuisine')
-    aim(slats, [-1.5, 0, 0])
-    click()
-    h.shutters = shuttersOf({ 'Volet cuisine': 'up' })
-    view.rerender(<House3D apiKey="k" />)
-    now += 16
-    frame()
-    expect(slats.userData.level).toBeCloseTo(1 - 0.016 / SHUTTER_TRAVEL_S)
-  })
 })
 
 describe('House3D : la qualité selon l’appareil', () => {
@@ -1508,8 +1412,8 @@ describe('House3D : la vue Matrix suit la maison', () => {
   const matrix = () => fireEvent.click(screen.getByRole('button', { name: MATRIX_LABEL.on }))
   // Les étiquettes de la vue Matrix (les warnings de mouvement sont aussi des sprites, dessinés par-dessus) : d'abord les six températures, puis les barres de signal WiFi.
   const matrixSprites = () => root().children.filter((child): child is THREE.Sprite => (child as THREE.Sprite).isSprite && child.renderOrder === 10)
-  const sprites = () => matrixSprites().slice(0, 7)
-  const signalSprites = () => matrixSprites().slice(7)
+  const sprites = () => matrixSprites().slice(0, 6)
+  const signalSprites = () => matrixSprites().slice(6)
 
   it('les cercles des clims : verts en marche, orange à l’arrêt, rouges sans état', () => {
     h.units = [unit('salon'), unit('chambre-invite', { power: false }), unit('chambre-matou', { reachable: false })]
@@ -1596,7 +1500,7 @@ describe('House3D : la vue Matrix suit la maison', () => {
     expect(read).toHaveBeenCalledTimes(4)
   })
 
-  it('les températures : celle de chaque pièce lue par sa clim, celles des détecteurs Hue (salle de bain, cage dedans et dehors), en étiquettes montrées en vue Matrix seulement', () => {
+  it('les températures : celle de chaque pièce lue par sa clim, celles des détecteurs Hue (salle de bain, cage), en étiquettes montrées en vue Matrix seulement', () => {
     const context = fakeContext2d()
     stubCanvasContext(context)
     const written: [string, string][] = []
@@ -1605,21 +1509,20 @@ describe('House3D : la vue Matrix suit la maison', () => {
     })
     const sensor = (id: string, name: string, temperature: number | null, reachable = true): HueSensor => ({ id, name, presence: null, presenceSince: null, temperature, lux: null, dark: null, battery: 100, reachable })
     const view = render(<House3D apiKey="k" />)
-    // Trois clims, le groupe extérieur de la pompe à chaleur (le dehors) et trois détecteurs ; rien n'est encore lu : sept « – », orange (aucun état de clim).
-    expect(matrixSprites()).toHaveLength(15)
-    expect(written).toEqual(Array.from({ length: 7 }, () => ['–', '#ff9a1f']))
+    // Trois clims, le groupe extérieur de la pompe à chaleur (le dehors) et deux détecteurs ; rien n'est encore lu : six « – », orange (aucun état de clim).
+    expect(matrixSprites()).toHaveLength(14)
+    expect(written).toEqual(Array.from({ length: 6 }, () => ['–', '#ff9a1f']))
     expect(sprites().every((sprite) => !sprite.visible)).toBe(true)
     written.length = 0
     h.units = [unit('salon', { roomTemp: 21.46, outsideTemp: -0.5 }), unit('chambre-invite', { power: false, roomTemp: 19 }), unit('chambre-matou', { reachable: false, roomTemp: 18 })]
     h.sensors = [
       sensor('60', 'Salle de bain', 23.04),
       sensor('54', 'Motion interieur', 12.3),
-      sensor('57', 'Motion Exterieur', 4, false),
-      // Un autre détecteur dont le nom contient « ext » : ce n'est pas un de ceux de la cage.
+      // Un autre détecteur : ce n'est ni celui de la salle de bain ni celui de la cage.
       sensor('99', 'extension', 30),
     ]
     view.rerender(<House3D apiKey="k" />)
-    // La clim en marche en vert, celle à l'arrêt en orange, l'injoignable sans température et en rouge ; le dehors (donné par la clim du salon) et les détecteurs en orange. Celui du dehors de la cage, injoignable, reste « – ».
+    // La clim en marche en vert, celle à l'arrêt en orange, l'injoignable sans température et en rouge ; le dehors (donné par la clim du salon) et les détecteurs en orange.
     expect([...written].sort()).toEqual(
       [
         ['21,5°', '#2fd45a'],
@@ -1632,16 +1535,11 @@ describe('House3D : la vue Matrix suit la maison', () => {
     )
     // Les nouvelles étiquettes sont dessinées.
     expect(h.frames).toHaveLength(1)
-    // Le détecteur du dehors revient ; celui de la salle de bain n'a plus de température.
+    // Celui de la salle de bain n'a plus de température.
     written.length = 0
-    h.sensors = [sensor('60', 'Salle de bain', null), h.sensors[1], sensor('57', 'Motion Exterieur', 4), h.sensors[3]]
+    h.sensors = [sensor('60', 'Salle de bain', null), h.sensors[1], h.sensors[2]]
     view.rerender(<House3D apiKey="k" />)
-    expect([...written].sort()).toEqual(
-      [
-        ['–', '#ff9a1f'],
-        ['4,0°', '#ff9a1f'],
-      ].sort(),
-    )
+    expect(written).toEqual([['–', '#ff9a1f']])
     // Elles ne se voient qu'en vue Matrix.
     matrix()
     expect(sprites().every((sprite) => sprite.visible)).toBe(true)
@@ -1822,7 +1720,7 @@ describe('House3D : les objets de la bibliothèque et les détecteurs d’ouvert
 
   it('un warning rouge au-dessus du détecteur d’une ouverture en alerte, et seulement lui', async () => {
     const opening = (id: string, alert: boolean) => ({ id, name: id, paired: true, open: alert, battery: null, at: null, alert })
-    h.zigbee = vi.fn(() => Promise.resolve({ online: true, pairing: null, openings: [opening('porte-entree', true), opening('porte-garage', false)] }))
+    h.zigbee = vi.fn(() => Promise.resolve({ online: true, pairing: null, openings: [opening('porte-entree', true), opening('portail', false)] }))
     render(<House3D apiKey="k-zigbee" />)
     const warnings = () => root().children.filter((child): child is THREE.Sprite => (child as THREE.Sprite).isSprite && child.renderOrder === 11 && child.visible)
     expect(warnings()).toHaveLength(0)

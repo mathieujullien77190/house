@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { redDeskLamp } from '@house/objects/lamps'
 import { trestleDesk } from '@house/objects/living'
-import { acUnit, espBoard, smartPlug, espCamera } from '@house/objects/devices'
+import { acUnit, espBoard, espCamera, monitor, pcTower, smartPlug } from '@house/objects/devices'
 import { spread as pour } from '@/components/House3D/place'
 import { ENTRY, LAYOUT, ROOM, SCREEN_OFF } from '@/components/House3D/constants'
 import type { FurnitureMaterials } from '@/components/House3D/materials'
@@ -9,18 +9,16 @@ import { box, cylinder, facing } from '@/components/House3D/primitives'
 import { petalLamp } from './lamps'
 
 /** Un écran, au fond du bureau, sans pied (il a l'air fixé au mur) : un cadre noir et la dalle éteinte tournée vers le fauteuil (−z). */
-const monitor = (m: FurnitureMaterials, x: number): THREE.Group => {
-  const group = new THREE.Group()
+const deskScreen = (m: FurnitureMaterials, x: number): THREE.Group => {
+  const group = monitor({ frame: m.black, screen: SCREEN_OFF })
   group.position.set(x, 0.77, 0.12)
   // Les écrans sont sur la prise connectée du bureau : blancs en vue Matrix (`userData.solid`).
   group.userData.solid = true
-  group.add(box(0.58, 0.34, 0.025, m.black, 0, 0.3, 0.02))
   // La dalle : marquée `userData.tv`, comme la télé du salon, elle se clique et montre alors la vue d'une caméra de la scène (`tv.ts`).
-  const panel = box(0.55, 0.31, 0.005, new THREE.MeshBasicMaterial({ color: SCREEN_OFF }), 0, 0.3, 0.005)
+  const panel = group.children[1]
   panel.userData.tv = true
   // Elle regarde vers −z (le fauteuil) : c'est de ce côté que la vue vient se placer.
   panel.userData.tvFacing = -1
-  group.add(panel)
   return group
 }
 
@@ -31,7 +29,7 @@ export const office = (m: FurnitureMaterials): THREE.Group => {
   group.position.set(x, 0, z)
   group.add(...trestleDesk(m).children)
   // Deux écrans côte à côte, et devant eux un clavier et une souris noirs (la souris à droite de qui est assis).
-  group.add(monitor(m, -0.3), monitor(m, 0.3))
+  group.add(deskScreen(m, -0.3), deskScreen(m, 0.3))
   // La caméra du salon (carte ESP32), fixée sur le dessus de l'écran de droite (−x), tournée vers la pièce. Marquée `userData.camera` : un clic ouvre sa page.
   const salonCamera = espCamera()
   salonCamera.position.set(-0.3, 1.24, 0.14)
@@ -43,10 +41,10 @@ export const office = (m: FurnitureMaterials): THREE.Group => {
   // La tour du PC, noire (23 × 45 × 47 cm), posée par terre dans le coin, entre le tréteau de gauche et le mur qui prolonge le claustra.
   const corner = ENTRY.x - 0.06 - LAYOUT.desk.x
   // Marquée `userData.desk` (son trait WiFi vers la box, vue Matrix) et `userData.solid` (blanche en vue Matrix), comme les deux écrans.
-  const tower = new THREE.Group()
+  const tower = pcTower({ body: m.black })
   tower.userData.desk = true
   tower.userData.solid = true
-  tower.add(box(0.23, 0.47, 0.45, m.black, corner - 0.135, 0.235, 0.14))
+  tower.position.set(corner - 0.135, 0, 0.14)
   group.add(tower)
   // La prise Tapo du bureau (PC, écrans, ESP32), au mur derrière la tour.
   const deskPlug = smartPlug()

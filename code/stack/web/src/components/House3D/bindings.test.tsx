@@ -218,7 +218,6 @@ const base = (): SceneState => ({
   matrixOn: false,
   light: 'day',
   sky: 0.5,
-  animateUntil: { current: 0 },
   supported: true,
 })
 
@@ -277,11 +276,6 @@ describe('useSceneBindings', () => {
     expect(color()).toBe(0xd43a2f)
     rerender({ state: { ...base(), plugOn: true, matrixOn: true } })
     expect(color()).toBe(0x2fd45a)
-  })
-  it('un changement de volet animé quand l’ordre vient d’être donné ici', () => {
-    const { handle, ref } = fakeScene()
-    renderHook(() => useSceneBindings(ref, { ...base(), animateUntil: { current: performance.now() + 10_000 } }, '{}', 'light'))
-    expect(handle.setDaylight).toHaveBeenCalled()
   })
   it('sans scène (pas encore construite), rien ne se passe', () => {
     const ref = { current: null }

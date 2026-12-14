@@ -100,6 +100,8 @@ export const createMotionWarnings = (root: THREE.Object3D): MotionWarnings => {
 export interface OpeningWarnings {
   /** Les emplacements à signaler (ouverts pendant une absence). */
   apply: (ids: string[]) => void
+  /** Les emplacements ouverts (`userData.open`, bleu ciel en vue Matrix). */
+  open: (ids: string[]) => void
 }
 
 /** Au-dessus de chaque détecteur d'ouverture (`userData.opening`), un warning rouge caché, visible à travers les murs comme ceux des caméras. */
@@ -108,7 +110,7 @@ export const createOpeningWarnings = (root: THREE.Object3D): OpeningWarnings => 
   root.traverse((object) => {
     if (typeof object.userData.opening === 'string') sensors.push(object)
   })
-  if (sensors.length === 0) return { apply: () => {} }
+  if (sensors.length === 0) return { apply: () => {}, open: () => {} }
   const canvas = document.createElement('canvas')
   canvas.width = 128
   canvas.height = 128
@@ -129,6 +131,9 @@ export const createOpeningWarnings = (root: THREE.Object3D): OpeningWarnings => 
   return {
     apply: (ids) => {
       for (const { id, sprite } of warnings) sprite.visible = ids.includes(id)
+    },
+    open: (ids) => {
+      for (const sensor of sensors) sensor.userData.open = ids.includes(sensor.userData.opening as string)
     },
   }
 }

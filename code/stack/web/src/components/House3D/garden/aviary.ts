@@ -163,8 +163,8 @@ export const cagePanels = (group: THREE.Group, m: GardenMaterials): void => {
   cageDoor(group, post, iron, cageX1, doorZ, midTall)
   // En face d'elle, dans la cloison de bois (`backX`), une seconde porte, la même.
   cageDoor(group, post, iron, SITE.backX, doorZ, midTall)
-  // Le détecteur d'ouverture (à venir) de la porte intérieure, côté entrée, en haut près du loquet.
-  group.add(contactSensorAt('porte-voliere', new THREE.Vector3(SITE.backX - 0.06, midTall - 0.25, doorZ - PANEL / 2 + 0.11), -1, 0))
+  // Le détecteur d'ouverture (à venir) de la porte d'entrée de la cage, côté intérieur, en haut près du loquet.
+  group.add(contactSensorAt('porte-voliere', new THREE.Vector3(cageX1 + 0.02, midTall - 0.25, doorZ - PANEL / 2 + 0.11), 1, 0))
 }
 
 /** Un bac creux : quatre planches de bois (de `bottom` à `top`) et de la terre dedans, jusqu'à `soilTop`, un peu sous le bord. `size` : x puis z ; `at` : le centre. */

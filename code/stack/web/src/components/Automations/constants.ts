@@ -9,9 +9,9 @@ export const ABSENCE_LEAVE_TEXT = 'Je pars'
 export const ABSENCE_BACK_TEXT = 'Je reviens'
 export const ABSENCE_HOME_DETAIL = '« Je pars » garde ce qui est allumé puis éteint les lumières et les clims (jamais la volière). « Je reviens » remet ce qui était allumé au départ.'
 export const ABSENCE_AWAY_DETAIL = 'Parti : lumières et clims éteintes. « Je reviens » les remet comme au départ.'
-export const CAR_NAME = 'Départ et retour en voiture'
+export const CAR_NAME = 'Départ en voiture'
 export const CAR_DETAIL = (parked: boolean | null): string =>
-  `La caméra du portail voit la voiture quitter l’allée (Je pars) ou y revenir (Je reviens), par comparaison d’image, sans IA. ${parked === null ? 'État de l’allée pas encore appris.' : parked ? 'Voiture dans l’allée.' : 'Voiture absente de l’allée.'}`
+  `La caméra du portail voit la voiture quitter l’allée (Je pars), par comparaison d’image, sans IA. Au retour, « Je reviens » se fait à la main. ${parked === null ? 'État de l’allée pas encore appris.' : parked ? 'Voiture dans l’allée.' : 'Voiture absente de l’allée.'}`
 export const VACATION_NAME = 'Mode vacances'
 export const VACATION_DETAIL = 'Coupe les alarmes de l’enceinte et les automatisations des clims (programmées, selon le dehors), des lumières et des volets (ouverture et fermeture automatiques), sans rien éteindre ni fermer. À la coupure : rallume seulement ce qui était activé avant. La volière n’est jamais touchée.'
 export const ANTI_THEFT_NAME = 'Anti-voleur'

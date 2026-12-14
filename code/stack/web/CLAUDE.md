@@ -21,7 +21,7 @@ Les objets 3D qui tiennent seuls viennent de **`@house/objects`** (`../objects`,
 
 | Je travaille sur… | Je lis |
 |---|---|
-| Home : la maison et le jardin en 3D, les ouvertures | `Home/`, `House3D/`, `OpeningsPanel/` |
+| Home : la maison et le jardin en 3D | `Home/`, `House3D/` |
 | Onglet Caméras : mosaïque, clips sauvegardés | `CameraMosaic/`, `SavedClips/` |
 | Détail d'une caméra, frise | `CameraCard/`, `Timeline/` |
 | Lumière, Volet, Clim, Prise, Box | `Lights/`, `ShuttersPanel/`, `AcPanel/`, `PlugPanel/`, `BoxPanel/` |

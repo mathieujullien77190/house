@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { applyShutters, closedOf, SHUTTER_KEYS, SHUTTER_TRAVEL_S, shutterSlats, shutterWindows, skyOf, stepShutters } from './shutters'
+import { applyShutters, closedOf, SHUTTER_KEYS, shutterWindows, skyOf } from './shutters'
 
 /** Une fenêtre à volet : son groupe, et dedans le groupe de ses lames (marqué par le nom du volet et la surface de la vitre). */
 const windowOf = (key: string, area: number, slats = 10): { frame: THREE.Group; shutter: THREE.Group } => {
@@ -48,82 +48,15 @@ describe('applyShutters', () => {
     // La cuisine fermée, le salon ouvert, le troisième sans état connu : à moitié.
     expect(applyShutters(root, { cuisine: 1, salon: 0 })).toBeCloseTo((0 + 3 + 2) / 8)
     expect([shown(kitchen.shutter), shown(living.shutter), shown(unknown.shutter)]).toEqual([10, 0, 5])
-    expect(kitchen.shutter.userData).toMatchObject({ goal: 1, level: 1 })
-    expect(unknown.shutter.userData).toMatchObject({ goal: 0.5, level: 0.5 })
+    expect(kitchen.shutter.userData.goal).toBe(1)
+    expect(unknown.shutter.userData.goal).toBe(0.5)
+    // Un nouvel état replace les lames d'un coup.
+    applyShutters(root, { cuisine: 0, salon: 1 })
+    expect([shown(kitchen.shutter), shown(living.shutter)]).toEqual([0, 10])
   })
 
   it('sans volet dans la scène : aucun jour', () => {
     expect(applyShutters(new THREE.Group(), { cuisine: 0 })).toBe(0)
-  })
-
-  it('animé : le volet garde sa place et reçoit son but ; un volet jamais placé y va d’un coup', () => {
-    const root = new THREE.Group()
-    const kitchen = windowOf('cuisine', 1)
-    const living = windowOf('salon', 1)
-    root.add(kitchen.frame)
-    applyShutters(root, { cuisine: 0 })
-    root.add(living.frame)
-    expect(applyShutters(root, { cuisine: 1, salon: 1 }, true)).toBe(0)
-    expect(kitchen.shutter.userData).toMatchObject({ goal: 1, level: 0 })
-    expect(shown(kitchen.shutter)).toBe(0)
-    expect(living.shutter.userData).toMatchObject({ goal: 1, level: 1 })
-    expect(shown(living.shutter)).toBe(10)
-  })
-})
-
-describe('stepShutters', () => {
-  it('les lames se déroulent vers le but, sans le dépasser, puis remontent', () => {
-    const root = new THREE.Group()
-    const { frame, shutter } = windowOf('cuisine', 1)
-    // Un objet sans volet (ni but ni place) est laissé tel quel.
-    root.add(frame)
-    applyShutters(root, { cuisine: 0 })
-    applyShutters(root, { cuisine: 1 }, true)
-    const shutters = shutterSlats(root)
-    const changed = vi.fn()
-    // Tant qu'un volet est en route, la boucle de dessin continue.
-    expect(stepShutters(shutters, SHUTTER_TRAVEL_S / 2, changed)).toBe(true)
-    expect(shutter.userData.level).toBeCloseTo(0.5)
-    expect(shown(shutter)).toBe(5)
-    expect(changed).toHaveBeenCalledTimes(1)
-    expect(stepShutters(shutters, SHUTTER_TRAVEL_S, changed)).toBe(true)
-    expect(shutter.userData.level).toBe(1)
-    expect(shown(shutter)).toBe(10)
-    // Arrivé : plus rien ne bouge, plus rien à dessiner.
-    expect(stepShutters(shutters, 1, changed)).toBe(false)
-    expect(shutter.userData.level).toBe(1)
-    expect(changed).toHaveBeenCalledTimes(2)
-    applyShutters(root, { cuisine: 0.5 }, true)
-    stepShutters(shutters, SHUTTER_TRAVEL_S / 4, changed)
-    expect(shutter.userData.level).toBeCloseTo(0.75)
-    stepShutters(shutters, SHUTTER_TRAVEL_S, changed)
-    expect(shutter.userData.level).toBe(0.5)
-    expect(shown(shutter)).toBe(5)
-  })
-
-  it('un pas trop court pour montrer ou cacher une lame avance le volet sans rien demander à redessiner', () => {
-    const root = new THREE.Group()
-    const { frame, shutter } = windowOf('cuisine', 1)
-    root.add(frame)
-    applyShutters(root, { cuisine: 0 })
-    applyShutters(root, { cuisine: 1 }, true)
-    const changed = vi.fn()
-    // Dix lames : il faut un vingtième de la course pour que la première apparaisse.
-    expect(stepShutters(shutterSlats(root), SHUTTER_TRAVEL_S / 100, changed)).toBe(true)
-    expect(shutter.userData.level).toBeCloseTo(0.01)
-    expect(shown(shutter)).toBe(0)
-    expect(changed).not.toHaveBeenCalled()
-  })
-})
-
-describe('shutterSlats', () => {
-  it('rend les groupes de lames des volets reliés, et rien d’autre', () => {
-    const root = new THREE.Group()
-    const kitchen = windowOf('cuisine', 1)
-    const living = windowOf('salon', 1)
-    root.add(kitchen.frame, living.frame, new THREE.Group())
-    expect(shutterSlats(root)).toEqual([kitchen.shutter, living.shutter])
-    expect(shutterSlats(new THREE.Group())).toEqual([])
   })
 })
 

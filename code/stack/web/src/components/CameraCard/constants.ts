@@ -5,8 +5,8 @@
 export const CLIP_MAX_LEAD_SECONDS = 5
 /** Le titre de la carte : le nom de la caméra, sans préfixe. */
 export const CAMERA_TITLE_PREFIX = ''
-/** Le détecteur du pont Hue dont la température s'affiche sur la vidéo de chaque caméra (identifiants du pont) : « motion exterieur » (57) pour voliere-exterieur, « motion interieur » (54) pour voliere-interieur. */
-export const CAMERA_SENSOR: Record<string, string> = { 'voliere-exterieur': '57', 'voliere-interieur': '54' }
+/** Le détecteur du pont Hue dont la température s'affiche sur la vidéo d'une caméra (identifiant du pont) : « motion interieur » (54) pour voliere-interieur. */
+export const CAMERA_SENSOR: Record<string, string> = { 'voliere-interieur': '54' }
 /** La lampe dont le rond s'affiche à côté de la température sur la vidéo d'une caméra (identifiant du pont) : « Perruche » pour voliere-interieur. */
 export const CAMERA_LAMP: Record<string, string> = { 'voliere-interieur': '26' }
 /** Les caméras dont la vidéo montre aussi le carré de la prise connectée (celle de la volière), à côté du rond de la lampe. */

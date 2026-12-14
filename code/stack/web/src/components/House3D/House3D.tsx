@@ -18,9 +18,9 @@ import { useLampPlan } from '@/lib/useLampPlan'
 import { useShutters } from '@/lib/useShutters'
 import { useWeather } from '@/lib/useWeather'
 import { HOUSE_LATITUDE, HOUSE_LONGITUDE } from '@/components/Weather/constants'
-import { SHUTTER_ANIMATE_MS, QUALITY } from './constants'
+import { QUALITY } from './constants'
 import { loadLight, saveLight } from './light'
-import { acPowersOf, closedStatesOf, reachOf, sceneLampsOf, shutterOf, signalsOf, temperaturesOf } from './sceneState'
+import { acPowersOf, closedStatesOf, reachOf, sceneLampsOf, signalsOf, temperaturesOf } from './sceneState'
 import { skyOf } from './shutters'
 import type { House3DProps, LightMode, SceneHandle } from './types'
 
@@ -120,19 +120,10 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   const lampsKey = JSON.stringify(sceneLamps)
   // Les volets roulants : la part fermée de chacun d'après le dernier ordre de la maison.
   const shutters = useShutters(apiKey)
-  // Un clic sur une fenêtre de la scène envoie l'ordre contraire du dernier à son vrai volet : descendu, il monte ; sinon il descend.
-  const animateUntil = useRef(0)
-  const toggleShutter = (key: string) => {
-    const shutter = shutterOf(shutters.state?.shutters, key)
-    if (!shutter) return
-    // Seul un volet cliqué ici bouge à l'écran : pendant un moment, le changement d'état qui suit est animé.
-    animateUntil.current = performance.now() + SHUTTER_ANIMATE_MS
-    shutters.send(shutter.id, shutter.lastCommand === 'down' ? 'up' : 'down')
-  }
   // Ce qu'un clic sur la scène déclenche : la scène est construite une fois, elle lit toujours les actions du moment par cette référence (un clic sur une caméra ouvre la vraie, rien sans `onOpenCamera`).
-  const actions = useRef<Actions>({ lamp: toggle, ac: toggleAc, camera: onOpenCamera, plug: togglePlug, shutter: toggleShutter })
+  const actions = useRef<Actions>({ lamp: toggle, ac: toggleAc, camera: onOpenCamera, plug: togglePlug })
   useEffect(() => {
-    actions.current = { lamp: toggle, ac: toggleAc, camera: onOpenCamera, plug: togglePlug, shutter: toggleShutter }
+    actions.current = { lamp: toggle, ac: toggleAc, camera: onOpenCamera, plug: togglePlug }
   })
   const closedKey = JSON.stringify(closedStatesOf(shutters.state?.shutters))
   // Les câbles de la maison (`GET /cables`), montrés avec les liaisons de la box en vue Matrix.
@@ -161,14 +152,17 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   // Un warning au-dessus de chaque caméra qui a vu du mouvement (orange, ou violet pour des yeux), tant que son dernier clip n'est pas lu ; aucun pour une caméra
   // dont le mode pluie ou vent s'applique en ce moment (`useMotionKinds`).
   const motionKinds = useMotionKinds(apiKey)
-  // Un warning rouge sur le détecteur d'une ouverture restée ouverte pendant une absence.
+  // Un warning rouge sur le détecteur d'une ouverture faite pendant l'absence en cours ; en vue Matrix, un détecteur ouvert est bleu ciel.
   const { data: zigbee } = usePoll(zigbeePoll, apiKey, ZIGBEE_POLL_MS)
   const alertsKey = (zigbee?.openings ?? []).filter((opening) => opening.alert).map((opening) => opening.id).join()
+  const openKey = (zigbee?.openings ?? []).filter((opening) => opening.open === true).map((opening) => opening.id).join()
   useEffect(() => {
     sceneRef.current?.openings.apply(alertsKey.split(','))
+    sceneRef.current?.openings.open(openKey.split(','))
+    sceneRef.current?.tintLamps()
     sceneRef.current?.invalidate()
-  }, [alertsKey, supported, quality])
-  useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, signalsKey, reachKey, cablesKey, sunAt, portsKey, plugOn, matrixOn, light, sky, animateUntil, supported }, cameraStates, pageTheme, motionKinds)
+  }, [alertsKey, openKey, supported, quality])
+  useSceneBindings(sceneRef, { lampsKey, closedKey, acKey, acTempsKey, signalsKey, reachKey, cablesKey, sunAt, portsKey, plugOn, matrixOn, light, sky, supported }, cameraStates, pageTheme, motionKinds)
 
   return (
     <House3DUI

@@ -267,8 +267,6 @@ export const REST = {
   // reste, jusqu'au mur de la télé, est pris par le placard bleu.
   matouEast: GUEST_EAST - 2.54 + 3.86,
 }
-/** Après un clic sur un volet de la scène, le temps pendant lequel son changement d'état est animé (au-delà, les volets se placent d'un coup). */
-export const SHUTTER_ANIMATE_MS = 15_000
 /** L'épaisseur des murs extérieurs de la maison (m). */
 export const OUTER_WALL = 0.3
 

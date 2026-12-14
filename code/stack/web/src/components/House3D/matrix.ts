@@ -81,6 +81,11 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
   root.traverse((object) => {
     if (object.userData.shutter !== undefined) shutters.set(object, { wire: new THREE.MeshBasicMaterial({ color: MATRIX_SHUTTER.open, wireframe: true }), line: new THREE.LineBasicMaterial({ color: MATRIX_SHUTTER.open }) })
   })
+  // Chaque détecteur d'ouverture (`userData.opening`) a son matériau plein : bleu ciel ouvert, comme un volet, blanc sinon (`tint`).
+  const sensors = new Map<THREE.Object3D, THREE.MeshBasicMaterial>()
+  root.traverse((object) => {
+    if (typeof object.userData.opening === 'string') sensors.set(object, new THREE.MeshBasicMaterial({ color: 0xffffff }))
+  })
   // La fenêtre (le parent du groupe de lames) dont l'objet fait partie : son cadre prend la couleur de son volet.
   const windowOf = (object: THREE.Object3D): THREE.Object3D | null => {
     for (let node: THREE.Object3D | null = object; node; node = node.parent) for (const slats of shutters.keys()) if (slats.parent === node) return slats
@@ -129,12 +134,17 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
         continue
       }
       // Le pont Hue : en blanc plein (le carré et son anneau), comme les autres appareils.
-      if (hueOf(mesh) || mesh.userData.hueSensor === true) {
+      if (hueOf(mesh)) {
         found.push({ mesh, edges: null, original: mesh.material })
         continue
       }
       // Les câbles du mode édition : leur rose-rouge plein dans les deux vues, tels quels. Les oiseaux du jardin : cachés par le moteur en vue Matrix.
       if (mesh.userData.cable === true || mesh.userData.bird === true) continue
+      const sensor = mesh.userData.openingSensor === true && mesh.parent ? sensors.get(mesh.parent) : undefined
+      if (sensor) {
+        found.push({ mesh, edges: null, original: mesh.material, swap: sensor })
+        continue
+      }
       // Les cartes ESP32 : en blanc plein, comme les clims et les caméras (en gris foncé en thème clair).
       if (espOf(mesh)) {
         found.push({ mesh, edges: null, original: mesh.material })
@@ -202,6 +212,7 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
       wire.color.set(color)
       line.color.set(color)
     }
+    for (const [sensor, material] of sensors) material.color.set(sensor.userData.open === true ? MATRIX_SHUTTER.open : white.color)
     for (const { bulb, rings } of bulbs) {
       const color = (bulb.material as THREE.MeshBasicMaterial).color
       rings.color.set(color.equals(off) || color.equals(unreachable) ? MATRIX_CAMERA : 0xffd23a)
@@ -264,6 +275,7 @@ export const createMatrix = (root: THREE.Object3D): ((on: boolean) => void) & { 
   const theme = (light: boolean): number => {
     for (const [kind, material] of Object.entries(materials)) material.color.set(light ? MATRIX_LIGHT.colors[kind] : MATRIX_COLORS[kind])
     white.color.set(light ? MATRIX_LIGHT.solid : 0xffffff)
+    tint()
     return light ? MATRIX_LIGHT.background : MATRIX_DARK_BACKGROUND
   }
   return Object.assign(show, { tint, cameras, devices, theme })

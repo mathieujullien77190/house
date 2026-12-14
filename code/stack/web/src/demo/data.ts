@@ -95,11 +95,10 @@ const AC_UNITS: [id: string, name: string, power: boolean, roomTemp: number][] =
   ['chambre-matou', 'Chambre Matou', false, 20],
 ]
 
-/** Les trois détecteurs de mouvement : la salle de bain (60), la cage à perruches (54 au dedans, 57 au dehors, son nom dit « ext »). */
+/** Les deux détecteurs de mouvement : la salle de bain (60) et la cage à perruches (54). */
 export const SENSORS = [
   { id: '60', name: 'motion sdb', temperature: 22.4, lux: 120 },
   { id: '54', name: 'motion cage', temperature: 18.2, lux: 800 },
-  { id: '57', name: 'motion cage ext', temperature: 9.6, lux: 2400 },
 ]
 
 /** Les règles fictives des lumières (la forme des règles du pont : un nom, des phrases, activée ou non). */

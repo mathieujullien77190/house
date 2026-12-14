@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { framedPicture } from '@house/objects/decor'
 import { sideboard as sideboardUnit } from '@house/objects/living'
-import { googleMini, tvPlayer } from '@house/objects/devices'
+import { chromecast, googleMini, tvPlayer } from '@house/objects/devices'
 import { plushFish, pouf, television, tvStand } from '@house/objects/home'
 import { spread } from '@/components/House3D/place'
 import { LAYOUT, ROOM, SCREEN_OFF } from '@/components/House3D/constants'
@@ -19,6 +19,11 @@ export const tvCorner = (m: FurnitureMaterials): THREE.Group => {
   screen.position.set(x, 1.4, wall)
   screen.children[1].userData.tv = true
   group.add(screen)
+  // La Chromecast (appareil `chromecast` de la box), branchée à l'arrière de la télé : elle dépasse sous son bord.
+  const dongle = chromecast()
+  dongle.position.set(x + width / 2 - 0.12, 1.03, wall + 0.005)
+  dongle.userData.solid = true
+  group.add(dongle)
   // La petite peluche jaune posée sur la télé.
   const plush = plushFish(m)
   plush.position.set(x + 0.02, 1.76, wall + 0.045)

@@ -417,15 +417,24 @@ describe('createMatrix : halos, détecteurs Hue, bibliothèque', () => {
     expect((halo.material as THREE.Material).visible).toBe(true)
   })
 
-  it('un détecteur Hue est en blanc plein, sans arêtes', () => {
+  it('un détecteur d’ouverture est plein : bleu ciel ouvert, blanc fermé', () => {
     const root = new THREE.Group()
-    const sensor = boxAt('sensor', root)
-    sensor.userData.hueSensor = true
+    const holder = new THREE.Group()
+    holder.userData.opening = 'portail'
+    root.add(holder)
+    const sensor = boxAt('sensor', holder)
+    sensor.userData.openingSensor = true
     const original = sensor.material
-    createMatrix(root)(true)
-    expect(sensor.visible).toBe(true)
-    expect(sensor.material).not.toBe(original)
-    expect(linesOf(root)).toHaveLength(0)
+    const show = createMatrix(root)
+    show(true)
+    const color = () => (sensor.material as THREE.MeshBasicMaterial).color.getHex()
+    show.tint()
+    expect(color()).toBe(0xffffff)
+    holder.userData.open = true
+    show.tint()
+    expect(color()).toBe(MATRIX_SHUTTER.open)
+    show(false)
+    expect(sensor.material).toBe(original)
   })
 
   it('les arêtes d’un objet de la bibliothèque portent sa marque : le bouton ⌁ les cache avec lui', () => {

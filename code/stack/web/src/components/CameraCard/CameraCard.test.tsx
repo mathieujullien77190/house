@@ -421,10 +421,10 @@ describe('CameraCard : température, lampe, prise', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Projecteur éteint' }))
     expect(h.s.toggleSpotlight).toHaveBeenCalledTimes(1)
   })
-  it('l’autre caméra a son détecteur', () => {
+  it('la caméra extérieure de la volière n’a pas de détecteur', () => {
     h.s.sensors = [{ ...sensor, id: '57' }]
     mount({ camera: camera({ name: 'voliere-exterieur' }) })
-    expect(screen.getByTestId('overlay')).toBeInTheDocument()
+    expect(screen.queryByTestId('overlay')).toBeNull()
   })
 })
 

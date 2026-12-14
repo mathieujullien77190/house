@@ -127,10 +127,10 @@ describe('cageRoof', () => {
 describe('cagePanels', () => {
   it('onze pans de bois à planches (face sud, côté haie, fond, cloison), deux portes, la même de chaque côté, et trois panneaux d’OSB à la limite des deux toits', () => {
     const { children, m } = built(cagePanels)
-    // Le détecteur d'ouverture (à venir) de la porte intérieure : en plus des planches, du côté de l'entrée.
+    // Le détecteur d'ouverture (à venir) de la porte d'entrée de la cage : en plus des planches, côté intérieur.
     const sensors = children.filter((child) => child.userData.opening !== undefined)
     expect(sensors.map((sensor) => sensor.userData.opening)).toEqual(['porte-voliere'])
-    expect(sensors[0].position.x).toBeCloseTo(SITE.backX - 0.06)
+    expect(sensors[0].position.x).toBeCloseTo(SITE.cageX1 + 0.02)
     const meshes = children.filter((child) => (child as THREE.Mesh).isMesh) as THREE.Mesh[]
     const wood = meshes.filter((mesh) => mesh.material === m.post)
     const iron = meshes.filter((mesh) => mesh.material === m.iron)

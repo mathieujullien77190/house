@@ -45,7 +45,7 @@ describe('office', () => {
     expect(slabs.map((slab) => worldOf(slab).x)).toEqual([LAYOUT.desk.x - 0.3, LAYOUT.desk.x + 0.3].map((x) => expect.closeTo(x)))
     for (const slab of slabs) {
       expect((slab.material as THREE.MeshBasicMaterial).color.getHex()).toBe(SCREEN_OFF)
-      expect(slab.userData).toEqual({ tv: true, tvFacing: -1 })
+      expect(slab.userData).toMatchObject({ tv: true, tvFacing: -1 })
     }
     expect(slabs[0].material).not.toBe(slabs[1].material)
   })

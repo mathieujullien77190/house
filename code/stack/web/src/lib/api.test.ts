@@ -26,7 +26,6 @@ import {
   fetchNightClub,
   setNightClub,
   fetchZigbee,
-  pairOpening,
   fetchVacation,
   setVacation,
   setFridge,
@@ -153,17 +152,6 @@ describe('lectures (GET)', () => {
     await expect(call('k')).rejects.toMatchObject({ status: 401, message: 'clé refusée' })
     stubFetch(() => reply({}, 500))
     await expect(call('k')).rejects.toMatchObject({ status: 500 })
-  })
-
-  it('pairOpening : POST avec l’emplacement pour associer, DELETE sans corps pour annuler ; un refus est une ApiError', async () => {
-    const spy = stubFetch(() => reply({ pairing: 'porte' }))
-    expect(await pairOpening('k', 'porte')).toEqual({ pairing: 'porte' })
-    const headers = { 'X-House-Key': 'k', 'Content-Type': 'application/json' }
-    expect(spy).toHaveBeenLastCalledWith('/zigbee/pair', { method: 'POST', headers, body: JSON.stringify({ id: 'porte' }) })
-    await pairOpening('k', null)
-    expect(spy).toHaveBeenLastCalledWith('/zigbee/pair', { method: 'DELETE', headers, body: undefined })
-    stubFetch(() => reply({}, 503))
-    await expect(pairOpening('k', 'porte')).rejects.toMatchObject({ status: 503, message: '/zigbee/pair : HTTP 503' })
   })
 
   it('fetchCables rend la liste des câbles', async () => {

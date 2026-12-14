@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { disposeObject } from '@/lib/three'
-import { BASE, DAYLIGHT, LIBRARY_WINDOW, OUTER_WALL, REST, ROOM, START, START_TARGET, VIEW_HEIGHT } from './constants'
+import { BASE, DAYLIGHT, REST, START, START_TARGET, VIEW_HEIGHT } from './constants'
 import type { Quality } from './constants'
 import { SITE } from './garden/layout'
 import { buildScene } from './helpers'
@@ -15,7 +15,6 @@ import { createSpotlights } from './spotlights'
 import { createAcLabels, createMatrix, createSignalLabels } from './matrix'
 import { createLegend } from './legend'
 import { createSpill } from './spill'
-import { shutterSlats, stepShutters } from './shutters'
 import { onPhotoLoad } from './textures'
 import { createPortLights } from './ports'
 import { createTv } from './tv'
@@ -36,7 +35,6 @@ export interface Actions {
   /** Ouvre une caméra ; avec `eventId`, sur ce clip (un warning de mouvement cliqué). */
   camera?: (name: string, eventId?: string) => void
   plug: () => void
-  shutter: (key: string) => void
 }
 
 /** Ce que le moteur demande au composant : les actions du moment (relues à chaque clic, pas figées à la création), et l'heure de la pendule. */
@@ -110,28 +108,17 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
   controls.mouseButtons.MIDDLE = THREE.MOUSE.ROTATE
 
   // Rendu à la demande : une image n'est dessinée que si quelque chose a changé (`invalidate`), ou tant que quelque chose bouge
-  // (un volet, la caméra qui finit sa course). Au repos, rien ne tourne : ni boucle, ni rendu.
+  // (les oiseaux, la caméra qui finit sa course). Au repos, rien ne tourne : ni boucle, ni rendu.
   let visible = true
   let frame = 0
-  let last = 0
   let dirty = false
   // L'ombre du soleil est à refaire (à la première image, puis quand ce qui la porte change).
   let stale = true
-  const shutters = shutterSlats(parts.root)
   // `birdAt` : l'heure de la dernière image des oiseaux.
   let birdAt = 0
-  // Une lame de volet apparaît ou disparaît : il faut une image, et son ombre change aussi.
-  const onSlat = () => {
-    dirty = true
-    stale = true
-  }
   const tick = () => {
     frame = 0
     const now = performance.now()
-    // Les volets en mouvement avancent du temps écoulé (au plus un quart de seconde, après une pause de l'onglet), même hors de l'écran.
-    const elapsed = Math.min(0.25, (now - last) / 1000)
-    last = now
-    const moving = stepShutters(shutters, elapsed, onSlat)
     // Les oiseaux du jardin vivent : une image toutes les 33 ms (30 par seconde) tant que la vue est à l'écran et qu'ils sont montrés (pas en vue Matrix) ;
     // la vue suit celui qu'on a cliqué.
     const alive = visible && flock.group.visible && flock.birds.length > 0
@@ -156,14 +143,12 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
         legend.update()
       }
     }
-    if ((moving || alive) && frame === 0) frame = requestAnimationFrame(tick)
+    if (alive && frame === 0) frame = requestAnimationFrame(tick)
   }
   const invalidate = (shadows = false) => {
     dirty = true
     if (shadows) stale = true
     if (frame !== 0) return
-    // Après un repos, le temps repart de maintenant : le premier pas ne compte pas la pause.
-    last = performance.now()
     frame = requestAnimationFrame(tick)
   }
   // La caméra a bougé (à la souris, au doigt, ou en finissant sa course) : une image.
@@ -228,8 +213,6 @@ export const createEngine = (host: HTMLDivElement, quality: Quality, hooks: Engi
     { id: 'sdb', at: new THREE.Vector3(REST.bathSouth + 0.6, 1.85, REST.bathWest + 0.13) },
     // Dans la cage : dans le coin du fond (les deux pans de bois, côté haie).
     { id: 'cage-in', at: new THREE.Vector3(SITE.cageX2 - 0.85 * 1.5, 1.9 - BASE.rise, SITE.cageZ2 - 0.25) },
-    // Le détecteur sous la fenêtre du PC : sa température, juste dessous.
-    { id: 'pc-out', at: new THREE.Vector3(ROOM.xMin - OUTER_WALL - 0.3, LIBRARY_WINDOW.bottom - 0.3, LIBRARY_WINDOW.z + LIBRARY_WINDOW.width / 2 - 0.05) },
   ])
   // Et les barres de signal WiFi des appareils (clims, prise du radiateur, Player), au-dessus des étiquettes.
   const signals = createSignalLabels(parts.root)

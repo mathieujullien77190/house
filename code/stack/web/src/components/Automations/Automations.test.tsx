@@ -195,7 +195,7 @@ describe('Automations : absence et vacances', () => {
     readAll()
     render(<Automations apiKey="k" />)
     await settle()
-    flip(toggle('Départ et retour en voiture'))
+    flip(toggle('Départ en voiture'))
     expect(api.setCarAbsence).toHaveBeenCalledWith('k', true)
     flip(toggle('Anti-voleur'))
     expect(api.setAntiTheft).toHaveBeenCalledWith('k', true)

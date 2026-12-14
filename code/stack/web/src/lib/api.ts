@@ -435,7 +435,7 @@ export const fetchIntrusionAlert = async (key: string): Promise<{ since: number 
 /** Le bouton Intrusion : alarme sur l'enceinte et lampes allumées à fond, en rouge pour celles en couleur (sauf la volière) ; false arrête et remet les lampes. */
 export const fetchIntrusion = async (key: string): Promise<IntrusionState> => (await request(key, '/intrusion')).json()
 export const setIntrusion = async (key: string, active: boolean): Promise<IntrusionState> => (await putJson(key, '/intrusion', { active })).json()
-/** Départ et retour en voiture : « Je pars » quand la voiture quitte l'allée de la caméra du portail, « Je reviens » quand elle revient. */
+/** Départ en voiture : « Je pars » quand la voiture quitte l'allée de la caméra du portail ; son retour ne commande rien. */
 export const fetchCarAbsence = async (key: string): Promise<CarAbsenceState> => (await request(key, '/absence/car')).json()
 export const setCarAbsence = async (key: string, enabled: boolean): Promise<CarAbsenceState> => (await putJson(key, '/absence/car', { enabled })).json()
 /** « Night club » : la lampe de dehors en rose. */
@@ -489,13 +489,3 @@ export interface Cable {
 export const fetchCables = async (key: string): Promise<Cable[]> => ((await (await request(key, '/cables')).json()) as { cables: Cable[] }).cables
 
 export const fetchZigbee = async (key: string): Promise<ZigbeeState> => (await request(key, '/zigbee')).json()
-/** Associe le prochain capteur à l'emplacement, ou annule (`null`). */
-export const pairOpening = async (key: string, id: string | null): Promise<ZigbeeState> => {
-  const res = await fetch('/zigbee/pair', {
-    method: id === null ? 'DELETE' : 'POST',
-    headers: { [KEY_HEADER]: key, 'Content-Type': 'application/json' },
-    body: id === null ? undefined : JSON.stringify({ id }),
-  })
-  if (!res.ok) throw new ApiError(res.status, `/zigbee/pair : HTTP ${res.status}`)
-  return res.json()
-}

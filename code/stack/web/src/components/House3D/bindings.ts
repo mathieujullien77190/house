@@ -27,7 +27,6 @@ const NO_CAMERAS: CameraRow[] = []
 
 /**
  * Ce que la maison dit, à répercuter dans la scène. Les états sont déjà en texte (JSON) : une valeur qui ne change pas ne relance aucun effet.
- * `animateUntil` : jusqu'à quand le changement d'état d'un volet qu'on vient de cliquer est animé (en millisecondes de `performance.now()`).
  */
 export interface SceneState {
   lampsKey: string
@@ -48,7 +47,6 @@ export interface SceneState {
   matrixOn: boolean
   light: LightMode
   sky: number
-  animateUntil: RefObject<number>
   supported: boolean
 }
 
@@ -107,7 +105,7 @@ export const usePageTheme = (): string => {
  * (et un peu de leur lumière sort par les fenêtres aux volets ouverts), les volets et le ciel dosent le jour, les voyants et les cercles de la vue Matrix suivent la clim, la prise et les caméras.
  */
 export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: SceneState, cameraStates: string, pageTheme: string, motionKinds = '{}'): void => {
-  const { lampsKey, closedKey, acKey, acTempsKey, signalsKey = '{}', reachKey = '{}', cablesKey = '[]', sunAt = 0, portsKey = '{}', plugOn, matrixOn, light, sky, animateUntil, supported } = state
+  const { lampsKey, closedKey, acKey, acTempsKey, signalsKey = '{}', reachKey = '{}', cablesKey = '[]', sunAt = 0, portsKey = '{}', plugOn, matrixOn, light, sky, supported } = state
 
   // Les lampes du pont éclairent la scène : à chaque changement d'état (allumée, intensité, couleur) ou de place.
   useEffect(() => {
@@ -125,7 +123,7 @@ export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: Sc
   useEffect(() => {
     const current = scene.current
     if (!current) return
-    const open = applyShutters(current.root, JSON.parse(closedKey) as Record<string, number>, performance.now() < animateUntil.current)
+    const open = applyShutters(current.root, JSON.parse(closedKey) as Record<string, number>)
     // « Jour » : plein jour, quels que soient l'heure et les volets ; « Heure actuelle » : le jour qui entre vraiment.
     const daylight = light === 'day' ? 1 : open * sky
     // « Heure actuelle » : le soleil à sa vraie place (saison et heure), donc les ombres aussi ; « Jour » : le soleil fixe.
@@ -134,7 +132,7 @@ export const useSceneBindings = (scene: RefObject<SceneHandle | null>, state: Sc
     // En vue Matrix, la couleur des volets suit leur état.
     current.tintLamps()
     current.invalidate(true)
-  }, [scene, animateUntil, closedKey, sky, light, sunAt, supported])
+  }, [scene, closedKey, sky, light, sunAt, supported])
 
   // Le voyant de la clim suit la vraie.
   useEffect(() => {

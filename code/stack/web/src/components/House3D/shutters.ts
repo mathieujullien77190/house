@@ -20,26 +20,17 @@ export const skyOf = (weather: { isDay: boolean; code: number } | null, hour: nu
   return weather.code <= 1 ? 1 : weather.code <= 3 ? 0.7 : 0.45
 }
 
-/** Le temps qu'un volet de la scène met à monter ou descendre en entier, en secondes. */
-export const SHUTTER_TRAVEL_S = 8
-
-/** Montre les lames d'un volet jusqu'à cette part fermée. Vrai si le nombre de lames montrées a changé (l'ombre du volet aussi, donc). */
-const showSlats = (object: THREE.Object3D, level: number): boolean => {
+/** Montre les lames d'un volet, depuis le haut, jusqu'à cette part fermée. */
+const showSlats = (object: THREE.Object3D, level: number): void => {
   const shown = Math.round(object.children.length * level)
-  let changed = false
-  object.children.forEach((slat, index) => {
-    if (slat.visible !== index < shown) changed = true
-    slat.visible = index < shown
-  })
-  return changed
+  object.children.forEach((slat, index) => (slat.visible = index < shown))
 }
 
 /**
- * Donne à chaque volet de la scène (un groupe de lames marqué par `userData.shutter`) sa part fermée à atteindre (`userData.goal`). Il
- * y est tout de suite, sauf avec `animate` (un ordre donné d'un clic dans la scène) : alors `stepShutters` l'y amène peu à peu. Rend la part de vitre découverte une fois les volets
- * arrivés, de 0 à 1 (chaque fenêtre compte pour sa surface, `userData.area`) : de quoi doser la lumière du jour.
+ * Place chaque volet de la scène (un groupe de lames marqué par `userData.shutter`) à sa part fermée, gardée dans `userData.goal` (la vue
+ * Matrix la lit). Rend la part de vitre découverte, de 0 à 1 (chaque fenêtre compte pour sa surface, `userData.area`) : de quoi doser la lumière du jour.
  */
-export const applyShutters = (root: THREE.Object3D, closed: Record<string, number>, animate = false): number => {
+export const applyShutters = (root: THREE.Object3D, closed: Record<string, number>): number => {
   let total = 0
   let open = 0
   root.traverse((object) => {
@@ -47,10 +38,7 @@ export const applyShutters = (root: THREE.Object3D, closed: Record<string, numbe
     if (!key) return
     const part = closed[key] ?? 0.5
     object.userData.goal = part
-    if (!animate || typeof object.userData.level !== 'number') {
-      object.userData.level = part
-      showSlats(object, part)
-    }
+    showSlats(object, part)
     const area = object.userData.area as number
     total += area
     open += area * (1 - part)
@@ -58,35 +46,7 @@ export const applyShutters = (root: THREE.Object3D, closed: Record<string, numbe
   return total > 0 ? open / total : 0
 }
 
-/** Les volets de la scène (les groupes de lames marqués par `userData.shutter`), retrouvés une fois pour la boucle de dessin. */
-export const shutterSlats = (root: THREE.Object3D): THREE.Object3D[] => {
-  const found: THREE.Object3D[] = []
-  root.traverse((object) => {
-    if (object.userData.shutter) found.push(object)
-  })
-  return found
-}
-
-/**
- * Fait avancer ces volets vers leur but pendant `seconds` : les lames se déroulent depuis le haut, ou remontent. Rend vrai tant qu'un
- * volet est en route (la boucle de dessin continue) ; `changed` est appelé quand une lame apparaît ou disparaît (il faut redessiner).
- */
-export const stepShutters = (shutters: THREE.Object3D[], seconds: number, changed: () => void): boolean => {
-  let moving = false
-  for (const object of shutters) {
-    const goal = object.userData.goal as number | undefined
-    const level = object.userData.level as number | undefined
-    if (goal === undefined || level === undefined || goal === level) continue
-    const step = seconds / SHUTTER_TRAVEL_S
-    const next = goal > level ? Math.min(goal, level + step) : Math.max(goal, level - step)
-    object.userData.level = next
-    if (showSlats(object, next)) changed()
-    moving = true
-  }
-  return moving
-}
-
-/** Les fenêtres à volet de la scène : pour chacune, le nom de son volet et tout ce qui la dessine (cadre, vitre, lames), à viser au clic. */
+/** Les fenêtres à volet de la scène : pour chacune, le nom de son volet et tout ce qui la dessine (cadre, vitre, lames). */
 export const shutterWindows = (root: THREE.Object3D): { key: string; object: THREE.Object3D }[] => {
   const found: { key: string; object: THREE.Object3D }[] = []
   root.traverse((object) => {

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { stubCanvasContext } from '@/test/canvas'
-import { KITCHEN, LAMP_FIXTURES, LAYOUT, LIBRARY_WINDOW, MATOU_WINDOW, OUTER_WALL, REST, ROOM, SAS, SCREEN_OFF } from '@/components/House3D/constants'
+import { KITCHEN, LAMP_FIXTURES, LAYOUT, MATOU_WINDOW, REST, ROOM, SAS, SCREEN_OFF } from '@/components/House3D/constants'
 import { BULB_OFF } from '@/components/House3D/primitives'
 import { SHUTTER_KEYS } from '@/components/House3D/shutters'
 import { buildFurniture } from './furniture'
@@ -38,7 +38,7 @@ describe('buildFurniture', () => {
 
   it('le séjour, la salle à manger, le bureau, la bibliothèque, le coin repas, l’entrée, puis les autres pièces, deux fenêtres et les détecteurs', () => {
     const { root } = furniture()
-    expect(root.children).toHaveLength(22)
+    expect(root.children).toHaveLength(20)
     const [sofa, table, armchair] = root.children
     expect(sofa.position.toArray()).toEqual([LAYOUT.sofa.x, 0, LAYOUT.sofa.z])
     // Le canapé regarde l'ouest (la télé), le fauteuil aussi, un peu tourné vers le canapé.
@@ -51,19 +51,13 @@ describe('buildFurniture', () => {
     expect(root.children[7].children.slice(0, 3).map((child) => (child as THREE.InstancedMesh).isInstancedMesh === true)).toEqual([true, true, false])
     // La chambre d'invité, la salle de bain, le sas et la chambre de Matou (`rooms.ts`).
     expect(root.children[16].children).toHaveLength(4)
-    // Le détecteur « motion exterieur » : dehors, sous la fenêtre du PC, son boîtier et sa lentille.
-    const motion = tagged(root, 'hueSensor')
-    expect(motion).toEqual([root.children[18], root.children[19]])
-    expect(motion[0].position.x).toBeLessThan(ROOM.xMin - OUTER_WALL)
-    expect(motion[0].position.y).toBeLessThan(LIBRARY_WINDOW.bottom)
     // Les détecteurs d'ouverture des fenêtres et des portes d'entrée (`openingSensors.ts`), en dernier.
-    expect(tagged(root.children[21], 'opening')).toHaveLength(12)
+    expect(tagged(root.children[19], 'opening')).toHaveLength(12)
   })
 
   it('tout tient dans la maison, entre le sol et le plafond', () => {
     const { root } = furniture()
-    // (Sauf le détecteur de mouvement du dehors, contre la façade.)
-    const meshes = meshesOf(root).filter((mesh) => !(mesh as THREE.InstancedMesh).isInstancedMesh && mesh.userData.hueSensor !== true)
+    const meshes = meshesOf(root).filter((mesh) => !(mesh as THREE.InstancedMesh).isInstancedMesh)
     expect(meshes.length).toBeGreaterThan(900)
     for (const mesh of meshes) {
       // Le centre de sa boîte dans la scène : un objet fondu (`fused`, ses morceaux déjà à leur place) est lui-même à l'origine.
@@ -169,7 +163,7 @@ describe('buildFurniture', () => {
 
   it('la fenêtre de la chambre de Matou n’a pas de volet relié : trois vitres, pas de lames', () => {
     const { root } = furniture()
-    const matou = root.children[20]
+    const matou = root.children[18]
     expect(matou.position.z).toBe(MATOU_WINDOW.z)
     const [slats] = matou.children.filter((child) => child.type === 'Group')
     expect(slats.visible).toBe(false)

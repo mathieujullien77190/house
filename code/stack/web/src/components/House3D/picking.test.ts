@@ -55,7 +55,7 @@ const stage = (target: Target = 'none', picked: string | null = null) => {
   // Trois caméras : l'écran est allumé aux deux premiers appels de `next`, éteint au troisième.
   let calls = 0
   const tv = { screens: target === 'tv' ? [hit] : target === 'screenInFront' || target === 'screenBehind' ? [screen] : [], active: vi.fn(() => calls % 3 !== 0), next: vi.fn(() => (calls += 1)) } as unknown as Tv
-  const actions: Actions = { lamp: vi.fn(), ac: vi.fn(), camera: vi.fn(), plug: vi.fn(), shutter: vi.fn() }
+  const actions: Actions = { lamp: vi.fn(), ac: vi.fn(), camera: vi.fn(), plug: vi.fn() }
   const invalidate = vi.fn()
   const deps: PickingDeps = { host, canvas, camera, controls, root, lighting, tv, warnings: [], actions: { current: actions }, invalidate }
   const picking = createPicking(deps)
@@ -225,10 +225,10 @@ describe('createPicking : les clics', () => {
     click()
     expect(actions.plug).toHaveBeenCalledTimes(1)
   })
-  it('une fenêtre à volet', () => {
+  it('une fenêtre à volet : le clic ne commande rien', () => {
     const { click, actions } = stage('shutter')
     click()
-    expect(actions.shutter).toHaveBeenCalledWith('cuisine')
+    for (const action of Object.values(actions)) expect(action).not.toHaveBeenCalled()
   })
   it('rien sous la souris : aucune action', () => {
     const { click, actions } = stage('none')
@@ -278,13 +278,16 @@ describe('createPicking : un écran', () => {
 
 describe('createPicking : la souris devient une main', () => {
   it('au-dessus de ce qui se clique, sauf bouton enfoncé', () => {
-    for (const target of ['ac', 'camera', 'tv', 'plug', 'shutter'] as const) {
+    for (const target of ['ac', 'camera', 'tv', 'plug'] as const) {
       const { canvas, pointer } = stage(target)
       pointer('pointermove')
       expect(canvas.style.cursor).toBe('pointer')
       pointer('pointermove', { x: 5, y: 5 })
       expect(canvas.style.cursor).toBe('')
     }
+    const shutter = stage('shutter')
+    shutter.pointer('pointermove')
+    expect(shutter.canvas.style.cursor).toBe('')
     const lamp = stage('none', '3')
     lamp.pointer('pointermove')
     expect(lamp.canvas.style.cursor).toBe('pointer')
@@ -366,7 +369,7 @@ const wiredStage = (bare = false) => {
   const lighting = { pick: vi.fn(() => null), lamps: vi.fn(() => lamps) } as unknown as Lighting
   const onBox = vi.fn()
   const tv = { screens: [], active: vi.fn(() => false), next: vi.fn() } as unknown as Tv
-  const actions: Actions = { lamp: vi.fn(), ac: vi.fn(), camera: vi.fn(), plug: vi.fn(), shutter: vi.fn() }
+  const actions: Actions = { lamp: vi.fn(), ac: vi.fn(), camera: vi.fn(), plug: vi.fn() }
   const invalidate = vi.fn()
   const controls = { target: new THREE.Vector3(), update: vi.fn() } as unknown as OrbitControls
   const picking = createPicking({ host: document.createElement('div'), canvas, camera, controls, root, lighting, tv, warnings: [], actions: { current: actions }, invalidate, onBox })
@@ -434,16 +437,6 @@ describe('createPicking : les traits de la vue Matrix', () => {
     expect(colors()).toEqual([HUE_LINK_COLORS.on, HUE_LINK_COLORS.off, HUE_LINK_COLORS.unreachable])
     picking.showLinks('player')
     expect(lines()).toHaveLength(1)
-  })
-  it('le pont Hue relie aussi le détecteur de mouvement de dehors : un seul trait pour son boîtier, pas pour sa lentille', () => {
-    const { picking, colors, root } = wiredStage()
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial())
-    const body = box()
-    for (const part of [body, lens]) part.userData.hueSensor = true
-    root.add(body, lens)
-    picking.setMatrix(true)
-    picking.showLinks('hue')
-    expect(colors()).toEqual([HUE_LINK_COLORS.on, HUE_LINK_COLORS.on, HUE_LINK_COLORS.off, HUE_LINK_COLORS.unreachable])
   })
   it('« Capteurs » : un trait blanc de la clé Zigbee à chaque détecteur d’ouverture ; sans détecteur dans la scène, rien', () => {
     const wired = wiredStage()

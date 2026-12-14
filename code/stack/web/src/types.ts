@@ -412,7 +412,7 @@ export interface IntrusionState {
   since: number | null
 }
 
-/** L'automatisation « départ et retour en voiture » : `parked` : la voiture est dans l'allée du portail (null tant que l'état n'est pas appris). */
+/** L'automatisation « départ en voiture » : `parked` : la voiture est dans l'allée du portail (null tant que l'état n'est pas appris). */
 export interface CarAbsenceState {
   enabled: boolean
   parked: boolean | null

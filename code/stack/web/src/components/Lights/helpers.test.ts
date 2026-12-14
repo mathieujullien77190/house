@@ -44,17 +44,17 @@ describe('buildZones', () => {
     expect(off[0].bri).toBe(10)
   })
 
-  it('la volière et le dehors portent chacun leur détecteur, états de mouvement et mesures écrits', () => {
-    const [cage, outside] = buildZones(
-      [light('26'), light('15')],
+  it('la volière et la salle de bain portent chacune leur détecteur, états de mouvement et mesures écrits', () => {
+    const [cage, bath] = buildZones(
+      [light('26'), light('9')],
       [
         sensor({}),
-        sensor({ id: '57', presence: false, presenceSince: '2026-11-02T14:44:00Z', temperature: null, lux: null, battery: null }),
+        sensor({ id: '60', presence: false, presenceSince: '2026-11-02T14:44:00Z', temperature: null, lux: null, battery: null }),
       ],
     )
     expect(cage.sensors).toHaveLength(1)
-    expect(outside.sensors).toHaveLength(1)
-    const [first, second] = [...(cage.sensors ?? []), ...(outside.sensors ?? [])]
+    expect(bath.sensors).toHaveLength(1)
+    const [first, second] = [...(cage.sensors ?? []), ...(bath.sensors ?? [])]
     expect(first).toMatchObject({
       motion: true,
       motionText: 'Mouvement',
@@ -66,11 +66,11 @@ describe('buildZones', () => {
   })
 
   it('états de mouvement : inconnu, calme sans date, lumière sans « sombre »', () => {
-    const sensors = [sensor({ id: '54', presence: null }), sensor({ id: '57', presence: false, presenceSince: null, dark: false })]
-    const [cage, outside] = buildZones([light('26'), light('15')], sensors)
+    const sensors = [sensor({ id: '54', presence: null }), sensor({ id: '60', presence: false, presenceSince: null, dark: false })]
+    const [cage, bath] = buildZones([light('26'), light('9')], sensors)
     expect(cage.sensors?.[0].motionText).toBe('Mouvement inconnu')
-    expect(outside.sensors?.[0].motionText).toBe('Calme')
-    expect(outside.sensors?.[0].readings[1]).toBe('5 lx')
+    expect(bath.sensors?.[0].motionText).toBe('Calme')
+    expect(bath.sensors?.[0].readings[1]).toBe('5 lx')
   })
 
   it('un détecteur absent du pont est ignoré', () => {

@@ -1,4 +1,3 @@
-import { contactSensorAt } from '@/components/House3D/contactSensor'
 import { named } from '@/components/House3D/legend'
 import * as THREE from 'three'
 import { PLAN_GARAGE_CORNERS, UNITS_PER_METER } from '@/components/Lights/constants'
@@ -537,8 +536,6 @@ export const paving = (group: THREE.Group, m: GardenMaterials): void => {
     for (const y of [0.4, doorTall - 0.5]) group.add(box(0.35, 0.05, 0.02, black, centerX - leafWide / 2 + 0.18, deep + y, doorZ - 0.1))
     group.add(box(0.03, 0.18, 0.03, black, centerX + leafWide / 2 - 0.08, deep + (doorTall - 0.1) / 2, doorZ - 0.1))
   }
-  // Le détecteur d'ouverture (à venir) de la porte du garage, en haut du vantail du milieu.
-  group.add(contactSensorAt('porte-garage', new THREE.Vector3(middleX, deep + doorTall - 0.2, doorZ - 0.095), 0, -1))
 }
 
 /**

@@ -46,12 +46,11 @@ describe('demoFetch : les services de la maison', () => {
     expect((await call(demo, '/hue/lights/999', 'PUT', { on: true })).status).toBe(404)
     expect((await call(demo, '/hue/rooms/999', 'PUT', { on: true })).status).toBe(404)
   })
-  it('trois détecteurs avec leur température', async () => {
+  it('deux détecteurs avec leur température', async () => {
     const sensors = (await call(createDemoFetch(), '/hue/sensors')).json as HueSensor[]
-    expect(sensors.map((sensor) => sensor.id)).toEqual(['60', '54', '57'])
+    expect(sensors.map((sensor) => sensor.id)).toEqual(['60', '54'])
     expect(sensors.every((sensor) => sensor.temperature !== null && sensor.reachable)).toBe(true)
-    expect(sensors.find((sensor) => sensor.id === '57')?.name).toContain('ext')
-    expect(sensors.map((sensor) => sensor.dark)).toEqual([true, false, false])
+    expect(sensors.map((sensor) => sensor.dark)).toEqual([true, false])
   })
   it('les volets : un ordre change le dernier ordre', async () => {
     const demo = createDemoFetch()
