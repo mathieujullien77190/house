@@ -1,9 +1,9 @@
-// L'automatisation « départ et retour en voiture » (onglet Automatisations) : document `car-absence` `{enabled}` (coupé par défaut).
+// L'automatisation « départ en voiture » (onglet Automatisations) : document `car-absence` `{enabled}` (coupé par défaut).
 // Toutes les 20 s, tant qu'elle est activée, elle regarde l'allée de la caméra « portail » (`lib/driveway.ts` : comparaison de la zone pavée à des images de référence, sans IA ni quota).
-// La voiture de l'utilisateur est la seule garée là : quand elle QUITTE l'allée, c'est « Je pars » (`services/absenceService.ts`) ; quand elle REVIENT, c'est « Je reviens ».
+// La voiture de l'utilisateur est la seule garée là : quand elle QUITTE l'allée, c'est « Je pars » (`services/absenceService.ts`). Son retour ne commande rien : « Je reviens » reste un geste.
 //   - Garée = zone très différente de l'allée vide (corrélation < 0,25) ; partie = zone proche de l'allée vide (> 0,45) ou plus du tout semblable à la voiture (< 0,2) ; entre les deux, l'état ne change pas.
 //   - Un changement doit tenir 3 relevés de suite (environ une minute) : une personne ou une voiture de passage dans la rue ne déclenche rien (la rue n'est pas dans la zone).
-//   - Le départ n'agit que si l'absence est « présent », le retour que si elle est « parti » ; au démarrage (ou à l'activation) le premier état stable est appris sans rien faire.
+//   - Le départ n'agit que si l'absence est « présent » ; au démarrage (ou à l'activation) le premier état stable est appris sans rien faire.
 //   - Les références (allée vide, voiture garée) suivent la lumière : l'allée vide est renouvelée toutes les 10 min tant que la voiture est partie, la voiture garée de même.
 // Image illisible, caméra muette ou noire : le relevé est sauté, jamais un changement d'état.
 import type { DocStore } from '../lib/docStore.ts'
@@ -104,9 +104,6 @@ export const createCarAbsence = ({ store, absence, frame, region = drivewayRegio
     if (!seen && !state.away) {
       log('voiture : partie de l\'allée, « Je pars »')
       await absence.set(true).catch(() => undefined)
-    } else if (seen && state.away) {
-      log('voiture : revenue dans l\'allée, « Je reviens »')
-      await absence.set(false).catch(() => undefined)
     }
     return true
   }

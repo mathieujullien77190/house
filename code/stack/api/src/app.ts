@@ -42,7 +42,7 @@ import { createAntiTheft } from './services/antiTheftService.ts'
 import { createNightClub } from './services/nightClubService.ts'
 import { createMotionIntrusion } from './services/motionIntrusionService.ts'
 import { createPerrucheLamp } from './services/perrucheLampService.ts'
-import { createEntrance, ENTRANCE_OPENINGS } from './services/entranceService.ts'
+import { createEntrance } from './services/entranceService.ts'
 import { createVacation } from './services/vacationService.ts'
 import { createVacationLights } from './services/vacationLightsService.ts'
 import { createAcSchedule } from './services/acScheduleService.ts'
@@ -222,7 +222,15 @@ export const createApp = (config: Config): Express => {
   // Le bouton « Intrusion » de Home : alarme sur l'enceinte et lampes allumées à fond (jamais la volière).
   const spotlight = config.cameraSpotlights.length > 0 ? createSpotlightService({ cameras: config.cameraSpotlights, client: reolink }) : null
   const intrusion = createIntrusion({ hue: hueClient, alarms, spotlights: spotlight, store: createDocStore(db, 'intrusion-alert') })
-  const entrance = hueClient ? createEntrance({ hue: hueClient, spotlights: spotlight, store: createDocStore(db, 'entrance'), held: () => intrusion.get().active }) : null
+  // Ses ordres sont annoncés à House Sync comme les autres : le journal des lampes les reconnaît (sinon « origine inconnue »).
+  const announcedHue: HueClient | null = hueClient && {
+    ...hueClient,
+    setLight: (id, body) => {
+      journalPost('lights', { target: `/lights/${id}` })
+      return hueClient.setLight(id, body)
+    },
+  }
+  const entrance = announcedHue ? createEntrance({ hue: announcedHue, spotlights: spotlight, store: createDocStore(db, 'entrance'), held: () => intrusion.get().active, stillOpen: () => zigbee?.get().openings.filter((opening) => opening.open === true).map((opening) => opening.id) ?? [] }) : null
   entrance?.start()
   // Interrupteur « détection d'intrusion » : un mouvement vu par la caméra du salon lance l'intrusion (alarme et lampes, comme le bouton de Home).
   const motionIntrusion = createMotionIntrusion({ db, store: createDocStore(db, 'motion-intrusion'), intrusion })
@@ -252,7 +260,7 @@ export const createApp = (config: Config): Express => {
       notifyAbsence()
     },
   })
-  // « Départ et retour en voiture » : la caméra du portail voit la voiture quitter ou rejoindre l'allée (comparaison d'image, sans IA) ; active « Je pars » / « Je reviens ».
+  // « Départ en voiture » : la caméra du portail voit la voiture quitter l'allée (comparaison d'image, sans IA) ; active « Je pars » (son retour ne commande rien).
   const carAbsence = createCarAbsence({
     store: createDocStore(db, 'car-absence'),
     absence,
@@ -271,15 +279,23 @@ export const createApp = (config: Config): Express => {
         bus: zigbeeBus,
         store: createDocStore(db, 'zigbee'),
         away: () => absence.get().away || vacation.get().enabled,
+        awaySince: () => {
+          const since = absence.get().away ? absence.get().since : vacation.get().enabled ? vacation.get().since : null
+          return since === null ? null : since * 1000
+        },
+        onChange: (entry) => journalPost('openings', entry),
         // Une ouverture pendant une absence : message, et l'intrusion comme par le bouton de Home (muette si la détection est réglée ainsi).
         onAlert: (opening, at) => {
           announce(openingMessage(opening, at))
           if (!intrusion.get().active) intrusion.start({ siren: motionIntrusion.get().siren }).catch((error: unknown) => console.error('intrusion', String(error)))
         },
-        // Portail, portillon ou porte d'entrée ouverts la nuit : l'entrée s'allume, comme pour un mouvement dehors.
+        // Portail, portillon ou porte ouverts la nuit : l'entrée s'allume ; une porte refermée l'éteint 2 minutes après (`entranceService`).
         onOpen: (id) => {
           // En absence, c'est l'intrusion qui prend les lampes.
-          if (ENTRANCE_OPENINGS.includes(id) && !absence.get().away && !vacation.get().enabled) entrance?.welcome().catch((error: unknown) => console.error('entrance', String(error)))
+          if (!absence.get().away && !vacation.get().enabled) entrance?.welcome(id).catch((error: unknown) => console.error('entrance', String(error)))
+        },
+        onClose: (id) => {
+          entrance?.farewell(id).catch((error: unknown) => console.error('entrance', String(error)))
         },
       })
     : null

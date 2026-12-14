@@ -78,7 +78,7 @@ test('caméra muette, image illisible ou noire : le relevé est sauté', async (
   assert.equal(carAbsence.get().parked, null)
 })
 
-test('le premier état stable est appris sans rien commander ; départ puis retour commandent « Je pars » et « Je reviens »', async () => {
+test('le premier état stable est appris sans rien commander ; le départ commande « Je pars », le retour rien', async () => {
   const { times, carAbsence, logs, orders, state } = setup()
   await times(EMPTY, STABLE_SAMPLES - 1)
   assert.equal(carAbsence.get().parked, null)
@@ -94,11 +94,10 @@ test('le premier état stable est appris sans rien commander ; départ puis reto
   await times(EMPTY)
   assert.deepEqual(orders, [true])
   assert.match(logs.at(-1) ?? '', /« Je pars »/)
-  // elle revient : « Je reviens »
+  // elle revient : rien, « Je reviens » reste un geste
   await times(CAR)
-  assert.deepEqual(orders, [true, false])
-  assert.match(logs.at(-1) ?? '', /« Je reviens »/)
-  assert.equal(state.away, false)
+  assert.deepEqual(orders, [true])
+  assert.equal(state.away, true)
 })
 
 test('absence déjà réglée à la main : le départ de la voiture ne la commande pas ; un ordre refusé est ignoré', async () => {
@@ -108,15 +107,13 @@ test('absence déjà réglée à la main : le départ de la voiture ne la comman
   await times(EMPTY)
   assert.deepEqual(orders, [])
   await times(CAR)
-  assert.deepEqual(orders, [false])
+  assert.deepEqual(orders, [])
+  // « Je reviens » à la main, puis un départ refusé
+  state.away = false
   state.setFails = true
   await times(EMPTY)
   await times(CAR)
-  assert.deepEqual(orders, [false, true])
-  state.away = true
-  await times(EMPTY)
-  await times(CAR)
-  assert.deepEqual(orders, [false, true, false])
+  assert.deepEqual(orders, [true])
 })
 
 test('une voiture apprise garée : seule sa disparition (zone sans rapport avec elle) la fait partir', async () => {

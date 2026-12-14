@@ -5,7 +5,7 @@
 // GET / PUT /vacation {"enabled"} : le mode vacances (`services/vacationService.ts`) : coupe les alarmes de l'enceinte et les automatisations des clims, des lumières et des volets (et les rallume à la sortie), sans commander d'appareil ; PUT rend aussi `failed` (règles du pont sans réponse).
 // GET / PUT /absence {"away"} : « Je pars » (éteint lumières et clims allumées, après les avoir gardées) / « Je reviens » (les remet) (`services/absenceService.ts`) ; PUT rend aussi `failed`.
 // GET / PUT /intrusion {"active"} : le bouton « Intrusion » de Home (`services/intrusionService.ts`) : alarme sur l'enceinte et lampes qui clignotent (sauf la volière), remises à l'arrêt.
-// GET / PUT /absence/car {"enabled"} : l'automatisation « départ et retour en voiture » (`services/carAbsenceService.ts`) : active « Je pars » quand la voiture quitte l'allée de la caméra du portail, « Je reviens » quand elle revient ; GET rend aussi `parked`.
+// GET / PUT /absence/car {"enabled"} : l'automatisation « départ en voiture » (`services/carAbsenceService.ts`) : active « Je pars » quand la voiture quitte l'allée de la caméra du portail (son retour ne commande rien) ; GET rend aussi `parked`.
 // GET / PUT /anti-theft {"enabled"} : l'anti-voleur (`services/antiTheftService.ts`) : présence simulée par des lumières à heures de soleil.
 // GET / PUT /box/guest-only {"enabled"} : « Bloquer les nouveaux appareils » (`services/wifiGuardService.ts`) ; 503 sans box.
 // GET / PUT /ai/automations {"recaps"?, "alerts"?, "emptyClips"?, "scan"?} : le scan des clips, les récaps, les alertes et la suppression des clips vides de Claude (`lib/claudeAutomations.ts`) ; GET aussi avec la clé de Claude.

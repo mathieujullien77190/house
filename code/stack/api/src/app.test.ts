@@ -600,14 +600,27 @@ test('les ouvertures, le night club, les appareils WiFi bloqués et Telegram son
           assert.match(telegrams[0], /Nouvel appareil WiFi bloqué · Intrus/)
           assert.match((await texts())[0], /WiFi bloqué/)
 
-          // Présent, la nuit : le portail ouvert allume l'entrée ; pont en panne : noté seulement.
+          // Présent, la nuit : le portail ouvert allume la lampe de dehors, refermé il la rallume ; pont en panne : noté seulement.
           await until(() => broker.subscriptions.length === 1)
+          const outside = () => orders.filter((path) => /lights\/15\/state/.test(path)).length
           broker.send('zigbee2mqtt/portail', { contact: false })
-          await until(() => orders.filter((path) => /lights\/(2|15)\/state/.test(path)).length === 2)
+          await until(() => outside() === 1)
+          // Un tour de l'entrée, le portail resté ouvert.
+          t.mock.timers.tick(3_000)
+          await new Promise((done) => setTimeout(done, 100))
+          broker.send('zigbee2mqtt/portail', { contact: true })
+          await until(() => outside() === 2)
           bridgeFails = true
+          broker.send('zigbee2mqtt/portail', { contact: false })
+          broker.send('zigbee2mqtt/portail', { contact: true })
           broker.send('zigbee2mqtt/porte-sas', { contact: false })
-          await until(async () => (await get<{ openings: { open: boolean | null }[] }>('/zigbee')).openings.filter((opening) => opening.open).length === 2)
+          await until(async () => (await get<{ openings: { open: boolean | null }[] }>('/zigbee')).openings.filter((opening) => opening.open).length === 1)
+          await new Promise((done) => setTimeout(done, 100))
           bridgeFails = false
+          // Les vacances sont aussi une absence : l'état des ouvertures se lit depuis leur début.
+          await call(`${url}/vacation`, 'PUT', { enabled: true }, key)
+          assert.equal((await get<{ openings: { id: string; alert: boolean }[] }>('/zigbee')).openings.find((opening) => opening.id === 'porte-sas')?.alert, true)
+          await call(`${url}/vacation`, 'PUT', { enabled: false }, key)
 
           // En absence : message, et l'intrusion part (une seule fois pour deux capteurs).
           await call(`${url}/absence`, 'PUT', { away: true }, key)
@@ -616,12 +629,13 @@ test('les ouvertures, le night club, les appareils WiFi bloqués et Telegram son
           broker.send('zigbee2mqtt/porte-entree', { contact: false })
           await until(async () => (await texts()).filter((text) => text.includes('Ouverture pendant l’absence')).length === 2)
           assert.equal(logged.filter((line) => line.startsWith('intrusion : alarme')).length, 1)
+          assert.equal((await get<{ openings: { id: string; alert: boolean }[] }>('/zigbee')).openings.find((opening) => opening.id === 'porte-entree')?.alert, true)
 
           // Un départ d'intrusion qui échoue est noté, sans faire tomber l'API.
           await call(`${url}/intrusion`, 'PUT', { active: false }, key)
           await until(() => logged.some((line) => line.startsWith('intrusion : arrêtée')))
           logFails = true
-          broker.send('zigbee2mqtt/porte-garage', { contact: false })
+          broker.send('zigbee2mqtt/portail', { contact: false })
           await until(async () => (await texts()).filter((text) => text.includes('Ouverture pendant l’absence')).length === 3)
           await new Promise((done) => setTimeout(done, 100))
           logFails = false
@@ -636,5 +650,33 @@ test('les ouvertures, le night club, les appareils WiFi bloqués et Telegram son
     await broker.close()
     await bridge.close()
     await freebox.close()
+  }
+})
+
+test('un pont Hue sans détecteurs d’ouverture : le tour de l’entrée lit les lampes sans rien retenir', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  t.mock.method(console, 'error', () => undefined)
+  t.mock.method(console, 'log', () => undefined)
+  const reads: string[] = []
+  const bridge = await listen((req, res) => {
+    reads.push(req.url ?? '')
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end('{}')
+  })
+  try {
+    await withTempDir(async (dir) => {
+      const config: Config = { ...prepare(dir, false), hue: { url: bridge.url, key: 'cle' } }
+      createDatabaseFile(join(config.dataDir, 'events.db'), SCHEMA)
+      const app = createApp(config)
+      try {
+        t.mock.timers.tick(3_000)
+        await until(() => reads.some((url) => url.endsWith('/lights')))
+        await new Promise((done) => setTimeout(done, 100))
+      } finally {
+        ;(app.locals.database as Database).close()
+      }
+    })
+  } finally {
+    await bridge.close()
   }
 })

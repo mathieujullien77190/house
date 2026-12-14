@@ -6,10 +6,9 @@ import type { DocStore } from '../lib/docStore.ts'
 
 /** Les emplacements : les mêmes identifiants que dans la vue 3D de la WebApp. */
 export const OPENINGS = [
-  { id: 'porte-voliere', name: 'Porte intérieure de la volière' },
+  { id: 'porte-voliere', name: 'Porte de la volière' },
   { id: 'portillon', name: 'Portillon' },
   { id: 'portail', name: 'Portail' },
-  { id: 'porte-garage', name: 'Porte du garage' },
   { id: 'porte-entree', name: 'Porte d’entrée' },
   { id: 'porte-sas', name: 'Porte du sas' },
   { id: 'porte-fenetre', name: 'Porte-fenêtre' },
@@ -38,7 +37,7 @@ export interface Opening {
   battery: number | null
   /** Le dernier changement d'état (ms). */
   at: number | null
-  /** Ouvert pendant une absence : la vue 3D le signale. */
+  /** Ouvert pendant l'absence en cours, même refermé depuis : la vue 3D le signale. */
   alert: boolean
 }
 
@@ -53,6 +52,8 @@ interface Saved {
   open: boolean
   battery: number | null
   at: number
+  /** La dernière ouverture. */
+  openedAt?: number
 }
 
 interface Options {
@@ -60,9 +61,15 @@ interface Options {
   store: DocStore
   /** La maison est-elle en absence (« Je pars » ou mode vacances) ? */
   away: () => boolean
+  /** Depuis quand (ms) dure l'absence en cours. */
+  awaySince?: () => number | null
   onAlert?: (opening: { id: string; name: string }, at: number) => void
   /** Appelé à chaque ouverture, absence ou non. */
   onOpen?: (id: string) => void
+  /** Appelé à chaque fermeture. */
+  onClose?: (id: string) => void
+  /** Appelé à chaque ouverture et fermeture : la ligne du journal (`opening_log`). */
+  onChange?: (entry: { at: number; opening: string; name: string; open: boolean; battery: number | null; away: boolean }) => void
   now?: () => number
 }
 
@@ -82,9 +89,10 @@ const parse = (text: string): unknown => {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
-export const createZigbeeService = ({ bus, store, away, onAlert, onOpen, now = Date.now }: Options) => {
+export const createZigbeeService = ({ bus, store, away, awaySince = () => null, onAlert, onOpen, onClose, onChange, now = Date.now }: Options) => {
   let online = false
   let paired = new Set<string>()
+  let listed = false
   let pairing: { id: string; until: number } | null = null
   const alerted = new Map<string, number>()
 
@@ -112,8 +120,11 @@ export const createZigbeeService = ({ bus, store, away, onAlert, onOpen, now = D
     const battery = typeof message.battery === 'number' ? message.battery : (before?.battery ?? null)
     const changed = before?.open !== open
     const at = changed ? now() : before.at
-    store.write(JSON.stringify({ ...all, [id]: { open, battery, at } }))
-    if (!open || !changed) return
+    const openedAt = changed && open ? at : before?.openedAt
+    store.write(JSON.stringify({ ...all, [id]: { open, battery, at, openedAt } }))
+    if (changed) onChange?.({ at: Math.floor(at / 1000), opening: id, name, open, battery, away: away() })
+    if (!changed) return
+    if (!open) return onClose?.(id)
     onOpen?.(id)
     if (!away() || at - (alerted.get(id) ?? -ALERT_EVERY_MS) < ALERT_EVERY_MS) return
     alerted.set(id, at)
@@ -127,6 +138,7 @@ export const createZigbeeService = ({ bus, store, away, onAlert, onOpen, now = D
       online = isRecord(message) && message.state === 'online'
     } else if (path === 'bridge/devices' && Array.isArray(message)) {
       paired = new Set(message.filter(isRecord).map((device) => String(device.friendly_name)))
+      listed = true
     } else if (path === 'bridge/event' && isRecord(message) && isRecord(message.data)) {
       const id = current()
       const { ieee_address: address, status } = message.data
@@ -144,12 +156,14 @@ export const createZigbeeService = ({ bus, store, away, onAlert, onOpen, now = D
   const get = (): ZigbeeState => {
     const all = saved()
     const absent = away()
+    const since = awaySince()
     return {
       online,
       pairing: current(),
       openings: OPENINGS.map(({ id, name }) => {
-        const state = all[id]
-        return { id, name, paired: paired.has(id), open: state?.open ?? null, battery: state?.battery ?? null, at: state?.at ?? null, alert: absent && state?.open === true }
+        // Capteur retiré ou déplacé : son dernier état ne vaut plus pour cet emplacement.
+        const state = listed && !paired.has(id) ? undefined : all[id]
+        return { id, name, paired: paired.has(id), open: state?.open ?? null, battery: state?.battery ?? null, at: state?.at ?? null, alert: absent && (state?.open === true || (since !== null && (state?.openedAt ?? 0) >= since)) }
       }),
     }
   }

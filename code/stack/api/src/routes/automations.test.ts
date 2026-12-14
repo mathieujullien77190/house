@@ -149,7 +149,7 @@ const checkToggle = async (path: string, key: 'enabled' | 'away', build: (servic
   })
 }
 
-test('départ et retour en voiture : lire, activer, corps faux 400, erreur 500', async () => {
+test('départ en voiture : lire, activer, corps faux 400, erreur 500', async () => {
   await checkToggle('/absence/car', 'enabled', (service) => automationsRouter(null, null, null, null, null, null, { get: service.read, setEnabled: service.write } as unknown as CarAbsence))
 })
 
