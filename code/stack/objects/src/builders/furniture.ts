@@ -1,3 +1,4 @@
+import { laptop } from './devices'
 import { lib } from './tag'
 import * as THREE from 'three'
 import { livingMaterials } from './materials'
@@ -74,17 +75,11 @@ export const coffeeTable = lib((m: Pick<LivingMaterials, 'woodOld' | 'woodDark' 
   for (let slat = 0; slat < 5; slat += 1) group.add(box(0.98, 0.016, 0.078, m.woodDark, 0, 0.154, -0.192 + slat * 0.096))
   if (!laptopOn) return group
   // Le portable ouvert : un socle plat gris (32 × 22 cm, son clavier sombre) et un écran incliné vers l'arrière, la dalle sombre tournée vers +z. Marqué `userData.laptop` (relié à la box par le WiFi) et `userData.solid` (blanc plein en vue Matrix).
-  const laptop = new THREE.Group()
-  laptop.userData.laptop = true
-  laptop.userData.solid = true
-  laptop.position.set(0.15, 0.445, 0)
-  laptop.add(box(0.32, 0.014, 0.22, m.metal, 0, 0.007, 0), box(0.27, 0.002, 0.1, m.black, 0, 0.015, 0.02))
-  const lid = new THREE.Group()
-  lid.position.set(0, 0.014, -0.11)
-  lid.rotation.x = -0.3
-  lid.add(box(0.32, 0.21, 0.008, m.metal, 0, 0.105, 0), box(0.29, 0.18, 0.002, new THREE.MeshBasicMaterial({ color: 0x1b2a3c }), 0, 0.105, 0.005))
-  laptop.add(lid)
-  group.add(laptop)
+  const computer = laptop({ shell: m.metal, keys: m.black })
+  computer.userData.laptop = true
+  computer.userData.solid = true
+  computer.position.set(0.15, 0.445, 0)
+  group.add(computer)
   return group
 })
 

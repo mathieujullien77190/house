@@ -1,4 +1,4 @@
-import { acUnit, contactSensor, espBoard, espCamera, freebox, googleMini, hueBridge, hueBulb, hueSpot, miniPc, poeSwitch, smartphone, smartPlug, tvPlayer, zigbeeKey, type BulbShape } from '../../builders/devices'
+import { acUnit, contactSensor, espBoard, espCamera, freebox, googleMini, hueBridge, hueBulb, hueSpot, miniPc, poeSwitch, smartphone, smartPlug, tvPlayer, zigbeeKey, type BulbShape, chromecast, laptop, monitor, pcTower } from '../../builders/devices'
 import { color, entry, flagOf, hexOf, select, textOf, toggle } from './params'
 import type { Entry } from './types'
 
@@ -14,6 +14,10 @@ export const CONNECTED: Entry[] = [
   connected('contact', 'Détecteur d’ouverture', [color('color', 'Boîtier', 0xd4d7da)], (v) => contactSensor({ color: hexOf(v, 'color') })),
   connected('zigbee', 'Clé Zigbee', [], zigbeeKey),
   connected('plug', 'Prise connectée', [], smartPlug),
+  connected('tower', 'Tour de PC', [], pcTower),
+  connected('monitor', 'Écran', [], monitor),
+  connected('laptop', 'Ordinateur portable', [], laptop),
+  connected('chromecast', 'Chromecast', [], chromecast),
   connected('freebox', 'Box internet', [], freebox),
   connected('player', 'Box de la télé', [], tvPlayer),
   connected('minipc', 'Mini PC', [], miniPc),

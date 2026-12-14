@@ -174,3 +174,39 @@ export const smartphone = lib((): THREE.Group => {
   group.add(box(0.07, 0.008, 0.15, standard(BLACK, 0.3, 0.4), 0, 0.004, 0), box(0.062, 0.001, 0.138, glow(0x1b2a3c), 0, 0.0085, 0))
   return group
 })
+
+/** La tour d'un PC fixe (23 × 45 × 47 cm), posée au sol. */
+export const pcTower = lib(({ body = standard(BLACK, 0.5, 0.3) }: { body?: THREE.Material } = {}): THREE.Group => {
+  const group = new THREE.Group()
+  group.add(box(0.23, 0.47, 0.45, body, 0, 0.235, 0))
+  return group
+})
+
+/** Un écran sans pied : le cadre noir et la dalle (`children[1]`, à son propre matériau : la maison y montre une caméra), tournée vers −z. Origine sous le milieu, 13 cm sous le cadre. */
+export const monitor = lib(({ frame = standard(BLACK, 0.4), screen = 0x06070a }: { frame?: THREE.Material; screen?: number } = {}): THREE.Group => {
+  const group = new THREE.Group()
+  group.add(box(0.58, 0.34, 0.025, frame, 0, 0.3, 0.02), box(0.55, 0.31, 0.005, glow(screen), 0, 0.3, 0.005))
+  return group
+})
+
+/** Un ordinateur portable ouvert : le socle (32 × 22 cm), son clavier sombre et l'écran incliné vers l'arrière, la dalle vers +z. */
+export const laptop = lib(({ shell = standard(0x9a9da1, 0.4, 0.7), keys = standard(BLACK, 0.5) }: { shell?: THREE.Material; keys?: THREE.Material } = {}): THREE.Group => {
+  const group = new THREE.Group()
+  group.add(box(0.32, 0.014, 0.22, shell, 0, 0.007, 0), box(0.27, 0.002, 0.1, keys, 0, 0.015, 0.02))
+  const lid = new THREE.Group()
+  lid.position.set(0, 0.014, -0.11)
+  lid.rotation.x = -0.3
+  lid.add(box(0.32, 0.21, 0.008, shell, 0, 0.105, 0), box(0.29, 0.18, 0.002, glow(0x1b2a3c), 0, 0.105, 0.005))
+  group.add(lid)
+  return group
+})
+
+/** La Chromecast : un galet noir et son bout de câble HDMI qui remonte ; contre un mur, face vers +z, centrée sur le galet. */
+export const chromecast = lib((): THREE.Group => {
+  const group = new THREE.Group()
+  const black = standard(BLACK, 0.35, 0.3)
+  const puck = cylinder(0.026, 0.026, 0.012, black, 0, 0, 0.006, 32)
+  puck.rotation.x = Math.PI / 2
+  group.add(puck, box(0.008, 0.05, 0.005, black, 0, 0.045, 0.004), box(0.004, 0.004, 0.002, glow(0xffffff), 0, -0.012, 0.013))
+  return group
+})
