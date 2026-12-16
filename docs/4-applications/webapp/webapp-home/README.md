@@ -161,6 +161,8 @@ La scène n'est redessinée que quand quelque chose change, et jamais quand elle
 
 ## Ouvertures (détecteurs de porte et de fenêtre)
 
+Sous la vue 3D, la liste **Ouvertures** montre chaque détecteur avec son état (Ouvert ou Fermé) et sa pile, relue toutes les 3 secondes. Le titre se replie d’un clic.
+
 Pendant une absence (« Je pars » ou mode vacances), une porte ou une fenêtre qui s'ouvre :
 
 - **déclenche l'intrusion** (alarme sur l'enceinte, lampes, projecteur), comme le bouton « Intrusion » ; on l'arrête avec ce même bouton. En rentrant à pied sans avoir touché « Je reviens », l'ouverture du portillon la déclenche aussi ;
