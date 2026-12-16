@@ -19,7 +19,7 @@ interface Opening {
 const opening = (axis: 'x' | 'z', face: number, into: 1 | -1, { z, width, bottom, height }: { z: number; width: number; bottom: number; height: number }, panes: Opening['panes'] = 1): Opening => ({ axis, face, into, along: z, width, top: bottom + height, panes })
 
 /** Les identifiants des emplacements, dans l'ordre d'`openings` : les mêmes que dans l'API (`GET /zigbee`). */
-const IDS = ['porte-fenetre', 'fenetre-bureau', 'fenetre-salon', 'fenetre-matou', 'fenetre-cuisine-1', 'fenetre-cuisine-2', 'fenetre-coin-repas', 'fenetre-sdb', 'fenetre-amis', 'fenetre-sas', 'porte-sas', 'porte-entree']
+const IDS = ['porte-fenetre', 'fenetre-bureau', 'fenetre-salon', 'fenetre-matou', 'fenetre-cuisine-1', 'fenetre-cuisine-2', 'fenetre-coin-repas', 'fenetre-sdb', 'fenetre-amis', 'fenetre-sas', 'porte-entree', 'porte-sas']
 
 /** Toutes les fenêtres de la maison : porte-fenêtre, salon, bureau, chambre de Matou, les deux petites de la cuisine, coin repas, salle de bain, chambre d'invité, sas. */
 const openings = (): Opening[] => [

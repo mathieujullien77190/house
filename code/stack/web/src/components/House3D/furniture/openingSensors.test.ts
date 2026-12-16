@@ -18,7 +18,7 @@ const built = () => {
 describe('openingSensors', () => {
   it('les douze emplacements de l’API, chacun un détecteur avec son aimant', () => {
     const { sensors } = built()
-    expect(sensors.map((sensor) => sensor.userData.opening)).toEqual(['porte-fenetre', 'fenetre-bureau', 'fenetre-salon', 'fenetre-matou', 'fenetre-cuisine-1', 'fenetre-cuisine-2', 'fenetre-coin-repas', 'fenetre-sdb', 'fenetre-amis', 'fenetre-sas', 'porte-sas', 'porte-entree'])
+    expect(sensors.map((sensor) => sensor.userData.opening)).toEqual(['porte-fenetre', 'fenetre-bureau', 'fenetre-salon', 'fenetre-matou', 'fenetre-cuisine-1', 'fenetre-cuisine-2', 'fenetre-coin-repas', 'fenetre-sdb', 'fenetre-amis', 'fenetre-sas', 'porte-entree', 'porte-sas'])
     expect(sensors.every((sensor) => sensor.children[0].userData.openingSensor === true)).toBe(true)
   })
 
@@ -40,15 +40,15 @@ describe('openingSensors', () => {
 
   it('les deux portes d’entrée : côté intérieur, près de la serrure, l’aimant vers le milieu de la porte', () => {
     const { byId, facing, magnetOf } = built()
-    const door = byId('porte-entree')
+    const door = byId('porte-sas')
     expect(door.position.z).toBeCloseTo(ENTRY.doorZ - 0.059)
     expect(door.position.x).toBeCloseTo(ENTRY.doorX - ENTRY.doorWidth / 2 + 0.013)
-    expect(facing('porte-entree').z).toBeCloseTo(-1)
-    expect(magnetOf('porte-entree').x).toBeCloseTo(0.028)
-    const sas = byId('porte-sas')
-    expect(sas.position.x).toBeCloseTo(SAS.south - 0.1975)
-    expect(sas.position.z).toBeLessThan((SAS.door[0] + SAS.door[1]) / 2)
-    expect(facing('porte-sas').x).toBeCloseTo(1)
-    expect(magnetOf('porte-sas').z).toBeCloseTo(0.028)
+    expect(facing('porte-sas').z).toBeCloseTo(-1)
+    expect(magnetOf('porte-sas').x).toBeCloseTo(0.028)
+    const outside = byId('porte-entree')
+    expect(outside.position.x).toBeCloseTo(SAS.south - 0.1975)
+    expect(outside.position.z).toBeLessThan((SAS.door[0] + SAS.door[1]) / 2)
+    expect(facing('porte-entree').x).toBeCloseTo(1)
+    expect(magnetOf('porte-entree').z).toBeCloseTo(0.028)
   })
 })
