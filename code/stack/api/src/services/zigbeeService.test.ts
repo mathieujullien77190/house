@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { memoryDoc } from '../testing/helpers.ts'
-import { ALERT_EVERY_MS, createZigbeeService, openingMessage, OPENINGS, PAIR_SECONDS } from './zigbeeService.ts'
+import { ALERT_EVERY_MS, createGateNotice, createZigbeeService, openingMessage, OPENINGS, PAIR_SECONDS } from './zigbeeService.ts'
 
 const setup = (initial: string | null = null, readError: string | null = null) => {
   const state = { at: 1_000_000, away: false }
@@ -139,4 +139,16 @@ test('sans écoute d’ouverture ni d’alerte, rien ne casse', () => {
 
 test('le message d’une ouverture pendant l’absence, à l’heure de Paris', () => {
   assert.equal(openingMessage({ name: 'Portail' }, Date.parse('2026-12-13T21:05:00Z')), '🚨 **Ouverture pendant l’absence** · Portail · 13/12/2026 22:05')
+})
+
+test('le message du portail et du portillon, au plus un par minute et par capteur, rien pour les autres', () => {
+  let at = Date.parse('2026-12-13T21:05:00Z')
+  const notice = createGateNotice(() => at)
+  assert.equal(notice('porte-entree'), null)
+  assert.equal(notice('portail'), '🚪 **Portail ouvert** · 22:05')
+  at += 59_000
+  assert.equal(notice('portail'), null)
+  assert.equal(notice('portillon'), '🚪 **Portillon ouvert** · 22:05')
+  at += 1_000
+  assert.equal(notice('portail'), '🚪 **Portail ouvert** · 22:06')
 })

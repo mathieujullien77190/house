@@ -605,6 +605,7 @@ test('les ouvertures, le night club, les appareils WiFi bloqués et Telegram son
           const outside = () => orders.filter((path) => /lights\/15\/state/.test(path)).length
           broker.send('zigbee2mqtt/portail', { contact: false })
           await until(() => outside() === 1)
+          await until(async () => (await texts()).some((text) => text.includes('Portail ouvert')))
           // Un tour de l'entrée, le portail resté ouvert.
           t.mock.timers.tick(3_000)
           await new Promise((done) => setTimeout(done, 100))

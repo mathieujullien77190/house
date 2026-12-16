@@ -41,7 +41,7 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 
 ## Telegram
 
-`lib/telegram.ts` : chaque `aiChat.notify` (alertes des caméras, départs et retours, appareil WiFi bloqué, ouverture pendant une absence ; pas les réponses ni les récaps) est copié sur le bot de l'utilisateur, branché dans `app.ts`. Envoi seul, sans attente, 10 s au plus. `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` dans le `.env` du mini PC ; sans les deux, rien. Le jeton est dans l'adresse de l'API : ne jamais la journaliser.
+`lib/telegram.ts` : chaque `aiChat.notify` (alertes des caméras, départs et retours, appareil WiFi bloqué, ouverture pendant une absence, portail ou portillon ouvert ; pas les réponses ni les récaps) est copié sur le bot de l'utilisateur, branché dans `app.ts`. Envoi seul, sans attente, 10 s au plus. `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` dans le `.env` du mini PC ; sans les deux, rien. Le jeton est dans l'adresse de l'API : ne jamais la journaliser.
 
 ## Détecteurs d'ouverture (Zigbee)
 
@@ -51,4 +51,5 @@ Express 5 en TypeScript, Node 24 (pas de compilation). Sert aussi la WebApp comp
 - Chaque ouverture et fermeture est envoyée à House Sync (`journalPost('openings', …)`), qui la range dans `opening_log` (avec la pile et l'absence).
 - « Associer » ouvre le réseau 254 s ; le premier capteur interrogé avec succès est renommé, le réseau se referme.
 - La nuit, une ouverture allume (`DOORS` d'`entranceService`) : porte d'entrée → « Entrée dehors », lampe « Entrée » et projecteur (pas le sas) ; porte du sas → sas seul ; portillon → « Entrée dehors » et projecteur ; portail → « Entrée dehors » et projecteur. 10 minutes tant que rien ne se referme ; une porte, le portillon ou le portail refermé éteint 2 minutes après ce qu'il a allumé (`farewell`). La lampe « Entrée » allumée à la main n'est jamais reprise. Ses ordres sont annoncés à House Sync (`announcedHue` d'`app.ts`). Le portail refermé la nuit rallume « Entrée dehors » et le projecteur 2 minutes, même en absence (`relight`). Tant que la porte d'entrée, le portillon ou le portail reste ouvert la nuit, « Entrée dehors » reste allumée (`keeps`).
+- Hors absence, le portail ou le portillon qui s’ouvre poste un message au chat et sur Telegram, jour et nuit (`createGateNotice`, un par capteur et par minute au plus).
 - Une ouverture pendant une absence (« Je pars » ou mode vacances) lance l'intrusion (`intrusionService`, alarme muette si la détection du salon est réglée muette), poste un message au chat et sur Telegram (un par capteur et par minute au plus) et signale l'emplacement (`alert`) à la vue 3D jusqu'à la fin de l'absence, même refermé (`openedAt` comparé à `awaySince`). Un capteur retiré ne garde pas son dernier état.

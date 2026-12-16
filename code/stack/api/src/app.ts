@@ -79,7 +79,7 @@ import { createFreeboxClient } from './lib/freebox.ts'
 import { createWifiGuard, wifiBlockedMessage } from './services/wifiGuardService.ts'
 import { createPoeService } from './services/poeService.ts'
 import { createZigbeeBus } from './lib/zigbeeBus.ts'
-import { createZigbeeService, openingMessage } from './services/zigbeeService.ts'
+import { createGateNotice, createZigbeeService, openingMessage } from './services/zigbeeService.ts'
 import { CAMERA_ORDER } from './lib/cameraOrder.ts'
 import { createLiveService, type LiveService } from './services/liveService.ts'
 import { createSnapshotsService } from './services/snapshotsService.ts'
@@ -273,6 +273,7 @@ export const createApp = (config: Config): Express => {
   // La présence simulée de l'anti-voleur (un interrupteur de l'onglet Automatisations, indépendant du mode vacances) : cuisine, salle de bain et chambre Matou s'allument à heures de soleil.
   createVacationLights({ hue: hueService, position: config.housePosition, antiTheft }).start()
   // Les détecteurs d'ouverture (clé Zigbee) : une ouverture pendant une absence laisse un message dans le chat (et sur Telegram).
+  const gateNotice = createGateNotice()
   const zigbeeBus = config.mqttUrl ? createZigbeeBus(config.mqttUrl) : null
   const zigbee = zigbeeBus
     ? createZigbeeService({
@@ -292,7 +293,10 @@ export const createApp = (config: Config): Express => {
         // Portail, portillon ou porte ouverts la nuit : l'entrée s'allume ; une porte refermée l'éteint 2 minutes après (`entranceService`).
         onOpen: (id) => {
           // En absence, c'est l'intrusion qui prend les lampes.
-          if (!absence.get().away && !vacation.get().enabled) entrance?.welcome(id).catch((error: unknown) => console.error('entrance', String(error)))
+          if (absence.get().away || vacation.get().enabled) return
+          const notice = gateNotice(id)
+          if (notice) announce(notice)
+          entrance?.welcome(id).catch((error: unknown) => console.error('entrance', String(error)))
         },
         onClose: (id) => {
           entrance?.farewell(id).catch((error: unknown) => console.error('entrance', String(error)))

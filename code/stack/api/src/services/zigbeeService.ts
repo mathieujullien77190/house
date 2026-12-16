@@ -79,6 +79,19 @@ export const openingMessage = ({ name }: { name: string }, at: number, timeZone 
   return `🚨 **Ouverture pendant l’absence** · ${name} · ${time}`
 }
 
+const GATES: Record<string, string> = { portail: 'Portail ouvert', portillon: 'Portillon ouvert' }
+/** Le message du chat (et de Telegram) quand le portail ou le portillon s’ouvre hors absence ; null pour les autres capteurs, et au plus un par minute et par capteur. */
+export const createGateNotice = (now: () => number = Date.now, timeZone = 'Europe/Paris') => {
+  const last = new Map<string, number>()
+  return (id: string): string | null => {
+    const label = GATES[id]
+    const at = now()
+    if (!label || at - (last.get(id) ?? -Infinity) < 60_000) return null
+    last.set(id, at)
+    return `🚪 **${label}** · ${new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone })}`
+  }
+}
+
 const parse = (text: string): unknown => {
   try {
     return JSON.parse(text) as unknown

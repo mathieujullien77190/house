@@ -73,7 +73,7 @@ Les alertes se coupent dans l'onglet Automatisations, groupe « Claude », ligne
 
 ## La copie sur Telegram
 
-Les messages de la maison (**alertes des caméras**, **départs** et **retours**, **appareil Wi-Fi bloqué**, **ouverture pendant une absence**) peuvent aussi arriver sur le téléphone, dans l'application **Telegram**, par un bot qui n'appartient qu'à toi. Le texte est le même, sans le lien vers le clip.
+Les messages de la maison (**alertes des caméras**, **départs** et **retours**, **appareil Wi-Fi bloqué**, **ouverture pendant une absence**, **portail ou portillon ouvert** quand tu es à la maison) peuvent aussi arriver sur le téléphone, dans l'application **Telegram**, par un bot qui n'appartient qu'à toi. Le texte est le même, sans le lien vers le clip.
 
 - **Envoi seulement** : écrire au bot ne commande rien.
 - Les réponses aux questions et les récaps ne sont pas envoyés.
