@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import * as THREE from 'three'
 import type { PlanLamp } from '@house/ui'
 import { HOUSE_SHIFT, LAMP_HOUSE_HEIGHT, LAMP_PLACES } from '@/components/Lights/constants'
@@ -1727,6 +1727,8 @@ describe('House3D : les objets de la bibliothèque et les détecteurs d’ouvert
     await settle()
     expect(h.zigbee).toHaveBeenCalledWith('k-zigbee')
     expect(warnings()).toHaveLength(1)
+    // Seule l'ouverture ouverte a son étiquette.
+    expect(within(screen.getByRole('list', { name: 'Ouvert' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['porte-entree'])
     // Il est 40 cm au-dessus de son détecteur.
     const above = worldOf(tagged('opening', 'porte-entree')).add(new THREE.Vector3(0, 0.4, 0))
     expect(worldOf(warnings()[0]).distanceTo(above)).toBeCloseTo(0)

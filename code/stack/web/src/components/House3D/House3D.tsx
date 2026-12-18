@@ -155,6 +155,7 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
   // Un warning rouge sur le détecteur d'une ouverture faite pendant l'absence en cours ; en vue Matrix, un détecteur ouvert est bleu ciel.
   const { data: zigbee } = usePoll(zigbeePoll, apiKey, ZIGBEE_POLL_MS)
   const alertsKey = (zigbee?.openings ?? []).filter((opening) => opening.alert).map((opening) => opening.id).join()
+  const openNames = (zigbee?.openings ?? []).filter((opening) => opening.open === true).map((opening) => opening.name)
   const openKey = (zigbee?.openings ?? []).filter((opening) => opening.open === true).map((opening) => opening.id).join()
   useEffect(() => {
     sceneRef.current?.openings.apply(alertsKey.split(','))
@@ -182,6 +183,7 @@ const House3D = ({ apiKey, onOpenCamera }: House3DProps) => {
       legendOn={legendOn}
       onLegend={toggleLegend}
       onReset={() => sceneRef.current?.resetView()}
+      openNames={openNames}
       hostRef={hostRef}
     />
   )

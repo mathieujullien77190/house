@@ -21,6 +21,9 @@ export interface HomeBarUIProps {
   busy: boolean
   /** Le texte du dernier ordre (« 3 lumières éteintes »), ou l'erreur ; vide sinon. */
   message: string
+  /** Le nombre de warnings de mouvement montrés dans la vue 3D ; le bouton « Warnings lus » n'est là que s'il y en a. */
+  warnings: number
+  onReadWarnings: () => void
   onLightsOff: () => void
   onAbsence: () => void
 }

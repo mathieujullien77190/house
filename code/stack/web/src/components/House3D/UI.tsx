@@ -4,6 +4,8 @@ import {
   HOST_CLASS,
   ICONS,
   INTRO_CLASS,
+  OPEN_TAG_CLASS,
+  OPEN_TAGS_CLASS,
   FIELDS_LABEL,
   LEGEND_LABEL,
   LINK_OPTIONS,
@@ -50,6 +52,8 @@ export interface House3DUIProps {
   onLegend: () => void
   onMatrix: () => void
   onReset: () => void
+  /** Les noms des ouvertures ouvertes, en étiquettes en haut à gauche. */
+  openNames: string[]
   /** Où la scène est dessinée. */
   hostRef: RefObject<HTMLDivElement | null>
 }
@@ -83,6 +87,7 @@ const House3DUI = ({
   onLegend,
   onMatrix,
   onReset,
+  openNames,
   hostRef,
 }: House3DUIProps) => {
   const linkChoice = LINK_OPTIONS.find((option) => option.id === links) ?? LINK_OPTIONS[0]
@@ -95,6 +100,15 @@ const House3DUI = ({
         <div>
           <div className={VIEW_WRAP_CLASS}>
             <div ref={hostRef} className={HOST_CLASS} style={{ height: VIEW_HEIGHT }} role="img" aria-label={ARIA_LABEL} />
+            {openNames.length > 0 ? (
+              <ul className={OPEN_TAGS_CLASS} aria-label="Ouvert">
+                {openNames.map((name) => (
+                  <li key={name} className={OPEN_TAG_CLASS}>
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <div className={TOOLS_CLASS}>
               <Tool icon={ICONS.matrix} label={matrixOn ? MATRIX_LABEL.off : MATRIX_LABEL.on} onClick={onMatrix} on={matrixOn} />
               <Tool icon={ICONS.projects} label={PROJECTS_LABEL} onClick={onProjects} on={projectsOn} />

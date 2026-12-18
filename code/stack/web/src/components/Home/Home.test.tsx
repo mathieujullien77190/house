@@ -13,10 +13,6 @@ vi.mock('@/components/HomeBar', () => ({
   default: (props: { apiKey: string; active?: boolean }) => <p data-testid="homebar">{`${props.apiKey}:${String(props.active)}`}</p>,
 }))
 
-vi.mock('@/components/OpeningsPanel', () => ({
-  default: (props: { apiKey: string }) => <p data-testid="openings">{props.apiKey}</p>,
-}))
-
 describe('Home', () => {
   it('montre la vue 3D, chargée à part (un texte d’attente d’abord), et lui passe l’ouverture d’une caméra', async () => {
     const onOpenCamera = vi.fn()
@@ -34,11 +30,6 @@ describe('Home', () => {
     expect(screen.getByTestId('homebar')).toHaveTextContent('k:false')
     view.rerender(<Home apiKey="k" onOpenCamera={vi.fn()} />)
     expect(screen.getByTestId('homebar')).toHaveTextContent('k:true')
-  })
-
-  it('monte la liste des ouvertures sous la 3D, avec la clé', () => {
-    render(<Home apiKey="k" onOpenCamera={vi.fn()} />)
-    expect(screen.getByTestId('openings')).toHaveTextContent('k')
   })
 
   // (Après la première : la vue 3D, chargée à part, ne fait attendre qu’une fois.)

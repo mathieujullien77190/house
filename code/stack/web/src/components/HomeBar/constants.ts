@@ -1,4 +1,6 @@
 export const POLL_MS = 30_000
+export const POLL_EVENTS_MS = 5000
+export const READ_WARNINGS_TEXT = 'Warnings lus'
 export const LIGHTS_OFF_TEXT = 'Éteindre toutes les lumières'
 export const LEAVE_TEXT = 'Je pars'
 export const BACK_TEXT = 'Je reviens'

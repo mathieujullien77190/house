@@ -15,6 +15,7 @@ Home est le premier onglet, celui sur lequel la WebApp s'ouvre. Il montre **la m
 Quatre éléments, juste au-dessus de la vue 3D :
 
 - **Éteindre toutes les lumières** : éteint toutes les lampes allumées de la maison **sauf celles de la volière** (les perruches ne sont jamais touchées). Un texte dit combien de lumières ont été éteintes (« Aucune lumière allumée » s'il n'y en avait pas).
+- **Warnings lus (n)** : n'apparaît que s'il y a des warnings de mouvement dans la vue 3D ; un appui les marque tous comme lus (comme si tu avais ouvert chaque clip), ils disparaissent aussi sur tes autres appareils.
 - **Je pars / Je reviens** : le même bouton que dans l'onglet Automatisations. « Je pars » éteint les lumières et les clims allumées (sauf la volière) en gardant ce qui était allumé ; « Je reviens » remet l'état d'avant le départ. Une fois parti, le bouton affiche « Je reviens » et se colore.
 - **État : présent / absent / vacances** : une pastille qui dit où en est la maison. « Vacances » si le mode vacances est actif, sinon « absent » après un « Je pars », sinon « présent ». Le mode vacances se règle dans l'onglet Automatisations.
 - **Intrusion** : bouton rouge à **deux clics**. Elle peut aussi partir toute seule sur un mouvement de la caméra du salon (réglage **Détection d'intrusion** sur Sirène ou Muet, groupe Absence de l'onglet Automatisations), ou quand une porte ou une fenêtre s'ouvre pendant une absence (voir « Ouvertures » plus bas). En vue Matrix, un détecteur est **bleu ciel** quand c'est ouvert, comme un volet, et blanc sinon. Le premier clic demande « Confirmer : alarme et lumières ? » (avec un bouton Annuler), le second lance l'alarme d'intrusion sur la Google Home, en boucle, et **allume à fond toutes les lampes** de la maison **sauf celles de la volière** : les lampes en couleur passent au **rouge**, les autres en blanc clair. Pas de clignotement. Le **projecteur de la caméra du pommier** s'allume aussi (seulement s'il était éteint), pas les autres projecteurs. L'alarme et les lampes démarrent chacune de leur côté : une Google Home débranchée peut mettre longtemps à répondre, les lampes ne l'attendent pas. Le bouton devient alors « Arrêter l'intrusion » : un clic coupe l'alarme et remet chaque lampe comme elle était et éteint le projecteur du pommier. Au bout de 20 minutes, tout s'arrête tout seul.
@@ -133,7 +134,7 @@ Au-dessus de chaque caméra dont le **dernier clip n'a pas encore été lu** (su
 | Violet | des yeux qui brillent vus la nuit ([Météo et yeux](../../../2-cameras/cameras-meteo/README.md)) |
 | Orange | un mouvement ordinaire |
 
-Pas de triangle pour un clip de pluie ou de feuillage (sauf s'il est repéré par Claude), pour un clip effacé, pour un clip pas encore regardé par Claude ni pour un mouvement en cours (sauf sur les caméras des perruches, voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md)), ni pour une caméra en mode pluie ou vent. Les triangles sont relus toutes les 5 s. Un clic ouvre la caméra sur ce clip, qui devient lu.
+Pas de triangle pour un clip de pluie ou de feuillage (sauf s'il est repéré par Claude), pour un clip effacé, pour un clip pas encore regardé par Claude ni pour un mouvement en cours (sauf sur la caméra intérieure de la volière, voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md)), ni pour une caméra en mode pluie ou vent. Les triangles sont relus toutes les 5 s. Un clic ouvre la caméra sur ce clip, qui devient lu.
 
 ## La vue Matrix
 
@@ -161,14 +162,13 @@ La scène n'est redessinée que quand quelque chose change, et jamais quand elle
 
 ## Ouvertures (détecteurs de porte et de fenêtre)
 
-Sous la vue 3D, la liste **Ouvertures** montre chaque détecteur avec son état (Ouvert ou Fermé) et sa pile, relue toutes les 3 secondes. Le titre se replie d’un clic.
+Une porte ou une fenêtre ouverte voit son nom apparaître en **étiquette bleue** en haut à gauche de la scène ; fermée, rien.
 
 Pendant une absence (« Je pars » ou mode vacances), une porte ou une fenêtre qui s'ouvre :
 
 - **déclenche l'intrusion** (alarme sur l'enceinte, lampes, projecteur), comme le bouton « Intrusion » ; on l'arrête avec ce même bouton. En rentrant à pied sans avoir touché « Je reviens », l'ouverture du portillon la déclenche aussi ;
 - envoie un message dans la discussion et sur Telegram ;
-- affiche un triangle rouge sur elle dans la vue 3D, jusqu'au retour, même refermée ;
-- passe son nom en rouge dans la liste.
+- affiche un triangle rouge sur elle dans la vue 3D, jusqu'au retour, même refermée.
 
 La nuit, ouvrir une porte d'entrée, le portail ou le portillon allume des lampes ; refermer une porte ou le portillon les éteint 2 minutes après (détail dans [Lumières](../../../3-maison/lumieres/README.md)).
 

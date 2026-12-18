@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
-import { fetchAbsence, fetchIntrusion, fetchVacation, lightsOffAll, setAbsence, setIntrusion } from '@/lib/api'
+import { motionKindsOf } from '@/components/House3D/sceneState'
+import { fetchAbsence, fetchIntrusion, fetchVacation, lightsOffAll, setAbsence, setClipRead, setIntrusion } from '@/lib/api'
+import { eventsPoll, livePoll } from '@/lib/polls'
+import { usePoll } from '@/lib/sharedPoll'
 import { usePageVisible } from '@/lib/usePageVisible'
 import type { AbsenceState, IntrusionState, VacationState } from '@/types'
 import HomeBarUI from './UI'
-import { ERROR_TEXT, INTRUSION_RESULT_TEXT, NO_LIGHT_TEXT, OFF_RESULT_TEXT, POLL_MS } from './constants'
+import { ERROR_TEXT, INTRUSION_RESULT_TEXT, NO_LIGHT_TEXT, OFF_RESULT_TEXT, POLL_EVENTS_MS, POLL_MS } from './constants'
 import type { HomeBarProps } from './types'
 
 /** La barre de la Home : éteindre toutes les lumières (sauf la volière), « Je pars » / « Je reviens » (l'absence), et l'état (vacances, absent, présent) (relu toutes les 30 s, page visible et Home affichée). */
@@ -15,6 +18,10 @@ const HomeBar = ({ apiKey, active = true }: HomeBarProps) => {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const visible = usePageVisible()
+  // Les warnings de mouvement de la vue 3D (la même lecture partagée) : un bouton les marque tous lus.
+  const { data: events } = usePoll(eventsPoll, apiKey, POLL_EVENTS_MS)
+  const { data: cameras } = usePoll(livePoll, apiKey, POLL_EVENTS_MS)
+  const warningIds = Object.values(motionKindsOf(events ?? [], cameras ?? [])).map((warning) => warning.id)
 
   useEffect(() => {
     if (!visible || !active) return
@@ -65,13 +72,20 @@ const HomeBar = ({ apiKey, active = true }: HomeBarProps) => {
     })
   }
 
+  // Chaque warning est le dernier clip non lu de sa caméra : le lire le fait disparaître, et les clips plus anciens ne comptent plus. Lus tout de suite ici, envoyés à l'API ensuite.
+  const onReadWarnings = () =>
+    run(async () => {
+      eventsPoll.set(apiKey, (current) => current?.map((event) => (warningIds.includes(event.id) ? { ...event, read: true } : event)))
+      await Promise.all(warningIds.map((id) => setClipRead(apiKey, id, true)))
+    })
+
   const onAbsence = () =>
     run(async () => {
       const next = await setAbsence(apiKey, !absence?.away)
       setAbsenceState({ away: next.away, since: next.since })
     })
 
-  return <HomeBarUI absence={absence} vacation={vacation} intrusion={intrusion} confirming={confirming} busy={busy} message={message} onLightsOff={onLightsOff} onAbsence={onAbsence} onIntrusion={onIntrusion} onIntrusionCancel={() => setConfirming(false)} />
+  return <HomeBarUI absence={absence} vacation={vacation} intrusion={intrusion} confirming={confirming} busy={busy} message={message} warnings={warningIds.length} onReadWarnings={onReadWarnings} onLightsOff={onLightsOff} onAbsence={onAbsence} onIntrusion={onIntrusion} onIntrusionCancel={() => setConfirming(false)} />
 }
 
 export default HomeBar

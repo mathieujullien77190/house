@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createRef } from 'react'
 import { NO_WEBGL_TEXT } from './constants'
 import House3DUI from './UI'
@@ -21,6 +21,7 @@ const props = (over: Partial<House3DUIProps> = {}): House3DUIProps => ({
   matrixOn: false,
   onMatrix: vi.fn(),
   onReset: vi.fn(),
+  openNames: [],
   hostRef: createRef<HTMLDivElement>(),
   ...over,
 })
@@ -45,6 +46,12 @@ describe('House3DUI', () => {
     expect(p.hostRef.current).toBe(screen.getByRole('img'))
     view.rerender(<House3DUI {...props({ matrixOn: true })} />)
     expect(screen.getByRole('button', { name: 'Vue normale' })).toBeInTheDocument()
+  })
+  it('les ouvertures ouvertes : une étiquette chacune en haut à gauche, rien quand tout est fermé', () => {
+    const view = render(<House3DUI {...props()} />)
+    expect(screen.queryByRole('list', { name: 'Ouvert' })).toBeNull()
+    view.rerender(<House3DUI {...props({ openNames: ['Portail', 'Portillon'] })} />)
+    expect(within(screen.getByRole('list', { name: 'Ouvert' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Portail', 'Portillon'])
   })
   it('la légende : un bouton enfoncé quand elle est montrée, absent en vue Matrix', () => {
     const p = props()

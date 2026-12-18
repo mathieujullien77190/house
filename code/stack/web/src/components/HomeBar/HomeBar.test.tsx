@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { flush } from '@/test/fetch'
 import { usePageVisible } from '@/lib/usePageVisible'
 import HomeBar from './HomeBar'
+import { eventsPoll } from '@/lib/polls'
+import type { EventRow } from '@/types'
 import { ERROR_TEXT, INTRUSION_RESULT_TEXT, NO_LIGHT_TEXT, POLL_MS } from './constants'
 
 vi.mock('@/lib/usePageVisible', () => ({ usePageVisible: vi.fn(() => true) }))
@@ -12,6 +14,9 @@ vi.mock('@/lib/api', () => ({
   setIntrusion: vi.fn(),
   setAbsence: vi.fn(),
   lightsOffAll: vi.fn(),
+  fetchEvents: vi.fn(),
+  fetchLive: vi.fn(),
+  setClipRead: vi.fn(),
 }))
 const api = await import('@/lib/api')
 
@@ -28,6 +33,9 @@ beforeEach(() => {
   vi.mocked(api.fetchAbsence).mockResolvedValue({ away: false, since: null })
   vi.mocked(api.fetchVacation).mockResolvedValue({ enabled: false, since: null })
   vi.mocked(api.fetchIntrusion).mockResolvedValue({ active: false, since: null })
+  vi.mocked(api.fetchEvents).mockResolvedValue([])
+  vi.mocked(api.fetchLive).mockResolvedValue([])
+  vi.mocked(api.setClipRead).mockResolvedValue(undefined)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -125,6 +133,50 @@ describe('HomeBar : ordres', () => {
     await settle()
     expect(api.setAbsence).toHaveBeenLastCalledWith('k', false)
     expect(screen.getByRole('status')).toHaveTextContent('État : présent')
+  })
+})
+
+const clip = (id: string, camera: string): EventRow =>
+  ({ id, camera, label: 'motion', started_at: 1, ended_at: 2, saved: false, clip: `/clips/${id}.mp4`, checked: true }) as EventRow
+
+describe('HomeBar : warnings lus', () => {
+  const READ = /^Warnings lus/
+
+  it('pas de bouton sans warning', async () => {
+    render(<HomeBar apiKey="k" />)
+    await settle()
+    expect(screen.queryByRole('button', { name: READ })).toBeNull()
+  })
+
+  it('le bouton compte les warnings ; un clic les marque lus tout de suite puis dans l’API', async () => {
+    vi.mocked(api.fetchEvents).mockResolvedValue([clip('a', 'salon'), clip('b', 'cuisine')])
+    render(<HomeBar apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Warnings lus (2)' }))
+    await settle()
+    expect(api.setClipRead).toHaveBeenCalledWith('k', 'a', true)
+    expect(api.setClipRead).toHaveBeenCalledWith('k', 'b', true)
+    expect(eventsPoll.get('k').data?.every((event) => event.read === true)).toBe(true)
+    expect(screen.queryByRole('button', { name: READ })).toBeNull()
+  })
+
+  it('un refus de l’API : un message', async () => {
+    vi.mocked(api.fetchEvents).mockResolvedValue([clip('a', 'salon')])
+    vi.mocked(api.setClipRead).mockRejectedValue(new Error('refus'))
+    render(<HomeBar apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Warnings lus (1)' }))
+    await settle()
+    expect(screen.getByText(ERROR_TEXT)).toBeInTheDocument()
+  })
+
+  it('les événements qui ne sont pas des warnings restent tels quels', async () => {
+    vi.mocked(api.fetchEvents).mockResolvedValue([clip('a', 'salon'), { ...clip('old', 'salon'), read: false }, clip('z', 'jardin')])
+    render(<HomeBar apiKey="k" />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Warnings lus (2)' }))
+    await settle()
+    expect(eventsPoll.get('k').data?.find((event) => event.id === 'old')?.read).toBe(false)
   })
 })
 

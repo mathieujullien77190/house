@@ -201,6 +201,9 @@ export const INTRO_CLASS = 'mb-3 mt-0.5 text-[0.9rem] text-muted'
 /** Les boutons de la vue : une colonne d'icônes rondes posée dans la scène, en haut à droite (bureau et téléphone) ; « Réinitialiser la vue » en bas de la colonne. */
 export const TOOLS_CLASS = 'absolute right-2 top-2 z-10 flex flex-col items-end gap-2'
 /** Un bouton icône de la scène (rond, ou en pilule quand il montre son choix) ; actif : même couleur que les boutons actifs. */
+/** Les ouvertures ouvertes : des étiquettes en haut à gauche de la scène (sans clic). */
+export const OPEN_TAGS_CLASS = 'pointer-events-none absolute left-2 top-2 z-10 flex max-w-[60%] flex-wrap gap-1'
+export const OPEN_TAG_CLASS = 'rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white shadow'
 export const TOOL_CLASS =
   'flex h-10 min-w-10 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[1.25rem] shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 export const TOOL_OFF_CLASS = 'border-line bg-card text-fg'
