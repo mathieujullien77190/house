@@ -8,5 +8,5 @@ Type=oneshot
 User=claude
 Environment=HOME=/home/claude
 Environment=TZ=Europe/Paris
-ExecStart=/home/claude/scan/claude-scan.sh --live --model sonnet --skip voliere-interieur,voliere-exterieur
+ExecStart=/home/claude/scan/claude-scan.sh --live --model sonnet --skip voliere-interieur
 TimeoutStartSec=1h

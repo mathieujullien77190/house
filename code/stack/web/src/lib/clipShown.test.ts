@@ -18,7 +18,10 @@ describe('isClipShown', () => {
   })
   it('caméra des perruches : toujours montré, même en cours', () => {
     expect(isClipShown(event({ camera: 'voliere-interieur', ended_at: null }), NOW)).toBe(true)
-    expect(isClipShown(event({ camera: 'voliere-exterieur' }), NOW)).toBe(true)
+  })
+  it('caméra de la volière extérieure : comme les autres, caché tant que Claude ne l’a pas regardée', () => {
+    expect(isClipShown(event({ camera: 'voliere-exterieur' }), NOW)).toBe(false)
+    expect(isClipShown(event({ camera: 'voliere-exterieur', checked: true }), NOW)).toBe(true)
   })
   it('feuillage : caché comme les autres tant que Claude ne l’a pas regardé', () => {
     expect(isClipShown(event({ label: 'foliage', labelled: true }), NOW)).toBe(false)
@@ -29,7 +32,7 @@ describe('isClipShown', () => {
     expect(isClipShown(event({ label: 'rain', ended_at: NOW - CLAUDE_WAIT_SECONDS }), NOW)).toBe(false)
     expect(isClipShown(event({ label: 'rain', claude: { kind: 'person', note: 'vu', model: 'sonnet', at: 1, decision: null } }), NOW)).toBe(true)
     expect(isClipShown(event({ label: 'rain', saved: true }), NOW)).toBe(true)
-    expect(isClipShown(event({ label: 'rain', camera: 'voliere-exterieur' }), NOW)).toBe(true)
+    expect(isClipShown(event({ label: 'rain', camera: 'voliere-interieur' }), NOW)).toBe(true)
   })
   it('fini depuis plus de CLIP_WAIT_SECONDS sans clip : jamais montré, même sauvegardé ou sur les perruches', () => {
     const late = { clip: null, ended_at: NOW - CLIP_WAIT_SECONDS - 1 }

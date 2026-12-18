@@ -20,8 +20,8 @@ Le Claude du mini PC regarde chaque nouveau clip du jardin et dit ce qu'il y voi
 
 ## Quels clips sont regardés
 
-- **Oui** : tous les clips, **quelle que soit leur couleur** : orange (mouvement), violet (yeux), bleu (pluie) et vert (feuillage), de toutes les caméras sauf celles des perruches.
-- **Non** : les caméras `voliere-interieur` et `voliere-exterieur` (les perruches bougent tout le temps).
+- **Oui** : tous les clips, **quelle que soit leur couleur** : orange (mouvement), violet (yeux), bleu (pluie) et vert (feuillage), de toutes les caméras sauf celle de l’intérieur de la volière.
+- **Non** : la caméra `voliere-interieur` (les perruches bougent tout le temps).
 - Le quota de l'abonnement Claude est plus sollicité (une nuit de pluie peut donner des centaines de clips) : c'est un essai, « on verra si ça tient ».
 - Les clips de plus de 30 minutes sont ignorés.
 
@@ -52,7 +52,8 @@ Chaque fois que Claude regarde un clip, une ligne est ajoutée à la table `clau
 ## Les clips vides sont supprimés
 
 - Quand Claude est **sûr** de ne rien voir dans un clip (de toute couleur), House API note la décision et **House Sync supprime**, quelques secondes plus tard, le clip (ses deux versions, son son et ses contours) **et son événement** : il disparaît de la frise. Une ligne est écrite dans le journal de House Sync pour chaque clip supprimé.
-- **Jamais supprimés** : un clip **sauvegardé** (dont ceux enregistrés à la main), un clip encore **en cours**, un clip **repéré** (quelle que soit sa catégorie), un clip **violet** ou **bleu** où Claude a **douté**, un clip qu'il n'a **pas pu regarder** (erreur, réponse illisible ou absente), et les clips qu'il ne regarde pas (caméras des perruches : ils suivent le ménage habituel).
+- **Volière extérieure** : un clip **vert** (feuillage) où Claude doute est supprimé aussi ; un orange où il doute est gardé.
+- **Jamais supprimés** : un clip **sauvegardé** (dont ceux enregistrés à la main), un clip encore **en cours**, un clip **repéré** (quelle que soit sa catégorie), un clip **violet** ou **bleu** où Claude a **douté**, un clip qu'il n'a **pas pu regarder** (erreur, réponse illisible ou absente), et les clips qu'il ne regarde pas (caméra `voliere-interieur` : ils suivent le ménage habituel).
 - L'enregistreur garde encore sa propre copie 6 heures, comme pour tout clip, puis l'efface ; House Sync ne la recopie pas.
 
 ## Le nom des clips sauvegardés
@@ -63,7 +64,7 @@ Chaque fois que Claude regarde un clip, une ligne est ajoutée à la table `clau
 
 - **Un clip n'apparaît qu'une fois regardé par Claude** (1 à 3 minutes après sa fin) : on ne voit jamais un clip qui va être supprimé vide. Cela vaut pour la frise, la mosaïque de l'onglet Caméras, les triangles de la vue 3D et les compteurs de clips non lus.
   - Un mouvement **en cours** n'apparaît pas non plus dans la frise : le direct le montre ; son clip arrive une fois regardé.
-  - Rien ne change pour les caméras des perruches (`voliere-interieur`, `voliere-exterieur`) : tous leurs clips, tout de suite, même en cours. Apparaissent aussi tout de suite : les clips sauvegardés (dont ceux enregistrés à la main).
+  - Rien ne change pour la caméra `voliere-interieur` : tous leurs clips, tout de suite, même en cours. Apparaissent aussi tout de suite : les clips sauvegardés (dont ceux enregistrés à la main).
   - **Scan en panne ou coupé** : un clip pas regardé apparaît quand même **15 minutes** après sa fin (de même pour les clips que Claude n'a pas pu lire).
 - **Frise** : un clip repéré a la **couleur de sa catégorie** (tableau plus haut), avant toute autre couleur, et la garde : un clip repéré est **gardé** (jamais effacé par le ménage).
 - **Vue 3D** de Home : les clips repérés y apparaissent comme avertissements, de la couleur de leur catégorie.

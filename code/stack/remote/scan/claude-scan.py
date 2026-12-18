@@ -11,7 +11,7 @@ Chaque clip regardé (une catégorie, rien ou doute ; pas un clip illisible ni s
 la WebApp ne montre un clip qu'une fois regardé (jamais un clip qui va être supprimé vide).
 
   claude-scan.sh --live [--model sonnet] [--skip a,b]      # chaque nouveau clip, dès qu'il est définitif (timer d'1 min)
-  claude-scan.sh [--model sonnet] [--confirm <modèle>] [--clips id1,id2] [--from <epoch> --to <epoch>] [--camera c] [--skip a,b] [--dry-run]
+  claude-scan.sh [--model sonnet] [--confirm <modèle>] [--clips id1,id2] [--from <epoch> --to <epoch>] [--camera c] [--skip a,b] [--dry-run] [--keep]
 
   claude-scan.sh --name-saved [--rename-generic] [--model sonnet] [--dry-run]  # propose un nom à chaque clip sauvegardé sans nom (le rattrapage, à la main ; --live le fait seul ensuite)
 
@@ -277,9 +277,11 @@ def live_events(key, now, skipped):
 
 
 def discarded(event, kind, unsure):
-    """Vrai si le clip n'est pas à garder : rien de vu (toute couleur), ou un doute sur un clip orange ou vert hors volière."""
+    """Vrai si le clip n'est pas à garder : rien de vu (toute couleur), ou un doute sur un clip orange ou vert hors volière, ou vert à la volière extérieure."""
     if kind == 'doubt':
-        return event.get('label') in DOUBT_DROPPED_LABELS and event['camera'] not in AVIARY_CAMERAS
+        label = event.get('label')
+        kept = AVIARY_CAMERAS if label != 'foliage' else AVIARY_CAMERAS - {'voliere-exterieur'}
+        return label in DOUBT_DROPPED_LABELS and event['camera'] not in kept
     return kind == 'none' and event['id'] not in unsure and event.get('label') in EMPTY_LABELS
 
 
@@ -319,7 +321,7 @@ def scan(args, key, events, work):
             found[kind] += 1
             if not args.dry_run:
                 api(f"/clips/{event['id']}/claude", 'PUT', {'kind': kind, 'note': note, 'model': model[:40]}, key)
-        elif discarded(event, kind, unsure) and not event.get('saved') and not event.get('claude'):
+        elif not args.keep and discarded(event, kind, unsure) and not event.get('saved') and not event.get('claude'):
             # Rien à garder : signalé vide (House API range la décision si l'interrupteur est activé, House Sync supprime).
             found['none'] += 1
             if not args.dry_run:
@@ -491,6 +493,7 @@ def main():
     parser.add_argument('--from', dest='start', type=float)
     parser.add_argument('--to', dest='end', type=float)
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--keep', action='store_true', help='ne signale aucun clip vide : rien ne sera supprimé (rattrapage de l\'historique)')
     parser.add_argument('--camera', default='', help='seulement cette caméra (fenêtre de temps)')
     parser.add_argument('--skip', default='', help='caméras ignorées, séparées par des virgules')
     parser.add_argument('--live', action='store_true', help='les nouveaux clips définitifs depuis le dernier passage (timer)')

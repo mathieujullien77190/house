@@ -114,7 +114,7 @@ Les rectangles d'images n'apparaissent que si la frise est assez zoomée pour qu
 
 ### Quels clips sont sur la frise
 
-Un clip n'apparaît sur la frise qu'une fois **regardé par Claude**, 1 à 3 minutes après sa fin : on ne voit jamais un clip qu'il va supprimer parce qu'il est vide. Apparaissent tout de suite : les clips des caméras des perruches (même en cours), les clips sauvegardés. Si le scan est en panne, un clip apparaît quand même 15 minutes après sa fin. Voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md).
+Un clip n'apparaît sur la frise qu'une fois **regardé par Claude**, 1 à 3 minutes après sa fin : on ne voit jamais un clip qu'il va supprimer parce qu'il est vide. Apparaissent tout de suite : les clips de la caméra intérieure de la volière (même en cours), les clips sauvegardés. Si le scan est en panne, un clip apparaît quand même 15 minutes après sa fin. Voir [Claude et les clips](../../../2-cameras/cameras-claude/README.md).
 
 ### La couleur des blocs
 
