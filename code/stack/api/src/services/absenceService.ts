@@ -1,5 +1,5 @@
 // L'absence (boutons « Je pars » / « Je reviens » de l'onglet Automatisations) : document `absence` de `house_state`, `{away, since, saved}`.
-// « Je pars » : garde d'abord ce qui est allumé (lumières, clims), puis l'éteint. « Je reviens » : remet l'état d'avant le départ (les lumières et les clims qui étaient allumées), rien d'autre.
+// « Je pars » : garde d'abord ce qui est allumé (lumières, clims), puis l'éteint. « Je reviens » : remet les clims qui étaient allumées et allume seulement la lampe « Entrée » (`ENTRANCE.hall`), pas les autres lumières.
 // Aucune automatisation n'est réglée (c'est le rôle du mode vacances). Jamais la volière : ses lumières (un nom qui contient « perruche » ou « volière », `isAviary`) ne sont ni éteintes ni rallumées.
 // Chaque ordre est tenté un par un : un appareil muet ne bloque pas les autres, le nombre d'échecs est rendu (`failed`). Les actions possibles sont des tables (`leave` / `back`), faciles à étendre.
 import type { DocStore } from '../lib/docStore.ts'
@@ -7,6 +7,7 @@ import type { HueState } from '../lib/hueClient.ts'
 import type { AcUnitInfo } from './acService.ts'
 import type { RoomDto } from './hueService.ts'
 import { isAviary } from '../lib/aviary.ts'
+import { ENTRANCE } from './entranceService.ts'
 
 /** Ce qui était allumé au départ. */
 export interface AbsenceSaved {
@@ -83,7 +84,7 @@ export const createAbsence = ({ store, ac, hue, onChange, now = () => Math.floor
   const back = async (saved: AbsenceSaved): Promise<number> => {
     store.write(JSON.stringify({ away: false, since: null, saved: EMPTY_SAVED } satisfies Stored))
     return (
-      (await attempt(saved.lights.map((id) => () => hue!.setLight(id, { on: true })))) + (await attempt(saved.ac.map((id) => () => ac!.update(id, { power: true }))))
+      (await attempt(hue ? [() => hue.setLight(ENTRANCE.hall, { on: true })] : [])) + (await attempt(saved.ac.map((id) => () => ac!.update(id, { power: true }))))
     )
   }
 

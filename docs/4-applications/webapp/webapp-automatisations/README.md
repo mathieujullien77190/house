@@ -29,7 +29,7 @@ Dans le groupe **WiFi**, un interrupteur (coupé par défaut). Activé, House ex
 Le groupe **Absence** n'a pas d'interrupteur mais **un bouton** qui change de nom : **Je pars**, puis **Je reviens**.
 
 - **Je pars** : House garde d'abord la liste des lumières et des clims allumées, puis les éteint. Le bouton devient **Je reviens** (en couleur) et la ligne dit « Parti ».
-- **Je reviens** : House remet ce qui était allumé au départ (les lumières et les clims). Rien d'autre n'est allumé, rien n'est rouvert.
+- **Je reviens** : House remet les clims qui étaient allumées au départ et allume **seulement la lampe de l'entrée** (les autres lumières restent éteintes). Rien d'autre n'est allumé, rien n'est rouvert.
 - Les lumières de la volière ne sont jamais éteintes ni rallumées. Aucune automatisation n'est réglée ici : c'est le rôle du mode vacances, que tu peux combiner avec l'absence.
 - Un appareil qui ne répond pas n'empêche pas les autres.
 

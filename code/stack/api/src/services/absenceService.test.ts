@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import { memoryDoc } from '../testing/helpers.ts'
 import { absenceMessage, createAbsence } from './absenceService.ts'
+import { ENTRANCE } from './entranceService.ts'
 
 const rooms = [
   {
@@ -61,7 +62,7 @@ test('présent par défaut ; document illisible = présent', () => {
   assert.deepEqual(setup({ initial: '{"away":true,"since":"x"}' }).absence.get(), { away: true, since: null })
 })
 
-test('« Je pars » éteint ce qui était allumé (jamais la volière), « Je reviens » le remet', async () => {
+test('« Je pars » éteint ce qui était allumé (jamais la volière), « Je reviens » remet les clims et allume seulement la lampe Entrée', async () => {
   const { absence, calls, logs, store } = setup()
   assert.deepEqual(await absence.set(true), { away: true, since: 500, failed: 0 })
   assert.deepEqual(calls, ['light 10 false', 'light 30 false', 'ac salon false'])
@@ -69,7 +70,7 @@ test('« Je pars » éteint ce qui était allumé (jamais la volière), « Je re
   assert.deepEqual(await absence.set(true), { away: true, since: 500, failed: 0 })
   calls.length = 0
   assert.deepEqual(await absence.set(false), { away: false, since: null, failed: 0 })
-  assert.deepEqual(calls, ['light 10 true', 'light 30 true', 'ac salon true'])
+  assert.deepEqual(calls, [`light ${ENTRANCE.hall} true`, 'ac salon true'])
   assert.deepEqual(logs, ['absence : départ', 'absence : retour'])
 })
 
